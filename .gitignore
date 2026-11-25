@@ -1,0 +1,20 @@
+node_modules
+dist
+.cache
+.DS_Store
+*.log
+# env files
+.env
+.env.*
+# scratch and work folders
+.work/
+*.work/
+work/
+scratch/
+.scratch/
+tmp/
+# deploy settings (never used here)
+.vercel
+# keys
+*.pem
+*.key

@@ -1,0 +1,22 @@
+node_modules
+dist
+dist-home
+home.html
+.cache
+.DS_Store
+*.log
+.env
+.env.*
+.vercel
+# your source pictures: the build saves what it needs into src/store/
+# (a clone without this folder still builds), and it holds the placeholders
+thumbnails/
+# scratch and work folders
+.work/
+*.work/
+scratch/
+.scratch/
+tmp/
+# keys
+*.pem
+*.key

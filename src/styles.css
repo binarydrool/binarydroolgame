@@ -1,0 +1,234 @@
+@import '@fontsource/noto-serif-display/latin-400.css';
+@import '@fontsource/noto-serif-display/latin-400-italic.css';
+@import '@fontsource/noto-sans/latin-400.css';
+@import '@fontsource/noto-sans-mono/latin-400.css';
+@import '@fontsource/noto-sans-mono/latin-600.css';
+
+/* The portal's palette (artifacts/src/styles.css) */
+:root {
+  --gold: #ffd27a;
+  --gold-pale: #fff1cf;
+  --sea-0: #010a0f;
+  --sea-1: #02141d;
+  --sea-glass: #7fd6e0;
+  --ink: #e9f1f2;
+  --ink-dim: #9db4ba;
+  --display: 'Noto Serif Display', Georgia, serif;
+  --sans: 'Noto Sans', system-ui, -apple-system, sans-serif;
+  --mono: 'Noto Sans Mono', ui-monospace, monospace;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--sea-0);
+  color: var(--ink);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.game {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ── the 3D world, under the painted frame ─────────────────────── */
+.world-canvas {
+  position: absolute !important;
+  inset: 0;
+  z-index: 1;
+}
+
+/* ── the painted frame (it zooms and melts away during the glide) ── */
+.frame {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  transform-origin: 0 0;
+  will-change: transform, opacity;
+  background: var(--sea-0);
+  outline: none;
+}
+.phase-glide .frame {
+  background: transparent; /* the hole in the painting shows the world */
+  pointer-events: none;
+}
+.frame.is-hover {
+  cursor: pointer;
+}
+/* the still picture: shows at once, the live painting fades in over it */
+.frame-poster {
+  position: absolute;
+  pointer-events: none;
+}
+.frame-poster img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+.frame-poster-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 75% 70% at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.45) 100%),
+    linear-gradient(rgba(11, 58, 72, 0.12), rgba(11, 58, 72, 0.12));
+}
+.frame-canvas {
+  position: absolute !important;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+.frame-canvas.is-in {
+  opacity: 1;
+}
+
+/* "click him" */
+.frame-hint {
+  position: absolute;
+  z-index: 3;
+  transform: translate(0, -50%);
+  font-family: var(--display);
+  font-style: italic;
+  letter-spacing: 0.04em;
+  color: var(--gold-pale);
+  text-shadow: 0 0 12px rgba(255, 210, 122, 0.55), 0 0 2px rgba(0, 0, 0, 0.8);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.6s ease;
+}
+.frame-hint::before {
+  content: '';
+  display: inline-block;
+  width: 1.6em;
+  height: 1px;
+  margin-right: 0.5em;
+  vertical-align: middle;
+  background: linear-gradient(90deg, transparent, rgba(255, 241, 207, 0.7));
+}
+.frame-hint.is-in {
+  opacity: 0.78;
+  animation: hint-breathe 4.5s ease-in-out 1.6s infinite;
+}
+.frame-hint.is-in.is-hover {
+  opacity: 1;
+  animation: none;
+}
+@keyframes hint-breathe {
+  0%,
+  100% {
+    opacity: 0.78;
+  }
+  50% {
+    opacity: 0.42;
+  }
+}
+
+/* ── in the world ──────────────────────────────────────────────── */
+.controls-hint {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  bottom: 9vh;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35em;
+  font: 15px/1.3 var(--sans);
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+  animation: fade-in 1.2s ease both;
+}
+.controls-hint span:first-child {
+  font-family: var(--display);
+  font-style: italic;
+  font-size: 1.25em;
+  color: var(--gold-pale);
+}
+.controls-hint span + span {
+  color: var(--ink-dim);
+}
+.controls-hint.is-short {
+  font-family: var(--display);
+  font-style: italic;
+  font-size: 17px;
+  color: var(--gold-pale);
+}
+.crosshair {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: rgba(255, 241, 207, 0.55);
+  pointer-events: none;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* "make the window bigger" (and the no-WebGL note) */
+.note {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  background: var(--sea-0);
+  font-family: var(--display);
+  font-size: 26px;
+  color: var(--gold-pale);
+}
+.note p {
+  margin: 0.3em 0;
+}
+.note-small {
+  font-family: var(--sans);
+  font-size: 14px;
+  color: var(--ink-dim);
+}
+
+/* frame rate meter (F, or ?perf in the address for the fuller one) */
+.perf-meter {
+  position: fixed;
+  right: 10px;
+  bottom: 10px;
+  z-index: 1000;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.65);
+  color: #ffd27a;
+  font: 12px/1.2 ui-monospace, Menlo, monospace;
+  pointer-events: none;
+}
+.perf-meter.is-perf {
+  white-space: pre;
+  line-height: 1.35;
+}
