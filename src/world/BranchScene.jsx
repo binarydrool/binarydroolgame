@@ -20,8 +20,9 @@ import { useBlockers } from './useBlockers.js'
 import { lightsOn, useLanterns } from './useLanterns.js'
 
 // ONE ACT 2 OR ACT 3 MACHINE, in 3D (Run 10): Honeycomb, The Liar, First
-// Words, Ring Lock L, The Abacus or Mirror Rails (`stop`: its key in
-// beam/branch.js STOPS). Its kit (act2Kits.js) holds where it stands, its
+// Words, Ring Lock L, The Abacus or Mirror Rails, and (Run 11, Ring 2) The
+// Multiplier, The Dark Ring, Take Away, Overflow, The Vault or Ring Lock O
+// (`stop`: its key in beam/branch.js STOPS). Its kit (act2Kits.js) holds where it stands, its
 // one merged geometry and its puzzle; this mounts it:
 //  • ONE draw (the pieces material: body and moving pieces together), shown
 //    only while its sector is unlocked, unveiled and near (cheapRange);
@@ -111,7 +112,7 @@ export default function BranchScene({ stop, sector, progress, veiled, water }) {
       if (r !== 'match') return
       // solved: the chime, the codex and the progress; the next sector waits for the branch
       success(config.switchboard.chime, 0.2)
-      if (kit.key === 'R') deepTone(config.ringLock.tone, config.loop.toneSeconds)
+      if (kit.key === 'R' || kit.key === 'K') deepTone(config.ringLock.tone, config.loop.toneSeconds) // a Ring Lock opens
       f.stepBackAt = f.now + config.act2.stepBack
       if (branchOn(branchMachine)) veil(opensOf(id))
       updateProgress((q) => solveLevel(q, kit.key))

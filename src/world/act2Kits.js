@@ -1,9 +1,8 @@
 import config from '../game.config.js'
 import { clack, click } from '../engine/sound.js'
 import { BRANCH_IDS, STOPS, branchLayouts } from '../beam/branch.js'
-import { branchMachine } from '../levels/act2.js'
-import { setAct2 } from '../progress/progress.js'
-import { updateProgress } from '../progress/store.js'
+import { lever, openAngle, pick, save, solvedIn } from './kitTools.js'
+import { RUN11_KITS } from './act3Kits.js'
 import * as H from '../levels/honeycomb.js'
 import * as Li from '../levels/liar.js'
 import * as Wd from '../levels/firstWords.js'
@@ -13,7 +12,8 @@ import * as Rl from '../levels/mirrorRails.js'
 import { ABACUS_MIRROR, HONEYCOMB_CRYSTAL, LOCK_MIRROR, RAILS_MIRROR, WORDS_MIRROR, buildAbacus, buildHoneycomb, buildLiar, buildLock, buildRails, buildWords } from './act2Parts.js'
 import { driven, gearAt, needle, setAngle } from './motion.js'
 
-// ACT 2'S AND ACT 3'S MACHINES, one kit each (Run 10), for BranchScene.jsx:
+// ACT 2'S AND ACT 3'S MACHINES, one kit each (Run 10; Run 11's six, all of
+// Ring 2, are in act3Kits.js), for BranchScene.jsx:
 // where it stands (levels/act2Layout.js via beam/branch.js), its one
 // merged geometry (act2Parts.js), the boxes a click is tested against
 // (each a pick and the piece it outlines), what the center dot aims at,
@@ -26,13 +26,6 @@ import { driven, gearAt, needle, setAngle } from './motion.js'
 // piece and sel ARE the material's uPiece and uSel arrays (shared).
 
 const SB = () => config.switchboard
-// one plain box a click is tested against: [w, h, d] at [x, y, z]
-const pick = (p, piece, w, h, d, x, y, z) => ({ pick: p, piece, w, h, d, x, y, z })
-const lever = (p, x, y, z, len) => pick(p, p, 0.12, 0.42, len + 0.1, x, y, z + (len + 0.1) / 2)
-// the mirror's open angle in the scene (its world angle at turn 0 minus the scene's turn)
-const openAngle = (key, lay) => branchMachine.branch.cubes[key].angle0 - lay.turn
-const save = (change) => updateProgress((p) => setAct2(p, change), true)
-const solvedIn = (p, key) => p.sectors[BRANCH_IDS[key]]?.state === 'solved'
 
 function honeycomb() {
   const lay = branchLayouts().stops.H
@@ -295,7 +288,7 @@ function rails() {
   return k
 }
 
-const MAKE = { H: honeycomb, L: liar, W: words, R: lock, A: abacus, M: rails }
+const MAKE = { H: honeycomb, L: liar, W: words, R: lock, A: abacus, M: rails, ...RUN11_KITS }
 // Makes the kit for stop `key` (once per machine).
 export function makeKit(key) {
   const k = MAKE[key]()

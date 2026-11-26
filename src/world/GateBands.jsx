@@ -1,19 +1,34 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { AdditiveBlending, Color, CylinderGeometry, ShaderMaterial } from 'three'
+import { AdditiveBlending, Color, CylinderGeometry, ShaderMaterial, Vector2 } from 'three'
 import config from '../game.config.js'
-import { BAND_BYTE } from '../levels/ringLock.js'
-import { BRANCH_IDS } from '../beam/branch.js'
+import { byteOf } from '../sectors/sectors.js'
+import { sectorIdOf } from '../sectors/geometry.js'
 import { shared } from './materials.js'
 import { WATER } from './shaders.js'
 
-// RING 1'S BYTE ON THE GATE (Run 10, Ring Lock L, lesson 8): when Ring
-// Lock L's sector opens, the Gate column shows 01001100 as 8 tall bands of
-// light, top to bottom (lit = 1, dark = 0: a dark band is only a faint
-// outline, so you can count 8). They see very little of the fog, so they
-// read from Ring 1, across the disc. They fade in when the sector opens and
-// stay lit. One draw (a thin open cylinder just outside the column, added
-// light); nobody names the letter: the player reads it.
+// THE RINGS' BYTES ON THE GATE (Run 10: Ring Lock L; Run 11: all four
+// planned). When a Ring Lock's sector opens, its ring's byte shows on the
+// Gate column as 8 tall bands of light, top to bottom (lit = 1, dark = 0:
+// a dark band is only a faint outline, so you can count 8). THE BANDS
+// PLAN (config.gateBands.rings): each ring has its own height range up the
+// column, in the order they open, L at the bottom (13 to 43 m, as Run 10
+// had it), then O, V and E above it, each shorter than the one below (you
+// read it from nearer the Gate), so all four fit at once for the finale.
+// They see very little of the fog, so they read from far across the disc.
+// They fade in when their sector opens and stay lit. ONE draw for all four
+// (a thin open cylinder just outside the column, added light); nobody
+// names the letters: the player reads them.
+
+// Each ring's letter (LOVE) and the sector of its Ring Lock.
+export const BAND_RINGS = [
+  { letter: 'L', sector: sectorIdOf(1, 5) },
+  { letter: 'O', sector: sectorIdOf(2, 4) },
+  { letter: 'V', sector: sectorIdOf(3, 1) },
+  { letter: 'E', sector: sectorIdOf(4, 8) },
+]
+// All 32 bands' bits (ring r's 8 in [8r, 8r + 8), top to bottom).
+export const BAND_BITS = BAND_RINGS.flatMap((r) => [...byteOf(r.letter)].map(Number))
 
 const VERT = /* glsl */ `
 varying vec3 vWorld;
@@ -26,30 +41,37 @@ void main() {
 }
 `
 const FRAG = /* glsl */ `
-uniform float uBits[8];
-uniform float uFrom;
-uniform float uTo;
+uniform float uBits[32];
+uniform vec2 uRings[4];
+uniform float uRise[4];
 uniform float uGap;
 uniform vec3 uColor;
 uniform float uStrength;
 uniform float uDark;
 uniform float uFogLeft;
-uniform float uRise;
 uniform float uTime;
 varying vec3 vWorld;
 varying float vY;
 ${WATER}
 void main() {
-  float h = (uTo - uFrom) / 8.0;
-  float u = (uTo - vY) / h; // 0 at the top: the byte's first bit
-  float b = floor(u);
-  if (b < 0.0 || b > 7.0) discard;
-  float f = fract(u);
+  // which ring's range this height is in
+  int r = -1;
+  vec2 g = vec2(0.0);
+  for (int i = 0; i < 4; i++) {
+    if (vY >= uRings[i].x && vY <= uRings[i].y) { r = i; g = uRings[i]; }
+  }
+  if (r < 0) discard;
+  float rise = uRise[r];
+  if (rise <= 0.0) discard;
+  float h = (g.y - g.x) / 8.0;
+  float u = (g.y - vY) / h; // 0 at the top: the byte's first bit
+  float b = clamp(floor(u), 0.0, 7.0);
+  float f = u - b;
   float body = smoothstep(0.0, 0.05, f) * (1.0 - smoothstep(1.0 - uGap - 0.05, 1.0 - uGap, f));
   float edge = smoothstep(0.0, 0.02, f) * (1.0 - smoothstep(1.0 - uGap - 0.02, 1.0 - uGap, f)) - body * 0.6;
-  float bit = uBits[int(b)];
+  float bit = uBits[r * 8 + int(b)];
   float shimmer = 0.92 + 0.08 * sin(vY * 1.3 - uTime * 2.1 + atan(vWorld.z, vWorld.x) * 3.0);
-  float k = (bit > 0.5 ? body * shimmer : uDark * (body * 0.5 + max(edge, 0.0) * 2.0)) * uRise;
+  float k = (bit > 0.5 ? body * shimmer : uDark * (body * 0.5 + max(edge, 0.0) * 2.0)) * rise;
   float d = uFogDensity * uFogLeft * length(vWorld - cameraPosition);
   gl_FragColor = vec4(uColor * uStrength * k * exp(-d * d), 1.0);
 }
@@ -60,15 +82,14 @@ export function gateBandsMaterial(water) {
   return new ShaderMaterial({
     uniforms: {
       ...water,
-      uBits: { value: new Float32Array([...BAND_BYTE].map(Number)) },
-      uFrom: { value: G.from },
-      uTo: { value: G.to },
+      uBits: { value: new Float32Array(BAND_BITS) },
+      uRings: { value: G.rings.map(([a, b]) => new Vector2(a, b)) },
+      uRise: { value: new Float32Array(4) },
       uGap: { value: G.gap },
       uColor: { value: new Color(G.color) },
       uStrength: { value: G.strength },
       uDark: { value: G.dark },
       uFogLeft: { value: G.fogLeft },
-      uRise: { value: 0 },
       uTime: shared.uTime,
     },
     vertexShader: VERT,
@@ -79,11 +100,14 @@ export function gateBandsMaterial(water) {
   })
 }
 
+// Is ring r's byte showing? (its Ring Lock's sector is open: unlocked and unveiled)
+export const bandsOpen = (progress, veiled, r) => progress.sectors[BAND_RINGS[r].sector].state !== 'locked' && !veiled.includes(BAND_RINGS[r].sector)
+
 export default function GateBands({ progress, veiled, water }) {
   const G = config.gateBands
-  const id = BRANCH_IDS.R
-  const open = progress.sectors[id].state !== 'locked' && !veiled.includes(id)
-  const geo = useMemo(() => new CylinderGeometry(G.radius, G.radius, G.to - G.from, 48, 1, true).translate(0, (G.from + G.to) / 2, 0), [G])
+  const lo = Math.min(...G.rings.map((r) => r[0]))
+  const hi = Math.max(...G.rings.map((r) => r[1]))
+  const geo = useMemo(() => new CylinderGeometry(G.radius, G.radius, hi - lo, 48, 1, true).translate(0, (lo + hi) / 2, 0), [G, lo, hi])
   const mat = useMemo(() => gateBandsMaterial(water), [water])
   useEffect(
     () => () => {
@@ -93,12 +117,23 @@ export default function GateBands({ progress, veiled, water }) {
     [geo, mat],
   )
   const ref = useRef()
+  const open = useRef(new Uint8Array(4))
+  for (let r = 0; r < 4; r++) open.current[r] = bandsOpen(progress, veiled, r) ? 1 : 0
   // open at load: lit at once; opening now: they fade in
-  const rise = useRef(open ? 1 : 0)
+  const rise = mat.uniforms.uRise.value
+  const first = useRef(true)
+  if (first.current) {
+    first.current = false
+    for (let r = 0; r < 4; r++) rise[r] = open.current[r]
+  }
   useFrame((_, dt) => {
-    rise.current = open ? Math.min(1, rise.current + dt / Math.max(0.1, G.riseSeconds)) : 0
-    ref.current.visible = rise.current > 0
-    mat.uniforms.uRise.value = rise.current
+    const step = dt / Math.max(0.1, G.riseSeconds)
+    let any = false
+    for (let r = 0; r < 4; r++) {
+      rise[r] = open.current[r] ? Math.min(1, rise[r] + step) : 0
+      if (rise[r] > 0) any = true
+    }
+    ref.current.visible = any
   })
   return <mesh ref={ref} geometry={geo} material={mat} visible={false} frustumCulled={false} renderOrder={44} />
 }

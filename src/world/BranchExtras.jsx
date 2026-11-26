@@ -4,7 +4,7 @@ import { Color } from 'three'
 import config from '../game.config.js'
 import { note } from '../engine/busy.js'
 import { live } from '../engine/live.js'
-import { branchLayouts } from '../beam/branch.js'
+import { LAST, STOPS, branchLayouts } from '../beam/branch.js'
 import { branchMachine, branchOn } from '../levels/act2.js'
 import { pieceMaterial } from './switchboardMaterials.js'
 import { buildPrism, buildReceiver } from './act2Parts.js'
@@ -15,12 +15,13 @@ import { useBlockers } from './useBlockers.js'
 //            the loop's last leg: it rises out of the sand once the loop
 //            locks (branch.prismSeconds), and its glass glows while it
 //            splits the branch off the held loop
-//  Receiver  The Multiplier's placeholder receiver (sector 15, until Run
-//            11): a brass post with a glass eye at the branch's height, at
-//            its pad's edge toward Mirror Rails; it glows red while the
-//            branch ends in it
+//  Receiver  the branch's last stop, a placeholder receiver (Run 10: The
+//            Multiplier's; Run 11: Doors', sector 19, until Run 12): a
+//            brass post with a glass eye at the branch's height, at its
+//            pad's edge toward Ring Lock O; it glows red while the branch ends in it
 
 const ease = (t) => t * t * (3 - 2 * t)
+const LAST_STOP = STOPS.indexOf(LAST)
 
 export function Prism({ progress, water }) {
   const P = config.prism
@@ -58,7 +59,7 @@ export function Prism({ progress, water }) {
 }
 
 export function Receiver({ sector, progress, veiled, water }) {
-  const lay = branchLayouts().stops.X
+  const lay = branchLayouts().stops[LAST]
   const st = progress.sectors[sector.id]
   const unlocked = st.state !== 'locked' && !veiled.includes(sector.id)
   const geo = useMemo(() => buildReceiver(), [])
@@ -79,7 +80,7 @@ export function Receiver({ sector, progress, veiled, water }) {
     const near = Math.hypot(live.x - lay.center.x, live.z - lay.center.z)
     ref.current.visible = unlocked && near < config.performance.cheapRange
     if (!ref.current.visible) return
-    const hit = branchOn(bm) && bm.endStop === 6 && bm.shown >= bm.total - 1e-6
+    const hit = branchOn(bm) && bm.endStop === LAST_STOP && bm.shown >= bm.total - 1e-6
     mat.uniforms.uEmitter.value.copy(hit ? red : black).multiplyScalar(config.branch.receiverGlow)
   })
   return <mesh ref={ref} geometry={geo} material={mat} position={[lay.center.x, lay.center.y, lay.center.z]} rotation={[0, lay.turn, 0]} visible={false} />

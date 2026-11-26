@@ -1,6 +1,6 @@
 import config from '../game.config.js'
 import { createTrace, traceBeam } from '../beam/beam.js'
-import { BRANCH_IDS, MIRRORS, STOPS, endStop, makeBranch, setOpen } from '../beam/branch.js'
+import { BRANCH_IDS, LAST, MIRRORS, RUN10, STOPS, endStop, makeBranch, setOpen } from '../beam/branch.js'
 import { AIMED, CODEX_IDS, skipToLaser } from './act1.js'
 import { addCodex, addGems, finishLayer, lockLoop, setAct1, setAct2 } from '../progress/progress.js'
 import * as Honeycomb from './honeycomb.js'
@@ -9,6 +9,11 @@ import * as Words from './firstWords.js'
 import * as Lock from './ringLock.js'
 import * as Abacus from './abacus.js'
 import * as Rails from './mirrorRails.js'
+import * as Multiplier from './multiplier.js'
+import * as Dark from './darkRing.js'
+import * as Take from './takeAway.js'
+import * as Over from './overflow.js'
+import * as Vault from './vault.js'
 
 // ACT 2 AND THE START OF ACT 3 AS ONE LIVE BRANCH (Run 10), in plain
 // JavaScript (no React, no three.js). The Act 1 loop locked: the prism
@@ -20,7 +25,8 @@ import * as Rails from './mirrorRails.js'
 // rises (the store's veil is lifted: stepBranch says LANDED).
 // The Node tests run its frame step 10,000 times (no garbage).
 
-// The six levels: their sector, their Codex entry, what their save keeps.
+// The twelve levels (Run 10's six, Run 11's six: all of Ring 2): their
+// sector, their Codex entry.
 export const LEVELS = {
   H: { sector: BRANCH_IDS.H, codex: Honeycomb.CODEX_ID, text: Honeycomb.CODEX },
   L: { sector: BRANCH_IDS.L, codex: Liar.CODEX_ID, text: Liar.CODEX },
@@ -28,21 +34,32 @@ export const LEVELS = {
   R: { sector: BRANCH_IDS.R, codex: Lock.CODEX_ID, text: Lock.CODEX },
   A: { sector: BRANCH_IDS.A, codex: Abacus.CODEX_ID, text: Abacus.CODEX },
   M: { sector: BRANCH_IDS.M, codex: Rails.CODEX_ID, text: Rails.CODEX },
+  X: { sector: BRANCH_IDS.X, codex: Multiplier.CODEX_ID, text: Multiplier.CODEX },
+  D: { sector: BRANCH_IDS.D, codex: Dark.CODEX_ID, text: Dark.CODEX },
+  T: { sector: BRANCH_IDS.T, codex: Take.CODEX_ID, text: Take.CODEX },
+  O: { sector: BRANCH_IDS.O, codex: Over.CODEX_ID, text: Over.CODEX },
+  V: { sector: BRANCH_IDS.V, codex: Vault.CODEX_ID, text: Vault.CODEX },
+  K: { sector: BRANCH_IDS.K, codex: Lock.CODEX_ID_O, text: Lock.CODEX_O },
 }
+// The Ring Locks pay a gem each (L and, Run 11, O).
+export const GEM_LEVELS = ['R', 'K']
 export const CODEX2 = Object.fromEntries(Object.values(LEVELS).map((l) => [l.codex, l.text]))
 export const keyOfSector = (id) => MIRRORS.find((k) => LEVELS[k].sector === id) ?? null
 
 // Each level's answer, as its save holds it (the dev panel's "solve this sector").
-export const ANSWERS = { honeycomb: Honeycomb.GOAL, words: Words.WORD, lock: Lock.GOAL, abacus: Abacus.SUM, rails: Rails.GOAL }
-const ANSWER_OF = { H: { honeycomb: Honeycomb.GOAL }, L: {}, W: { words: Words.WORD }, R: { lock: Lock.GOAL }, A: { abacus: Abacus.SUM }, M: { rails: Rails.GOAL } }
+const ANSWER_OF = {
+  H: { honeycomb: Honeycomb.GOAL }, L: {}, W: { words: Words.WORD }, R: { lock: Lock.GOAL }, A: { abacus: Abacus.SUM }, M: { rails: Rails.GOAL },
+  X: { multiplier: Multiplier.GOAL }, D: { darkRing: Dark.GOAL }, T: { takeAway: Take.GOAL }, O: { overflow: Over.GOAL }, V: { vault: Vault.GOAL }, K: { lockO: Lock.GOAL_O },
+}
+export const ANSWERS = Object.assign({}, ...Object.values(ANSWER_OF))
 
 // A level is solved: its codex, its saved answer, the sector solved (the
-// ones it opens become new); Ring Lock L pays a gem.
+// ones it opens become new); the Ring Locks (L, O) pay a gem.
 export function solveLevel(p, key) {
   const L = LEVELS[key]
   let q = finishLayer(setAct2(p, ANSWER_OF[key]), L.sector, 'prove')
   q = addCodex(q, L.codex)
-  if (key === 'R' && p.sectors[L.sector].state !== 'solved') q = addGems(q, 1)
+  if (GEM_LEVELS.includes(key) && p.sectors[L.sector].state !== 'solved') q = addGems(q, 1)
   return q
 }
 
@@ -54,6 +71,14 @@ export function skipToAct2(p) {
   q = lockLoop(q)
   return addCodex(q, CODEX_IDS.loop)
 }
+// ?dev (Run 11): "skip to Act 3 end": everything through Mirror Rails
+// solved (Act 1, the loop, lessons 5 to 10), so the branch reaches The
+// Multiplier (Ring 2's first) and the rest of Ring 2 is left to play.
+export function skipToRing2(p) {
+  let q = skipToAct2(p)
+  for (const k of RUN10) q = solveLevel(q, k)
+  return q
+}
 
 // THE LIVE BRANCH. Every number a frame changes lives in its own fields.
 export const BRANCH_LANDED = 1
@@ -61,7 +86,7 @@ export function createBranchMachine(branch = makeBranch()) {
   const n = STOPS.length
   const m = {
     branch,
-    trace: createTrace(config.beam.maxBounces),
+    trace: createTrace(config.branch.maxLegs),
     lit: false, // the loop is locked: the prism stands and the branch fires
     prism: 0.5, // how far the prism has risen (0..1)
     want: new Uint8Array(n), // each stop solved (it should open)
@@ -74,11 +99,15 @@ export function createBranchMachine(branch = makeBranch()) {
     endStop: -1, // which stop's receiver it ends in (STOPS index; −1 none)
     landed: -1, // the stop it last landed on (its hologram has risen)
     dt: 0.5, // this frame's step (seconds): set it, then stepBranch(m)
+    camX: 0.5, // where you are (meters): only the branch's legs near you light the world (lights.js writeBeam)
+    camZ: 0.5,
   }
   m.prism = 0
   m.shown = 0
   m.total = 0
   m.dt = 0
+  m.camX = 0
+  m.camZ = 0
   return m
 }
 // Is the branch drawn now? (the prism has risen and it fires)
@@ -90,7 +119,7 @@ export function syncBranch(m, p, snap = false) {
   m.lit = p.act1.loop === true
   for (let i = 0; i < STOPS.length; i++) {
     const k = STOPS[i]
-    if (k === 'X') continue
+    if (k === LAST) continue
     const id = LEVELS[k].sector
     const w = p.sectors[id]?.state === 'solved' ? 1 : 0
     m.want[i] = w

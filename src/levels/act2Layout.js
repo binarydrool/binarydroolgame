@@ -150,9 +150,10 @@ export function wordsLayout(center, toward) {
 
 // LESSON 8, RING LOCK L: the great round brass lock on its carved base, the
 // letter wheel in it, the two handles that turn it, the mirror behind its top.
-export function lockLayout(center, toward) {
+// (Run 11: Ring Lock O, lesson 16, is the same lock: its own lanterns.)
+export function lockLayout(center, toward, lanterns = config.ringLock.lanterns) {
   const K = config.ringLock
-  const { place, out } = base(center, toward, K.lanterns)
+  const { place, out } = base(center, toward, lanterns)
   return {
     ...out,
     handles: [-1, 1].map((s) => ({ lx: s * (K.radius + 0.42), ly: K.y - 0.25, dir: s })),
@@ -199,13 +200,142 @@ export function railsLayout(center, toward) {
   }
 }
 
-// THE MULTIPLIER'S PLACEHOLDER RECEIVER (sector 15, until Run 11): a brass
-// post at its pad's edge toward Mirror Rails, its glass eye at the branch's height.
-export function receiverLayout(center, toward) {
-  const d = config.multiplier.receiver
+// A PLACEHOLDER RECEIVER (Run 10: The Multiplier's; Run 11: Doors', sector
+// 19, until Run 12): a brass post at its pad's edge, `d` meters from its
+// middle toward the stop before, its glass eye at the branch's height.
+export function receiverLayout(center, toward, d = config.doors.receiver) {
   const f0 = frameToward(center, toward)
   const p = f0.toWorld(0, d)
   const f = frameToward(p, toward)
   const place = placer(f)
   return { turn: f.turn, toWorld: f.toWorld, center: place(0, 0), mirror: { ...place(0, 0), ly: config.branch.height }, foot: footprint(place, 0, 0, 0.25, 0.25), blockers: [{ ...place(0, 0), r: 0.35 }] }
+}
+
+// ── RING 2 (Run 11): lessons 11 to 16 ───────────────────────────────────
+const plaqueOn = (place, Q) => ({ ...place(Q.x, Q.z), ly: Q.y })
+
+// LESSON 11, THE MULTIPLIER: the brass engine's 8 columns (column i at
+// colX(i)), the fixed register on top, the 4 shifted rows, the sum and its
+// carry lamps under them, the rows' levers on the right post, the ×0101 plaque.
+export function multiplierLayout(center, toward) {
+  const M = config.multiplier
+  const { place, out } = base(center, toward, M.lanterns)
+  const colX = (i) => (i - 3.5) * M.pitch
+  const hw = 4 * M.pitch + 0.12
+  return {
+    ...out,
+    colX,
+    hw,
+    top: M.regY + 0.2,
+    levers: M.rowY.map((y) => ({ lx: M.leverX, ly: y, lz: 0.13 })),
+    plaque: plaqueOn(place, M.plaque),
+    steam: [[-1.3, 0.4, -0.55]],
+    foot: [...footprint(place, 0, 0, hw + 0.4, 0.35), place(M.plaque.x, M.plaque.z)],
+    view: M.view,
+    blockers: [-0.65, 0, 0.65].map((x) => ({ ...place(x, 0), r: 0.5 })).concat([{ ...place(M.leverX, 0.05), r: 0.3 }, { ...place(M.plaque.x, M.plaque.z), r: 0.22 }], lanternBlocks(out.lanterns)),
+  }
+}
+
+// LESSON 12, THE DARK RING: the ring of 16 marks (mark k at markAt(k):
+// 0 at the top, clockwise as you face it), its hub and pointer, the
+// console with the 8 levers, the invert and +1 levers and the register
+// lamps, the −6 plaque.
+export function darkRingLayout(center, toward) {
+  const D = config.darkRing
+  const { place, out } = base(center, toward, D.lanterns)
+  const C = D.console
+  const markAt = (k) => {
+    const a = (k / 16) * Math.PI * 2
+    return { lx: Math.sin(a) * D.marks, ly: D.y + Math.cos(a) * D.marks, a }
+  }
+  const face = C.z + C.depth / 2
+  const levers = Array.from({ length: 10 }, (_, i) => (i < 8 ? { lx: (i - 3.5) * D.leverGap, ly: D.leverY, lz: face + 0.02 } : { lx: (i === 8 ? -1 : 1) * D.bigX, ly: D.leverY + 0.05, lz: face + 0.02 }))
+  return {
+    ...out,
+    markAt,
+    face,
+    levers,
+    ringZ: -0.12,
+    plaque: plaqueOn(place, D.plaque),
+    steam: [[-1.45, 0.4, -0.5]],
+    foot: [...footprint(place, 0, -0.12, D.radius + 0.2, 0.3), ...footprint(place, 0, C.z, C.width / 2, C.depth / 2), place(D.plaque.x, D.plaque.z)],
+    view: D.view,
+    blockers: [-0.6, 0.6].map((x) => ({ ...place(x, -0.12), r: 0.5 })).concat([-0.7, 0, 0.7].map((x) => ({ ...place(x, C.z), r: 0.45 })), [{ ...place(D.plaque.x, D.plaque.z), r: 0.22 }], lanternBlocks(out.lanterns)),
+  }
+}
+
+// LESSON 13, TAKE AWAY: like the Abacus (three rows of 8 rods, rod i at
+// rodX(i)), the carry ball's chute and tray at the left of the sum row, the
+// invert and +1 levers' stand, the plaque. It stands takeAway.shift meters
+// east of its sector's middle (west: minus), off the held loop's first leg,
+// which runs straight through the sector along x = 0.
+export function takeAwayLayout(sectorCenter, toward) {
+  const T = config.takeAway
+  const center = { x: sectorCenter.x + T.shift, z: sectorCenter.z }
+  const { place, out } = base(center, toward, T.lanterns)
+  const rodX = (i) => (i - 3.5) * (T.width / 8)
+  const [sx, sz] = T.levers
+  return {
+    ...out,
+    rodX,
+    top: T.rowY[0] + T.rod / 2 + 0.18,
+    tray: { lx: -T.width / 2 - 0.32, ly: T.rowY[2] - T.ballDrop - 0.06 },
+    levers: [-1, 1].map((k) => ({ lx: sx + k * 0.15, ly: 0.95, lz: sz + 0.22 })),
+    plaque: plaqueOn(place, T.plaque),
+    steam: [[1.3, 0.4, -0.5]],
+    foot: [...footprint(place, 0, 0, T.width / 2 + 0.45, 0.35), ...footprint(place, sx, sz, 0.3, 0.22), place(T.plaque.x, T.plaque.z)],
+    view: T.view,
+    blockers: [-0.7, 0, 0.7].map((x) => ({ ...place(x, 0), r: 0.5 })).concat([{ ...place(sx, sz), r: 0.38 }, { ...place(T.plaque.x, T.plaque.z), r: 0.22 }], lanternBlocks(out.lanterns)),
+  }
+}
+
+// LESSON 14, OVERFLOW: the odometer's 8 bit wheels (wheel j at wheelX(j)),
+// the 5 hooks under it (hookX(k)) with the weights' shelf below, the 9th
+// bit's ball and its tray at the left, the 3 plaque.
+export function overflowLayout(center, toward) {
+  const O = config.overflow
+  const { place, out } = base(center, toward, O.lanterns)
+  const wheelX = (j) => (j - 3.5) * O.pitch
+  const hookX = (k) => (k - 2) * O.hookGap
+  const hw = 4 * O.pitch + 0.2
+  return {
+    ...out,
+    wheelX,
+    hookX,
+    hw,
+    top: O.wheelY + O.wheel + 0.16,
+    ball: { lx: -hw - 0.12, ly: O.wheelY },
+    steam: [[1.35, 0.4, -0.5]],
+    plaque: plaqueOn(place, O.plaque),
+    foot: [...footprint(place, 0, 0, hw + 0.4, 0.38), place(O.plaque.x, O.plaque.z)],
+    view: O.view,
+    blockers: [-0.7, 0, 0.7].map((x) => ({ ...place(x, 0), r: 0.52 })).concat([{ ...place(O.plaque.x, O.plaque.z), r: 0.22 }], lanternBlocks(out.lanterns)),
+  }
+}
+
+// LESSON 15, THE VAULT: the great round door in its stone and brass frame
+// (it swings open on its left hinge), the mirror inside behind it, the
+// three equation lecterns in front (clear of the door's swing), each with
+// its plaque, lamp and 4 levers (lever i: lectern i >> 2), and the room
+// kept for the Wing Stone.
+export function vaultLayout(center, toward) {
+  const V = config.vault
+  const { place, out } = base(center, toward, V.lanterns, [0, V.mirrorZ])
+  const R = V.door.radius
+  const lecterns = V.lecterns.map(([x, z]) => ({ ...place(x, z), foot: footprint(place, x, z, 0.42, 0.22) }))
+  const levers = Array.from({ length: 12 }, (_, i) => {
+    const [x, z] = V.lecterns[i >> 2]
+    return { lx: x + ((i & 3) - 1.5) * V.leverGap, ly: V.leverY, lz: z + 0.2 }
+  })
+  return {
+    ...out,
+    lecterns,
+    levers,
+    hinge: { lx: -R - 0.04, lz: V.door.z + V.door.depth / 2 + 0.02 },
+    wingStone: place(V.wingStone[0], V.wingStone[1]),
+    steam: [[1.75, 0.4, -0.45]],
+    foot: [...footprint(place, 0, 0, V.frame + 0.15, 0.4), ...footprint(place, 0, V.mirrorZ, 0.2, 0.2), ...lecterns.flatMap((l) => l.foot)],
+    view: V.view,
+    blockers: [-1.1, -0.4, 0.4, 1.1].map((x) => ({ ...place(x, 0), r: 0.5 })).concat(V.lecterns.map(([x, z]) => ({ ...place(x, z), r: 0.42 })), lanternBlocks(out.lanterns)),
+  }
 }

@@ -20,7 +20,9 @@ import { STATES } from '../sectors/sectors.js'
 //  follows the plan, one act after another, to the Gate.
 //  Act 2 (Run 10: the branch, beam/branch.js): the loop → Honeycomb (2) →
 //  The Liar (3) → First Words (4) → Ring Lock L (5) → The Abacus (13,
-//  Act 3) → Mirror Rails (14) → The Multiplier (15, Run 11's).
+//  Act 3) → Mirror Rails (14) → (Run 11, Ring 2) The Multiplier (15) →
+//  The Dark Ring (16) → Take Away (9) → Overflow (10) → The Vault (11) →
+//  Ring Lock O (12) → Doors (19, Run 12's).
 // Each sector's floor still shows its own bit once solved (the floor reads
 // LOVE whatever order they're solved in).
 //
@@ -107,11 +109,18 @@ export const SETTINGS = ['weights', 'turnA', 'turnB', 'turnC']
 // (0 = A .. 25 = Z); abacus: row 3's beads (a byte); rails: the register
 // (a byte, 01011000 at the start). The Liar keeps nothing (a wrong flip
 // always clacks back; solved, its grid is true).
+// Run 11 (save version 5), Ring 2: multiplier: the rows dropped in (bit k
+// = row k, 0..15); darkRing: its byte; takeAway: row 2's beads (a byte);
+// overflow: the weights hung (bit k = weight k, 0..31); vault: its 12
+// levers (three 4 bit x's, 0..4095); lockO: Ring Lock O's letter wheel.
 export const RAILS_START = 0b01011000
 export function freshAct2() {
-  return { honeycomb: 0, words: '', lock: 0, abacus: 0, rails: RAILS_START }
+  return { honeycomb: 0, words: '', lock: 0, abacus: 0, rails: RAILS_START, multiplier: 0, darkRing: 0, takeAway: 0, overflow: 0, vault: 0, lockO: 0 }
 }
-const ACT2_BYTES = ['honeycomb', 'abacus', 'rails']
+const ACT2_BYTES = ['honeycomb', 'abacus', 'rails', 'darkRing', 'takeAway']
+// Run 11's other numbers: each key's largest value
+const ACT2_RANGES = { multiplier: 15, overflow: 31, vault: 4095, lockO: 25 }
+const inRange = (v, max) => Number.isInteger(v) && v >= 0 && v <= max
 const okWords = (w) => typeof w === 'string' && w.length <= 5 && /^[A-Z]*$/.test(w)
 
 const copy = (p) => ({ ...p, sectors: { ...p.sectors }, codex: [...p.codex], act1: { ...p.act1 }, act2: { ...p.act2 } })
@@ -162,6 +171,7 @@ export function setAct2(p, change) {
   for (const k of ACT2_BYTES) if (Number.isInteger(change[k]) && change[k] >= 0 && change[k] <= 255) out.act2[k] = change[k]
   if (okWords(change.words)) out.act2.words = change.words
   if (Number.isInteger(change.lock) && change.lock >= 0 && change.lock < 26) out.act2.lock = change.lock
+  for (const k in ACT2_RANGES) if (inRange(change[k], ACT2_RANGES[k])) out.act2[k] = change[k]
   return out
 }
 // Act 1: the second byte fired the laser.
@@ -254,7 +264,8 @@ export function parseSave(text) {
   if (!b || typeof b !== 'object') return null
   for (const k of ACT2_BYTES) if (!Number.isInteger(b[k]) || b[k] < 0 || b[k] > 255) return null
   if (!okWords(b.words) || !Number.isInteger(b.lock) || b.lock < 0 || b.lock > 25) return null
-  out.act2 = { honeycomb: b.honeycomb, words: b.words, lock: b.lock, abacus: b.abacus, rails: b.rails }
+  for (const k in ACT2_RANGES) if (!inRange(b[k], ACT2_RANGES[k])) return null
+  out.act2 = { honeycomb: b.honeycomb, words: b.words, lock: b.lock, abacus: b.abacus, rails: b.rails, multiplier: b.multiplier, darkRing: b.darkRing, takeAway: b.takeAway, overflow: b.overflow, vault: b.vault, lockO: b.lockO }
   out.gems = d.gems
   out.codex = [...new Set(d.codex)]
   // something must be playable: at least one sector new, open or solved

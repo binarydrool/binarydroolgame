@@ -124,19 +124,27 @@ export function stepLights(L, u = LIGHT_UNIFORMS) {
 // meters of it, if a clip is given: the branch grows; the clip is an
 // object, so no number is handed over and boxed), its height, and the point
 // it ends on (a red spot there, unless it left the disc or is still
-// growing). `on` false darkens it.
-export function writeBeam(trace, on, u = LIGHT_UNIFORMS, which = 0, clip = null) {
+// growing). `on` false darkens it. Each laser has BEAM_HALF light slots:
+// given `near` (an object with camX, camZ: where you are), only the pieces
+// within branch.lightRange of you take one (Run 11: the branch runs 13
+// legs round the disc; a leg further off is fogged out anyway).
+export function writeBeam(trace, on, u = LIGHT_UNIFORMS, which = 0, clip = null, near = null) {
   const B = config.beam
   const seg = u.uBeamSeg.value
   const info = which === 0 ? u.uBeamInfo.value : u.uBeamInfo2.value
   const end = u.uBeamEnd.value
   const o = which === 0 ? 0 : BEAM_HALF
   const e = which === 0 ? 0 : 4
-  const max = on ? Math.min(trace.n, BEAM_HALF) : 0
+  const max = on ? trace.n : 0
+  const range = config.branch.lightRange
   let n = 0
   let left = clip === null ? 1e9 : clip.shown
-  let whole = true
-  for (let i = 0; i < max && left > 0; i++) {
+  let whole = max > 0
+  for (let i = 0; i < max; i++) {
+    if (left <= 0) {
+      whole = false
+      break
+    }
     const s = trace.segs[i]
     const dx = s.bx - s.ax
     const dz = s.bz - s.az
@@ -144,20 +152,29 @@ export function writeBeam(trace, on, u = LIGHT_UNIFORMS, which = 0, clip = null)
     const k = len > left ? left / len : 1
     if (k < 1) whole = false
     left -= len
-    const j = (o + i) * 4
+    if (n >= BEAM_HALF) continue
+    if (near !== null) {
+      // how far you are from this piece (as drawn)
+      const ex = dx * k
+      const ez = dz * k
+      const t = Math.max(0, Math.min(1, ((near.camX - s.ax) * ex + (near.camZ - s.az) * ez) / (ex * ex + ez * ez || 1)))
+      const qx = near.camX - s.ax - ex * t
+      const qz = near.camZ - s.az - ez * t
+      if (qx * qx + qz * qz > range * range) continue
+    }
+    const j = (o + n) * 4
     seg[j] = s.ax
     seg[j + 1] = s.az
     seg[j + 2] = s.ax + dx * k
     seg[j + 3] = s.az + dz * k
     n++
   }
-  if (n < max) whole = false
   info[0] = n
   info[1] = trace.y
   info[2] = n > 0 ? B.lightStrength : 0
   info[3] = B.lightReach
-  if (n > 0 && whole && trace.endKind !== 'edge') {
-    const s = trace.segs[n - 1]
+  if (whole && trace.endKind !== 'edge') {
+    const s = trace.segs[max - 1]
     end[e] = s.bx
     end[e + 1] = trace.y
     end[e + 2] = s.bz

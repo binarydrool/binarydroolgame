@@ -17,18 +17,31 @@ export const BAND_BYTE = byteOf(RING_LETTER) // '01001100': the bands on the Gat
 export const CODEX_ID = 'ring-lock-l'
 export const CODEX = 'You just read a letter straight off the machine: 01001100 is L.'
 
+// LESSON 16, RING LOCK O (Run 11: sector 12, Ring 2 slice 4): the same
+// brass lock and letter wheel. When its sector opens, Ring 2's byte,
+// 01001111, shows on the Gate column as its own 8 bands (above L's: the
+// bands plan, game.config.js gateBands.rings). Set it to O: a deep tone, 1
+// gem, and its mirror sends the branch inward to Doors' receiver.
+export const RING_LETTER_O = 'O' // Ring 2's letter
+export const GOAL_O = LETTERS.indexOf(RING_LETTER_O)
+export const BAND_BYTE_O = byteOf(RING_LETTER_O) // '01001111'
+export const CODEX_ID_O = 'ring-lock-o'
+export const CODEX_O = 'You just read O off the machine: 01001111.'
+
 // The letter a byte stands for (the bands, read like a player).
 export const letterOfByte = (bits) => String.fromCharCode(parseInt(bits, 2))
 
-export function createLock(index = 0, solved = false) {
-  return { index, solved }
+// `goal`: the letter that opens it (GOAL: L; GOAL_O: O).
+export function createLock(index = 0, solved = false, goal = GOAL) {
+  return { index, solved, goal }
 }
-// Turn the wheel one letter (dir +1 or −1). Returns { state, events }: 'turn', and 'match' the moment it reads L.
+// Turn the wheel one letter (dir +1 or −1). Returns { state, events }: 'turn', and 'match' the moment it reads its letter.
 export function turnLock(state, dir) {
   if (state.solved || (dir !== 1 && dir !== -1)) return { state, events: [] }
+  const goal = state.goal ?? GOAL
   const index = (state.index + dir + LETTERS.length) % LETTERS.length
-  const match = index === GOAL
-  return { state: { index, solved: match }, events: match ? ['turn', 'match'] : ['turn'] }
+  const match = index === goal
+  return { state: { index, solved: match, goal }, events: match ? ['turn', 'match'] : ['turn'] }
 }
 
 // THE LOOK (no garbage): the wheel eases round to its letter (the shortest

@@ -26,7 +26,7 @@ import Surges from './Surges.jsx'
 import BranchScene from './BranchScene.jsx'
 import { Prism, Receiver } from './BranchExtras.jsx'
 import GateBands, { gateBandsMaterial } from './GateBands.jsx'
-import { BRANCH_IDS, MIRRORS } from '../beam/branch.js'
+import { BRANCH_IDS, LAST, MIRRORS, middleOfSector } from '../beam/branch.js'
 import { mirrorMaterial } from './mirrorMaterial.js'
 import { SPINE_IDS } from '../beam/spine.js'
 import { machine, syncMachine } from '../levels/act1.js'
@@ -129,7 +129,7 @@ function Scene({ quality, sectors, progress, veiled, compiled, onCompiled, onRea
         <BranchScene key={k} stop={k} sector={byId(BRANCH_IDS[k])} progress={progress} veiled={veiled} water={water} />
       ))}
       <Prism progress={progress} water={water} />
-      <Receiver sector={byId(BRANCH_IDS.X)} progress={progress} veiled={veiled} water={water} />
+      <Receiver sector={byId(BRANCH_IDS[LAST])} progress={progress} veiled={veiled} water={water} />
       <GateBands progress={progress} veiled={veiled} water={water} />
       <Holograms sectors={sectors} progress={progress} near={near} veiled={veiled} water={water} />
       <Surges sectors={sectors} water={water} />
@@ -173,7 +173,8 @@ function SectorLod({ sectors, onNear }) {
     if (!st || st.state === 'locked') return
     if (st.state === 'new') updateProgress((p) => visit(p, id))
     const s = sectors.find((x) => x.id === id)
-    if (!st.solid && s.ring > 0 && Math.hypot(live.x - s.center.x, live.z - s.center.z) < config.hologram.enterRadius) updateProgress((p) => makeSolid(p, id))
+    const mid = middleOfSector(id) ?? s.center // (Take Away's machine stands off its sector's middle)
+    if (!st.solid && s.ring > 0 && Math.hypot(live.x - mid.x, live.z - mid.z) < config.hologram.enterRadius) updateProgress((p) => makeSolid(p, id))
   })
   return null
 }

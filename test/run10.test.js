@@ -12,10 +12,10 @@ import config from '../src/game.config.js'
 import { makeSectors } from '../src/sectors/sectors.js'
 import { groundAt } from '../src/world/ground.js'
 import { createTrace, traceBeam } from '../src/beam/beam.js'
-import { BRANCH_IDS, MIRRORS, OPEN_TURN, STOPS, branchLayouts, branchLegs, endStop, makeBranch, prismPoint, setOpen } from '../src/beam/branch.js'
+import { BRANCH_IDS, MIRRORS, OPEN_TURN, RUN10, STOPS, branchLayouts, branchLegs, endStop, makeBranch, prismPoint, setOpen } from '../src/beam/branch.js'
 import { allBeamLegs, beamLegs, legDistance } from '../src/beam/legs.js'
 import { BRANCH_LANDED, LEVELS, createBranchMachine, skipToAct2, solveLevel, stepBranch, syncBranch } from '../src/levels/act2.js'
-import { freshProgress, lockLoop, parseSave, serialize } from '../src/progress/progress.js'
+import { freshAct2, freshProgress, lockLoop, parseSave, serialize } from '../src/progress/progress.js'
 import { crystalPlan } from '../src/world/crystals.js'
 import * as H from '../src/levels/honeycomb.js'
 import * as Li from '../src/levels/liar.js'
@@ -149,7 +149,7 @@ test('the branch: it leaves the prism (in the loop\'s last leg, east of the Swit
   assert.ok(Math.hypot(p.x - sb.x, p.z - sb.z) < config.world.sand.padRadius, 'on its pad')
   assert.ok(legDistance(beamLegs().slice(-1), p.x, p.z) < 1e-6, 'standing in the loop\'s last leg')
   const b = makeBranch()
-  const tr = createTrace(config.beam.maxBounces)
+  const tr = createTrace(config.branch.maxLegs)
   for (let k = 0; k < STOPS.length; k++) {
     for (let i = 0; i < STOPS.length; i++) setOpen(b, i, i < k)
     traceBeam(b.world, b.laser, tr)
@@ -178,15 +178,15 @@ test("the branch's legs: clear of the Gate, the machines, the crystals and Act 1
   const act1 = beamLegs()
   const BY = config.branch.height
   const lays = branchLayouts()
-  assert.equal(legs.length, 7)
-  for (const g of legs) {
+  assert.equal(legs.length, STOPS.length) // (Run 11: on round Ring 2 to Doors; its new legs: test/run11.test.js)
+  for (const [n, g] of legs.entries()) {
     // the Gate: far from its column (it stays in Rings 1 and 2)
     assert.ok(legDistance([g], 0, 0) > 100)
     // Act 1's legs: never crossing them (only the prism stands in one)
     for (let i = 0; i <= 40; i++) {
       const x = g.ax + ((g.bx - g.ax) * i) / 40
       const z = g.az + ((g.bz - g.az) * i) / 40
-      if (Math.hypot(x - lays.point.x, z - lays.point.z) > 1.5) assert.ok(legDistance(act1, x, z) > 1, 'clear of Act 1\'s legs')
+      if (n < 7 && Math.hypot(x - lays.point.x, z - lays.point.z) > 1.5) assert.ok(legDistance(act1, x, z) > 1, 'clear of Act 1\'s legs')
     }
     // other sectors' middles (their machines and holograms): a leg passes only its own two
     for (const s of sectors) {
@@ -233,7 +233,7 @@ test('the live branch: the loop locks, the prism rises and the branch lands on H
   }
   assert.equal(run(config.branch.prismSeconds + 6), 0, 'it lands on Honeycomb\'s receiver')
   const graph = []
-  for (const key of MIRRORS) {
+  for (const key of RUN10) {
     const id = LEVELS[key].sector
     p = solveLevel(p, key)
     assert.equal(p.sectors[id].state, 'solved')
@@ -254,12 +254,12 @@ test('the live branch: the loop locks, the prism rises and the branch lands on H
   assert.equal(m.prism, 0)
 })
 
-test('the save (version 4) keeps each new machine\'s state; an old one starts fresh; the new holograms are their real scenes\' shapes', () => {
-  assert.equal(config.save.version, 4)
+test('the save keeps each new machine\'s state; an old one starts fresh; the new holograms are their real scenes\' shapes', () => {
+  assert.ok(config.save.version >= 4)
   let p = lockLoop(freshProgress())
-  p = { ...p, act2: { honeycomb: 0x4c, words: 'DRO', lock: 11, abacus: 145, rails: 22 } }
+  p = { ...p, act2: { ...freshAct2(), honeycomb: 0x4c, words: 'DRO', lock: 11, abacus: 145, rails: 22 } }
   assert.deepEqual(parseSave(serialize(p)).act2, p.act2)
-  assert.equal(parseSave(serialize({ ...p, v: 3 })), null)
+  assert.equal(parseSave(serialize({ ...p, v: config.save.version - 1 })), null)
   assert.equal(parseSave(serialize({ ...p, act2: { ...p.act2, words: 'drool!' } })), null)
   assert.equal(parseSave(serialize({ ...p, act2: undefined })), null)
   for (let l = 5; l <= 10; l++) {
@@ -271,7 +271,7 @@ test('the save (version 4) keeps each new machine\'s state; an old one starts fr
 import { writeBeam } from '../src/world/lights.js'
 import { writeLaser } from '../src/world/laserStrips.js'
 import { particleFx, stepEmitters } from '../src/world/particles.js'
-import { BEAM_HALF } from '../src/world/lights.js'
+import { STRIPS } from '../src/world/laserStrips.js'
 
 v8.setFlagsFromString('--expose-gc')
 const gc = vm.runInNewContext('gc')
@@ -297,7 +297,7 @@ test("the new frame code makes no garbage (10,000 frames): the branch, both beam
   const p = solveLevel(solveLevel(skipToAct2(freshProgress()), 'H'), 'L')
   syncBranch(m, p)
   m.dt = 1 / 60
-  const geo = { attributes: { position: { array: new Float32Array(BEAM_HALF * 2 * 12), needsUpdate: false }, aB: { array: new Float32Array(BEAM_HALF * 2 * 12), needsUpdate: false } } }
+  const geo = { attributes: { position: { array: new Float32Array(STRIPS * 12), needsUpdate: false }, aB: { array: new Float32Array(STRIPS * 12), needsUpdate: false } } }
   const lays = branchLayouts()
   const looks = {
     hc: H.createHoneycombFx(0x4c, lays.stops.H.wall),

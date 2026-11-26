@@ -102,8 +102,12 @@ const GLYPHS = {
   '>': [[0, 0.5, 0.6, 0.5], [0.6, 0.5, 0.32, 0.82], [0.6, 0.5, 0.32, 0.18]],
   '+': [[0.3, 0.15, 0.3, 0.85], [0, 0.5, 0.6, 0.5]],
   '=': [[0, 0.32, 0.6, 0.32], [0, 0.68, 0.6, 0.68]],
+  // Run 11: minus, times and a small x (the Vault's equations, the Dark Ring's negatives)
+  '-': [[0.08, 0.5, 0.52, 0.5]],
+  '×': [[0.1, 0.25, 0.5, 0.75], [0.1, 0.75, 0.5, 0.25]],
+  x: [[0.08, 0.05, 0.52, 0.6], [0.08, 0.6, 0.52, 0.05]],
 }
-function stroke(ax, ay, bx, by, w, d, part) {
+export function stroke(ax, ay, bx, by, w, d, part) {
   const len = Math.hypot(bx - ax, by - ay)
   return tag(new BoxGeometry(len + w, w, d).rotateZ(Math.atan2(by - ay, bx - ax)).translate((ax + bx) / 2, (ay + by) / 2, 0), part)
 }
@@ -119,12 +123,12 @@ export function carveText(text, h, w, part = PART.engrave, d = 0.012, gap = h * 
   })
   return out
 }
-const at = (list, x, y, z) => move(list, (g) => g.translate(x, y, z))
+export const at = (list, x, y, z) => move(list, (g) => g.translate(x, y, z))
 
 // ── SHARED BITS ─────────────────────────────────────────────────────────
 // A lever on a face (+z): its shaft and knob pointing out (+z), as piece i
 // (it turns up for a positive angle about its pivot).
-function lever(parts, i, x, y, z, len = 0.3, knob = 0.05, shaft = 0.016) {
+export function lever(parts, i, x, y, z, len = 0.3, knob = 0.05, shaft = 0.016) {
   const g = [
     tag(new CylinderGeometry(0.024, 0.024, 0.09, 12).rotateZ(Math.PI / 2).translate(x, y, z), PART.lever),
     tag(new CylinderGeometry(shaft * 0.7, shaft, len, 10).rotateX(Math.PI / 2).translate(x, y, z + len / 2), PART.lever),
@@ -133,7 +137,7 @@ function lever(parts, i, x, y, z, len = 0.3, knob = 0.05, shaft = 0.016) {
   parts.push(...asPiece(g, i, { pivot: [x, y, z], turn: [-1, 0, 0] }))
 }
 // A carved slot with a brass edge behind a lever (on a face at z).
-function leverSlot(parts, x, y, z, wide = 0.1, tall = 0.5) {
+export function leverSlot(parts, x, y, z, wide = 0.1, tall = 0.5) {
   parts.push(box(wide, tall, 0.008, x, y, z + 0.004, PART.slot))
   const bw = 0.014
   parts.push(box(wide + 2 * bw, bw, 0.016, x, y + tall / 2 + bw / 2, z + 0.008, PART.brass))
@@ -141,24 +145,24 @@ function leverSlot(parts, x, y, z, wide = 0.1, tall = 0.5) {
   for (const sx of [-1, 1]) parts.push(box(bw, tall, 0.016, x + sx * (wide / 2 + bw / 2), y, z + 0.008, PART.brass))
 }
 // A brass frame (the usable glow) round a face w × h centered on (x, y) at z.
-function faceFrame(parts, x, y, z, w, h, t = 0.04) {
+export function faceFrame(parts, x, y, z, w, h, t = 0.04) {
   parts.push(box(w, t, 0.03, x, y + h / 2 - t / 2, z, PART.frame))
   parts.push(box(w, t, 0.03, x, y - h / 2 + t / 2, z, PART.frame))
   for (const sx of [-1, 1]) parts.push(box(t, h - 2 * t, 0.03, x + sx * (w / 2 - t / 2), y, z, PART.frame))
 }
 // A steam valve on a pipe out of the sand, its relief nozzle at (x, y, z).
-function steamValve(parts, [x, y, z]) {
+export function steamValve(parts, [x, y, z]) {
   pipe(parts, [[x - 0.45, 0.22, z], [x - 0.12, 0.22, z], [x, 0.14, z], [x, -0.25, z]], 0.04, PART.patina)
   parts.push(rod(V3(x - 0.3, 0.22, z), V3(x - 0.3, 0.34, z), 0.012, PART.brass, 8))
   valve(parts, x - 0.3, 0.36, z, 0.07, V3(0, 1, 0))
   parts.push(cyl(0.02, 0.028, 0.12, x, y - 0.06, z, PART.brass, 10))
 }
 // The machine's two lanterns on the sand.
-function lanterns(parts, lay) {
+export function lanterns(parts, lay) {
   for (const l of lay.lanterns) lantern(parts, l.lx, l.y - lay.center.y, l.lz)
 }
 // A gear train (channel `ch` turning, `ch + 1` meshing with it) facing +z at (x, y, z).
-function gearTrain(parts, x, y, z, r, ch) {
+export function gearTrain(parts, x, y, z, r, ch) {
   gear(parts, x, y, z, r, 16, 0.025, ch, PART.polished)
   gear(parts, x + r * 1.75, y - r * 0.35, z, r * 0.78, 12, 0.025, ch + 1, PART.brass)
 }
@@ -603,7 +607,7 @@ export function buildLock(lay, openAngle) {
 // ── LESSON 9, THE ABACUS ────────────────────────────────────────────────
 // pieces 0..7 row 3's beads, 8..11 the small adder's beads, 12 the mirror.
 export const ABACUS_MIRROR = 12
-function bead(r, x, y, z, part) {
+export function bead(r, x, y, z, part) {
   return tag(new SphereGeometry(r, 14, 10).scale(1, 0.72, 1).translate(x, y, z), part)
 }
 export function buildAbacus(lay, openAngle) {
@@ -743,7 +747,7 @@ export function buildRails(lay, openAngle) {
   return finish(parts)
 }
 
-// ── THE MULTIPLIER'S PLACEHOLDER RECEIVER (until Run 11) ────────────────
+// ── A PLACEHOLDER RECEIVER (Run 10: The Multiplier's; Run 11: Doors') ───
 export function buildReceiver() {
   const parts = []
   const y = BY()

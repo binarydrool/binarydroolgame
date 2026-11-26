@@ -616,6 +616,9 @@ const config = {
     closedTurn: 8, // an unsolved sector's mirror is turned this many of its 16 steps away from sending the branch on (8 = its back to it)
     receiverGlow: 2.6, // how bright a receiver's glass glows red while the branch ends in it
     landChime: 0.2, // the soft chime when the branch lands on the next sector's receiver (its hologram rises there)
+    maxLegs: 16, // the most straight pieces the branch is drawn as (Run 11: 13, prism to Doors; fixed: the laser mesh's strips)
+    lightRange: 85, // only the branch's legs this near you (meters) light the sand and machines (the fixed 8 light slots: a leg further off is fogged out anyway)
+    lightMove: 6, // ...and that choice is made again once you have walked this far (meters)
   },
   prism: {
     side: 0.46, // the glass prism's triangle (meters a side)
@@ -624,11 +627,14 @@ const config = {
     glow: 1.7, // how bright its glass glows while it splits the beam
     blockRadius: 0.6, // you walk round it (meters)
   },
-  // Ring Lock L (lesson 8): when its sector opens, Ring 1's byte shows on
-  // the Gate column as 8 tall bands of light, top to bottom (lit = 1)
+  // The Ring Locks (lessons 8, 16, 24, 32): when one's sector opens, its
+  // ring's byte shows on the Gate column as 8 tall bands of light, top to
+  // bottom (lit = 1). THE BANDS PLAN (Run 11): each ring has its own height
+  // range, stacked up the column in the order they open (L, O, V, E), each
+  // shorter than the one below, since you read it from nearer the Gate
+  // (L from Ring 1, 197 m out; E from Ring 4, 62 m out): one draw for all four.
   gateBands: {
-    from: 13, // the lowest band's foot (meters up the column)...
-    to: 43, // ...the highest band's top
+    rings: [[13, 43], [46, 70], [73, 91], [94, 106]], // each ring's bands, from foot to top (meters up the column): L (Ring 1, kept from Run 10), O, V, E
     gap: 0.24, // the dark gap between bands (share of one band's height)
     radius: 3.14, // the bands sit just outside the column's surface (meters)
     color: '#ffe9b0', // a lit band's light (warm white gold)
@@ -729,8 +735,85 @@ const config = {
     lanterns: [[-2.2, 1.5], [2.25, 1.35]],
     view: { x: -0.2, distance: 3.4, height: 1.8, lookHeight: 1.5, seconds: 0.7 },
   },
+  // ── RING 2 (Run 11): lessons 11 to 16, Act 3's clockwork counting house ──
+  // (rules in src/levels/, places in act2Layout.js, shapes in world/act3Parts.js)
   multiplier: {
-    receiver: 3.6, // The Multiplier's placeholder receiver post stands this far from its sector's middle, toward Mirror Rails (until Run 11)
+    pitch: 0.19, // between the engine's 8 columns (bits)
+    regY: 2.3, // the fixed carved register (00001011) on top: its row above the sand
+    rowY: [1.95, 1.7, 1.45, 1.2], // the 4 rows that hold it shifted 0, 1, 2 and 3 places left
+    sumY: 0.78, // the running sum register's lamps
+    carryY: 0.93, // the carry lamps over the sum (a carry ripples across them)
+    drop: 0.14, // a row dropped into the sum slides this far forward, toward you (meters)
+    leverX: 1.15, // each row's big lever (local x, on the frame's right)
+    ripple: 0.09, // a carry ripples across one column in this long (seconds)
+    plaque: { x: -1.5, z: 0.95, y: 1.6, width: 0.62, height: 0.3 }, // the ornate plaque carved ×0101 (eye level)
+    lanterns: [[-2.2, 1.5], [2.2, 1.45]],
+    view: { x: 0.2, distance: 3.2, height: 1.8, lookHeight: 1.55, seconds: 0.7 },
+  },
+  darkRing: {
+    y: 1.5, // the dark iron ring's middle above the sand
+    radius: 1.02, // its outer edge (meters)
+    marks: 0.8, // its 16 carved marks sit this far from the hub
+    mark: 0.17, // a mark's shutter (meters a side)
+    hub: 0.2, // the brass hub's radius (the pointer turns on it)
+    beat: 0.75, // the pointer steps round one mark a beat (seconds: the Gate's heartbeat)
+    stepSeconds: 0.22, // ...each step takes this long
+    flipSeconds: 0.5, // the ring's shutters flip round in this long when the invert lever is pulled...
+    flipStagger: 0.025, // ...one after another, this far apart (seconds)
+    console: { z: 1.05, width: 2.3, height: 0.95, depth: 0.5 }, // the stone console with the 8 levers and the invert and +1 levers
+    leverGap: 0.15, // between the 8 levers
+    leverY: 0.7, // their pivots above the sand
+    bigX: 0.92, // the invert lever (left) and the +1 lever (right) stand this far out from the middle (local x)
+    plaque: { x: 1.65, z: 0.4, y: 1.6, width: 0.42, height: 0.3 }, // the plaque carved −6
+    lanterns: [[-2.15, 1.55], [2.3, 1.6]],
+    view: { x: 0, distance: 3.4, height: 1.8, lookHeight: 1.45, seconds: 0.7 },
+  },
+  takeAway: {
+    shift: -4.5, // the machine stands this far east of its sector's middle (meters; minus = west): off the held loop's first leg (x = 0), which runs right through the sector
+    width: 1.5, // the frame's inside width (8 rods), like the Abacus
+    rowY: [2.15, 1.55, 0.95], // row 1 (fixed 01011001), row 2 (yours), the sum row (the engine's)
+    rod: 0.42, // a rod's height
+    bead: 0.058, // a bead's radius
+    ripple: 0.09, // the sum's carry ripples across one rod in this long (seconds)
+    ballDrop: 0.55, // the carry ball falls this far into its tray (meters)
+    levers: [-1.55, 0.75], // the invert and +1 levers' stand (local x, z)
+    plaque: { x: 1.55, z: 0.6, y: 1.62, width: 0.7, height: 0.38 }, // the plaque carved 01011001 over − 00011101 (eye level, at the frame's right)
+    lanterns: [[-2.3, 1.45], [2.25, 1.5]],
+    view: { x: 0, distance: 3.3, height: 1.8, lookHeight: 1.5, seconds: 0.7 },
+  },
+  overflow: {
+    start: 250, // the counter's start (11111010)
+    wheelY: 2.15, // the odometer's 8 bit wheels' axle above the sand
+    wheel: 0.13, // a wheel's radius
+    wheelWidth: 0.15, // ...and width
+    pitch: 0.19, // between wheels
+    countRate: 9, // the wheels count this many a second as they roll to the new total
+    hookY: 1.45, // the 5 hooks under the odometer
+    shelfY: 0.5, // the weights rest on a shelf this high until hung
+    hookGap: 0.34, // between hooks
+    ballDrop: 0.6, // the 9th bit's ball falls this far into its tray (meters)
+    plaque: { x: -1.55, z: 0.85, y: 1.6, width: 0.34, height: 0.3 }, // the plaque carved 3
+    lanterns: [[-2.25, 1.4], [2.2, 1.55]],
+    view: { x: 0, distance: 3.3, height: 1.85, lookHeight: 1.6, seconds: 0.7 },
+  },
+  vault: {
+    door: { y: 1.82, z: 0.28, radius: 1.24, depth: 0.26 }, // the great round door: its middle above the sand and its local z (it closes against the frame's face; the branch at 2.9 m strikes its top)
+    frame: 1.5, // the carved stone and brass frame's outer radius round it
+    mirrorZ: -0.6, // the mirror inside, behind the door (local z)
+    openAngle: 100, // the door swings open this far (degrees, on its left hinge; its bolts slide back first; it takes branch.turnSeconds)
+    lecterns: [[-1.25, 3.3], [0, 3.5], [1.25, 3.3]], // the three equation plaques' stone lecterns (local x, z), clear of the door's swing
+    plaqueY: 1.45, // each plaque's middle above the sand
+    leverY: 1.0, // each row of 4 levers
+    leverGap: 0.15,
+    wingStone: [-4.0, 1.2], // room kept free at the pad's edge for the Wing Stone (Run 16; local x, z)
+    lanterns: [[-2.3, 1.7], [2.35, 1.6]],
+    view: { x: 0, distance: 5.4, height: 1.85, lookHeight: 1.45, seconds: 0.7 },
+  },
+  ringLockO: {
+    lanterns: [[-2.0, 1.3], [2.0, 1.25]], // the same brass lock as Ring Lock L (ringLock), its own two lanterns
+  },
+  doors: {
+    receiver: 3.6, // Doors' placeholder receiver post (until Run 12) stands this far from its sector's middle, toward Ring Lock O
   },
 
   // ── MATERIALS: the CC0 textures and the HDR (Run 9, world/assets.js) ──
@@ -882,7 +965,7 @@ const config = {
   // ── SAVING ──────────────────────────────────────────────────────────
   save: {
     key: 'binarydroolgame.save', // the browser storage key (localStorage)
-    version: 4, // bump when the save's shape changes: an old save then starts a fresh game (3 = Run 8's Act 1 settings and the loop; 4 = Run 10's Act 2 and 3 machines)
+    version: 5, // bump when the save's shape changes: an old save then starts a fresh game (3 = Run 8's Act 1 settings and the loop; 4 = Run 10's Act 2 and 3 machines; 5 = Run 11's Ring 2 machines)
   },
 
   // ── THE MAPS ─────────────────────────────────────────────────────────

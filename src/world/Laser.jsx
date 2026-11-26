@@ -11,8 +11,8 @@ import { BRANCH_LANDED, branchMachine, branchOn, sectorOfStop, stepBranch, syncB
 import { LOOP_OPENS, addCodex, lockLoop } from '../progress/progress.js'
 import { unveil, updateProgress, veil } from '../progress/store.js'
 import { act1Red, beamMaterial, shared } from './materials.js'
-import { BEAM_HALF, writeBeam } from './lights.js'
-import { writeLaser } from './laserStrips.js'
+import { writeBeam } from './lights.js'
+import { STRIPS, writeLaser } from './laserStrips.js'
 import { particleFx } from './particles.js'
 import { WATER } from './shaders.js'
 
@@ -144,7 +144,7 @@ function laserGeometry(max) {
 export default function Laser({ progress, water }) {
   const Bm = config.beam
   const geo = useMemo(() => {
-    const g = laserGeometry(BEAM_HALF * 2)
+    const g = laserGeometry(STRIPS)
     const empty = { n: 0, y: 0, segs: [] }
     writeLaser(g, empty, 0, false)
     writeLaser(g, empty, 1, false)
@@ -176,7 +176,7 @@ export default function Laser({ progress, water }) {
   const glow2Ref = useRef()
   const seen = useRef(-1)
   const wasOn = useRef(false)
-  const br = useRef({ traced: -1, shown: -1, on: false })
+  const br = useRef({ traced: -1, shown: -1, on: false, lx: 0.5, lz: 0.5 })
 
   useFrame((state, dt) => {
     const t0 = performance.now()
@@ -265,8 +265,12 @@ export default function Laser({ progress, water }) {
 // rewritten only while it grows or when its path changes; where it ends a
 // hot glow (at the growing tip too) and, once landed, sparks; landing on a
 // receiver lifts that sector's veil (its hologram rises) with a soft chime.
+// Its light (Run 11) takes only the legs near you: chosen again once you
+// have walked branch.lightMove meters.
 function stepTheBranch(bm, dt, geo, seen, glow, glowMat, t) {
   bm.dt = dt
+  bm.camX = live.x
+  bm.camZ = live.z
   const ev = stepBranch(bm)
   const on = branchOn(bm)
   const sp = particleFx.spark2
@@ -287,7 +291,9 @@ function stepTheBranch(bm, dt, geo, seen, glow, glowMat, t) {
     seen.traced = bm.traced
     seen.shown = bm.shown
     writeLaser(geo, bm.trace, 1, true, bm)
-    writeBeam(bm.trace, true, undefined, 1, bm)
+    writeBeam(bm.trace, true, undefined, 1, bm, bm)
+    seen.lx = bm.camX
+    seen.lz = bm.camZ
     // the tip: where the drawn branch ends now
     const tr = bm.trace
     let left = bm.shown
@@ -316,6 +322,15 @@ function stepTheBranch(bm, dt, geo, seen, glow, glowMat, t) {
     sp.ny = 0.25
     sp.nz = nz
     glow.position.set(sp.x, sp.y, sp.z)
+  } else {
+    const mx = bm.camX - seen.lx
+    const mz = bm.camZ - seen.lz
+    const far = config.branch.lightMove
+    if (mx * mx + mz * mz > far * far) {
+      writeBeam(bm.trace, true, undefined, 1, bm, bm)
+      seen.lx = bm.camX
+      seen.lz = bm.camZ
+    }
   }
   glow.visible = true
   glowMat.uniforms.uIntensity.value = config.beam.hitGlow * (0.85 + 0.15 * Math.sin(t * 29) * Math.sin(t * 15.7))
