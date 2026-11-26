@@ -21,9 +21,8 @@ export function sceneFrame(center) {
 }
 
 // LEVEL 1, THE SWITCHBOARD: the panel (its plinth's footprint), its 8
-// levers, the 3 lamps, Master's button, the orb on top, the sign on its
-// side, the cables running toward the Gate and the circles you can't walk
-// through. Local x runs along the panel (left to right as you face it),
+// levers, its one lamp, the laser emitter, the orb on top, the cables
+// running toward the Gate and the circles you can't walk through. Local x runs along the panel (left to right as you face it),
 // local z out of its face toward the Gate. Every world y is the sand's real
 // height under that piece (meters); `ly` is a height above the sand.
 export function switchboardLayout(center) {
@@ -46,7 +45,6 @@ export function switchboardLayout(center) {
   }
   const panel = { ...place(0, 0), hx, hz, face, foot }
   const levers = Array.from({ length: 8 }, (_, k) => ({ ...place((k - 3.5) * V.spacing, face + 0.02), ly: V.height }))
-  const lamps = Array.from({ length: 3 }, (_, k) => ({ ...place((k - 1) * B.lamps.spacing, face), ly: B.lamps.height }))
   // the cables: from the plinth's front, down onto the sand, along it toward
   // the Gate, then sinking in. Each point: local lx, lz, and ly (the cable's
   // middle above the sand there), plus world x, z and y (the sand).
@@ -77,11 +75,10 @@ export function switchboardLayout(center) {
     toWorld: f.toWorld,
     panel,
     levers,
-    lamps,
-    button: { ...place(0, face), ly: B.button.height },
+    lamp: { ...place(0, face), ly: B.lamp.height },
+    // the laser leaves the panel's face here (a little out from it), toward the Gate
+    emitter: { ...place(0, face + 0.03), ly: B.emitter.height },
     orb: { ...place(0, B.orb.out), ly: B.orb.height },
-    // the carved sign on the panel's right side (as you face it), at eye height, facing out
-    sign: { ...place(P.width / 2 + B.sign.depth / 2, 0), ly: B.sign.height },
     cables,
     blockers,
   }

@@ -1,16 +1,20 @@
 import config from '../game.config.js'
-import { DISC, GATE_ID } from '../sectors/geometry.js'
+import { DISC, GATE_ID, sectorIdOf } from '../sectors/geometry.js'
 import { STATES } from '../sectors/sectors.js'
 
-// PROGRESS: the unlock chain, each sector's state, gems, finished layers and
+// PROGRESS: the unlock graph, each sector's state, gems, finished layers and
 // codex entries, and saving them in the browser. Plain JavaScript (no React,
 // no three.js), so the Node tests check it. Progress objects are never
 // changed in place: every change returns a new one (React sees it change).
 //
-// The unlock chain is one fixed, designed order: levels 1 to 32 in number
-// order (level n sits in ring ceil(n / 8), slice ((n − 1) mod 8) + 1), then
-// the Gate. A new game starts with only level 1 (the Switchboard) new. Solving
-// a sector's Prove layer marks it solved and makes the next one new.
+// THE UNLOCK GRAPH (Run 7, the beam spine): sectors open along the beam's
+// path, not ring by ring. Solving a sector makes every sector it opens new
+// (one or more). A new game starts with only the Switchboard (level 1) new.
+//  Switchboard (Ring 1 slice 1) → A, the Pulley (Ring 4 slice 5, just south
+//  of the Gate) → B (Ring 3 slice 8, upper left) and C (Ring 3 slice 2,
+//  upper right). What opens after the loop is left open for now.
+// Each sector's floor still shows its own bit once solved (the floor reads
+// LOVE whatever order they're solved in).
 //
 // States: locked → new (unlocked, not visited: pulses gold) → open (you
 // have been in it) → solved. Each sector also remembers whether you walked
@@ -18,28 +22,31 @@ import { STATES } from '../sectors/sectors.js'
 
 export const LEVEL_COUNT = DISC.rings * DISC.slices
 export const LAYERS = ['learn', 'prove', 'master']
+const A = sectorIdOf(4, 5)
+const B = sectorIdOf(3, 8)
+const C = sectorIdOf(3, 2)
+export const START_ID = sectorIdOf(1, 1) // the Switchboard
+export const SPINE = { switchboard: START_ID, A, B, C }
 
-// Where level n is: its ring and slice (and so its sector id).
-export function placeOfLevel(n) {
-  return { ring: Math.ceil(n / DISC.slices), slice: ((n - 1) % DISC.slices) + 1 }
+// Every sector id (1..32, then the Gate).
+export const ALL_IDS = [...Array.from({ length: LEVEL_COUNT }, (_, i) => i + 1), GATE_ID]
+
+// What solving each sector opens (sector ids). Sectors not listed open nothing yet.
+export const UNLOCK_GRAPH = {
+  [START_ID]: [A],
+  [A]: [B, C],
+  [B]: [],
+  [C]: [],
 }
-export function sectorOfLevel(n) {
-  const { ring, slice } = placeOfLevel(n)
-  return (ring - 1) * DISC.slices + slice
-}
 
-// The designed order, as sector ids: level 1 ... level 32, then the Gate.
-export const UNLOCK_CHAIN = [...Array.from({ length: LEVEL_COUNT }, (_, i) => sectorOfLevel(i + 1)), GATE_ID]
-
-export function nextInChain(id) {
-  const i = UNLOCK_CHAIN.indexOf(id)
-  return i >= 0 && i < UNLOCK_CHAIN.length - 1 ? UNLOCK_CHAIN[i + 1] : null
+export function opensOf(id) {
+  return UNLOCK_GRAPH[id] ?? []
 }
 
 export function freshProgress() {
   const sectors = {}
-  for (const id of UNLOCK_CHAIN) sectors[id] = { state: 'locked', solid: false, layers: {} }
-  sectors[UNLOCK_CHAIN[0]].state = 'new'
+  for (const id of ALL_IDS) sectors[id] = { state: 'locked', solid: false, layers: {} }
+  sectors[START_ID].state = 'new'
   return { v: config.save.version, sectors, gems: 0, codex: [] }
 }
 
@@ -63,16 +70,16 @@ export function makeSolid(p, id) {
   return withSector(visit(p, id), id, { solid: true })
 }
 
-// Marks the sector solved and makes the next one in the chain new.
+// Marks the sector solved and makes every sector it opens new.
 export function solveSector(p, id) {
   if (!has(p, id)) return p
   let out = withSector(p, id, { state: 'solved', solid: true, layers: { prove: true } })
-  const next = nextInChain(id)
-  if (next && out.sectors[next].state === 'locked') out = withSector(out, next, { state: 'new' })
+  for (const next of opensOf(id)) if (out.sectors[next].state === 'locked') out = withSector(out, next, { state: 'new' })
   return out
 }
 
-// A layer is done. Prove solves the sector.
+// A layer is done. Prove solves the sector (a one play puzzle, like the
+// Switchboard, finishes 'prove' straight away).
 export function finishLayer(p, id, layer) {
   if (!has(p, id) || !LAYERS.includes(layer)) return p
   if (layer === 'prove') return solveSector(p, id)
@@ -93,7 +100,7 @@ export function addCodex(p, entry) {
 // ?dev: every locked sector opens (nothing is marked solved).
 export function unlockAll(p) {
   let out = p
-  for (const id of UNLOCK_CHAIN) if (out.sectors[id].state === 'locked') out = withSector(out, id, { state: 'open' })
+  for (const id of ALL_IDS) if (out.sectors[id].state === 'locked') out = withSector(out, id, { state: 'open' })
   return out
 }
 
@@ -123,7 +130,7 @@ export function parseSave(text) {
   if (!Number.isInteger(d.gems) || d.gems < 0 || d.gems > 999) return null
   if (!Array.isArray(d.codex) || !d.codex.every((c) => typeof c === 'string')) return null
   const out = freshProgress()
-  for (const id of UNLOCK_CHAIN) {
+  for (const id of ALL_IDS) {
     const s = d.sectors[id]
     if (!s || typeof s !== 'object' || !STATES.includes(s.state) || typeof s.solid !== 'boolean') return null
     if (!s.layers || typeof s.layers !== 'object') return null
@@ -134,7 +141,7 @@ export function parseSave(text) {
   out.gems = d.gems
   out.codex = [...new Set(d.codex)]
   // something must be playable: at least one sector new, open or solved
-  if (!UNLOCK_CHAIN.some((id) => out.sectors[id].state !== 'locked')) return null
+  if (!ALL_IDS.some((id) => out.sectors[id].state !== 'locked')) return null
   return out
 }
 

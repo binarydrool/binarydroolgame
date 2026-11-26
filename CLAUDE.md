@@ -1,6 +1,6 @@
 # binarydroolgame
 
-A third person 3D puzzle game (V: first person), set inside a switched-off computer on the sea
+A first person 3D puzzle game, set inside a switched-off computer on the sea
 floor, that teaches how computers really work, from one bit up to a running program.
 It runs on the web, on desktops only (Chrome, Safari, Firefox), with mouse and keyboard.
 
@@ -33,25 +33,30 @@ packages: `glslang-validator-prebuilt-predownloaded` (the shader check) and
 - `src/opening/`: lining up the 3D world with the painting (`align.js`).
 - `src/frame/`: the painted portal frame (copied from the portal; its layers in `layers/`).
 - `src/world/`: the 3D world (sand with the sector seams, the Gate column,
-  orb, binary, rays, bits, water and dome, the player and third person
-  camera and the close views (`Player.jsx`), the man (`ManModel.jsx`), the sand's height in
-  plain JS (`ground.js`), post effects).
+  orb, binary, rays, bits, water and dome, the player in first person and
+  the close views (`Player.jsx`), the man (`ManModel.jsx`: only in the
+  opening glide, never drawn after landing), the laser (`Laser.jsx`), the
+  sand's height in plain JS (`ground.js`), post effects).
 - `public/models/`: `man.glb` (CC0, Quaternius) and its license.
 - `tools/build-man.mjs`: rebuilds `man.glb` (with its closed hood and
   boots) from the original FBX, kept in `.cache/man-source/` (git ignores
   it). Run by hand, never by the game or the build.
 - `src/sectors/`: the 33 sectors (`sectors.js`), the disc's math (`geometry.js`,
   shared by the world, the maps and the tests), what's near (`nearby.js`),
-  the surge's path along the seams to the next sector (`surge.js`).
-- `src/progress/`: the unlock chain, sector states and saving (`progress.js`,
-  plain JS), the live store React reads (`store.js`, with the veil that
-  keeps a just-unlocked sector looking locked until the surge reaches it).
+  the surge's straight path to the sector it opens (`surge.js`).
+- `src/progress/`: the unlock graph (the beam spine: a sector can open
+  several), sector states and saving (`progress.js`, plain JS), the live
+  store React reads (`store.js`, with the veil that keeps just-unlocked
+  sectors looking locked until the surge reaches them).
+- `src/beam/`: the beam engine in plain JS (`beam.js`: the laser, mirror
+  cubes, blockers, targets, the Gate letting it pass, the 9 s loop) and
+  Act 1's beam spine with its solver (`spine.js`).
 - `src/levels/`: each level's rules in plain JS (Level 1, the Switchboard:
-  `switchboard.js`), where each puzzle's pieces stand on the sand
+  `switchboard.js`, with its per-frame look), where each puzzle's pieces stand on the sand
   (`layout.js`) and the placeholder hologram shapes (`shapes.js`). The 3D
   side is in `src/world/` (`SwitchboardScene.jsx` with its shapes
   `switchboardParts.js` and shaders `switchboardMaterials.js`;
-  `Holograms.jsx`, `Interact.jsx`, `materials.js`).
+  `Holograms.jsx`, `Interact.jsx`, `materials.js`, `Laser.jsx`).
 - `src/map/`: the legend map and the full map (SVG).
 - `src/engine/`: the frame loop (`loop.js`), the quality ladder and GPU kinds
   (`ladder.js`, plain JS), the GPU check (`gpu.js`), the canvas hook
@@ -90,15 +95,25 @@ numbers in components. Code reads `config.*` directly.
   causes) working.
 - Only many missed beats over time step down: a stall or a long task alone
   never may. The ladder is held before landing and while the map is open.
-- Every puzzle gets one carved picture sign (no words) and a flat sand pad;
-  every piece sits on the sand's real height (`layout.js`, tested).
+- No garbage per frame: no new vectors, colors, arrays, objects or
+  closures in any frame's work (reuse). Numbers a frame changes live in
+  objects' own fields (V8 boxes numbers handed to functions that aren't
+  inlined); per-frame logic goes in plain JS so `test/frame-garbage.test.js`
+  can run it 10,000 times and check the heap. New per-frame code notes its
+  time for `?perf` (`note('world: ...', ms)` in busy.js).
+- Never change a postprocessing effect's props mid-game (it rebuilds the
+  effect and compiles its shaders): set values on the effect object.
+- A puzzle gets a carved picture sign (no words) only if it needs one;
+  every puzzle gets a flat sand pad and every piece sits on the sand's real
+  height (`layout.js`, tested).
 
 ## Hidden switches (one link: `src/engine/env.js`)
 
 - **Locally** (`npm run local` → localhost or 127.0.0.1) the dev tools and
   the full `?perf` meter are on by default: click a sector on either map to
   jump there, the dev panel (reset progress, solve this sector, unlock
-  everything), and `?states` / `?states=all` previews. F hides or shows
+  everything, fire the laser, aim the mirrors), and `?states` /
+  `?states=all` previews. F hides or shows
   the meter. `?play` turns all of that off (test as a player).
 - **Any other host** (the public site): no dev tools at all (`?dev` does
   nothing); the meter only with `?perf`.
@@ -110,9 +125,11 @@ numbers in components. Code reads `config.*` directly.
   shader check builds them exactly as three.js does for WebGL 2 and
   compiles and links them with glslangValidator. A new shader file must
   list its programs there or the test fails. Every puzzle's rules live in plain
-  JS under `src/levels/` (no three.js) and get a Node solver test that
-  proves every layer can be solved. The unlock chain and saving have tests
-  too; keep them passing when they change.
+  JS under `src/levels/` or `src/beam/` (no three.js) and get a Node solver
+  test that proves it can be solved. The unlock graph and saving have tests
+  too; keep them passing when they change. The beam engine and the spine
+  have their own tests (`test/beam.test.js`), and the frame updates a
+  garbage test (`test/frame-garbage.test.js`).
 
 ## Hard rules (every run)
 

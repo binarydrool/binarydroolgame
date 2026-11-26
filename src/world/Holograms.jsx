@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { BoxGeometry, ConeGeometry, CylinderGeometry, SphereGeometry, TorusGeometry } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import config from '../game.config.js'
-import { SHAPES, shapeHeight } from '../levels/shapes.js'
+import { SHAPES, SPINNING, shapeHeight } from '../levels/shapes.js'
 import { holoMaterial, solidMaterial } from './materials.js'
 import { groundAt } from './ground.js'
 
@@ -14,7 +14,8 @@ import { groundAt } from './ground.js'
 // Level 1's real scene is SwitchboardScene.jsx: its hologram fades as the
 // real panel turns solid out of it (no stone shape is left behind). A
 // sector held back by the veil (the surge is still running to it) shows
-// nothing yet; once unveiled its hologram rises out of the sand.
+// nothing yet; once unveiled its hologram rises out of the sand. The mirror
+// cubes' holograms (Sectors B and C) turn slowly.
 // Mounted only for sectors near you (the nearby hook in World.jsx), plus
 // every new one (there are only ever one or two), so far ones cost nothing.
 // One draw call each (the shape's parts are merged).
@@ -43,14 +44,14 @@ function geometryFor(level) {
   return out
 }
 
-export default function Holograms({ sectors, progress, near, veiled = null, water }) {
+export default function Holograms({ sectors, progress, near, veiled = [], water }) {
   // sectors that were already unlocked when the game loaded appear risen;
   // ones that unlock now rise out of the sand
   const atStart = useRef(null)
   if (!atStart.current) atStart.current = new Set(sectors.filter((s) => progress.sectors[s.id]?.state !== 'locked').map((s) => s.id))
   const show = sectors.filter((s) => {
     const st = progress.sectors[s.id]
-    if (s.ring === 0 || !SHAPES[s.level] || !st || st.state === 'locked' || s.id === veiled) return false
+    if (s.ring === 0 || !SHAPES[s.level] || !st || st.state === 'locked' || veiled.includes(s.id)) return false
     return st.state === 'new' || near.has(s.id)
   })
   return show.map((s) => (
@@ -72,6 +73,8 @@ function Hologram({ sector, solid, isNew, rise, real, water }) {
   )
   const holoRef = useRef()
   const stoneRef = useRef()
+  const spinRef = useRef()
+  const spin = SPINNING.has(sector.id) ? (Math.PI * 2) / Math.max(1, H.spinSeconds) : 0
   const k = useRef({ rise: rise ? 0 : 1, solid: solid ? 1 : 0 })
   holo.uniforms.uHeight.value = height
 
@@ -84,14 +87,17 @@ function Hologram({ sector, solid, isNew, rise, real, water }) {
     stone.uniforms.uDissolve.value = v.solid * 1.05
     holoRef.current.visible = v.solid < 1
     stoneRef.current.visible = v.solid > 0 && !real // a real scene turns solid itself
+    if (spin) spinRef.current.rotation.y += spin * Math.min(0.1, dt)
   })
 
   // the shape faces the Gate, standing on the sand (its sector's flat pad)
   const turn = Math.atan2(-sector.center.x, -sector.center.z)
   return (
     <group position={[sector.center.x, groundAt(sector.center.x, sector.center.z), sector.center.z]} rotation={[0, turn, 0]}>
-      <mesh ref={stoneRef} geometry={geo} material={stone} visible={solid} />
-      <mesh ref={holoRef} geometry={geo} material={holo} renderOrder={45} visible={!solid} />
+      <group ref={spinRef}>
+        <mesh ref={stoneRef} geometry={geo} material={stone} visible={solid} />
+        <mesh ref={holoRef} geometry={geo} material={holo} renderOrder={45} visible={!solid} />
+      </group>
     </group>
   )
 }

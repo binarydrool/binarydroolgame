@@ -25,9 +25,10 @@ import DevPanel from './DevPanel.jsx'
 //            ready, the live painting fades in (opening.fadeInSeconds; no
 //            still picture ever shows), and opening.autoStartDelay later the
 //            glide starts on its own (a click or any key starts it sooner).
-//  'glide' — both draw for about 3 s: the camera glides to just behind the
-//            man (third person) and the painting melts into the live world,
-//            where the 3D man stands right where he was painted (Player.jsx).
+//  'glide' — both draw for about 3 s: the camera glides forward and up into
+//            the man's eyes (first person) and the painting melts into the
+//            live world, where the 3D man stands right where he was painted
+//            and dissolves as the camera reaches him (Player.jsx).
 //  'world' — you walk the disc. "click to look around" shows until the
 //            first click (browsers lock the mouse only after a click). The
 //            legend map sits bottom right; M opens the full map. The painted
@@ -80,11 +81,11 @@ export default function App() {
   const [frameGone, setFrameGone] = useState(false)
   const shown = frameReady && worldReady // the live painting fades in from black
   const progress = useProgress()
-  const veiled = useVeiled() // a sector the surge hasn't reached yet still looks locked
+  const veiled = useVeiled() // sectors the surge hasn't reached yet still look locked
   const sectors = useMemo(() => {
     if (PREVIEW !== 'normal') return applyStates(BASE_SECTORS.map((s) => ({ ...s })), PREVIEW)
     const list = applyProgress(BASE_SECTORS, progress)
-    return veiled == null ? list : list.map((s) => (s.id === veiled ? { ...s, state: 'locked' } : s))
+    return veiled.length ? list.map((s) => (veiled.includes(s.id) ? { ...s, state: 'locked' } : s)) : list
   }, [progress, veiled])
   const [closeView, setCloseView] = useState(false) // the Switchboard's close view (the mouse is free to click levers)
   useEffect(() => onReading((r) => setCloseView(!!r?.free)), [])
@@ -256,7 +257,7 @@ export default function App() {
           ) : (
             <>
               <span>click to look around</span>
-              <span>W A S D or arrows to walk · Shift to jog · E to use · M for the map · V first person</span>
+              <span>W A S D or arrows to walk · Shift to jog · E or click to use · M for the map</span>
               <span>Esc frees the mouse</span>
             </>
           )}

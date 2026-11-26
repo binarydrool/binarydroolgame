@@ -1,20 +1,23 @@
-import { BoxGeometry, BufferAttribute, BufferGeometry, CatmullRomCurve3, CylinderGeometry, OctahedronGeometry, PlaneGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector3 } from 'three'
+import { BoxGeometry, BufferAttribute, BufferGeometry, CatmullRomCurve3, CylinderGeometry, PlaneGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import config from '../game.config.js'
 import { groundAt } from './ground.js'
 
 // THE SWITCHBOARD'S SHAPES, built once from plain boxes, cylinders, balls
 // and rings and merged, so the whole machine is a handful of draws:
-//  panel   every static piece (stone, brass, slots, lamp and button glass),
-//          each vertex tagged with its part (aPart, switchboardMaterials.js)
+//  panel   every static piece (stone, brass, slots, the lamp's and the
+//          emitter's glass), each vertex tagged with its part (aPart,
+//          switchboardMaterials.js)
 //  levers  the 8 levers, each vertex tagged with its lever and pivot
-//  hits    one plain box per lever (and the button), never drawn: what a
-//          click in the close view is tested against
+//  hits    one plain box per lever, never drawn: what a click in the close
+//          view is tested against; and one plain box over the whole face,
+//          never drawn: what the center dot aims at (12 triangles to test,
+//          not the panel's thousands)
 //  cables  the 3 cables (uv.x along each, 0 at the panel)
 //  surge   the ribbon of light along the surge's path (world space)
 // Panel space: x along the panel, y up from the sand, z out of its face.
 
-const PART = { stone: 0, frame: 1, slot: 2, lamp: 3, button: 6, brass: 7, lever: 8 }
+const PART = { stone: 0, frame: 1, slot: 2, lamp: 3, emitter: 4, brass: 7, lever: 8 }
 
 function tag(g, part, extra = {}) {
   const n = g.attributes.position.count
@@ -73,17 +76,15 @@ export function buildPanel(lay) {
     // the pivot's cheeks either side of the slot
     for (const sx of [-1, 1]) add(disc(0.034, 0.05, x + sx * (V.slotWide / 2 - 0.012), V.height, f + 0.03, PART.brass, 14))
   }
-  // the three lamps (Learn, Prove, Master), each a glass dome in a brass ring
-  const L = B.lamps
-  lay.lamps.forEach((lp, k) => {
-    add(ring(L.radius + 0.014, 0.014, lp.lx, L.height, f + 0.01, PART.brass))
-    add(dome(L.radius, 0.6, lp.lx, L.height, f + 0.01, PART.lamp + k))
-  })
-  // Master's replay button: a glass cap in a brass ring
-  const Bt = B.button
-  add(ring(Bt.radius + 0.016, 0.016, 0, Bt.height, f + 0.012, PART.brass))
-  add(disc(Bt.radius + 0.005, 0.02, 0, Bt.height, f + 0.01, PART.brass))
-  add(dome(Bt.radius, 0.5, 0, Bt.height, f + 0.022, PART.button))
+  // the one lamp (dark until solved, then green): a glass dome in a brass ring
+  const L = B.lamp
+  add(ring(L.radius + 0.014, 0.014, 0, L.height, f + 0.01, PART.brass))
+  add(dome(L.radius, 0.6, 0, L.height, f + 0.01, PART.lamp))
+  // the laser emitter: a small round dark glass eye in a brass ring, in the middle of the face
+  const E = B.emitter
+  add(ring(E.radius + 0.016, 0.016, 0, E.height, f + 0.012, PART.brass))
+  add(disc(E.radius + 0.005, 0.02, 0, E.height, f + 0.01, PART.brass))
+  add(dome(E.radius, 0.5, 0, E.height, f + 0.022, PART.emitter))
   // the orb's brass crown on the cornice: a short column, a cradle ring and four claws
   const O = B.orb
   const top = H + 0.12
@@ -126,12 +127,14 @@ export function buildLevers(lay) {
   return geo
 }
 
-// Plain boxes to click: one per lever (and the button), generous.
+// Plain boxes to click: one per lever, generous; and one over the face to aim at.
 export function buildHits() {
-  const V = config.switchboard.levers
+  const B = config.switchboard
+  const V = B.levers
+  const P = B.panel
   return {
     lever: new BoxGeometry(V.spacing * 0.9, V.slotTall + 0.2, V.length + 0.15).translate(0, 0, (V.length + 0.15) / 2),
-    button: new BoxGeometry(0.24, 0.24, 0.14),
+    face: new BoxGeometry(P.width, P.pillarHeight, P.depth + 0.3).translate(0, P.pillarHeight / 2, 0.15),
   }
 }
 
@@ -187,11 +190,8 @@ export function buildSurge(path) {
 
 export function buildSmall() {
   const B = config.switchboard
-  const S = B.sign
   return {
-    orb: new SphereGeometry(B.orb.radius, 36, 26),
-    sign: new BoxGeometry(S.width, S.tall, S.depth),
-    gem: new OctahedronGeometry(B.gem.size, 0).scale(1, 1.4, 1),
+    orb: new SphereGeometry(B.orb.radius, 32, 22),
     plane: new PlaneGeometry(1, 1),
   }
 }

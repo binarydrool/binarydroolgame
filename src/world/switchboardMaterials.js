@@ -1,21 +1,24 @@
-import { AdditiveBlending, Color, ShaderMaterial } from 'three'
+import { AdditiveBlending, Color, ShaderMaterial, Vector3 } from 'three'
 import config from '../game.config.js'
-import { CLOUDS, NOISE, WATER } from './shaders.js'
+import { NOISE, WATER } from './shaders.js'
 import { shared } from './materials.js'
 
 // THE SWITCHBOARD'S MATERIALS (Level 1, SwitchboardScene.jsx). Five programs,
 // all compiled under the painting (World.jsx's warm-up holds one of each):
 //  • panel:  the dark stone and brass machine, ONE draw for the whole static
 //            body. Each vertex says what it is (aPart): stone, the brass frame
-//            (it shows the usable glow), a dark lever slot, a lamp's glass,
-//            the button's glass, other brass. Lit by the orb (diffuse, a sharp
-//            brass highlight) and the water around (brass reflects it).
+//            (it shows the usable glow), a dark lever slot, the lamp's glass,
+//            the emitter's glass, other brass. Lit by the orb (diffuse, a
+//            sharp brass highlight) and the water around (brass catches its
+//            light: a cheap up/down gradient, not the full water color).
 //  • lever:  the 8 brass levers, ONE draw: each vertex knows its lever and
 //            pivot, and the vertex shader turns it by that lever's angle.
 //            No glow at all: metal, the orb's light and shade. The lever
 //            under the mouse gets a thin pale outline.
-//  • orb:    the lantern's glass ball, filled with the Gate column's swirling
-//            clouds in the slot's color (CLOUDS in shaders.js).
+//  • orb:    the lantern's glass ball of living light: bright in the slot's
+//            color, white-hot in the middle, moving a little like a flame
+//            (a few fixed waves: no noise, far cheaper per pixel than the
+//            Gate column). It lights the panel, the sand and you (uLamp*).
 //  • cable:  thick cables into the sand, a faint heartbeat pulse running
 //            along them toward the panel, and the surge running out.
 //  • surge:  the ribbon of light on the sand that runs to the next sector.
@@ -66,16 +69,16 @@ void main() {
 }
 `
 
-// parts: 0 stone, 1 brass frame (usable glow), 2 lever slot, 3..5 lamps,
-// 6 the button's glass, 7 other brass, 8 a lever
+// parts: 0 stone, 1 brass frame (usable glow), 2 lever slot, 3 the lamp,
+// 4 the laser emitter, 7 other brass, 8 a lever
 const PART_FRAG = /* glsl */ `
 uniform vec3 uStone;
 uniform vec3 uBrass;
 uniform vec3 uSlot;
 uniform vec3 uGlass;
 uniform float uShine;
-uniform vec3 uLamps[3];   // each lamp's light (black = dark glass)
-uniform vec3 uButton;     // the button's glow
+uniform vec3 uLamp;       // the lamp's light (black = dark glass)
+uniform vec3 uEmitter;    // the laser emitter's light (black = dark glass)
 uniform vec3 uHoverColor;
 uniform float uHover;     // the frame's usable glow
 uniform vec3 uOutline;
@@ -113,7 +116,8 @@ void main() {
     // brass: dull in the dark, a little worn, reflecting the water, and a
     // sharp highlight where the orb's light catches it
     vec3 base = uBrass * (0.78 + 0.22 * vnoise(vLocal.xy * 40.0 + vLocal.z * 17.0));
-    vec3 env = waterColor(reflect(-V, N));
+    float ry = reflect(-V, N).y;
+    vec3 env = ry > 0.0 ? mix(uWaterHorizon, uWaterTop, sqrt(ry)) : mix(uWaterHorizon, uWaterBottom, sqrt(-ry));
     float fres = 0.3 + 0.7 * pow(1.0 - facing, 4.0);
     vec3 H = normalize(L + V);
     float spec = pow(max(dot(N, H), 0.0), 56.0);
@@ -123,8 +127,8 @@ void main() {
     // a lever's slot: a dark carved recess
     col = uSlot * (0.4 + 0.6 * sky) + uSlot * lampLight(vWorld, N) * 0.8;
   } else {
-    // glass: a lamp (3..5) or the button (6), dark glass when unlit
-    vec3 e = part < 3.5 ? uLamps[0] : part < 4.5 ? uLamps[1] : part < 5.5 ? uLamps[2] : uButton;
+    // glass: the lamp (3) or the laser emitter (4), dark glass when unlit
+    vec3 e = part < 3.5 ? uLamp : uEmitter;
     float rim = pow(1.0 - facing, 2.0);
     col = vec3(0.012, 0.016, 0.02) + uGlass * rim * 0.22 + e * (0.55 + 0.45 * facing);
     col += uLampColor * fall * pow(max(dot(N, normalize(L + V)), 0.0), 70.0) * 2.0; // a glint of the orb
@@ -148,45 +152,39 @@ void main() {
 }
 `
 
-// The orb: its clouds swirl like the Gate column's, tinted by the slot's
-// color, which never changes inside a slot (only its brightness wobbles,
-// like a flame). Brighter in the middle, with a pale glass rim.
+// The orb: a ball of light in the slot's color, white-hot in its middle and
+// glowing at its edge, whose light moves a little like a flame (a few fixed
+// waves; only its brightness moves, never the color inside a slot). Bright
+// enough (over 1) that the glow (bloom) makes it shine.
 const ORB_FRAG = /* glsl */ `
-uniform vec3 uColor;      // the slot's color (yellow, blue, green or rest)
-uniform float uLevel;     // how lit (0..1, with the flame's wobble)
+uniform vec3 uColor;      // the slot's color (yellow, blue or green)
+uniform float uLevel;     // how lit (0..1 × the color's boost × the flame's wobble)
 uniform float uDarkK;     // what's left between slots
 uniform float uGlow;
-uniform vec3 uDeep;
+uniform float uCore;      // how white-hot the middle burns
+uniform float uFlame;     // how much the light inside moves
 uniform vec3 uGlass;
 uniform vec3 uCenter;
 uniform float uTime;
-uniform float uSpeed;
-uniform float uSwirl;
-uniform vec3 uOct;
 varying vec3 vWorld;
 varying vec3 vNormal;
-${NOISE}
 ${WATER}
-${CLOUDS}
 void main() {
   vec3 N = normalize(vNormal);
   vec3 V = normalize(cameraPosition - vWorld);
   vec3 n = normalize(vWorld - uCenter);
-  // the clouds sit a little inside the glass (they shift as you move)
-  vec3 inner = n - V * 0.35;
-  vec2 p = vec2(inner.x + inner.z * 0.62, inner.y - inner.z * 0.27) * 1.25 + vec2(3.1, 1.7);
-  float body;
-  vec2 r;
-  float c = cloudLayers(p, uTime * uSpeed, uSwirl, uOct, body, r);
   float facing = max(dot(N, V), 0.0);
-  float core = pow(facing, 1.6);
   float lit = max(uLevel, uDarkK);
-  vec3 cloud = mix(uDeep, uColor, smoothstep(0.2, 0.6, c));
-  cloud = mix(cloud, mix(uColor, vec3(1.0), 0.4), smoothstep(0.62, 0.92, c) * 0.6);
-  vec3 col = cloud * (0.3 + 0.95 * core) * (0.75 + 0.35 * body) * uGlow * lit;
-  float rim = pow(1.0 - facing, 3.0);
-  col += uColor * rim * lit * 0.7 + uGlass * rim * 0.25;
-  col += uGlass * pow(max(dot(reflect(-V, N), normalize(vec3(0.3, 1.0, 0.4))), 0.0), 40.0) * 0.5;
+  // the flame: soft bands rising through it, swaying (fixed waves)
+  float sway = sin(n.x * 3.1 + uTime * 1.7) * 0.8 + sin(n.z * 2.3 - uTime * 1.1) * 0.6;
+  float rise = 0.5 + 0.5 * sin(n.y * 4.5 - uTime * 3.4 + sway);
+  float flame = 1.0 + uFlame * (rise - 0.5) * (0.6 + 0.4 * n.y);
+  float core = pow(facing, 1.4);
+  vec3 hot = mix(uColor, vec3(1.0), uCore * core * core);
+  vec3 col = hot * (0.35 + 1.15 * core) * flame * uGlow * lit;
+  float rim = pow(1.0 - facing, 2.5);
+  col += uColor * rim * lit * uGlow * 0.45 + uGlass * rim * 0.12;
+  col += uGlass * pow(max(dot(reflect(-V, N), normalize(vec3(0.3, 1.0, 0.4))), 0.0), 40.0) * 0.4;
   gl_FragColor = vec4(applyFog(col, vWorld), 1.0);
 }
 `
@@ -292,8 +290,8 @@ export function panelMaterial(water, lever = false) {
       uSlot: { value: new Color(S.panel.slot) },
       uGlass: { value: new Color(S.orb.glass) },
       uShine: { value: S.panel.shine },
-      uLamps: { value: [new Color(0, 0, 0), new Color(0, 0, 0), new Color(0, 0, 0)] },
-      uButton: { value: new Color(0, 0, 0) },
+      uLamp: { value: new Color(0, 0, 0) },
+      uEmitter: { value: new Color(0, 0, 0) },
       uHoverColor: { value: new Color(config.interact.hoverColor) },
       uHover: { value: 0 },
       uOutline: { value: new Color(S.levers.outline) },
@@ -312,17 +310,15 @@ export function orbMaterial(water) {
   return new ShaderMaterial({
     uniforms: {
       ...water,
-      uColor: { value: new Color(B().oneColor) },
+      uColor: { value: new Color(B().startColor) },
       uLevel: { value: 0 },
       uDarkK: { value: O.dark },
       uGlow: { value: O.glow },
-      uDeep: { value: new Color(O.deep) },
+      uCore: { value: O.core },
+      uFlame: { value: O.flame },
       uGlass: { value: new Color(O.glass) },
-      uCenter: { value: [0, -100, 0] },
+      uCenter: { value: new Vector3(0, -100, 0) },
       uTime: shared.uTime,
-      uSpeed: { value: O.speed },
-      uSwirl: { value: O.swirl },
-      uOct: { value: [3, 3, 4] },
     },
     vertexShader: ORB_VERT,
     fragmentShader: ORB_FRAG,

@@ -2,6 +2,331 @@
 
 ---
 
+## Run 7: speed, first person, simpler Switchboard, beam engine, beam spine
+
+**Model:** Claude Opus 5.5 (`claude-opus-5-5`).
+
+**Read this first:** I still can't run the game (no browser allowed), so I
+could not measure it on your Mac. Everything below was found by reading the
+code, then checked by the build, the shader compiler and Node tests (some
+new ones measure the heap). Whether it is back to 60 fps on your 2018
+MacBook Pro is the one thing only you can confirm.
+
+### Part 1: the speed
+
+**Causes I found in the code, and fixed:**
+
+1. **The glow (bloom) was rebuilt on every quality step.** This was the
+   "world: building 4 shaders ×1 (max 1018 ms)". `@react-three/postprocessing`
+   passes an effect's props to its constructor, and changing any prop makes
+   a new effect. Post.jsx passed `intensity={quality.bloom ? 0.75 : 0}`, so
+   the step to "low" (and any step back up) built a new BloomEffect. That
+   meant its luminance, downsample and upsample programs plus the merged
+   effect pass: 4 compiles mid-game. Now every prop is fixed and the
+   strength is set on the effect object. This one is certain.
+2. **Every progress change rebuilt the whole Switchboard.** The sector list
+   is remade on each save, and the scene memoized its layout on the sector
+   object. So every save (walking into a sector, turning solid, a solve)
+   uploaded new geometry for the panel, levers, cables and surge, and re-ran
+   the effects. Their cleanup also lifted the veil early and kicked you out
+   of the close view. Now the layout is memoized on the sector's numbers.
+3. **The sound graph grew forever.** Every clack, click and chime made its
+   own output gain node and never disconnected it, so a long play left
+   thousands of idle nodes connected to the speakers. Each sound now
+   disconnects when its last voice ends.
+4. **Per-frame garbage.** I removed what I found:
+   - the Switchboard's frame made new lever-animation objects, a `{ light,
+     slot }` object and surge points, and passed numbers through helpers
+     (V8 boxes those)
+   - the third-person camera made objects and closures every frame
+   - the frame loop walked Sets (an iterator each time)
+   - FrameDriver built a new label string every frame
+   - busy.js stored timings in a mixed array, which boxed every number
+   - the use check made a new hit array 20 times a second
+
+   All of these now reuse what they have.
+5. **The orb's shader was the Gate column's full cloud recipe**: 16 noise
+   layers a pixel, plus the reflection in the brass. The new orb is a few
+   sines and a pow (much cheaper per pixel than the column). The brass
+   reflects a cheap up/down gradient instead of the full water color.
+6. **The center dot raycast the panel's ~6,600 triangles** 20 times a
+   second. It now aims at one invisible 12-triangle box.
+7. **First person** removes the man's skinning and animation every frame,
+   the camera's collision walk (12 sand-height samples) and the
+   near-usable search.
+
+**What I could not pin down:** most of your long frames (815 "untracked")
+happened while our own code was barely running. Since landing there were
+only 23 long main-thread tasks, and Brave named "rendering or the GPU (no
+script)". That pattern points at the GPU, or the browser waiting on it,
+not at our scripts. Items 1 to 7 reduce that load, but I can't prove which
+mattered most without seeing it run. I relabeled that case in `?perf` as
+"the browser or the GPU (our code ran under 8 ms)" (it used to say "garbage
+collection or the browser"). The Switchboard and the laser also report
+their own frame time ("world: switchboard", "world: laser"), so next time
+the meter says more. An Intel MacBook Pro that runs hot can also throttle
+its GPU after a few minutes, which would look exactly like this; a short
+test right after a cold start would tell.
+
+**The test that proves the frame updates make no garbage**
+(`test/frame-garbage.test.js`): it runs the Switchboard's frame update and
+the beam's trace and loop step 10,000 times each (garbage collection
+switched on with V8's flag) and fails over 160 kB allocated or 48 kB kept.
+Today:
+- the Switchboard allocates 12.0 kB in 10,000 frames (about 1 byte a frame:
+  JIT noise)
+- the beam allocates 12.5 kB
+- nothing is kept
+
+A third test makes a deliberately wasteful frame (one small object and
+array each) and checks the limit catches it: 1,175 kB. Getting the beam to
+zero took giving every shape one uniform constructor (`makeShape`,
+`makeCube`) and keeping the ray's numbers in one object's fields. V8 had
+been boxing doubles read through mixed shapes, about 1.3 kB a trace.
+
+### Part 2: first person only
+
+- The third-person camera, V, the pull-in, the shoulder offset and the
+  camera collision are gone. You are his eyes, 1.7 m up. The mouse looks;
+  W A S D walks where you look; Shift jogs.
+- **The opening**: the glide now goes forward and up into his eyes (as in
+  Run 1) and ends looking 4° up (`opening.endPitch`). The 3D man stands
+  where the painted man stands through the melt. He dissolves between 55%
+  and 85% of the glide (`opening.manFadeFrom` / `manFadeTo`), as the camera
+  reaches him.
+- **After landing** he is never drawn and his bones are never moved (the
+  frame returns at once). `ManModel.jsx`, `man.glb` and
+  `tools/build-man.mjs` stay for later.
+- **Kept**: the center dot, E or click to use, a reach of 3.2 m from the
+  eyes, Shift to jog, the Switchboard's close view and "click to look
+  around". The Controls table and the landing hint no longer mention V.
+
+### Part 3: the Switchboard, simpler
+
+- **One play.** The byte is `01001001` (I, never named), 1.5 beats a slot,
+  yellow 1, blue 0, one green blink, repeating. Learn, Master, the replay
+  button and the gem are gone (rules and tests).
+- **One lamp** at the top of the face, dark until solved, then steady
+  green. The three lamps and the picture sign are gone. The design rule is
+  now: a puzzle gets a sign only if it needs one.
+- **The orb glows**: bright in its slot's color, white-hot in the middle,
+  glowing at its rim, over 1 so the bloom makes it shine. A fixed flame
+  wobble (brightness only) and soft rising bands move inside it; the color
+  holds steady through each slot. Its light on the panel and sand is
+  stronger and reaches 7 m.
+- **The laser emitter**: a small round dark glass eye in the middle of the
+  face at 1.92 m, under the lamp. It lights red while the dev laser fires.
+- **On solve**:
+  1. the chime; the lamp goes green and the orb locks green as the lever
+     lands
+  2. after 1.1 s the close view glides out
+  3. the surge runs out of the cables straight along the sand through the
+     Gate's middle to Sector A (259 m, about 7.6 s)
+  4. A's hologram rises where it lands
+  5. the Codex entry is kept, and the levers stay showing the byte
+
+### Part 4: the unlock graph and where A, B and C are
+
+- **Switchboard** (sector 1, Ring 1 slice 1, the emitter at x 0, z −197.1)
+  opens **A, The Pulley** (sector 29, Ring 4 slice 5, at 0, 62.5: just
+  south of the Gate, 52 m behind where you land).
+- **A** opens **B, The West Mirror** (sector 24, Ring 3 slice 8, at −76.0,
+  −76.0) and **C, The East Mirror** (sector 18, Ring 3 slice 2, at 76.0,
+  −76.0). What opens after the loop is left open.
+- **The legs** (tested):
+
+  | Leg | Length | Closest to the Gate's middle |
+  | --- | --- | --- |
+  | Switchboard → A | 259 m | 0 m (it goes through) |
+  | A → B | 158 m | 30 m |
+  | B → C | 152 m | 76 m |
+  | C → Switchboard | 143 m | 107 m |
+
+  All of them are clear of every blocker.
+- `progress.js` has `UNLOCK_GRAPH` and `opensOf(id)`, and a sector can open
+  several. The save is **version 2**, so a Run 6 save starts a fresh game.
+  LOVE still comes from each sector's own bit (tested with a scrambled
+  solve order).
+- The veil holds a list of sectors now.
+- On the map: sector 29 is "The Pulley", 24 "The West Mirror", 18 "The
+  East Mirror", and the old Pulley slot (14) is "Overflow".
+- **Placeholder holograms**:
+  - A: a pulley frame (two posts and a top beam), the cube hanging low on a
+    rope, and the receiver stone behind it
+  - B and C: a mirror cube on a stone stand, slowly turning
+  - all sized from `config.beam`, so they stand where the engine's cubes
+    are
+
+### Part 5: the beam engine (`src/beam/`, plain JS)
+
+- **`beam.js`**:
+  - A laser `{ x, z, y, dx, dz }` keeps its height and runs straight until
+    it meets something or the disc's edge.
+  - **Mirror cubes** have a position, a height in pulley steps (0 to 15,
+    0.15 m each) and a turn of 16 steps (22.5° each). Only the front face
+    has a mirror, and only a window of it one step tall. The beam bounces
+    (r = d − 2(d·n)n) only if the window spans its height, so exactly one
+    pulley step works. The rest of the cube absorbs it; above or below the
+    cube it passes.
+  - **Blockers** (circles or turned boxes, each with a bottom and top) stop
+    it. **Targets** report it; the Switchboard is one. **Passes** (the
+    Gate) let it through and are noted.
+  - **The loop**: `stepLoop` counts while the beam ends in the Switchboard,
+    reports locked at 9 s, and resets when the beam breaks.
+  - Everything writes into objects made once (`createTrace`,
+    `createLoop`).
+- **`spine.js`**: Act 1's world and the solver.
+  - Each cube's turn 0 is set so exactly one turn sends its leg on: A turn
+    0, B turn 9, C turn 14. Each is aimed from the real point it meets the
+    mirror's face (a fixed-point solve), so the offsets don't add up.
+  - The right height is 11 for all three with today's numbers (8 + 2 + 1:
+    A's Pulley answer). B and C start at it, on their stands.
+  - At the start A hangs at step 0, so the beam passes over it into A's
+    receiver stone.
+- **The renderer** (`Laser.jsx`):
+  - one mesh, one additive material, one draw
+  - up to 8 straight strips that turn about their own line to face you: a
+    bright core, a soft red glow, never thinner than 2.2 px, dimmer as it
+    widens, seeing a fifth of the fog
+  - the strips are rewritten only when the path changes; nothing is made
+    per frame
+  - in `SHADERS` and in the warm-up
+- **The dev laser** (local only): the dev panel has **fire the laser** (red,
+  from the emitter straight through the Gate into A's receiver) and **aim
+  the mirrors** (the solver's settings: it bounces A → B → C and back into
+  the Switchboard; after 9 s `?perf` says LOCKED). The `?perf` meter's
+  "laser:" line shows where it ends and how long the loop is held. The
+  cubes it bounces off are logical; B's and C's holograms only show once
+  those sectors are unlocked ("unlock everything" helps).
+
+### Part 6: the design file
+
+GAME_DESIGN.md is rewritten for the beam spine:
+- the Switchboard is the light source from level 1
+- sectors open along the beam's path
+- Act 1: the Switchboard (bits, I) → A, the Pulley (weights 1, 2, 4, 8:
+  The Scale's lesson moves here) → B and C (16-step dials: counting to 15,
+  the first step to hex) → a second, harder byte at the Switchboard fires
+  the laser → aim it A → B → C → back → hold 9 s, it turns solid red (a
+  remembered bit), pays a gem and opens the next sector
+- the finale stays (the beam's last stop is the cube)
+- first person only
+- the 32 lessons are kept, marked as being re-placed along the beam path
+- the beam engine section
+- the new Controls table and opening
+- the no-garbage rules
+- the checklist: Run 7 done, **M4 partly built** (the engine, solver,
+  renderer and dev laser; still to build: A's puzzle in Run 8, B and C's
+  dials in Run 9, the second byte, the red lock, its gem)
+- two new open questions
+
+CLAUDE.md is updated to match: first person, `src/beam/`, `Laser.jsx`,
+the no-garbage and effect-prop rules, the sign rule and the new tests.
+
+### npm test
+
+**50 tests, 50 pass, 0 fail, no warnings.** `npm run build`: no warnings
+or errors.
+- **switchboard (6)**: a solver reads the light from any moment and
+  solves it in one play; only `01001001` of all 256 matches; 1.5 beats a
+  slot with even slots, gaps, one green and an exact loop; nothing random;
+  the surge runs straight from the panel through the Gate to A in under
+  9 s; the panel, levers, lamp, emitter and cables sit on the sand, with no
+  sign.
+- **beam (6)**:
+  - all 16 turns: the 4 that face the mirror bounce exactly by the
+    reflection law (45° per step); the other 12 are absorbed
+  - over 16 heights, exactly one hits the window; the others pass over or
+    under, or hit stone
+  - blockers stop it (a low rock doesn't); targets report; the Gate passes
+    it (the same circle as a blocker stops it); it ends at the disc edge
+  - the dev laser goes through the Gate's middle into A's receiver
+  - the solver finds exactly one setting for each of A, B and C, one right
+    turn of 16 each, and the full loop back into the Switchboard, with the
+    legs clear of the Gate and blockers
+  - the 9 s hold locks once, stays locked and resets when broken, with the
+    real spine too
+- **frame garbage (3)**: the numbers above.
+- **progress (6)**: the graph and its places; solving opens exactly A,
+  then B and C (in either order); LOVE in any order; a Run 6 (v1) save
+  falls back to a fresh game.
+- The shader check compiles every program, including the new orb and the
+  laser.
+- The ladder, sector, man and sand tests are unchanged and pass.
+
+### The config knobs that matter most
+
+- **The orb**: `switchboard.orb.glow`, `core`, `flame`, `flicker`;
+  `glowReach`, `lampLight`, `haloGlow`; `oneColor` / `zeroColor` /
+  `startColor`, `zeroBoost`.
+- **The timing**: `switchboard.slotBeats` (1.5), `pulseShare`.
+- **The lamp and emitter**: `switchboard.lamp`, `switchboard.emitter.height`
+  (also the laser's height).
+- **The laser**: `beam.color`, `coreColor`, `width`, `minPixels`,
+  `strength`, `fogLeft`, `holdSeconds`.
+- **The cubes**: `beam.cube.size`, `mirror`, `step`, `base` (these set the
+  right pulley step); `beam.pulley`, `beam.stand`, `beam.receiver*`.
+- **The opening**: `opening.endPitch`, `manFadeFrom`, `manFadeTo`;
+  `player.startPitch`.
+- **The holograms**: `hologram.spinSeconds`. **The save**: `save.version`
+  (2).
+
+### How to test
+
+1. `npm run local`, then open **http://localhost:4173** (dev tools and the
+   meter are on). Ctrl+C in the terminal stops it. (Your own `vite
+   preview` from Nov 25 is still running on 4173 and serves the rebuilt
+   `dist/`, so a reload there shows Run 7 too.)
+2. Watch the glide go into his eyes. Then walk to the Switchboard, or
+   click sector 1 on the corner map.
+3. In the dev panel press **fire the laser**, and **aim the mirrors** after
+   it.
+4. Watch `?perf` at the Switchboard: the fps, "since landing" long tasks,
+   and the top causes.
+5. Solve the panel (lever up for yellow, down for blue; the byte is 01001001) and turn around to watch
+   the surge run through the Gate to A.
+6. Add `?play` to test as a player.
+
+### Sizes (before → after)
+
+| | Run 6 | Run 7 |
+| --- | --- | --- |
+| first (main) JS chunk | 1,419.59 kB (gzip 401.12) | 1,417.80 kB (gzip 401.17) |
+| man chunk (code + glTF loader) | 78.52 kB (gzip 23.65) | 78.55 kB (gzip 23.65) |
+| CSS | 7.72 kB | 7.72 kB |
+| `man.glb` | 121,576 bytes | 121,576 bytes (unchanged) |
+
+### What looks weak
+
+- **Not measured on your Mac**: whether it is back to 60 fps, the orb's
+  look, the laser's thickness far away, and the new glide's feel.
+- The GPU-bound share of the slowdown is not proven. If it's still slow,
+  the new `?perf` labels will say whether our code or the browser/GPU is
+  taking the time.
+- The surge passes under the Gate column (it runs on the sand through its
+  foot).
+- The dev laser bounces off B's and C's logical cubes even when their
+  holograms aren't shown (they are locked).
+- Switchboard → A is the only leg through a sector's middle region in Ring
+  2 to 4 slice 1. That is by design, but later puzzles in those slices must
+  leave the line x = 0 clear (the beam test will catch it if blockers are
+  added there).
+
+### Checks
+
+- `.git/config` has **no `[remote]`**. No push, no GitHub, no Vercel.
+- No keychain or password prompt appeared.
+- Nothing outside this folder was changed, apart from Claude's own scratch
+  scripts (allocation profiling) in its session scratchpad under
+  /private/tmp.
+- I started no server or watcher, and nothing I started is left running.
+  The `vite preview` on port 4173 (started Nov 25 22:02, before Run 6) is
+  yours, so I left it alone.
+- Committed locally with the existing git identity (no git config
+  changed).
+
+---
+
 ## Run 6: the Switchboard
 
 **Model:** Claude Opus 5.5 (`claude-opus-5-5`).

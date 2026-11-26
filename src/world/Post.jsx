@@ -20,6 +20,8 @@ export default function Post({ quality }) {
   const scale = config.performance.effectsResolution ?? 0.5
   const levels = useRef(quality.bloomLevels).current // fixed at the start
   const fx = useRef(null)
+  const on = useRef(quality.bloom)
+  on.current = quality.bloom
 
   // the glow is worked out at a fraction of the screen size (4x fewer pixels
   // at half size; glow is blurry anyway, so it looks the same), and its
@@ -27,7 +29,10 @@ export default function Post({ quality }) {
   const bloomRef = useCallback(
     (e) => {
       fx.current = e
-      if (!e || e.__scaled === scale) return
+      if (!e) return
+      e.__on = on.current
+      e.intensity = on.current ? s.bloom : 0
+      if (e.__scaled === scale) return
       const original = e.__origSetSize ?? e.setSize.bind(e)
       e.__origSetSize = original
       e.setSize = (w, h) => original(Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale)))
@@ -39,11 +44,15 @@ export default function Post({ quality }) {
       const v = gl.getDrawingBufferSize(new Vector2())
       e.setSize(v.x, v.y)
     },
-    [gl, scale],
+    [gl, scale, s.bloom],
   )
+  // the glow's strength and whether its blur runs: set on the effect (no rebuild)
   useEffect(() => {
-    if (fx.current) fx.current.__on = quality.bloom
-  }, [quality.bloom])
+    const e = fx.current
+    if (!e) return
+    e.__on = quality.bloom
+    e.intensity = quality.bloom ? s.bloom : 0
+  }, [quality.bloom, s.bloom])
 
   return (
     <EffectComposer multisampling={0}>
@@ -51,7 +60,7 @@ export default function Post({ quality }) {
         <Bloom
           ref={bloomRef}
           mipmapBlur
-          intensity={quality.bloom ? s.bloom : 0}
+          intensity={s.bloom}
           luminanceThreshold={s.bloomThreshold}
           luminanceSmoothing={s.bloomSoftness}
           levels={levels}

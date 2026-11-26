@@ -1,12 +1,15 @@
 // Things you can use (look at them within reach, then E or a click).
-// Each one: { object (a mesh to aim at), enabled(), use(), hover(on) }.
-// Interact.jsx checks what's under the center dot a few times a second.
-export const usables = new Set()
+// Each one: { object (a mesh to aim at; it may be hidden: only its shape
+// counts), enabled(), use(), hover(on) }. Interact.jsx checks what's under
+// the center dot a few times a second. A plain array (walked by index, so
+// checking it makes no garbage).
+export const usables = []
 
 export function addUsable(u) {
-  usables.add(u)
+  usables.push(u)
   return () => {
-    usables.delete(u)
+    const i = usables.indexOf(u)
+    if (i >= 0) usables.splice(i, 1)
     u.hover?.(false)
   }
 }

@@ -5,9 +5,14 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import config from '../game.config.js'
 import { live } from '../engine/live.js'
+import { glide } from '../opening/align.js'
 import { WATER, gatePulse } from './shaders.js'
 
-// YOUR MAN in 3D (third person): Quaternius's CC0 "Animated Human"
+// YOUR MAN in 3D, in the opening only (Run 7: the game is first person).
+// He stands where the painted man stands while the painting melts, and
+// dissolves as the glide reaches his eyes. After landing he is not drawn
+// and his bones are not moved at all (no cost); the file stays so he can
+// come back later. Quaternius's CC0 "Animated Human"
 // (public/models/man.glb, made by tools/build-man.mjs), dressed like the
 // painting by this shader: dark hoodie with the hood up, dark cargo pants,
 // boots, and the thin glowing pentagon in a circle on his back. The hood
@@ -18,7 +23,7 @@ import { WATER, gatePulse } from './shaders.js'
 // Player.jsx says where he is and how fast he goes (live.man); this blends
 // his Idle, Walk and Run so his steps match his speed (no sliding feet).
 // Cheap: one skinned mesh, one material (one draw call), and his bones are
-// only moved while he is on screen.
+// only moved while he is on screen in the opening.
 
 const MODEL_URL = `${import.meta.env?.BASE_URL ?? './'}${config.man.model}`
 
@@ -177,9 +182,13 @@ export default function ManModel({ water }) {
   useFrame((state, dt) => {
     const man = live.man
     const g = group.current
+    // after landing (first person): never drawn, never posed
+    if (glide.phase === 'world' || man.fade <= 0.02) {
+      if (g.visible) g.visible = false
+      return
+    }
+    g.visible = true
     material.uniforms.uFade.value = man.fade
-    g.visible = man.fade > 0.02
-    if (!g.visible) return
     g.position.set(man.x, man.y, man.z)
     g.rotation.set(0, man.yaw + Math.PI, 0) // the model faces +z; yaw 0 faces north (−z)
     // the Gate's breathing reaches him too

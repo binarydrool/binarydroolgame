@@ -41,23 +41,25 @@ export function useProgress() {
   return useSyncExternalStore(subscribe, getProgress, getProgress)
 }
 
-// THE VEIL: a sector just unlocked can be kept looking locked for a moment
-// (on the maps, the sand and its hologram) while the surge of light runs to
-// it (SwitchboardScene.jsx); unveil() then lets its hologram rise and its
-// map wedge pulse. Only for this visit: never saved.
-let veiled = null
+// THE VEIL: sectors just unlocked can be kept looking locked for a moment
+// (on the maps, the sand and their holograms) while the surge of light runs
+// to them (SwitchboardScene.jsx); unveil() then lets their holograms rise and
+// their map wedges pulse. Only for this visit: never saved. `veiled` is a
+// list of ids (a new list on every change, so React sees it).
+const NONE = []
+let veiled = NONE
 const veilSubs = new Set()
 const tellVeil = () => {
   for (const f of veilSubs) f()
 }
 export const getVeiled = () => veiled
-export function veil(id) {
-  veiled = id
+export function veil(ids) {
+  veiled = ids.length ? [...ids] : NONE
   tellVeil()
 }
 export function unveil() {
-  if (veiled == null) return
-  veiled = null
+  if (veiled === NONE) return
+  veiled = NONE
   tellVeil()
 }
 const subscribeVeil = (f) => {

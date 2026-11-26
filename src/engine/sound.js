@@ -32,6 +32,13 @@ export function wakeAudio() {
   if (ctx && ctx.state === 'suspended') ctx.resume()
 }
 
+// Every sound gets its own output gain; once its last voice ends it is
+// disconnected, so the sound graph never grows (Run 6 left every one
+// connected: thousands of idle nodes after a long play).
+function release(out, last) {
+  last.onended = () => out.disconnect()
+}
+
 function bell(c, out, t, freq, level, length) {
   const osc = c.createOscillator()
   const g = c.createGain()
@@ -44,6 +51,7 @@ function bell(c, out, t, freq, level, length) {
   g.connect(out)
   osc.start(t)
   osc.stop(t + length + 0.05)
+  return osc
 }
 
 // A soft chime: three gentle bell partials that fade out (volume 0 to 1).
@@ -55,7 +63,7 @@ export function chime(volume = 0.2) {
   const out = c.createGain()
   out.gain.value = volume
   out.connect(c.destination)
-  bell(c, out, t, 659.25, 0.5, 2.2)
+  release(out, bell(c, out, t, 659.25, 0.5, 2.2))
   bell(c, out, t, 987.77, 0.3, 1.8)
   bell(c, out, t, 1318.5, 0.16, 1.3)
 }
@@ -70,10 +78,13 @@ export function success(volume = 0.3, delay = 0) {
   const out = c.createGain()
   out.gain.value = volume
   out.connect(c.destination)
+  let last = null
   ;[659.25, 830.61, 987.77, 1318.5].forEach((f, i) => {
-    bell(c, out, t + i * 0.11, f, 0.42, 2.4 - i * 0.2)
+    const o = bell(c, out, t + i * 0.11, f, 0.42, 2.4 - i * 0.2)
     bell(c, out, t + i * 0.11, f * 2, 0.08, 1.2)
+    if (i === 0) last = o // (the first note rings longest: 2.4 s)
   })
+  release(out, last)
 }
 
 // A soft click (a stone flipping): a short knock of filtered noise with a
@@ -116,6 +127,7 @@ export function click(volume = 0.2) {
   g.connect(out)
   osc.start(t)
   osc.stop(t + 0.08)
+  release(out, osc)
 }
 
 // A heavy clack (a brass lever landing in its slot), made on the spot: a
@@ -175,13 +187,10 @@ export function clack(volume = 0.4, delay = 0, count = 1) {
     g.connect(out)
     o.start(t)
     o.stop(t + 0.2)
+    if (k === count - 1) release(out, o) // (the last lever's thump ends last)
     // the brass ringing a moment
-    for (const [f, lv] of [
-      [1318, 0.05],
-      [2093, 0.03],
-    ]) {
-      bell(c, out, t, f, lv, 0.22)
-    }
+    bell(c, out, t, 1318, 0.05, 0.22)
+    bell(c, out, t, 2093, 0.03, 0.22)
     // the latch's tick
     {
       const tick = c.createBufferSource()

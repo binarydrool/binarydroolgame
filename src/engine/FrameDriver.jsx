@@ -17,6 +17,9 @@ export default function FrameDriver({ running, warmup = 0, name = 'canvas' }) {
 
   useEffect(() => {
     let warm = warmup
+    // the labels, made once (a new string every frame would be garbage)
+    const label = { drawing: `${name}: drawing`, shaders: [], texture: `${name}: uploading a texture`, geometry: `${name}: new geometry` }
+    const shaders = (n) => label.shaders[n] || (label.shaders[n] = `${name}: building ${n} shader${n > 1 ? 's' : ''}`)
     return addDriver({
       wants: () => live.current || warm > 0,
       tick: (t, dt) => {
@@ -32,9 +35,7 @@ export default function FrameDriver({ running, warmup = 0, name = 'canvas' }) {
         if (!live.current && warm > 0) warm--
         const ms = performance.now() - start
         const np = (info.programs ? info.programs.length : 0) - p0
-        const what =
-          np > 0 ? `building ${np} shader${np > 1 ? 's' : ''}` : info.memory.textures > t0 ? 'uploading a texture' : info.memory.geometries > g0 ? 'new geometry' : 'drawing'
-        note(`${name}: ${what}`, ms)
+        note(np > 0 ? shaders(np) : info.memory.textures > t0 ? label.texture : info.memory.geometries > g0 ? label.geometry : label.drawing, ms)
       },
     })
   }, [get, warmup, name])

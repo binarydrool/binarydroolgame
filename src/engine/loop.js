@@ -54,9 +54,14 @@ export function dividerFor(refreshHz, fps) {
 }
 
 const ladder = buildLadder(P, SCREEN_DPR)
-const drivers = new Set()
-const listeners = new Set()
+// plain arrays, walked by index: the loop makes no garbage per frame
+const drivers = []
+const listeners = []
 const stepListeners = new Set()
+const removeFrom = (list, x) => {
+  const i = list.indexOf(x)
+  if (i >= 0) list.splice(i, 1)
+}
 
 // Live numbers (read by the ?perf meter; plain object, no React renders).
 export const pace = {
@@ -107,7 +112,7 @@ const rafGaps = []
 const drawGaps = []
 
 function anyWants() {
-  for (const d of drivers) if (d.wants()) return true
+  for (let i = 0; i < drivers.length; i++) if (drivers[i].wants()) return true
   return false
 }
 
@@ -311,7 +316,7 @@ function draw(now, ms) {
   const dt = Math.min(0.1, ms / 1000)
   pace.time += dt
   if (pace.time > P.rebaseForceSeconds) rebase(true)
-  for (const d of drivers) if (d.wants()) d.tick(pace.time, dt) // (each canvas notes its own drawing time: FrameDriver.jsx)
+  for (let i = 0; i < drivers.length; i++) if (drivers[i].wants()) drivers[i].tick(pace.time, dt) // (each canvas notes its own drawing time: FrameDriver.jsx)
   if (lastDraw >= 0) {
     drawGaps.push(now - lastDraw)
     if (drawGaps.length > 240) drawGaps.shift()
@@ -319,7 +324,7 @@ function draw(now, ms) {
   lastDraw = now
   winFrames++
   if (now - winStart >= 1000) judge(now)
-  for (const fn of listeners) fn(now)
+  for (let i = 0; i < listeners.length; i++) listeners[i](now)
 }
 
 function frame(now) {
@@ -358,7 +363,7 @@ function stopped() {
   lastDraw = -1
   if (pace.running) {
     pace.running = false
-    for (const fn of listeners) fn(-1)
+    for (let i = 0; i < listeners.length; i++) listeners[i](-1)
   }
 }
 
@@ -388,18 +393,18 @@ export function rebase(force = false) {
 
 // A canvas: { wants(): bool, tick(time, dt) }. Returns the remove function.
 export function addDriver(d) {
-  drivers.add(d)
+  drivers.push(d)
   wake()
   return () => {
-    drivers.delete(d)
+    removeFrom(drivers, d)
     if (!anyWants()) stopped()
   }
 }
 
 // Called after every drawn frame with its timestamp (or -1 when the loop stops).
 export function onFrame(fn) {
-  listeners.add(fn)
-  return () => listeners.delete(fn)
+  listeners.push(fn)
+  return () => removeFrom(listeners, fn)
 }
 
 // Called with the new ladder step when quality changes.

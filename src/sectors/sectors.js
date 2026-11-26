@@ -10,16 +10,20 @@ import { DISC, GATE_ID, pointAt, ringBounds, sliceBounds } from './geometry.js'
 export const WORD = 'LOVE'
 export const STATES = ['locked', 'new', 'open', 'solved']
 
-// Level names from GAME_DESIGN.md (sector names use them for now: an open question).
+// Sector names (an open question: for now the level names from
+// GAME_DESIGN.md). Run 7: the 32 lessons are being re-placed along the beam
+// path, so the beam spine's sectors carry their new names (Ring 4 slice 5:
+// The Pulley; Ring 3 slices 8 and 2: the two mirror dials) and the old
+// slots wait for their new lessons.
 export const LEVEL_NAMES = [
   // Ring 1: Signal (L)
   'The Switchboard', 'The Scale', 'The Pulse', 'Carved Numbers', 'Honeycomb', 'The Liar', 'First Words', 'Ring Lock',
   // Ring 2: Arithmetic (O)
-  'The Abacus', 'Mirror Rails', 'The Multiplier', 'The Dark Ring', 'Take Away', 'The Pulley', 'The Vault', 'Ring Lock',
+  'The Abacus', 'Mirror Rails', 'The Multiplier', 'The Dark Ring', 'Take Away', 'Overflow', 'The Vault', 'Ring Lock',
   // Ring 3: Logic and Light (V)
-  'Doors', 'Poppy Field', 'Truth Stones', 'One Crystal', 'Half Adder', 'Full Adder', 'The Cipher', 'Ring Lock',
+  'Doors', 'The East Mirror', 'Truth Stones', 'One Crystal', 'Half Adder', 'Full Adder', 'The Cipher', 'The West Mirror',
   // Ring 4: The Machine (E)
-  'The Clock', 'Light Jars', 'Addresses', 'Instructions', 'Loops', 'Choices', 'The Broken Program', 'Ring Lock',
+  'The Clock', 'Light Jars', 'Addresses', 'Instructions', 'The Pulley', 'Choices', 'The Broken Program', 'Ring Lock',
 ]
 export const GATE_NAME = 'The Gate'
 

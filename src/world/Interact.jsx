@@ -6,8 +6,8 @@ import { glide } from '../opening/align.js'
 import { live, setReading } from '../engine/live.js'
 import { usables } from './usables.js'
 
-// USING THINGS: what's under the tiny center dot, within reach
-// (config.interact.reach), glows softly; E or a click (while looking
+// USING THINGS: what's under the tiny center dot, within reach of your
+// eyes (config.interact.reach, first person), glows softly; E or a click (while looking
 // around) uses it. Checked a few times a second, not every frame. In a
 // free-mouse close view (the Switchboard) the center dot rests: the mouse
 // itself points.
@@ -17,23 +17,24 @@ export default function Interact() {
   const center = useMemo(() => new Vector2(0, 0), [])
   const hovered = useRef(null)
   const next = useRef(0)
+  const hits = useMemo(() => [], []) // reused for every test (no garbage)
 
   useFrame((state) => {
     const t = state.clock.elapsedTime
     if (t < next.current && next.current - t < 1) return
     next.current = t + 1 / Math.max(1, I.hz)
     let best = null
-    if (glide.phase === 'world' && !live.mapOpen && !live.reading?.free && usables.size) {
+    if (glide.phase === 'world' && !live.mapOpen && !live.reading?.free && usables.length) {
       ray.setFromCamera(center, state.camera)
-      // aimed from the camera (the center dot), but the reach counts from him
-      ray.far = live.camToMan + I.reach + 1
+      ray.far = I.reach // from your eyes
       let bestD = Infinity
-      for (const u of usables) {
-        if (!u.object?.visible || !u.enabled()) continue
-        const hit = ray.intersectObject(u.object, false)[0]
-        if (hit && Math.hypot(hit.point.x - live.x, hit.point.z - live.z) > I.reach) continue
-        if (hit && hit.distance < bestD) {
-          bestD = hit.distance
+      for (let i = 0; i < usables.length; i++) {
+        const u = usables[i]
+        if (!u.object || !u.enabled()) continue
+        hits.length = 0
+        ray.intersectObject(u.object, false, hits)
+        if (hits.length && hits[0].distance < bestD) {
+          bestD = hits[0].distance
           best = u
         }
       }

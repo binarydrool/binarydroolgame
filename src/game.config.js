@@ -23,13 +23,17 @@ const config = {
   // ── THE OPENING: black, the live painting fades in, then the glide ────
   // The page starts black while every shader is built under it. Once the
   // painting and the 3D world are both ready, the live painting fades in;
-  // a moment later the camera glides to just behind the man (third person),
-  // as the painting melts into the 3D world with him in the same spot.
+  // a moment later the camera glides forward and up into the man's eyes
+  // (first person) as the painting melts into the 3D world. The 3D man
+  // stands where the painted man stands and dissolves as the camera reaches him.
   opening: {
     fadeInSeconds: 0.9, // the live painting fades in from black over this long
     autoStartDelay: 0.6, // seconds after the fade in, the glide starts on its own (a click or any key starts it sooner)
-    glideSeconds: 2.8, // how long the glide to behind his shoulder takes
+    glideSeconds: 2.8, // how long the glide into his eyes takes
     glideCurve: 2.2, // how it eases: 1 = steady, 2 = gentle start and landing, 3 = slower start and longer landing
+    endPitch: 4, // where you look when the glide ends (degrees; + = a little up toward the Gate)
+    manFadeFrom: 0.55, // the 3D man starts to dissolve at this share of the glide...
+    manFadeTo: 0.85, // ...and is gone by here (the camera is in his eyes at 1)
     endFov: 68, // the camera's field of view in the world (degrees, up and down)
     // The melt: the painting opens from the man outward (a very soft round
     // hole) and fades, showing the live world behind it. Shares of the glide (0 to 1).
@@ -60,35 +64,17 @@ const config = {
     jogSpeed: 4.8, // with Shift held: a light jog (a faster Run is a power up, from Run 5)
     acceleration: 10, // how quickly you get up to speed and stop (bigger = snappier)
     mouseSensitivity: 0.0022, // radians of turn per pixel of mouse movement
-    maxPitch: 80, // how far up or down you can look in first person (degrees)
+    maxPitch: 80, // how far up or down you can look (degrees)
+    startPitch: 4, // where you look when you land or jump (degrees; + = a little up)
     gateClearance: 0.7, // how close you can get to the gate column's surface (meters)
-    turnSpeed: 9, // how quickly he turns to face where he walks (bigger = snappier)
-    // The camera. Third person: behind him and a little above his right
-    // shoulder, following smoothly; the mouse orbits it. V switches to first
-    // person (his eyes) and back.
-    camera: {
-      firstPersonKey: 'v', // switches first person ↔ third person
-      distance: 3.2, // how far behind him (meters)
-      pivotHeight: 1.75, // the point it circles: this high above his soles (meters)...
-      shoulder: 0.45, // ...and this far to his right (meters)
-      startPitch: -7, // where it looks when you land (degrees; − = a little down)
-      minPitch: -55, // how far down it can look in third person (degrees)
-      maxPitch: 45, // ...and up
-      follow: 14, // how tightly it follows him (bigger = tighter; smaller = floatier)
-      clearance: 0.3, // it stays this far from the Gate column, the Switchboard and the sand (meters)...
-      minDistance: 0.45, // ...pulling in, but never closer to him than this
-      releaseSpeed: 3, // how fast it slides back out once nothing is in the way
-      closeRange: 5, // near something you can use (within this many meters of him)...
-      closeDistance: 2.1, // ...it eases in this close...
-      closeShoulder: 0.38, // ...and this far over his shoulder, so aiming is easy
-      closeSpeed: 2.5, // how quickly it eases in and out
-      switchSeconds: 0.45, // how long the V switch takes
-    },
   },
 
-  // ── YOUR MAN (third person) ─────────────────────────────────────────
+  // ── YOUR MAN (only in the opening) ──────────────────────────────────
   // Quaternius's CC0 "Animated Human" (public/models/man.glb, made by
   // tools/build-man.mjs), dressed like the painting. Colors are his clothes.
+  // The game is first person: he stands where the painted man stands and
+  // dissolves as the glide reaches his eyes; after landing he is not drawn
+  // and his bones are not moved (kept so he can come back later).
   man: {
     model: 'models/man.glb', // the file in public/
     hoodie: '#2a2b2e', // dark hoodie
@@ -399,11 +385,12 @@ const config = {
     fogLeft: 0.15, // it sees the fog this much thinner (share of its density), so a new one shows from far away (about half of it at 150 m)
     scale: 1, // size of the placeholder shapes
     solidColor: '#6d6a5e', // a solid placeholder: plain stone
+    spinSeconds: 14, // a turning mirror cube's hologram (Sectors B and C) turns once in this long
   },
 
   // ── USING THINGS: the center dot and what you look at ─────────────────
   interact: {
-    reach: 3.2, // how far you can use things (meters)
+    reach: 3.2, // how far you can use things (meters, from your eyes)
     key: 'e', // the use key (a click also works while looking around)
     hoverGlow: 0.35, // how much a thing you can use glows when you look at it (0 to 1)
     hoverColor: '#ffc861', // ...in this warm color
@@ -412,44 +399,41 @@ const config = {
 
   // ── LEVEL 1: THE SWITCHBOARD ─────────────────────────────────────────
   // A tall dark stone and brass relay panel on the sector's sand pad, with
-  // the lantern (a glass orb of swirling light) on top and 8 brass levers.
-  // The orb shows a byte: YELLOW = 1, BLUE = 0, one slot each, evenly, and
-  // ONE GREEN blink marks the start. Copy it onto the levers (up = 1).
+  // the lantern (a glass orb of living light) on top and 8 brass levers.
+  // The orb shows one byte: YELLOW = 1, BLUE = 0, one slot each, evenly, and
+  // ONE GREEN blink marks the start, then it repeats. Copy it onto the levers
+  // (up = 1). One play: matching it solves the sector.
   // Rules: src/levels/switchboard.js. Where things stand: src/levels/layout.js.
   switchboard: {
     // ── the light's timing (plain numbers; the tests read these too)
     beatSeconds: 0.75, // one heartbeat of the Gate (8 beats = one breath of the Gate's 6 s pulse)
-    learnBeats: 2, // Learn: each slot (and the green start blink) lasts this many beats (slow)
-    proveBeats: 1, // Prove: one slot per beat
-    masterBeats: 0.5, // Master: two slots per beat (fast), shown once
+    slotBeats: 1.5, // each slot (and the green start blink) lasts this many beats
     pulseShare: 0.78, // each slot is lit for this share of it, then a short dark gap (so two of a color read as two)
     edgeSeconds: 0.06, // how fast the light turns on and off between slots (seconds; short, so a slot is one steady light)
     // ── the light's colors
-    oneColor: '#fff050', // a 1 slot: clear yellow
-    zeroColor: '#5c8cff', // a 0 slot: clear blue (bluer than the fog's teal)
-    startColor: '#3dff86', // the start blink, and the lock after a match: clear green
-    restColor: '#cfe3dc', // the orb at rest (Master waiting for its button, or all done): a calm pale swirl...
-    restLevel: 0.22, // ...this bright (0 to 1)
-    zeroBoost: 1.5, // blue looks dimmer than yellow at the same strength: this much stronger, so both read alike
-    startBoost: 1.15, // ...and green this much
-    // ── the orb (the lantern on top of the panel)
+    oneColor: '#ffd23c', // a 1 slot: warm clear yellow
+    zeroColor: '#3f7bff', // a 0 slot: clear deep blue (bluer than the fog's teal)
+    startColor: '#2bff74', // the start blink, and the lock once solved: clear green
+    zeroBoost: 1.45, // blue looks dimmer than yellow at the same strength: this much stronger, so both read alike
+    startBoost: 1.1, // ...and green this much
+    // ── the orb (the lantern on top of the panel): a ball of living light
     orb: {
       radius: 0.36, // meters
       height: 3.15, // its middle, above the sand (meters; its bottom clears the cornice)
       out: 0.18, // it sits this far in front of the panel's middle (meters), on its brass crown
-      glow: 2.3, // how bright its light is inside the glass in a lit slot
-      dark: 0.07, // ...and in the gaps (so the glass never goes black)
-      swirl: 1, // how much its clouds swirl (the Gate column's recipe)
-      speed: 1.6, // how fast they move (1 = the Gate's pace)
-      deep: '#0a1416', // the dark between its clouds
+      glow: 3.2, // how bright its light is inside the glass in a lit slot (over 1 blooms: it glows)
+      core: 0.55, // how white-hot its middle burns (0 = all the slot's color, 1 = white in the middle)
+      dark: 0.05, // what's left in the gaps (so the glass never goes black)
       glass: '#cfe8ee', // the glass's pale rim
-      flicker: 0.08, // its light wobbles like a flame by this share (0 = steady; the color never changes inside a slot)
+      flicker: 0.1, // its light wobbles like a flame by this share (0 = steady; the color never changes inside a slot)
       flickerSpeed: 1, // how fast the wobble goes (1 = a candle's pace)
+      flame: 0.35, // how much the light inside moves like a flame (0 = a still glow)
     },
-    glowReach: 6, // how far the orb's light reaches on the sand, the panel and you (meters)
-    lampLight: 2.4, // how strong that light is in a lit slot
-    darkLight: 0.12, // ...and what's left in the gaps and at rest, so the panel never goes black
-    haloSize: 2.4, // the soft round glow around the orb (meters)
+    glowReach: 7, // how far the orb's light reaches on the sand, the panel and you (meters)
+    lampLight: 3.2, // how strong that light is in a lit slot
+    darkLight: 0.1, // ...and what's left in the gaps, so the panel never goes black
+    haloSize: 2.2, // the soft round glow around the orb (meters)
+    haloGlow: 1.25, // how bright that glow is in a lit slot
     // ── the panel (meters; it faces the Gate, its front toward you as you come)
     panel: {
       width: 3.8, // the stone body
@@ -463,8 +447,8 @@ const config = {
       stone: '#2c2a27', // the dark stone
       brass: '#b48a4c', // the brass
       slot: '#0d0c0b', // inside the carved lever slots
-      shine: 0.55, // how much the brass reflects the water around it (0 = matte)
-      blockRadius: 0.64, // you and the camera stay outside four circles this wide along it
+      shine: 0.55, // how much the brass catches the water's light (0 = matte)
+      blockRadius: 0.64, // you stay outside four circles this wide along it
     },
     // ── the 8 levers (heavy brass toggles in carved slots, left to right = first bit to last)
     levers: {
@@ -482,22 +466,18 @@ const config = {
       outlineStrength: 0.55,
       clackVolume: 0.5, // the heavy clack when one lands (0 = silent)
     },
-    // ── the 3 small lamps at the top of the panel: Learn, Prove, Master done
-    lamps: {
+    // ── the one lamp at the top of the panel: dark until solved, then steady green
+    lamp: {
       height: 2.36, // above the sand (meters)
-      spacing: 0.34,
-      radius: 0.07,
-      color: '#ffd98a', // a lamp that is lit
-      glow: 1.6,
-      flareSeconds: 2, // a lamp flares this long as it lights
-    },
-    // ── Master's replay button (a round glass button under the lamps)
-    button: {
-      height: 1.92, // above the sand (meters)
       radius: 0.075,
-      color: '#7fd8ff', // its soft inviting glow while Master waits
-      glow: 0.55,
-      breathSeconds: 3, // one soft breath of that glow
+      glow: 1.8, // how bright it shines once lit (its color is startColor, the green)
+    },
+    // ── the laser emitter: a small round light in the middle of the panel,
+    // under the lamp (dark for now; it fires in a later run, or from the dev panel)
+    emitter: {
+      height: 1.92, // above the sand (meters): the laser leaves the panel at this height
+      radius: 0.06,
+      glow: 2.2, // how bright it shines while the laser fires (its color is beam.color)
     },
     // ── the cables from the panel's base into the sand toward the Gate
     cables: {
@@ -518,15 +498,12 @@ const config = {
       seconds: 0.7, // how long the glide in (and out) takes
       clickDelay: 0.35, // clicks this soon after gliding in are ignored (seconds; the click that brought you here)
     },
-    // ── the moments a layer is done
+    // ── the solve moment
     chime: 0.32, // the rising chime's loudness (0 = silent, 1 = loud)
-    holdBeats: 1.5, // the orb locks steady green this many beats...
-    nextAfterBeats: 0.5, // ...then a dark moment this long, then the next byte starts with its green blink
-    downDelay: 0.35, // the levers clack down together this long after the match (seconds)
-    stepBackAfterProve: 1.1, // after Prove, the close view glides back out after this long (seconds) so you see the surge (0 = stay)
-    buttonAfterSeconds: 0.8, // after the surge lands, Master's button starts to glow this long later
-    // the surge: after Prove, light shoots out of the cables, runs along the
-    // seams in the sand to the next sector, and its hologram rises where it lands
+    stepBackAfterSolve: 1.1, // after the match, the close view glides back out after this long (seconds) so you see the surge (0 = stay)
+    // the surge: after the solve, light shoots out of the cables, runs along
+    // the sand straight along the beam's line (through the Gate) to Sector A,
+    // and its hologram rises where it lands
     surge: {
       delay: 0.7, // seconds after the match
       speed: 34, // meters per second
@@ -538,27 +515,40 @@ const config = {
       fogLeft: 0.16, // it sees the fog this much thinner, so you can follow it far
       step: 0.5, // its path is worked out every this many meters
     },
-    // the gem from Master: it rises out of the panel and floats to you
-    gem: {
-      color: '#8ff0ff',
-      size: 0.11, // meters
-      riseSeconds: 1.1,
-      flySeconds: 1.5,
+  },
+
+  // ── THE BEAM: the laser and the mirror cubes (src/beam/) ──────────────
+  // The Switchboard's laser leaves the emitter level (it keeps its height),
+  // runs straight until it hits something or leaves the disc, bounces off a
+  // mirror cube's mirror, is stopped by blockers and passes through the Gate.
+  beam: {
+    color: '#ff3b30', // the laser's glow
+    coreColor: '#fff0e8', // its bright thin core
+    width: 0.09, // how wide its soft glow is (meters)...
+    minPixels: 2.2, // ...but never thinner than this on screen (pixels), so it shows far away
+    core: 0.28, // the core's share of that width (0 to 1)
+    strength: 1.6, // brightness
+    fogLeft: 0.2, // it sees the fog this much thinner (share of its density), so you can follow it far
+    holdSeconds: 9, // the loop: the beam held back into the Switchboard this long reports "locked"
+    maxBounces: 8, // the most straight pieces one beam is drawn as (each mirror adds one)
+    // the mirror cubes: a stone cube with one mirror window on its front, on a pulley
+    cube: {
+      size: 0.5, // the cube (meters)
+      mirror: 0.15, // the mirror window's height on its front face (meters; = one pulley step, so exactly one step puts it in the beam)
+      step: 0.15, // one pulley step raises the cube this much (meters; heights 0 to 15)
+      base: 0.05, // the cube's bottom at step 0, above the sand (meters)
+      turnSteps: 16, // one turn of the dial is this many steps (22.5 degrees each)
     },
-    // the carved picture sign on the panel's side (no words): a yellow orb by
-    // a lever up, a blue orb by a lever down, and a green orb at the left of a
-    // row of 8 levers with an arrow from left to right under them
-    sign: {
-      height: 1.5, // its middle, above the sand (meters: about eye height)
-      width: 0.62, // meters
-      tall: 0.48, // meters
-      depth: 0.06, // meters (a stone slab)
-      color: '#77736a', // the stone
-      carve: 0.55, // how dark the carved grooves are (0 = flat, 1 = black)
-      inlayGlow: 0.9, // how brightly the painted orbs glow
-      readDistance: 0.85, // E or a click eases the camera this far in front of it, to read it (meters)
-      readSeconds: 0.6, // how long that easing takes
+    // Sector A, the Pulley: the cube hangs in a frame of two posts and a beam on top
+    pulley: {
+      spread: 0.9, // each post stands this far to the side of the cube (meters)
+      post: 0.09, // the posts' radius (meters)
+      height: 3.4, // the frame's top (meters above the sand)
     },
+    stand: 0.16, // Sectors B and C: the cube sits on a stone stand this wide (radius, meters)
+    receiverSize: 0.7, // Sector A's receiver stone (meters across), behind its cube: the dev laser ends there...
+    receiverBack: 1.4, // ...this far behind the cube (meters, away from the Gate)
+    receiverHeight: 2.6, // ...and this tall (meters)
   },
 
   // ── ?dev: testing helpers (only with ?dev in the address) ─────────────
@@ -569,7 +559,7 @@ const config = {
   // ── SAVING ──────────────────────────────────────────────────────────
   save: {
     key: 'binarydroolgame.save', // the browser storage key (localStorage)
-    version: 1, // bump when the save's shape changes: an old save then starts a fresh game
+    version: 2, // bump when the save's shape changes: an old save then starts a fresh game (2 = Run 7's beam spine unlock graph)
   },
 
   // ── THE MAPS ─────────────────────────────────────────────────────────
