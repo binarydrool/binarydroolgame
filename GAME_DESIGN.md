@@ -206,10 +206,10 @@ disagree, this file wins (or gets updated on purpose).
   placeholder shape that hints at its puzzle, one per lesson, so it
   follows its lesson on the beam map (`src/levels/shapes.js`; A: the
   pulley frame; B and C: a mirror cube on its turntable, slowly turning;
-  Runs 10 and 11: lessons 5 to 16 show their real scenes' shapes, facing
+  Runs 10 to 12: lessons 5 to 22 show their real scenes' shapes, facing
   the way you come in, at the machine's own middle). **Walk into it and it
   turns solid**: that is the puzzle (the real machines, Act 1's and Runs
-  10 and 11's, turn solid out of their holograms). A level without a puzzle
+  10 to 12's, turn solid out of their holograms). A level without a puzzle
   yet stays a plain, quiet stone shape. One shared cheap hologram shader for all of them; they hang on the
   nearby sectors hook (only near sectors, plus every new one, are mounted),
   so far ones cost nothing.
@@ -217,7 +217,7 @@ disagree, this file wins (or gets updated on purpose).
   can use glow softly when the dot is on them and they are within reach of
   your eyes (3.2 m), and the dot brightens. E or a click uses them. Every
   puzzle machine (the Switchboard, the Pulley, the two turntables, and
-  Run 10's and Run 11's twelve) has a **close view**: E or a click glides the camera in, frees the mouse (a
+  Runs 10 to 12's eighteen) has a **close view**: E or a click glides the camera in, frees the mouse (a
   visible cursor) and you click its parts (a note at the bottom says
   what); Esc, E or a step glides back out.
 - **Solved sectors stay lit.**
@@ -289,13 +289,13 @@ clockwise from the dome: S3 east, S5 south, S7 west).
 | 11 (R2 S3) | 0 | The Vault (built) | 15 solve for x in binary | 10 | 12 | blocker: its door stands in the branch; open, the mirror inside sends it on (the Wing Stone stands here) |
 | 12 (R2 S4) | 0 | Ring Lock (O) (built) | 16 read O off the Gate | 11 | 19 | receiver; its mirror sends the branch inward; 1 gem |
 | **Act 4: Logic and Light** | | | | | | |
-| 19 (R3 S3) | 0 | Doors | 17 NOT, AND, OR | 12 | 20 | blocker: gates of beams and crystals |
-| 20 (R3 S4) | 1 | Poppy Field | 18 XOR (lights out) | 19 | 21 | receiver |
-| 21 (R3 S5) | 0 | Truth Stones | 19 find the hidden gate | 20 | 22 | blocker |
-| 22 (R3 S6) | 1 | One Crystal | 20 every gate from NAND | 21 | 23 | mirror: a NAND crystal |
-| 23 (R3 S7) | 1 | Half Adder | 21 1 + 1 with light | 22 | 6 | receiver |
-| 6 (R1 S6) | 1 | Full Adder | 22 chain adders across the sector | 23 | 7 | mirror: beams across the wide outer sector |
-| 7 (R1 S7) | 0 | The Cipher | 23 XOR decode with a Ring 1 key | 6 | 17 | receiver |
+| 19 (R3 S3) | 0 | Doors (built, Run 12) | 17 NOT, AND, OR | 12 | 20 | blocker: tall glass doors stand in the branch; solved, they swing open and the fixed mirror behind sends it on |
+| 20 (R3 S4) | 1 | Poppy Field (built) | 18 XOR (lights out) | 19 | 21 | receiver: its top mirror turns once all 12 poppies are lit |
+| 21 (R3 S5) | 0 | Truth Stones (built) | 19 find the hidden gate | 20 | 22 | blocker: a great round stone door stands in the branch; solved, it rolls aside |
+| 22 (R3 S6) | 1 | One Crystal (built) | 20 every gate from NAND | 21 | 23 | mirror: the great NAND crystal on top turns |
+| 23 (R3 S7) | 1 | Half Adder (built) | 21 1 + 1 with light | 22 | 6 | receiver: its top mirror sends the branch out across Ring 2 |
+| 6 (R1 S6) | 1 | Full Adder (built) | 22 chain adders across the sector | 23 | 7 | mirror: four stations across the wide outer sector |
+| 7 (R1 S7) | 0 | The Cipher | 23 XOR decode with a Ring 1 key | 6 | 17 | receiver (Run 12: a placeholder receiver post at its pad's edge, until Run 13) |
 | 17 (R3 S1) | 0 | Ring Lock (V) | 24 read V off the Gate | 7 | 25 | receiver (it sits on the first leg's line); 1 gem |
 | **Act 5: The Machine** | | | | | | |
 | 25 (R4 S1) | 0 | The Clock | 25 sync to the Gate's pulse | 17 | 26 | blocker: a shutter on the first leg chops the beam to the Gate's beat |
@@ -315,7 +315,8 @@ clockwise from the dome: S3 east, S5 south, S7 west).
   second play already showed (never named).
 - **Gems (7 lift the pulley)**: the Act 1 loop and the four Ring Locks pay
   one each (5); the last 2 come from optional Master layers. Hints cost
-  gems. By Ring Lock O (Run 11) the player has **3** (the loop, L, O).
+  gems. By Ring Lock O (Run 11) the player has **3** (the loop, L, O);
+  Act 4's six lessons (Run 12) pay none, so still 3 until Ring Lock V.
   Overflow (Run 11) no longer uses gems as its weights: it has its own 5
   brass weights, so a gem is never spent to solve a lesson.
 - **The finale**: the 7 gems lift A's pulley to the top of its frame,
@@ -340,13 +341,32 @@ clockwise from the dome: S3 east, S5 south, S7 west).
   The Liar (R1 S3) → First Words (R1 S4) → Ring Lock L (R1 S5) → The
   Abacus (R2 S5) → Mirror Rails (R2 S6) → (Run 11, all of Ring 2) The
   Multiplier (R2 S7) → The Dark Ring (R2 S8) → Take Away (R2 S1) →
-  Overflow (R2 S2) → The Vault (R2 S3) → Ring Lock O (R2 S4) → inward to
-  **Doors' placeholder receiver** (R3 S3, a brass post at its pad's edge
-  toward Ring Lock O, until Run 12). Its 13 legs are chords along Ring 1,
-  one step inward to Ring 2 at the south, chords all the way round Ring
-  2, and one step inward to Ring 3 at the east: never near the Gate,
-  never over another sector's pad, clear of the machines, the crystals
-  and the lanterns (all tested).
+  Overflow (R2 S2) → The Vault (R2 S3) → Ring Lock O (R2 S4) → (Run 12,
+  Act 4) inward to **Doors** (R3 S3) → Poppy Field (R3 S4) → Truth
+  Stones (R3 S5) → One Crystal (R3 S6) → Half Adder (R3 S7) → out across
+  Ring 2 to **Full Adder** (R1 S6) → **The Cipher's placeholder
+  receiver** (R1 S7, a brass post at its pad's edge toward Full Adder,
+  until Run 13). Its **19 legs** are chords along Ring 1, one step inward
+  to Ring 2 at the south, chords all the way round Ring 2, one step
+  inward to Ring 3 at the east, chords round Ring 3's east, south and
+  west (they pass 99 m from the Gate's middle), one long leg out across
+  Ring 2 (between Mirror Rails' and The Multiplier's pads, 24 m and 44 m
+  off them) and one chord along Ring 1: never near the Gate, never over
+  another sector's pad, clear of the machines, the crystals and the
+  lanterns, and never over an Act 1 leg (all tested).
+- **The branch through Act 4 (Run 12)**: at Doors, Half Adder and Full
+  Adder the branch turns back sharply (157° at Doors, 144° at the
+  other two): it leaves forward, over your head again, toward the next
+  stop. At Doors it leaves through the open doorway (the frame's posts
+  reach over the branch's height and are in the beam engine: it passes
+  between them, tested). **Truth Stones** stands due south, 45 m beyond
+  the Pulley: every piece more than 30 m off every Act 1 leg, and well
+  beyond A's backstop (the loop's first leg ends there). The Half Adder
+  to Full Adder leg **crosses** the Mirror Rails to The Multiplier leg
+  in plan, once (both at 2.9 m: light passes light), over open sand:
+  nothing stands within 2 m of the crossing (tested). The held loop,
+  traced with every branch machine standing, still comes home, and with
+  all of Act 4 solved it stays locked (tested).
 - **Take Away and the held loop (Run 11)**: Ring 2 slice 1 sits on Act
   1's first leg (the loop's line x = 0, the Switchboard to A, at 1.92 m),
   which runs right through the sector's middle, and near the loop's C to
@@ -369,7 +389,8 @@ clockwise from the dome: S3 east, S5 south, S7 west).
   branch replaces the surge from here on). The Liar's mirror never turns:
   its grid of shutters stands in front of it until solved, then slides
   down; nor does the Vault's (Run 11): its great door stands in front of
-  it until solved, then swings open. Every machine **faces the way you come in** (toward the stop the
+  it until solved, then swings open; nor Doors' (Run 12: its glass doors
+  swing open) or Truth Stones' (its round stone door rolls aside). Every machine **faces the way you come in** (toward the stop the
   branch arrives from), so the branch comes in over your head from behind
   you, into the top mirror.
 - **Ring Lock L's bands on the Gate**: when Ring Lock L's sector opens,
@@ -402,7 +423,7 @@ look: its act's theme, crystals, materials and life; section 2b)
 | --- | --- |
 | 10 | Lessons 5 to 10: Honeycomb, The Liar, First Words, Ring Lock L, The Abacus, Mirror Rails, including how Act 2's beam leaves the locked loop (**done**) |
 | 11 | Lessons 11 to 16: The Multiplier, The Dark Ring, Take Away, Overflow, The Vault, Ring Lock O, all of Ring 2 (**done**) |
-| 12 | Lessons 17 to 22: Doors, Poppy Field, Truth Stones, One Crystal, Half Adder, Full Adder |
+| 12 | Lessons 17 to 22: Doors, Poppy Field, Truth Stones, One Crystal, Half Adder, Full Adder, Act 4 Logic and Light (**done**) |
 | 13 | Lessons 23 to 27: The Cipher, Ring Lock V, The Clock, Light Jars, Addresses |
 | 14 | Lessons 28 to 32: Instructions, Loops, Choices, The Broken Program, Ring Lock E |
 | 15 | The Gate finale: the pulley mirror, the cube, the jar, "you won ♥" |
@@ -787,6 +808,151 @@ kits: `act3Kits.js`; tests: `test/run11.test.js`).
   Dark Ring's byte, row 2's beads, the weights hung, the Vault's 12
   levers, the O wheel's letter). An older save starts a fresh game.
 
+### Lessons 17 to 22 in detail (Run 12: Act 4, Logic and Light)
+
+Built like Runs 10 and 11: Act 4's **glass and optics observatory**
+(violet crystals and violet lamps): brass telescopes on tripods, lens
+mounts, glass prisms and crystals, armillary rings that turn, glass domes
+and brass glass cases, star wheels carved in stone (no words), in the
+shared machine materials with filigree, a live gauge, turning gears, a
+steam valve and two lanterns each, and life from the particle pool. Each
+stands on its sand pad **facing the way you come in**, every piece on the
+sand (tested within 2 cm), turns solid out of its real hologram shape,
+has a close view (E or a click; the note says what to click; Esc, E or a
+step backs out), completes by itself when right (wrong just doesn't
+work), and is ONE draw (the pieces shader). **Every small logic beam
+inside a machine** (a gate's inputs and outputs) is a **glowing glass
+rod** of that machine's own draw, lit violet or dark glass by a select
+bit: never the laser mesh. **Inputs that cycle step one combination a
+beat** (the Gate's 0.75 s, `act4.beat`): 00, 01, 10, 11 (A the high
+bit). **A truth table is 4 lamps in that order**, left to right: AND is
+0001, OR 0111, XOR 0110, NAND 1110, NOR 1000, XNOR 1001; every crystal
+is **etched with its own table** (lit squares glowing), so the crystals
+need no words. Each solve: a chime, its Codex entry, saved progress; its
+top mirror turns (1.4 s) or its door opens, and the branch reaches on live
+to the next receiver, where that sector's hologram rises. Rules in plain
+JS with Node solver tests (`src/levels/logic.js` for the gates and
+tables; `doors.js`, `poppyField.js`, `truthStones.js`, `oneCrystal.js`,
+`halfAdder.js`, `fullAdder.js`; places: `act4Layout.js`; shapes:
+`src/world/act4Parts.js`; kits: `act4Kits.js`; tests:
+`test/run12.test.js`).
+
+- **17, Doors** (sector 19, NOT, AND, OR; a blocker): **tall glass doors
+  in a brass observatory frame** on a carved stone step, standing in the
+  branch (a glass eye at their meeting edge catches it and glows red; a
+  glass dome with a turning armillary and one with a small telescope sit
+  on the lintel). On the left, **three small demo gates on plinths**
+  (NOT, AND, OR), each with its input rods cycling every beat and its
+  output rod lit when it should be, and its table etched under it. In
+  front, a carved stone console with a brass board: **two input rods A
+  and B** cycle 00, 01, 10, 11; **three crystal sockets**: one on A
+  (clear glass, etched 01, or NOT, etched 10 with a little ring), one on
+  B (the same), one joining them (AND, 0001, or OR, 0111); a click turns
+  a crystal to its other kind (a quick half turn). The door's output rod
+  runs down the console's back and over the sand into the step. On the
+  step's face, under the doors: **a carved row of 4 lamps shows the
+  target 0010** (lit only for A 1, B 0) and **a live row beside it**
+  shows the door's own output for each of the 4 combinations (a small
+  pointer lamp over the combination now). It starts A clear, B clear,
+  join OR (0111). When both rows match (**A clear, B NOT, join AND**) it
+  completes: **the doors swing open** (100°, inward, each on its outer
+  hinge) and the fixed mirror behind sends the branch on (it leaves back
+  out through the doorway, forward and to the left, toward Poppy Field).
+  Of the 8 settings only that one makes 0010; all 8 functions differ
+  (tested). Codex: *"You just built logic out of light: NOT flips it,
+  AND needs both, OR needs either."*
+- **18, Poppy Field** (sector 20, XOR as lights out; a receiver): **a
+  field of 3 rows by 4 glass poppies** on brass stems in a carved stone
+  bed (star wheels carved on its side). Pressing a poppy flips it and its
+  up, down, left and right neighbors, lit violet or dark (it dips as it
+  is pressed). Beside it **a small demo bed: 2 poppies pressed in turn by
+  a little brass arm**: the first press lights both, the second (on the
+  other poppy) darkens both again, so pressing twice cancels. It starts
+  with only **row 1 column 3 and row 2 column 2** lit (row 1 is the far
+  row, counting from 1). All 12 lit and it completes: its top mirror
+  turns. The one press set: **row 1 col 1, row 1 col 4, row 2 col 3, row
+  3 col 2, row 3 col 4**, in any order (the 3 by 4 flip matrix is
+  invertible: exactly 1 of the 4096 press sets solves it, tested). The
+  gauge reads how many are lit. Codex: *"You just used XOR: flipping
+  twice is the same as never flipping."*
+- **19, Truth Stones** (sector 21, find the hidden gate; a blocker): **a
+  great round carved stone door** in a track (the branch strikes the
+  glass eye at its top), carved pillars and a lintel just behind its
+  track (an armillary on top), **three sealed truth stones set in it**
+  (left, middle, right), each with **its output lamp**. On a carved stone
+  bench in front, each stone has **two input levers, A and B** (up = 1),
+  feeding glass rods up into it, and **a brass cradle holding one of six
+  crystals**, turned by clicks: AND, OR, XOR, NAND, NOR, XNOR, each
+  etched with its own 4 lamp table, and lit with its own output for its
+  stone's levers (so the player compares it with the stone's lamp, input
+  by input). The cradles start with OR. The hidden gates: **left XOR,
+  middle NOR, right AND**. All three cradles right and **the door rolls
+  aside** (3.25 m to the right, turning as it rolls); the fixed mirror
+  behind sends the branch on. Only 1 of the 216 cradle settings opens it,
+  and each stone's 4 input pairs read as exactly one crystal (tested). It
+  stands due south, 45 m beyond the Pulley (section 6). Codex: *"You just
+  read a gate by its truth table: try every input and watch what comes
+  out."*
+- **20, One Crystal** (sector 22, every gate from NAND; a mirror):
+  **three brass boards in glass cases** (brass edges, a glass dome on
+  each, an armillary on the middle one), turned a little toward the
+  middle, each with **a carved target table** on top: **NOT** (1100),
+  **AND** (0001), **OR** (0111), and its live table under it. Inputs A and
+  B cycle every beat (their emitters on each board's left). Every crystal
+  is a **NAND** (one shape, etched 1110). Each crystal has **two small
+  feed mirrors**; a click turns a feed mirror to its next source, and a
+  glass rod shows the light it takes (lit or dark) from that source to
+  the mirror and into the crystal. What each feed can see: NOT board:
+  crystal 1 sees A or B. AND board: crystal 1 sees A or B; crystal 2 sees
+  A, B or crystal 1. OR board: crystal 1 sees A only; crystal 2 sees A or
+  B; crystal 3 sees A, B, crystal 1 or crystal 2. A board's lamp lights
+  when its live table matches. The answers: **NOT: both feeds A. AND:
+  crystal 1 A and B, crystal 2 both crystal 1. OR: crystal 1 both A,
+  crystal 2 both B, crystal 3 crystal 1 and crystal 2.** Each board has
+  exactly one wiring that works, counting a crystal's two feeds as
+  unordered (tested); none starts right. All three right and **the great
+  NAND crystal on top** (the top mirror, violet glass) turns and sends
+  the branch on. Codex: *"You just built every gate from NAND alone: one
+  kind of crystal can make them all."*
+- **21, Half Adder** (sector 23; a receiver): **a brass and glass
+  adder**: inputs A and B (emitters across its top) cycle every beat,
+  their rods fanning down into **two gate sockets, CARRY (left) and SUM
+  (right)**, each turned by clicks through AND, OR, XOR and NAND (each
+  crystal etched with its table), each with its output lamp under it.
+  On a stone stand to the left, **a carved table of 4 rows**: 0+0 = 00,
+  0+1 = 01, 1+0 = 01, 1+1 = 10 (the carry and sum as lamp pairs), and
+  **a live pair beside each row** (what the adder makes for it; a
+  pointer lamp steps down the rows with the beat). Both start AND. **SUM
+  XOR, CARRY AND** and it completes: its top mirror turns and sends the
+  branch **out across Ring 2 to Full Adder**. Only 1 of the 16 works
+  (tested). Codex: *"You just built a half adder: XOR makes the sum, AND
+  makes the carry."*
+- **22, Full Adder** (sector 6, Ring 1; a mirror): **four full adder
+  stations in a row** across the wide outer sector's pad (the right one
+  is the 1s), each **a small glass case** on a carved plinth with **two
+  half adders** (each a pair of etched crystals, XOR and AND) and **one
+  carry gate socket** (AND, OR, NAND or NOR, turned by clicks). Between
+  stations, **three carry mirrors** on brass posts start turned away; a
+  click turns each to link (two states). Each station takes **one bit of
+  each number from two carved stones above it** (the first number's on
+  top) and lights **its sum lamp**; the last carry lights **a fifth lamp
+  on the left**. Glass rods show every bit moving: the two inputs, the
+  half adders' sum, the carry in, the carry out to the next mirror. In
+  front, **three lecterns carve three sums**, fed to the stations in
+  turn (4 beats each; the active one's lamp glows, and each has a lamp
+  that lights when its sum comes out right): **1011 + 0110 =** (10001),
+  **0011 + 0001 =** (00100) and **1110 + 0101 =** (10011). The sockets
+  start mixed (NAND, AND, NOR, NAND, so clicking every part once is not
+  the answer). **Every carry gate OR, all three mirrors linked**, and all
+  three come out right: it completes, its top mirror turns and sends the
+  branch on to The Cipher's receiver. Of the 2048 settings only that one
+  makes all three sums right (tested). Codex: *"You just chained adders:
+  each carry runs on to the next, the way a computer adds."*
+- **Saving** (version 6): each machine's state is kept (Doors' three
+  crystals, the lit poppies, the Truth Stones' 6 levers and 3 cradles,
+  One Crystal's 12 feed mirrors, the Half Adder's two sockets, the Full
+  Adder's 4 sockets and 3 mirrors). An older save starts a fresh game.
+
 ## 7. The beam, mirrors and gems
 
 - **The beam engine** (`src/beam/beam.js`, plain JS; the Node tests trace
@@ -817,7 +983,10 @@ kits: `act3Kits.js`; tests: `test/run11.test.js`).
   light uniforms keep their fixed 8 slots a laser, and the branch fills
   its 8 with only the legs within 85 m of you (`branch.lightRange`),
   chosen again whenever you have walked 6 m (a leg further off is fogged
-  out anyway). The shaders never change.
+  out anyway). The shaders never change. **Run 12**: the branch runs 19
+  legs (prism to The Cipher's receiver), so `branch.maxLegs` is 24 (the
+  laser mesh, built once at the start); the light uniforms keep their
+  fixed 8 nearest legs. No shader changed.
 - **Drawn** (`src/world/Laser.jsx`, Run 9) as a few straight pieces (one
   per bounce), one mesh, one shared material: **a thick glowing red beam
   you can see across the whole disc**: a bright core about 4 cm wide with
@@ -1014,7 +1183,9 @@ fine.
   solved and the loop locked: the prism rises and the branch fires toward
   Honeycomb), **skip to Act 3 end** (Run 11: everything through Mirror
   Rails solved, so the branch reaches The Multiplier and all of Ring 2 is
-  left to play), fire the laser (on or off, whatever the progress says), aim
+  left to play), **skip to Act 4** (Run 12: everything through Ring Lock
+  O solved, 3 gems, the branch at Doors; "solve this sector" works on
+  every Act 4 machine too), fire the laser (on or off, whatever the progress says), aim
   the mirrors (the machines set to the solver's answers: the beam loops
   back into the Switchboard and locks after 9 s; again: back to where the
   first puzzles left them);
@@ -1053,7 +1224,8 @@ fine.
 - [x] **Run 11**: lessons 11 to 16, all of Ring 2: The Multiplier, The Dark Ring, Take Away (off the held loop's first leg), Overflow (its own weights, no gems), The Vault, Ring Lock O (its byte as its own 8 bands above L's, 1 gem: 3 by then); the branch round Ring 2 to Doors' placeholder receiver; the bands plan for all four rings; save version 5; "skip to Act 3 end".
 - [x] **M5**: the rest of the Signal lessons along the beam path (Run 10: lessons 5 to 8, and the first two of Arithmetic, 9 and 10).
 - [x] **M6**: Arithmetic (O) (Runs 10 and 11: lessons 9 to 16).
-- [ ] **M7**: Logic and Light (V).
+- [x] **Run 12**: lessons 17 to 22, Act 4 Logic and Light: Doors (NOT, AND, OR; glass doors that swing open), Poppy Field (XOR lights out), Truth Stones (the hidden gates; a stone door that rolls aside), One Crystal (every gate from NAND), Half Adder, Full Adder (four stations across Ring 1); the branch through Ring 3 and out to The Cipher's placeholder receiver (19 legs, `branch.maxLegs` 24); save version 6; "skip to Act 4".
+- [ ] **M7**: Logic and Light (V) (Run 12: lessons 17 to 22 built; The Cipher and Ring Lock V are Run 13's).
 - [ ] **M8**: The Machine (E).
 - [ ] **M9**: the Gate finale, the cube and the jar.
 - [ ] **M10**: the Codex, the Workbench, saves and polish.

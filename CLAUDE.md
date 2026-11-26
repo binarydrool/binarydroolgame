@@ -83,6 +83,19 @@ packages: `glslang-validator-prebuilt-predownloaded` (the shader check),
   Gate (the bands plan, `gateBands.rings`). Take Away stands off its
   sector's middle (`middleOfSector`): the held loop's first leg runs
   through it.
+- Run 12, Act 4 (lessons 17 to 22): the branch goes on from Ring Lock O
+  through Ring 3 and out to Full Adder, then The Cipher's placeholder
+  receiver (`branch.js` STOPS: G, P, S, N, C, F, then Z; RUN12 names
+  them; GATED: the stops whose door, not mirror, opens: L, V, G, S). The
+  rules: `logic.js` (the gates, read off 4 bit truth tables, and the
+  combination a beat), `doors.js`, `poppyField.js`, `truthStones.js`,
+  `oneCrystal.js`, `halfAdder.js`, `fullAdder.js`; their places in
+  `src/levels/act4Layout.js` (it reuses act2Layout's exported helpers);
+  the 3D side: `src/world/act4Parts.js` (their shapes, the glass rods
+  `glassRod` / `glassPath` on select bits, the observatory pieces:
+  telescope, armillary, starWheel, glassDome, etched tables),
+  `act4Kits.js` (their kits), the same `BranchScene.jsx`
+  (`act2Kits.js` hasKit: World mounts only stops with a kit).
 - `src/sectors/jump.js`: exact map jumps (map point → the sand, pushed to
   the nearest free spot). `src/beam/legs.js`: the beam's legs (furniture,
   crystals and tests keep out of them).
@@ -182,7 +195,14 @@ numbers in components. Code reads `config.*` directly.
   the mesh has 8 strips for the loop and `branch.maxLegs` (16) for the
   branch (`laserStrips.js`); the branch's 8 light slots take only its legs
   near you (`writeBeam`'s `near`, `branch.lightRange`). More than 16 legs
-  needs `branch.maxLegs` raised (the mesh, never a shader).
+  needs `branch.maxLegs` raised (the mesh, never a shader). Run 12: 19
+  legs, `branch.maxLegs` 24.
+- **The heap checks (Run 12)** read each 10,000 frame window in chunks
+  of 1,000 frames with a collection before each (a young-generation
+  collection inside a reading hid garbage), and measure frame code
+  apart from clicks and re-syncs: rare calls run in V8's unoptimized
+  code, where every number is a new heap number, so mixed in they look
+  like frame garbage (Run 11's 77.6 kB was that).
 - **The particle pool (Run 9)**: one instanced draw, a fixed pool, a fixed
   number of emitter slots (`particles.js`). Never spawn particles on the
   CPU or grow the pool at runtime: register emitters once (`addEmitters`),
@@ -198,7 +218,8 @@ numbers in components. Code reads `config.*` directly.
   the full `?perf` meter are on by default: click a sector on either map to
   jump there (always facing north), the dev panel (reset progress, solve
   this sector, unlock everything, skip to the laser, skip to Act 2, skip
-  to Act 3 end (the branch at The Multiplier), fire the laser, aim the
+  to Act 3 end (the branch at The Multiplier), skip to Act 4 (the branch
+  at Doors, 3 gems), fire the laser, aim the
   mirrors), and `?states` /
   `?states=all` previews. F hides or shows
   the meter. `?play` turns all of that off (test as a player).
@@ -207,7 +228,16 @@ numbers in components. Code reads `config.*` directly.
 
 ## Tests
 
-- `npm test` must pass with no failures. Run 11's tests (`test/run11.test.js`):
+- `npm test` must pass with no failures. Run 12's tests (`test/run12.test.js`):
+  the gates' tables, a solver for each of Act 4's six levels (each
+  answer the only one), the branch's new legs clear and live stop by
+  stop to The Cipher's receiver (off the Gate, other pads, machines,
+  lanterns, crystals and Act 1's legs; the one crossing of an older
+  branch leg over open sand), the held loop home with every machine
+  standing and locked with Act 4 solved, the unlock graph, every piece
+  on the sand, save version 6, the real hologram shapes, and the heap
+  check over the new frame code (frame code alone; its clicks measured
+  apart). Run 11's tests (`test/run11.test.js`):
   a solver for each of Ring 2's six levels (each answer the only one),
   the branch's new legs clear and live stop by stop to Doors, Take Away
   and the branch off the held loop (it still comes home and stays locked

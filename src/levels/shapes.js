@@ -222,7 +222,7 @@ export const SHAPES = {
   32: ringLock(),
 }
 // the lessons with a real machine (Act 1, Run 10's 5 to 10, Run 11's 11 to 16, Run 12's 17 to 22): their holograms fade as the machine turns solid
-export const REAL = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19])
+export const REAL = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22])
 
 // The height of a shape (meters), for the rising edge of its hologram.
 export function shapeHeight(parts) {

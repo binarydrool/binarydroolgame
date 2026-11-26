@@ -7,6 +7,9 @@ import { GATE_TABLES, tableBit } from '../levels/logic.js'
 import { PIECE_CRYSTAL as DR_CRYSTAL, PIECE_DEMO as DR_DEMO, PIECE_DOOR as DR_DOOR } from '../levels/doors.js'
 import { CELLS, PIECE_ARM, PIECE_DEMO as PP_DEMO } from '../levels/poppyField.js'
 import { KINDS, PIECE_CRADLE, PIECE_DOOR as TS_DOOR, PIECE_LEVER as TS_LEVER, STONES } from '../levels/truthStones.js'
+import { BOARDS, FEEDS, PIECE_FEED, RODS, crystalIndex } from '../levels/oneCrystal.js'
+import { CHOICES as HA_CHOICES } from '../levels/halfAdder.js'
+import { CHOICES as FA_CHOICES, LINKS, PIECE_MIRROR as FA_MIRROR, STATIONS, SUMS } from '../levels/fullAdder.js'
 
 // ACT 4'S SHAPES (Run 12): Doors, Poppy Field, Truth Stones, One Crystal,
 // Half Adder and Full Adder. A glass and optics observatory: brass
@@ -434,4 +437,274 @@ function starWheelList(x, y, z, r) {
   const l = []
   starWheel(l, x, y, z, r)
   return l
+}
+
+// ── LESSON 20, ONE CRYSTAL ──────────────────────────────────────────────
+// pieces 0..5 the NAND crystals, 6..17 the feed mirrors, 18 the great NAND
+// crystal on top (the top mirror). selects: see levels/oneCrystal.js.
+export const ONE_MIRROR = PIECE_FEED + FEEDS.length
+export function buildOneCrystal(lay, openAngle) {
+  const O = config.oneCrystal
+  const Bd = O.board
+  const parts = []
+  BOARDS.forEach((bd, b) => {
+    const [bx, bz, br] = O.boards[b]
+    const nx = Math.sin(br)
+    const nzz = Math.cos(br)
+    const local = [] // built facing +z at the origin, then turned and moved onto its place
+    const pieceLists = [] // [list, piece, u, v, w]
+    const P = (u, v, w) => V3(u, Bd.y + v, w)
+    // its pedestal, the brass stand, the board, the glass case's brass edges and its dome
+    stoneBase(local, 0, 0, Bd.width + 0.22, 0.5, 0.2)
+    local.push(box(Bd.width * 0.55, 0.62 - 0.2, 0.3, 0, 0.2 + 0.21, 0, PART.stone))
+    starWheel(local, 0, 0.42, 0.152, 0.13)
+    local.push(box(Bd.width, Bd.height, 0.04, 0, Bd.y, -0.02, PART.brass))
+    faceFrame(local, 0, Bd.y, 0.01, Bd.width + 0.02, Bd.height + 0.02, 0.025)
+    const top = Bd.y + Bd.height / 2 + 0.06
+    const bot = Bd.y - Bd.height / 2 - 0.05
+    for (const su of [-1, 1]) for (const sw of [-1, 1]) local.push(box(0.03, top - bot, 0.03, su * (Bd.width / 2 + 0.06), (top + bot) / 2, sw * 0.13, PART.polished))
+    for (const sw of [-1, 1]) for (const y of [top, bot]) local.push(box(Bd.width + 0.15, 0.03, 0.03, 0, y, sw * 0.13, PART.brass))
+    for (const su of [-1, 1]) for (const y of [top, bot]) local.push(box(0.03, 0.03, 0.26, su * (Bd.width / 2 + 0.06), y, 0, PART.brass))
+    glassDome(local, 0, top + 0.015, 0, 0.16)
+    if (b === 1) armillary(local, 0, top + 0.28, 0, 0.1, 3)
+    // the carved target table (top) and the live table (bottom), the pointer over the combination now, the board's own lamp
+    const [tv, lv] = O.rowsV
+    for (let k = 0; k < 4; k++) {
+      const u = (k - 1.5) * 0.09
+      fixedLamp(local, tableBit(bd.target, k) === 1, u, Bd.y + tv, 0.02, 0.026)
+      bitLamp(local, 6, 4 * b + 3 - k, u, Bd.y + lv, 0.02, 0.026)
+      pointerLamp(local, 9, k, u, Bd.y + lv + 0.05, 0.02, 0.009)
+    }
+    local.push(...at(carveText('=', 0.05, 0.01), -0.27, Bd.y + tv, 0.012))
+    bitLamp(local, 7, b, Bd.width / 2 - 0.08, Bd.y + tv, 0.02, 0.03)
+    // the emitters A and B (lit with the input now)
+    const p = O.pieces[b]
+    for (const [uv, bit] of [[p.a, 0], [p.b, 1]]) {
+      lensMount(local, uv[0], Bd.y + uv[1], 0.02, 0.035)
+      bitLamp(local, 8, bit, uv[0], Bd.y + uv[1], 0.03, 0.022)
+    }
+    // the NAND crystals (pieces), each etched 1110, its output rod onward (the last one into the live table)
+    bd.crystals.forEach((_, c) => {
+      const [u, v] = p.crystals[c]
+      const ci = crystalIndex(b, c)
+      pieceLists.push([lyingCrystal(u, Bd.y + v, 0.07, 0.035, 0.12), ci, u, v, 0.07])
+      local.push(...etched(GATE_TABLES[3], 4, u, Bd.y + v - 0.07, 0.02, 0.012))
+      local.push(tag(new TorusGeometry(0.045, 0.008, 5, 14).translate(u, Bd.y + v, 0.03), PART.brass))
+    })
+    // the feed mirrors (pieces): a polished disc on a pin, turning to face its source
+    FEEDS.forEach((fd, f) => {
+      if (fd.b !== b) return
+      const [u, v] = p.feeds[fd.c][fd.side]
+      local.push(tag(new CylinderGeometry(0.008, 0.008, 0.05, 6).rotateX(Math.PI / 2).translate(u, Bd.y + v, 0.025), PART.brass))
+      const m = [tag(new CylinderGeometry(0.026, 0.026, 0.008, 14).rotateZ(Math.PI / 2).translate(u + 0.004, Bd.y + v, 0.05), PART.polished), tag(new TorusGeometry(0.027, 0.005, 4, 14).rotateY(Math.PI / 2).translate(u - 0.001, Bd.y + v, 0.05), PART.brass)]
+      pieceLists.push([m, PIECE_FEED + f, u, v, 0.05])
+      // its rods: from each source it can see, to the mirror, on into its crystal (shown only while it looks there)
+      fd.sources.forEach((s, ch) => {
+        const [su, sv] = lay.sourceUV(b, s)
+        const [cu, cv] = p.crystals[fd.c]
+        const r = RODS[f][ch]
+        feedPath(local, 2 * b, 2 * b + 1, r.bit, [P(su, sv, 0.045), P(u, v, 0.05), P(cu - 0.06, cv + (fd.side ? -0.012 : 0.012), 0.07)], 0.009)
+      })
+    })
+    // the last crystal's output runs in a brass conduit down to the live table
+    const [lu, lvv] = p.crystals[bd.crystals.length - 1]
+    local.push(rod(P(lu + 0.06, lvv, 0.06), P(lu + 0.06, lv + 0.03, 0.03), 0.009, PART.brass, 6))
+    // filigree on the case
+    for (const su of [-1, 1]) scroll(local, su * (Bd.width / 2 - 0.05), top + 0.06, 0.13, 0.06, { flip: -su, tube: 0.006, rot: Math.PI * 0.5 })
+    // onto its place: turned toward the middle, moved to (bx, bz)
+    for (const g of local) parts.push(g.rotateY(br).translate(bx, 0, bz))
+    for (const [list, piece, u, v, w] of pieceLists) {
+      for (const g of list) g.rotateY(br).translate(bx, 0, bz)
+      const c = lay.toScene(b, u, v, w)
+      parts.push(...asPiece(list, piece, { pivot: [c.x, c.y, c.z], turn: piece >= PIECE_FEED ? [nx, 0, nzz] : [Math.cos(br), 0, -Math.sin(br)] }))
+    }
+  })
+  // the great NAND crystal on top (the top mirror) on its tall brass post behind the middle board
+  mirrorOnBase(parts, lay, ONE_MIRROR, openAngle, true)
+  // telescopes either side, a gauge (how many boards are right), gears, steam, lanterns
+  telescope(parts, -2.35, -0.4, 1.25, 0.8, Math.PI * 0.85)
+  telescope(parts, 2.35, -0.45, 1.25, 0.8, Math.PI * 1.15)
+  gauge(parts, 0.42, 0.42, 0.37, 0.07, 2)
+  gearTrain(parts, -0.6, 0.45, 0.4, 0.09, 0)
+  steamValve(parts, lay.steam[0])
+  lanterns(parts, lay)
+  return finish(parts)
+}
+
+// ── LESSON 21, HALF ADDER ───────────────────────────────────────────────
+// pieces 0 the sum crystal, 1 the carry crystal, 2 the top mirror.
+// selects: see levels/halfAdder.js.
+export const HALF_MIRROR = 2
+export function buildHalfAdder(lay, openAngle) {
+  const H = config.halfAdder
+  const Bd = H.board
+  const parts = []
+  const zf = 0.04
+  // the carved base, the brass frame and board, a glass dome and an armillary on top
+  stoneBase(parts, 0, 0, Bd.width + 0.6, 0.62, 0.34)
+  const bot = Bd.y - Bd.height / 2
+  const top = Bd.y + Bd.height / 2
+  parts.push(box(Bd.width * 0.6, bot - 0.34, 0.28, 0, 0.34 + (bot - 0.34) / 2, 0, PART.stone))
+  starWheel(parts, 0, 0.34 + (bot - 0.34) / 2, 0.142, 0.17)
+  parts.push(box(Bd.width, Bd.height, 0.04, 0, Bd.y, 0, PART.brass))
+  faceFrame(parts, 0, Bd.y, zf - 0.005, Bd.width + 0.02, Bd.height + 0.02, 0.03)
+  for (const sx of [-1, 1]) {
+    parts.push(box(0.08, top + 0.1 - 0.34, 0.1, sx * (Bd.width / 2 + 0.07), 0.34 + (top + 0.1 - 0.34) / 2, 0, PART.brass))
+    parts.push(ball(0.055, sx * (Bd.width / 2 + 0.07), top + 0.15, 0, PART.polished, 12))
+    scroll(parts, sx * (Bd.width / 2 + 0.12), top - 0.2, 0.02, 0.08, { flip: sx, tube: 0.008, rot: Math.PI * 0.5 })
+  }
+  parts.push(box(Bd.width + 0.25, 0.07, 0.12, 0, top + 0.04, 0, PART.brass))
+  crest(parts, 0, top + 0.12, 0.03, 0.09, { tube: 0.008 })
+  glassDome(parts, -0.42, top + 0.075, 0, 0.13)
+  armillary(parts, 0.42, top + 0.27, 0, 0.1, 3)
+  rivets(parts, V3(-Bd.width / 2 + 0.05, bot + 0.03, zf), V3(Bd.width / 2 - 0.05, bot + 0.03, zf), 12, 0.008, V3(0, 0, 1))
+  // the A and B emitters across its top, their rods fanning down into both sockets
+  const ey = top - 0.1
+  const [carryX, sumX] = H.sockets
+  H.emitters.forEach((x, bit) => {
+    lensMount(parts, x, ey, zf, 0.04)
+    bitLamp(parts, 0, bit, x, ey, zf + 0.01, 0.025)
+    parts.push(...at(carveText(bit ? 'B' : 'A', 0.05, 0.01), x, ey + 0.08, zf + 0.005))
+    for (const sx of [carryX, sumX]) glassRod(parts, 0, bit, V3(x, ey - 0.04, zf + 0.02), V3(sx + (bit ? 0.03 : -0.03), H.socketY + 0.09, zf + 0.02))
+  })
+  // the two sockets (pieces 0: sum, 1: carry): each a crystal, one shape and etched table per gate (selects 1, 2), and its lamp under it
+  ;[[sumX, 1, 2, 0], [carryX, 2, 3, 1]].forEach(([x, ch, outBit, piece]) => {
+    lensMount(parts, x, H.socketY, zf, 0.08)
+    const g = []
+    HA_CHOICES.forEach((gt, i) => g.push(...showIf([...crystal(x, H.socketY, zf + 0.06, 0.05, 0.13), ...etched(GATE_TABLES[gt], 4, x, H.socketY - 0.12, zf + 0.1, 0.016)], ch, 0, i)))
+    parts.push(...asPiece(g, piece, { pivot: [x, H.socketY, zf + 0.06], turn: [0, 1, 0] }))
+    glassRod(parts, 0, outBit, V3(x, H.socketY - 0.16, zf + 0.02), V3(x, H.lampY + 0.05, zf + 0.02))
+    bitLamp(parts, 0, outBit, x, H.lampY, zf + 0.01, 0.045)
+  })
+  // the top mirror behind, on its post up from the frame
+  mirrorOnBase(parts, lay, HALF_MIRROR, openAngle)
+  // the carved table of 4 rows on its stand (left): a + b, =, the right pair (carry, sum) as lamps, the live pair beside it, the pointer
+  const Tb = H.table
+  const tz = Tb.z + 0.12
+  stoneBase(parts, Tb.x, Tb.z, Tb.width + 0.12, 0.44, 0.16)
+  parts.push(box(Tb.width, Tb.y + Tb.height / 2 - 0.16, 0.22, Tb.x, 0.16 + (Tb.y + Tb.height / 2 - 0.16) / 2, Tb.z, PART.stone))
+  plaqueFrame(parts, Tb.x, Tb.y, tz, Tb.width - 0.04, Tb.height - 0.06, 0.03)
+  for (let k = 0; k < 4; k++) {
+    const a = k >> 1
+    const b = k & 1
+    const y = Tb.y + (1.5 - k) * 0.19
+    parts.push(...at(carveText(`${a}+${b}=`, 0.07, 0.012), Tb.x - 0.17, y, tz + 0.02))
+    const s = a + b
+    fixedLamp(parts, (s >> 1) === 1, Tb.x + 0.08, y, tz + 0.02, 0.028)
+    fixedLamp(parts, (s & 1) === 1, Tb.x + 0.15, y, tz + 0.02, 0.028)
+    bitLamp(parts, 3, 2 * k + 1, Tb.x + 0.26, y, tz + 0.02, 0.028)
+    bitLamp(parts, 3, 2 * k, Tb.x + 0.33, y, tz + 0.02, 0.028)
+    pointerLamp(parts, 4, k, Tb.x - 0.36, y, tz + 0.02, 0.014)
+  }
+  // gears (they turn), a gauge (the sum now), steam, lanterns, a telescope
+  gearTrain(parts, Bd.width / 2 + 0.2, 0.62, 0.02, 0.11, 0)
+  gauge(parts, 0.42, 0.62, 0.32, 0.07, 2)
+  telescope(parts, 1.85, -0.75, 1.3, 0.85, Math.PI * 0.85)
+  steamValve(parts, lay.steam[0])
+  lanterns(parts, lay)
+  return finish(parts)
+}
+
+// ── LESSON 22, FULL ADDER ───────────────────────────────────────────────
+// pieces 0..3 the carry crystals, 4..6 the carry mirrors, 7 the top mirror.
+// selects: see levels/fullAdder.js.
+export const FULL_MIRROR = FA_MIRROR + LINKS
+export function buildFullAdder(lay, openAngle) {
+  const F = config.fullAdder
+  const S = F.station
+  const parts = []
+  const base = 0.36
+  const top = S.height
+  const zf = S.depth / 2 // a case's face
+  const cy = (base + top) / 2
+  const hwS = S.width / 2
+  F.stationX.forEach((x, i) => {
+    // its carved plinth (a star wheel on it), its small glass case (brass edges, a dark glass front), its dome
+    stoneBase(parts, x, 0, S.width + 0.16, S.depth + 0.16, base)
+    starWheel(parts, x, base * 0.5, S.depth / 2 + 0.084, 0.1)
+    parts.push(box(S.width, top - base, 0.05, x, cy, -S.depth / 2 + 0.05, PART.brass))
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) parts.push(box(0.03, top - base, 0.03, x + sx * hwS, cy, sz * (S.depth / 2), PART.polished))
+    for (const y of [base + 0.015, top]) {
+      for (const sz of [-1, 1]) parts.push(box(S.width, 0.03, 0.03, x, y, sz * (S.depth / 2), PART.brass))
+      for (const sx of [-1, 1]) parts.push(box(0.03, 0.03, S.depth, x + sx * hwS, y, 0, PART.brass))
+    }
+    glassDome(parts, x, top + 0.015, 0, 0.13)
+    // the two carved stones over it: its bit of the first number (top) and of the second, for whichever sum is fed
+    for (const [dy, nn] of [[0.14, 0], [0, 1]]) {
+      parts.push(box(0.16, 0.12, 0.08, x, F.stoneY + dy, 0.02, PART.stone))
+      SUMS.forEach((sum, n) => parts.push(...showIf(at(carveText(`${(sum[nn] >> i) & 1}`, 0.07, 0.013), x, F.stoneY + dy, 0.065), 4, 0, n)))
+    }
+    // its two half adders (each a pair of etched crystals, XOR and AND), its rods, its carry socket and its sum lamp
+    const ha = (hx, hy) => {
+      parts.push(box(0.2, 0.16, 0.04, hx, hy, zf - 0.06, PART.patina))
+      parts.push(...crystal(hx - 0.045, hy + 0.01, zf - 0.02, 0.022, 0.07, PART.lit))
+      parts.push(...crystal(hx + 0.045, hy + 0.01, zf - 0.02, 0.022, 0.07, PART.lit))
+      parts.push(...etched(GATE_TABLES[2], 4, hx - 0.045, hy - 0.06, zf - 0.035, 0.008))
+      parts.push(...etched(GATE_TABLES[0], 4, hx + 0.045, hy - 0.06, zf - 0.035, 0.008))
+    }
+    const h1 = [x + 0.12, top - 0.28]
+    const h2 = [x - 0.08, cy - 0.08]
+    ha(h1[0], h1[1])
+    ha(h2[0], h2[1])
+    const j = 5 * i
+    const rz = zf - 0.01
+    glassRod(parts, 6, j, V3(x - 0.05, F.stoneY + 0.08, 0.02), V3(h1[0] - 0.05, h1[1] + 0.08, rz), 0.011)
+    glassRod(parts, 6, j + 1, V3(x + 0.05, F.stoneY - 0.06, 0.02), V3(h1[0] + 0.05, h1[1] + 0.08, rz), 0.011)
+    glassPath(parts, 6, j + 4, [V3(h1[0] - 0.05, h1[1] - 0.08, rz), V3(h2[0] + 0.05, h2[1] + 0.08, rz)], 0.011)
+    glassPath(parts, 6, j + 2, [V3(x + hwS + 0.02, cy, rz + 0.03), V3(h2[0] + 0.1, h2[1] + 0.04, rz)], 0.011) // the carry in (from the right)
+    // the carry socket (piece i): one crystal and etched table per gate (select i), lit with its carry out
+    const sx = x - 0.2
+    const sy = base + 0.22
+    lensMount(parts, sx, sy, rz, 0.06)
+    const g = []
+    FA_CHOICES.forEach((gt, c) => g.push(...showIf([...crystal(sx, sy, rz + 0.05, 0.04, 0.11), ...etched(GATE_TABLES[gt], 4, sx, sy - 0.1, rz + 0.09, 0.013)], i, 0, c)))
+    parts.push(...asPiece(g, i, { pivot: [sx, sy, rz + 0.05], turn: [0, 1, 0] }))
+    glassPath(parts, 6, j + 4, [V3(h2[0] - 0.02, h2[1] - 0.08, rz), V3(sx + 0.06, sy + 0.08, rz)], 0.01)
+    // the sum lamp (select 5), its rod from the second half adder
+    bitLamp(parts, 5, i, x + 0.22, base + 0.18, zf + 0.01, 0.045)
+    glassRod(parts, 5, i, V3(h2[0] + 0.05, h2[1] - 0.08, rz), V3(x + 0.22, base + 0.23, rz), 0.011)
+    // the carry out, from its socket out of the case's left side toward the next mirror (or the fifth lamp)
+    const toX = i < STATIONS - 1 ? F.mirrorX[i] : F.fifth
+    glassPath(parts, 6, j + 3, [V3(sx - 0.04, sy + 0.1, rz + 0.03), V3(x - hwS - 0.02, sy + 0.1, rz + 0.03), V3(toX + (i < STATIONS - 1 ? 0.04 : 0.08), i < STATIONS - 1 ? F.mirrorY : 0.62, i < STATIONS - 1 ? F.mirrorFront - 0.03 : zf)], 0.012)
+  })
+  // the carry mirrors (pieces 4..6) on their brass posts, and the rods from each into the next station's carry in
+  F.mirrorX.forEach((x, i) => {
+    const z = F.mirrorFront
+    parts.push(cyl(0.02, 0.03, F.mirrorY - 0.06, x, (F.mirrorY - 0.06) / 2, z, PART.brass, 10))
+    parts.push(cyl(0.07, 0.08, 0.04, x, 0.02, z, PART.stone, 12))
+    const m = [box(0.12, 0.12, 0.012, x, F.mirrorY, z - 0.01, PART.polished), box(0.135, 0.135, 0.02, x, F.mirrorY, z + 0.006, PART.brass)]
+    parts.push(...asPiece(m, FA_MIRROR + i, { pivot: [x, F.mirrorY, z], turn: [0, 1, 0] }))
+    const nx = F.stationX[i + 1]
+    glassPath(parts, 6, 5 * (i + 1) + 2, [V3(x - 0.04, F.mirrorY, z - 0.03), V3(nx + hwS + 0.02, cy, zf - 0.01 + 0.03)], 0.012)
+  })
+  // the fifth lamp (the last carry) on its post at the left
+  parts.push(cyl(0.03, 0.04, 0.6, F.fifth, 0.3, zf, PART.brass, 10))
+  parts.push(cyl(0.12, 0.14, 0.06, F.fifth, 0.03, zf, PART.stone, 14))
+  bitLamp(parts, 5, 4, F.fifth, 0.68, zf + 0.02, 0.055)
+  // the three sums' lecterns in front (each carved a + b =), the active one glowing, a lamp when it comes out right
+  lay.plaques.forEach((p, n) => {
+    const [x, z] = F.plaques[n]
+    const y = F.plaqueY
+    stoneBase(parts, x, z, 0.82, 0.4, 0.14)
+    parts.push(box(0.6, y - 0.14, 0.28, x, 0.14 + (y - 0.14) / 2, z, PART.stone))
+    const g = [box(0.8, 0.26, 0.05, x, y, z, PART.stone)]
+    const [a, b] = SUMS[n]
+    const bits = (v) => v.toString(2).padStart(4, '0')
+    g.push(...at(carveText(`${bits(a)}+${bits(b)}=`, 0.065, 0.011), x - 0.02, y, z + 0.03))
+    for (const q of g) q.translate(-x, -y, -z).rotateX(-0.5).translate(x, y, z)
+    parts.push(...g)
+    plaqueFrame(parts, x, y + 0.165, z - 0.07, 0.8, 0.05, 0.02)
+    pointerLamp(parts, 4, n, x - 0.34, y + 0.165, z - 0.04, 0.02)
+    bitLamp(parts, 7, n, x + 0.34, y + 0.165, z - 0.04, 0.026)
+  })
+  // the top mirror behind, telescopes, an armillary, a gauge (how many sums come out right), gears, steam, lanterns
+  mirrorOnBase(parts, lay, FULL_MIRROR, openAngle)
+  armillary(parts, 0, 2.1, -0.65, 0.16, 3)
+  telescope(parts, 3.45, -0.8, 1.3, 0.8, Math.PI * 0.85)
+  telescope(parts, -3.5, -0.85, 1.3, 0.8, Math.PI * 1.15)
+  gauge(parts, 3.3, 0.6, 0.35, 0.07, 2)
+  gearTrain(parts, -3.15, 0.95, -0.1, 0.1, 0)
+  steamValve(parts, lay.steam[0])
+  lanterns(parts, lay)
+  return finish(parts)
 }

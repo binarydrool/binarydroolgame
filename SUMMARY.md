@@ -2,6 +2,254 @@
 
 ---
 
+## Run 12: Act 4, lessons 17 to 22
+
+**Model:** Claude Opus 5.5 (`claude-opus-5-5`).
+
+**Read this first:** I still can't run the game (no browser allowed), so
+**none of it has been seen**. Every rule, answer, path and placement
+below is proven by Node tests. Every machine's geometry was built in
+Node and checked: it merges, its pieces and select channels fit the
+fixed sizes, and each kit was clicked and stepped with no errors. No
+shader changed, and the build is clean. How it looks on your screen
+needs your eyes.
+
+### The branch through Act 4
+
+- From Ring Lock O it goes **inward to Doors (R3 S3) → Poppy Field
+  (R3 S4) → Truth Stones (R3 S5) → One Crystal (R3 S6) → Half Adder
+  (R3 S7) → out across Ring 2 to Full Adder (R1 S6) → The Cipher's
+  placeholder receiver** (R1 S7: a brass post 3.6 m from its middle,
+  toward Full Adder, until Run 13).
+- Doors' placeholder post is gone: its machine stands there now.
+- It is now **19 legs**, so `branch.maxLegs` is **24**. The laser mesh
+  is still built once at the start. The light uniforms keep their fixed
+  8 nearest legs. No shader changed.
+- Ring 3's chords pass **99 m** from the Gate's middle (the Gate area
+  ends at 40 m).
+- The Half Adder to Full Adder leg crosses Ring 2 between Mirror Rails'
+  and The Multiplier's pads (24 m and 44 m off them). It **crosses the
+  Mirror Rails to Multiplier leg once** in plan. Both are at 2.9 m, so
+  light passes light, over open sand, with nothing within 2 m.
+- At Doors, Half Adder and Full Adder the branch turns back sharply
+  (157° and 144°), so it leaves forward over your head. At Doors it
+  leaves through the open doorway. The frame posts are in the beam
+  engine at full height, and it passes between them (tested).
+- **Truth Stones** stands due south, 45 m beyond the Pulley. Every
+  piece is more than 30 m off every Act 1 leg and well past A's
+  backstop. No new leg comes near an Act 1 leg.
+- Unlock graph: **12 → 19 → 20 → 21 → 22 → 23 → 6 → 7** (tested; it was
+  already in the table).
+- Doors and Truth Stones are blockers, like the Liar and the Vault. The
+  closed door catches the branch (a glass eye glows red). Solved, the
+  door opens and the fixed mirror behind sends the branch on.
+
+### How to play each level (with the answers)
+
+All six are Act 4's glass and optics observatory: violet lamps and
+crystals, brass telescopes, armillary rings that turn, glass domes,
+star wheels carved in stone. Each one:
+- is in the shared materials, with filigree, a live gauge, turning
+  gears, a steam valve and two lanterns;
+- turns solid out of its real hologram shape and has a close view
+  (E or a click);
+- shows its logic beams as **glowing glass rods** (lit violet or dark
+  glass), drawn as part of its own one draw;
+- steps its cycling inputs one combination a beat (0.75 s): 00, 01,
+  10, 11;
+- has crystals **etched with their own truth table** (4 squares, lit
+  = 1, in the order 00 01 10 11; AND is 0001, OR 0111). No words.
+
+1. **Doors** (sector 19, Ring 3 slice 3, east). The parts:
+   - tall glass doors in a brass frame on a stone step;
+   - three demo gates on plinths at the left (NOT, AND, OR), cycling;
+   - a console in front, with the A and B rods and three crystal
+     sockets (click a crystal to switch its kind);
+   - on the step, under the doors: the target row (0010) and the live
+     row beside it.
+   - **Answer: A's crystal clear, B's crystal NOT, the join AND.** From
+     the start, click B's crystal and the join. The doors swing open.
+2. **Poppy Field** (sector 20, Ring 3 slice 4, south east). The parts:
+   - 3 rows by 4 glass poppies (row 1 is the far row); a press flips a
+     poppy and its 4 neighbors;
+   - a demo bed at the front right, where a brass arm presses 2
+     poppies in turn.
+   - **Answer: press row 1 col 1, row 1 col 4, row 2 col 3, row 3 col
+     2 and row 3 col 4** (any order). All 12 light up.
+3. **Truth Stones** (sector 21, Ring 3 slice 5, south). The parts:
+   - a great round stone door with three sealed stones, each with a
+     lamp;
+   - on the bench, each stone's A and B levers and a cradle (click the
+     crystal to turn it to the next of the six).
+   - Each cradle crystal glows with its own output for its levers, so
+     you can compare it with the stone's lamp.
+   - **Answer: left XOR, middle NOR, right AND.** The cradles start at
+     OR. The door rolls aside to the right.
+4. **One Crystal** (sector 22, Ring 3 slice 6, south west). The parts:
+   - three boards in brass glass cases: NOT, AND and OR, each with its
+     target table on top and its live table under it;
+   - every crystal is a NAND;
+   - click a small feed mirror to turn it to the next light it can see.
+   - **Answers:**
+     - NOT: both feeds A;
+     - AND: crystal 1 A and B, crystal 2 both crystal 1;
+     - OR: crystal 1 both A, crystal 2 both B, crystal 3 crystal 1 and
+       crystal 2.
+   - The great NAND crystal on top turns.
+5. **Half Adder** (sector 23, Ring 3 slice 7, west). The parts:
+   - two sockets, CARRY on the left and SUM on the right (click to turn
+     through AND, OR, XOR, NAND);
+   - a 4 row table to the left, with a live pair beside each row.
+   - **Answer: SUM XOR, CARRY AND.** Both start AND, so click SUM twice.
+     The branch then goes out across Ring 2.
+6. **Full Adder** (sector 6, Ring 1 slice 6, south west, on the outer
+   ring). The parts:
+   - four stations (the 1s on the right), each with two carved stones
+     above it, two half adders, a carry socket (click: AND, OR, NAND,
+     NOR) and a sum lamp;
+   - three carry mirrors between them (click to link);
+   - a fifth lamp at the left;
+   - three lecterns in front: **1011+0110=**, **0011+0001=** and
+     **1110+0101=**, fed in turn, 4 beats each.
+   - **Answer: every carry socket OR, all three mirrors linked.** The
+     sockets start NAND, AND, NOR, NAND (right to left). 1011 + 0110
+     reads 10001. The branch then goes on to The Cipher's receiver.
+
+I picked the two extra Full Adder sums by search: with them, exactly 1
+of the 2048 settings works.
+
+### Dev buttons (locally)
+
+- **skip to Act 4** (new): everything through Ring Lock O is solved
+  (lessons 5 to 16, **3 gems**), so the branch lands on Doors.
+- **solve this sector** works on every Act 4 machine. It sets the real
+  answer, the mirror turns or the door opens, and the branch reaches on.
+- The rest are as before.
+
+### The heap finding (Run 11's 77.6 kB)
+
+- **The frame code was not the cause.** With no clicks and no re-syncs,
+  Run 11's frame code allocated **0.0 kB** over 10,000 frames, and
+  also over 40,000.
+- The 77.6 kB came from things the test mixed into its loop: the click
+  events (every 300 to 500 frames) and a branch re-sync every 2,000
+  frames (a progress change, not a frame). Those rare calls run in V8's
+  unoptimized code, where every number worked out becomes a new heap
+  number. Their cost grows with the number of events, not frames.
+- So there was nothing in frame code to fix. I changed the tests:
+  - The Run 11 and Run 12 checks now measure **frame code alone**
+    (limit 24 kB), and report the clicks apart.
+  - **Run 11: before 77.6 kB → after 6.4 kB** for frame code alone
+    (with the events mixed back in, as Run 11 measured: 65.6 kB).
+  - **Run 12's frame code: 2.5 to 15 kB** across runs. This is noise:
+    the same code reads 0.0 kB at 40,000 frames. Its clicks cost about
+    18 B a click.
+- I also found that the old **"really catches a frame that makes
+  garbage" self-test was flaky** (it failed alone even before this
+  run, reading 148 kB). A young-generation collection landed inside a
+  reading and hid the garbage. Every check now reads in chunks of
+  1,000 frames, with a collection before each. The wasteful frame now
+  reads 1,173 kB every time.
+
+### Expected draw calls (scene draws; the glow and finish passes unchanged)
+
+- **At any Act 4 machine:** about **15**, as in Run 11:
+  - 4 world, 4 life;
+  - **1 for the machine**;
+  - 3 laser;
+  - 3 for the Switchboard's far orb, halo and beam;
+  - +1 for a near new hologram.
+- Each Ring 3 machine is 45 m from the Ring 2 machine in its slice
+  (under the 70 m `cheapRange`), so that one may show too (+1).
+- No new shader programs: every machine uses the pieces material, with
+  only its colors changed by uniforms.
+
+### Tests and sizes
+
+- `npm run build` passes with no warnings. `npm test`: **100 pass, 0
+  fail** (Run 11: 88), and no warnings.
+- **New tests** (`test/run12.test.js`, 12):
+  - the gates' tables;
+  - **Doors:** all 8 settings make different functions, and only A
+    clear, B NOT, AND makes 0010;
+  - **Poppy Field:** the matrix is invertible, and exactly 1 of the
+    4096 press sets works (the one above);
+  - **Truth Stones:** 1 of the 216 cradle settings opens, and each
+    stone's 4 lever pairs read as exactly one crystal;
+  - **One Crystal:** each board has exactly one wiring (feeds
+    unordered), and none starts right;
+  - **Half Adder:** 1 of the 16 works;
+  - **Full Adder:** 1 of the 2048 works, and clicking every part once
+    does not;
+  - **the new legs**, stop by stop to The Cipher: clear of the Gate,
+    other pads, machines, lanterns, crystals and Act 1's legs; one
+    crossing, over open sand; Truth Stones clear of the backstop;
+    every piece and lantern on the sand within 2 cm;
+  - **the held loop**, traced with every machine standing as tall
+    posts, still comes home, and stays locked with Act 4 solved;
+  - **the live branch** lands stop by stop; the graph; 3 gems; each
+    answer saved;
+  - **save version 6** round trips, a version 5 save starts fresh, and
+    bad values are refused;
+  - the real hologram shapes;
+  - the heap check.
+- **Older tests adjusted:**
+  - Run 10's and 11's leg checks allow Ring 3's 99 m chords;
+  - Run 11's Doors checks use Doors' machine;
+  - the heap checks are split and read in chunks (above).
+- **Sizes:**
+
+  | | Before (Run 11) | After |
+  | --- | --- | --- |
+  | first chunk (`index`) | 1,565.32 kB (gzip 450.21) | 1,612.59 kB (gzip 465.52) |
+  | `dist/` in all | 5.7 MB | 5.8 MB |
+
+  No assets were added and nothing was downloaded.
+
+### Weak or unseen
+
+- **All of it is unseen.** The likeliest things to need a tweak:
+  - **Small click targets.** One Crystal's feed mirrors are 5 cm discs
+    (its close view is 3.2 m back); the Full Adder's carry crystals are
+    small at 4.6 m.
+  - **One Crystal's rods cross.** A rod from a far source (say A to
+    the OR board's crystal 3) crosses over other crystals on the board.
+  - **Doors' two rows sit low,** on the step's face 0.56 m up (the
+    close view looks down at them).
+  - **The glass cases are brass edges with no panes.** The machines
+    draw with one opaque shader, and panes would hide the boards.
+  - **Truth Stones gives no "this cradle is right" lamp,** on purpose
+    (otherwise it is 6 clicks of guessing). Only the door opening tells
+    you.
+  - **The Half Adder's carry socket starts right (AND).**
+- **Vertex counts:** 28k (Poppy Field) to 50k (Full Adder). Run 11's
+  largest was 44k. Speed on the Intel UHD 630 is unmeasured.
+- **The halfway commit was cut from finished work.** I built all six
+  levels' rules first, then the 3D. For the first commit I held back One
+  Crystal's, Half Adder's and Full Adder's 3D, kits and real hologram
+  shapes, then put them back. A small guard (`hasKit`: World mounts only
+  stops with a machine) kept that commit working. It passed the full
+  tests and build.
+- **Run 12's heap reading is noisy** (2.5 to 15 kB) but does not grow
+  with frames.
+
+### Checks
+
+- **Committed** locally twice with the existing identity:
+  - `73c1062`: part 1, the branch through Act 4, all six rules, Doors,
+    Poppy Field and Truth Stones in 3D, and the tests;
+  - then the end: One Crystal, Half Adder and Full Adder in 3D,
+    GAME_DESIGN.md, CLAUDE.md and this summary.
+- **No push. No remote** (`.git/config` has no `[remote]` section).
+  Git config was not read or changed.
+- **No keychain or password prompts.**
+- **Internet:** not used.
+- **Nothing outside this folder changed,** apart from throwaway check
+  scripts in my session scratchpad, which I deleted.
+- **Nothing left running** (no server was ever started).
+
+---
+
 ## Run 11: Ring 2, lessons 11 to 16
 
 **Model:** Claude Opus 5.5 (`claude-opus-5-5`).

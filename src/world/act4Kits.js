@@ -4,7 +4,10 @@ import { branchLayouts } from '../beam/branch.js'
 import * as Dr from '../levels/doors.js'
 import * as Pp from '../levels/poppyField.js'
 import * as Ts from '../levels/truthStones.js'
-import { DOORS_MIRROR, POPPY_MIRROR, TRUTH_MIRROR, buildDoors, buildPoppy, buildTruth } from './act4Parts.js'
+import * as On from '../levels/oneCrystal.js'
+import * as Ha from '../levels/halfAdder.js'
+import * as Fa from '../levels/fullAdder.js'
+import { DOORS_MIRROR, FULL_MIRROR, HALF_MIRROR, ONE_MIRROR, POPPY_MIRROR, TRUTH_MIRROR, buildDoors, buildFullAdder, buildHalfAdder, buildOneCrystal, buildPoppy, buildTruth } from './act4Parts.js'
 import { lever, openAngle, pick, save, solvedIn } from './kitTools.js'
 import { driven, gearAt, needle } from './motion.js'
 
@@ -158,4 +161,135 @@ function truth() {
   return k
 }
 
-export const RUN12_KITS = { G: doors, P: poppy, S: truth } // (One Crystal, Half Adder and Full Adder: part 2)
+// LESSON 20, ONE CRYSTAL
+function oneCrystal() {
+  const lay = branchLayouts().stops.N
+  const O = config.oneCrystal
+  const k = { key: 'N', lay, hint: 'click a small feed mirror to turn it to the next light it can see', mirrorPiece: ONE_MIRROR, height: O.board.y + O.board.height / 2 + 0.5, lit: LIT() }
+  k.geo = buildOneCrystal(lay, openAngle('N', lay))
+  k.picks = On.FEEDS.map((fd, f) => {
+    const [u, v] = O.pieces[fd.b].feeds[fd.c][fd.side]
+    const c = lay.toScene(fd.b, u, v, 0.05)
+    return pick(f, On.PIECE_FEED + f, 0.09, 0.09, 0.09, c.x, c.y, c.z)
+  })
+  k.aim = [2 * 1.62 + O.board.width + 0.4, O.board.y + O.board.height / 2 + 0.5, 1.6, (O.board.y + O.board.height / 2 + 0.5) / 2, 0.4]
+  k.motion = motionOf()
+  k.start = (p) => {
+    k.game = On.createOneCrystal(p.act2.oneCrystal, solvedIn(p, 'N'))
+    k.fx = On.createOneFx(k.game.value, lay.feedAngles)
+    k.piece = k.fx.piece
+    k.sel = k.fx.sel
+  }
+  k.sync = (p) => {
+    if (k.game.solved !== solvedIn(p, 'N') || k.game.value !== p.act2.oneCrystal) {
+      k.game = On.createOneCrystal(p.act2.oneCrystal, solvedIn(p, 'N'))
+      On.setOneFx(k.fx, k.game.value)
+    }
+  }
+  k.click = (f) => {
+    const r = On.turnFeed(k.game, f)
+    if (!r.events.length) return ''
+    k.game = r.state
+    On.turnFeedFx(k.fx, k.game.value)
+    click(0.14)
+    if (r.events.includes('board')) click(0.24) // a board comes right: its lamp lights
+    save({ oneCrystal: k.game.value })
+    return r.events.includes('match') ? 'match' : 'move'
+  }
+  k.frame = (now, dt, m) => {
+    k.fx.now = now
+    k.fx.dt = dt
+    On.stepOneFx(k.fx, k.game.value)
+    m.target[2] = bits(k.fx.sel[7] | 0) / 3 // the gauge: how many boards are right
+  }
+  return k
+}
+
+// LESSON 21, HALF ADDER
+function halfAdder() {
+  const lay = branchLayouts().stops.C
+  const H = config.halfAdder
+  const k = { key: 'C', lay, hint: 'click a socket\'s crystal to turn it to the next gate', mirrorPiece: HALF_MIRROR, height: H.board.y + H.board.height / 2 + 0.5, lit: LIT() }
+  k.geo = buildHalfAdder(lay, openAngle('C', lay))
+  // pick 0: the sum socket (right), 1: the carry socket (left)
+  k.picks = [Ha.SUM, Ha.CARRY].map((s) => pick(s, s, 0.18, 0.3, 0.18, lay.sockets[s === Ha.SUM ? 1 : 0].lx, H.socketY - 0.03, 0.1))
+  k.aim = [H.board.width + 2.2, H.board.y + H.board.height / 2 + 0.4, 1.8, (H.board.y + H.board.height / 2 + 0.4) / 2, 0.35]
+  k.motion = motionOf()
+  k.start = (p) => {
+    k.game = Ha.createHalfAdder(p.act2.halfAdder, solvedIn(p, 'C'))
+    k.fx = Ha.createHalfFx(k.game.value)
+    k.piece = k.fx.piece
+    k.sel = k.fx.sel
+  }
+  k.sync = (p) => {
+    if (k.game.solved !== solvedIn(p, 'C') || k.game.value !== p.act2.halfAdder) {
+      k.game = Ha.createHalfAdder(p.act2.halfAdder, solvedIn(p, 'C'))
+      Ha.setHalfFx(k.fx, k.game.value)
+    }
+  }
+  k.click = (s, now) => {
+    const r = Ha.turnSocket(k.game, s)
+    if (!r.events.length) return ''
+    k.game = r.state
+    k.fx.now = now
+    Ha.turnHalfFx(k.fx, k.game.value, s)
+    click(0.18)
+    save({ halfAdder: k.game.value })
+    return r.events.includes('match') ? 'match' : 'move'
+  }
+  k.frame = (now, dt, m) => {
+    k.fx.now = now
+    k.fx.dt = dt
+    Ha.stepHalfFx(k.fx, k.game.value)
+    const s = k.fx.sel[0] | 0
+    m.target[2] = (((s >> 3) & 1) * 2 + ((s >> 2) & 1)) / 2 // the gauge: the sum now (0, 1 or 2)
+  }
+  return k
+}
+
+// LESSON 22, FULL ADDER
+function fullAdder() {
+  const lay = branchLayouts().stops.F
+  const F = config.fullAdder
+  const S = F.station
+  const k = { key: 'F', lay, hint: 'click a station\'s carry crystal to turn its gate, or a carry mirror to link it', mirrorPiece: FULL_MIRROR, height: F.stoneY + 0.4, lit: LIT() }
+  k.geo = buildFullAdder(lay, openAngle('F', lay))
+  k.picks = [
+    ...F.stationX.map((x, i) => pick(i, Fa.PIECE_CRYSTAL + i, 0.16, 0.28, 0.16, x - 0.2, 0.36 + 0.2, S.depth / 2 + 0.04)),
+    ...lay.mirrors.map((m, i) => pick(Fa.PICK_MIRROR + i, Fa.PIECE_MIRROR + i, 0.2, 0.22, 0.14, m.lx, m.ly, m.lz)),
+  ]
+  k.aim = [2 * lay.hw + 1.4, F.stoneY + 0.4, 3.2, (F.stoneY + 0.4) / 2, 0.9]
+  k.motion = motionOf()
+  k.start = (p) => {
+    k.game = Fa.createFullAdder(p.act2.fullAdder, solvedIn(p, 'F'))
+    k.fx = Fa.createFullFx(k.game.value)
+    k.piece = k.fx.piece
+    k.sel = k.fx.sel
+  }
+  k.sync = (p) => {
+    if (k.game.solved !== solvedIn(p, 'F') || k.game.value !== p.act2.fullAdder) {
+      k.game = Fa.createFullAdder(p.act2.fullAdder, solvedIn(p, 'F'))
+      Fa.snapFullFx(k.fx, k.game.value)
+    }
+  }
+  k.click = (i, now) => {
+    const r = Fa.workFullAdder(k.game, i)
+    if (!r.events.length) return ''
+    k.game = r.state
+    k.fx.now = now
+    Fa.workFullFx(k.fx, k.game.value, i)
+    if (i < Fa.STATIONS) click(0.18)
+    else clack(0.22, 0.12)
+    save({ fullAdder: k.game.value })
+    return r.events.includes('match') ? 'match' : 'move'
+  }
+  k.frame = (now, dt, m) => {
+    k.fx.now = now
+    k.fx.dt = dt
+    Fa.stepFullFx(k.fx, k.game.value)
+    m.target[2] = bits(k.fx.sel[7] | 0) / 3 // the gauge: how many sums come out right
+  }
+  return k
+}
+
+export const RUN12_KITS = { G: doors, P: poppy, S: truth, N: oneCrystal, C: halfAdder, F: fullAdder }

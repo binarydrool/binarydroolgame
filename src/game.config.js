@@ -866,7 +866,7 @@ const config = {
     mirrorZ: -0.85, // the fixed mirror behind the door (local z)
     turnSeconds: 0.35, // a cradle's crystal turns to the next in this long (seconds)
     lanterns: [[-2.55, 1.95], [2.6, 2.3]],
-    view: { x: 0, distance: 4.4, height: 1.85, lookHeight: 1.2, seconds: 0.7 },
+    view: { x: 0, distance: 4.0, height: 1.85, lookHeight: 1.2, seconds: 0.7 },
   },
   oneCrystal: {
     boards: [[-1.62, 0.55, 0.35], [0, 0.2, 0], [1.62, 0.55, -0.35]], // the three boards in their glass cases (NOT, AND, OR): local x, z, and their turn toward the middle (radians)
@@ -881,7 +881,7 @@ const config = {
     mirrorZ: -0.6, // the great NAND crystal (the top mirror), on its brass post behind the middle board
     turnSeconds: 0.3, // a feed mirror turns to its next source in about this long (seconds)
     lanterns: [[-2.6, 1.8], [2.6, 1.75]],
-    view: { x: 0, distance: 3.9, height: 1.85, lookHeight: 1.35, seconds: 0.7 },
+    view: { x: 0, distance: 3.2, height: 1.8, lookHeight: 1.38, seconds: 0.7 }, // close: its feed mirrors are small
   },
   halfAdder: {
     board: { y: 1.35, width: 1.2, height: 1.05 }, // the brass and glass adder's board (its middle above the sand, its size)
@@ -910,7 +910,7 @@ const config = {
     turnSeconds: 0.3, // a socket's crystal or a carry mirror turns in about this long (seconds)
     mirrorZ: -0.65, // its top mirror (local z), on a brass post behind the middle
     lanterns: [[-4.0, 1.45], [4.0, 1.5]],
-    view: { x: 0, distance: 5.5, height: 2.05, lookHeight: 1.3, seconds: 0.7 },
+    view: { x: 0, distance: 4.6, height: 2.0, lookHeight: 1.2, seconds: 0.7 }, // wide: four stations and the fifth lamp
   },
   cipher: {
     receiver: 3.6, // The Cipher's placeholder receiver post (until Run 13) stands this far from its sector's middle, toward Full Adder

@@ -319,7 +319,7 @@ test('the save (version 6) keeps every Act 4 machine; an older save starts fresh
   assert.deepEqual(parseSave(serialize(p)).act2, p.act2)
   assert.equal(parseSave(serialize({ ...p, v: 5 })), null, 'a Run 11 save starts fresh')
   for (const bad of [{ doors: 8 }, { poppy: 4096 }, { truthLevers: 64 }, { truthCradles: 216 }, { oneCrystal: 9216 }, { halfAdder: 16 }, { fullAdder: 2048 }, { poppy: undefined }]) assert.equal(parseSave(serialize({ ...p, act2: { ...p.act2, ...bad } })), null)
-  for (let l = 17; l <= 19; l++) {
+  for (let l = 17; l <= 22; l++) {
     assert.ok(REAL.has(l) && SHAPES[l].length >= 6, `lesson ${l}: a real machine's shape`)
     assert.ok(SHAPES[l].some(([t, , y]) => (t === 'box' || t === 'hex') && Math.abs(y - config.branch.height) < 0.01), `lesson ${l}: its mirror at the branch's height`)
   }
