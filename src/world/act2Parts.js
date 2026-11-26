@@ -298,10 +298,10 @@ export function buildHoneycomb(lay, openAngle) {
   stoneBase(parts, 0, cz, Cn.width + 0.12, Cn.depth + 0.12, 0.18)
   parts.push(box(Cn.width, Cn.height - 0.18, Cn.depth, 0, 0.18 + (Cn.height - 0.18) / 2, cz, PART.stone))
   parts.push(box(Cn.width + 0.1, 0.06, Cn.depth + 0.1, 0, Cn.height + 0.03, cz, PART.stone))
-  faceFrame(parts, 0, H.leverY, face + 0.012, Cn.width - 0.08, 0.62)
-  parts.push(box(0.03, 0.5, 0.03, 0, H.leverY, face + 0.015, PART.brass))
+  faceFrame(parts, 0, H.leverY, face + 0.012, Cn.width - 0.08, 0.46)
+  parts.push(box(0.03, 0.4, 0.03, 0, H.leverY, face + 0.015, PART.brass))
   lay.levers.forEach((lv, i) => {
-    leverSlot(parts, lv.lx, H.leverY, face, 0.075, 0.42)
+    leverSlot(parts, lv.lx, H.leverY, face, 0.075, 0.36)
     lever(parts, i, lv.lx, H.leverY, face + 0.02, 0.22, 0.034, 0.012)
   })
   rivets(parts, V3(-Cn.width / 2 + 0.06, Cn.height - 0.05, face + 0.002), V3(Cn.width / 2 - 0.06, Cn.height - 0.05, face + 0.002), 10, 0.008, V3(0, 0, 1))
@@ -440,7 +440,7 @@ export function buildWords(lay, openAngle) {
   const top = D.height
   parts.push(box(0.98, 0.12, 0.42, tx, top + 0.06, D.z - 0.05, PART.iron))
   parts.push(box(1.0, 0.025, 0.44, tx, top + 0.125, D.z - 0.05, PART.brass))
-  parts.push(box(0.96, 0.05, 0.36, tx, top + 0.1, D.z + 0.18, PART.iron).rotateX(0.0))
+  parts.push(box(0.96, 0.05, 0.36, tx, top + 0.06, D.z + 0.18, PART.iron))
   for (const sx of [-1, 1]) parts.push(box(0.04, 0.22, 0.4, tx + sx * 0.5, top + 0.11, D.z - 0.06, PART.brass))
   // the keys (pieces 0..26): a brass stem, a cream cap with its letter in ink
   for (const k of lay.keys) {
@@ -505,7 +505,14 @@ export function buildWords(lay, openAngle) {
   parts.push(...asPiece(arm, 28, { pivot: [bx + 0.02, top + 0.3, D.z - 0.12], turn: [-1, 0, 0] }))
   parts.push(tag(new TorusGeometry(0.03, 0.01, 6, 14).translate(bx - 0.1, top + 0.3, D.z - 0.12), PART.polished))
   // the tape running out of the punch to the frame
-  parts.push(box(tx - halfLen - bx - 0.2, W.tapeWidth * 0.8, 0.003, (bx + 0.18 + tx - halfLen) / 2, top + 0.2 + (W.tapeY[0] - top - 0.2) * 0.5, tz + 0.05, PART.paper).rotateZ(0))
+  {
+    const ax = bx + 0.18
+    const ay = top + 0.24
+    const qx = tx - halfLen - 0.02
+    const qy = W.tapeY[0]
+    const len = Math.hypot(qx - ax, qy - ay)
+    parts.push(tag(new BoxGeometry(len, W.tapeWidth * 0.8, 0.003).rotateZ(Math.atan2(qy - ay, qx - ax)).translate((ax + qx) / 2, (ay + qy) / 2, tz + 0.02), PART.paper))
+  }
   // the telegraph's mast with its insulators and the relay mirror at the top (piece 29)
   const [mx, mz] = W.telegraph
   stoneBase(parts, mx, mz, 0.5, 0.5, 0.25)
@@ -529,7 +536,7 @@ export function buildLock(lay, openAngle) {
   const parts = []
   const y = K.y
   const R = K.radius
-  stoneBase(parts, 0, 0, 2 * R + 0.7, 0.75, 0.38)
+  stoneBase(parts, 0, 0, 2 * R + 1.25, 0.75, 0.38)
   parts.push(box(0.7, y - R - 0.38 + 0.1, 0.4, 0, 0.38 + (y - R - 0.38 + 0.1) / 2, 0, PART.stone))
   // the great ring: brass, a polished inner bezel, rivets, the usable glow on its outer rim
   parts.push(tag(new TorusGeometry(R, 0.1, 14, 72).translate(0, y, 0), PART.brass))
@@ -653,7 +660,9 @@ export function buildAbacus(lay, openAngle) {
   // the clockwork on the right post, a gauge (row 3's value), the mirror on top (piece 12)
   gearTrain(parts, hw + 0.28, 1.95, 0.08, 0.12, 0)
   gauge(parts, hw + 0.36, 1.25, 0.1, 0.085, 2)
-  topMirror(parts, lay, ABACUS_MIRROR, openAngle, top + 0.04)
+  stoneBase(parts, lay.mirror.lx, lay.mirror.lz, 0.3, 0.3, 0.16)
+  topMirror(parts, lay, ABACUS_MIRROR, openAngle, 0.16)
+  parts.push(rod(V3(0, top - 0.02, -0.04), V3(lay.mirror.lx, top - 0.02, lay.mirror.lz + 0.04), 0.018, PART.brass, 8)) // a bracket from the top beam
   steamValve(parts, lay.steam[0])
   lanterns(parts, lay)
   return finish(parts)
@@ -726,7 +735,9 @@ export function buildRails(lay, openAngle) {
   parts.push(...at(carveText('11', 0.17, 0.03), Q.x, Q.y, Q.z + 0.022))
   gearTrain(parts, -hw - 0.1, 1.85, -0.02, 0.1, 0)
   gauge(parts, hw + 0.12, 0.85, 0.0, 0.08, 2)
-  topMirror(parts, lay, RAILS_MIRROR, openAngle, gy + 0.03)
+  stoneBase(parts, lay.mirror.lx, lay.mirror.lz, 0.3, 0.3, 0.16)
+  topMirror(parts, lay, RAILS_MIRROR, openAngle, 0.16)
+  parts.push(rod(V3(0, gy, -0.17), V3(lay.mirror.lx, gy, lay.mirror.lz + 0.04), 0.018, PART.brass, 8)) // a bracket from the gantry
   steamValve(parts, lay.steam[0])
   lanterns(parts, lay)
   return finish(parts)

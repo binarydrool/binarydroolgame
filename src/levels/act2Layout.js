@@ -129,7 +129,7 @@ export function wordsLayout(center, toward) {
   const keys = Array.from({ length: 27 }, (_, k) => {
     const row = Math.floor(k / 9)
     const col = k % 9
-    return { k, lx: tx + (col - 4) * W.keyGap + row * 0.03, ly: D.height + 0.19 - row * 0.04, lz: D.z - 0.02 + row * 0.1 }
+    return { k, lx: tx + (col - 4) * W.keyGap + row * 0.03, ly: D.height + 0.21 - row * 0.045, lz: D.z - 0.02 + row * 0.1 }
   })
   const bytes = Array.from({ length: 5 }, (_, i) => ({ lx: tx + (i - 2) * W.byteGap }))
   return {
@@ -157,7 +157,7 @@ export function lockLayout(center, toward) {
     ...out,
     handles: [-1, 1].map((s) => ({ lx: s * (K.radius + 0.42), ly: K.y - 0.25, dir: s })),
     steam: [[1.35, 0.38, -0.55]],
-    foot: [...footprint(place, 0, 0, K.radius + 0.25, 0.45), ...footprint(place, 0, config.act2.mirrorZ, 0.15, 0.15)],
+    foot: [...footprint(place, 0, 0, K.radius + 0.62, 0.38), ...footprint(place, 0, config.act2.mirrorZ, 0.15, 0.15)],
     view: K.view,
     blockers: [-0.75, 0, 0.75].map((x) => ({ ...place(x, 0), r: 0.55 })).concat([-1, 1].map((s) => ({ ...place(s * (K.radius + 0.42), 0.05), r: 0.3 })), lanternBlocks(out.lanterns)),
   }

@@ -80,8 +80,8 @@ export function makeBranch(lays = branchLayouts(), spine = makeSpine()) {
   }
   // the Liar's shutters (a target while they stand), and the Multiplier's receiver
   const lz = lays.stops.L
-  const gp = lz.toWorld(0, lz.grid.z)
-  const shutters = makeShape({ id: 'L shutters', kind: 'box', x: gp.x, z: gp.z, hx: lz.grid.hx, hz: 0.16, angle: lz.turn, y0: lz.grid.bottom, y1: lz.grid.top })
+  const gp = lz.toWorld(0, lz.grid.z - 0.1) // (its front is the stones' faces)
+  const shutters = makeShape({ id: 'L shutters', kind: 'box', x: gp.x, z: gp.z, hx: lz.grid.hx, hz: 0.1, angle: lz.turn, y0: lz.grid.bottom, y1: lz.grid.top })
   const xs = lays.stops.X
   const receiver = makeShape({ id: 'X receiver', kind: 'box', x: xs.mirror.x, z: xs.mirror.z, hx: 0.24, hz: 0.12, angle: xs.turn, y0: BY - 0.45, y1: BY + 0.45 })
   // the laser: out of the prism toward Honeycomb's crystal, at the branch's height

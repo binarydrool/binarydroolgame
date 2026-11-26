@@ -2,6 +2,239 @@
 
 ---
 
+## Run 10: Act 2 and lessons 5 to 10
+
+**Model:** Claude Opus 5.5 (`claude-opus-5-5`).
+
+**Read this first:** I still can't run the game (no browser allowed), so
+**none of it has been seen**. Every rule, path, placement and answer
+below is proven by Node tests, every new shader compiles and links, and
+the build is clean. How it looks and reads on your screen needs your eyes.
+
+### How the branch leaves the loop
+
+- When the Act 1 loop locks (9 s held), a **brass and glass prism rises**
+  out of the sand beside the Switchboard (3.5 s).
+  - It stands on the east side, **in the loop's last leg** (C back home),
+    5 m before the Switchboard's face. The held loop passes through its
+    glass at 1.92 m.
+  - It splits a second beam off the loop: **the branch**. The branch
+    leaves the prism's top at **2.9 m**, high over every machine, toward
+    Honeycomb.
+  - The prism and the branch exist only while the loop is locked (which
+    is for good).
+- **The beam itself now opens each next sector** (no more surges for
+  these sectors):
+  - each sector's top mirror is turned away until solved, and its back
+    (the receiver) catches the branch, glowing red;
+  - solving it turns the mirror (1.4 s; the Liar's shutters slide down
+    instead) and the branch **reaches on live** at 40 m a second to the
+    next sector's receiver;
+  - where it lands: a soft chime, and that sector's hologram rises.
+- **Its path:** prism → Honeycomb (R1 S2) → The Liar (R1 S3) → First Words
+  (R1 S4) → Ring Lock L (R1 S5) → The Abacus (R2 S5) → Mirror Rails
+  (R2 S6) → The Multiplier's placeholder receiver post (R2 S7, until
+  Run 11).
+  - The legs are chords along Ring 1, one step inward at the south, then
+    chords along Ring 2.
+  - They never pass the Gate or any other sector's pad, they never cross
+    Act 1's legs, and the crystals keep out of them (all tested).
+- **The mirrors are thin plates** (0.5 m wide, 10 cm thick). A chord
+  round a ring turns the beam only 45°, so it strikes at a grazing 67°,
+  which a cube would catch on its side. I gave the beam engine an
+  optional mirror `depth`; Act 1's cubes are untouched.
+- **Every new machine faces the way you come in** (toward where the
+  branch arrives from), so the branch comes in over your head from behind
+  you, into the machine's top mirror.
+- **Two lasers, fixed limits.** The loop and the branch share:
+  - the laser mesh: 8 strips each, one draw;
+  - the light uniforms on the sand and the machines: 16 fixed pieces and
+    two end spots;
+  - the spark slots: 0 and 1.
+- **The unlock graph:** the loop → 2 → 3 → 4 → 5 → 13 → 14 → 15 (as in
+  section 6, tested).
+
+### How to play each level (with the answers)
+
+All six are in their act's look. Act 2 (sectors 2 to 5) is the hive and
+telegraph works, with amber lamps and crystals. Act 3 (13 and 14) is the
+clockwork counting house, emerald. Each machine:
+- is real geometry in the shared materials, with filigree, live gauges,
+  turning gears, a steam valve and two lanterns;
+- turns solid out of its hologram and has a close view (E or a click);
+- completes by itself when right, with a chime, its Codex entry and
+  saved progress;
+- is **one draw**, body and moving parts together.
+
+1. **Honeycomb** (sector 2, Ring 1 slice 2, north east). The comb wall:
+   - 16 cells, **0 1 2 … 9 A B C D E F**, four to a row;
+   - each cell has its digit carved big and 4 bit lamps under it (0000
+     to 1111);
+   - five brass clockwork hornets crawl over it;
+   - in front, a stone console with **8 levers in two groups of 4**, and
+     a plaque carved **4C**.
+   - **Answer: 0100 1100** (left to right: down, up, down, down, up, up,
+     down, down). The hex crystal on top turns.
+2. **The Liar** (sector 3, Ring 1 slice 3, east). The grid:
+   - a **4 by 4 grid** of stone shutters, each lit amber or dark;
+   - a ringed parity stone at the end of each row and the foot of each
+     column;
+   - three small example grids on plinths (always even), and a gauge on
+     the sill reading how many lines are odd.
+   - **Answer: flip the stone in row 2, column 3** (counting from the top
+     left, from 1).
+   - A wrong flip makes it worse, then clacks back after 1.1 s.
+   - Solved, the whole grid slides down and the fixed mirror behind sends
+     the branch on.
+3. **First Words** (sector 4, Ring 1 slice 4, south east).
+   - The telegraph's tape (top) reads **D R O O L** in 8 hole bytes.
+   - On the typewriter (keys A to Z, the arrow key takes one back), each
+     key punches its byte on the tape under it and prints its letter on
+     the carriage.
+   - **Answer: type DROOL.** The telegraph mast's relay mirror flips.
+   - Room is kept free at the pad's front right for the Run Stone.
+4. **Ring Lock L** (sector 5, Ring 1 slice 5, south). When it opens, the
+   Gate column shows **8 tall bands, top to bottom: dark, lit, dark,
+   dark, lit, lit, dark, dark** (01001100), readable across the disc.
+   - The great brass lock has a letter wheel: the right handle (or the
+     wheel) turns it on a letter, the left handle back one.
+   - **Answer: L** (11 clicks on from A, or 15 back).
+   - It opens with a deep tone and **1 gem**, its bolts slide back and
+     its mirror sends the branch inward.
+5. **The Abacus** (sector 13, Ring 2 slice 5, south). Three rows of 8
+   bead rods:
+   - rows 1 and 2 are fixed: 01011011 and 00110110;
+   - **row 3 is yours** (click a rod);
+   - a small 4 rod adder beside it counts up every beat, showing the
+     carry rippling across.
+   - **Answer: 1001 0001**.
+6. **Mirror Rails** (sector 14, Ring 2 slice 6, south west).
+   - The 8 register lamps start at **01011000**.
+   - Three levers: comb left, comb right, reset. A plaque says **11**.
+   - **Answer: right, right, right** (00001011).
+   - Bits pushed off the end are gone; the reset brings back the start.
+   - The rails lock and the branch reaches The Multiplier's placeholder
+     post.
+
+### Dev buttons (locally)
+
+- **skip to Act 2** (new): Act 1 solved, the machines aimed, the loop
+  locked, 1 gem. The prism rises and the branch fires toward Honeycomb.
+- **solve this sector** on any new machine: it sets that level's real
+  answer (Ring Lock L pays its gem), its mirror turns and the branch
+  reaches on.
+  - Without the loop locked the mirror still turns, but there is no
+    branch, so the next sector isn't held back.
+- The rest are as before: reset progress, unlock everything, skip to the
+  laser, fire the laser, aim the mirrors.
+
+### Expected draw calls (scene draws; the glow and finish passes unchanged)
+
+- **At any new machine** (far from the Gate): about **15**.
+  - 4 world: backdrop, sand, rays, bits (the Gate is fogged out)
+  - 4 life: crystals, grass, rocks, particles
+  - **1 for the machine**: everything, hornets, beads, keys and its
+    mirror included
+  - 3 laser: the one mesh for both beams, plus each beam's hot glow
+  - 3 for the Switchboard's far orb, halo and lighthouse beam
+  - a near new sector's hologram, if any: +1
+- **At Ring Lock L:** about **16** (+1 for the Gate's bands).
+- **At the Switchboard after the lock:** Run 9's 15 to 17, +1 the prism,
+  +1 the branch's hot glow.
+- New programs: the pieces shader (one, shared by all six machines, the
+  prism and the receiver) and the Gate's bands. Both are warmed up under
+  the black.
+
+### Tests and sizes
+
+- `npm run build`: passes, no warnings. `npm test`: **77 pass, 0 fail**
+  (Run 9: 66).
+- **New tests** (`test/run10.test.js`, 11):
+  - Honeycomb's only byte of 256;
+  - The Liar: one odd row and one odd column, exactly 1 of the 16 flips
+    solves it, the clack back, the examples even;
+  - the DROOL tape decoded and typed (5 letters at most);
+  - the L wheel, both ways, and the bands decoded to L;
+  - the Abacus sum (a ripple carry adder checked against `+`), only one
+    row 3 of 256, the small adder's count and wrap;
+  - Mirror Rails: every path to 11 is a net 3 right and the shortest is
+    exactly RRR; a lost bit can't come back;
+  - the branch: each opened stop ends at the next receiver; each mirror
+    has exactly one right turn of 16; it never runs through the Gate;
+  - the legs clear of other pads, Act 1's legs, the crystals and the
+    lanterns; every piece on the sand within 2 cm; the Run Stone's spot
+    free;
+  - the live branch landing stop by stop through the whole chain, the
+    unlock graph `[3, 4, 5, 13, 14, 15]`, 2 gems;
+  - save version 4 round trip, and old or broken saves start fresh;
+  - the real hologram shapes;
+  - **the heap check**: the branch, both beams' light and strips, the
+    sparks and all six machines' looks, 10,000 frames: **25.1 kB
+    allocated, 5.7 kB kept** (limits 160 and 48).
+- **Shader check**: the new pieces program and the Gate's bands compile
+  and link, and so do every changed program (the machine family, rocks,
+  sand, mirrors).
+- **Sizes:**
+
+  | | Before (Run 9) | After |
+  | --- | --- | --- |
+  | first chunk (`index`) | 1,464.0 kB (gzip 417.5) | 1,527.95 kB (gzip 439.3) |
+  | `dist/` in all | 5.6 MB | 5.7 MB |
+
+  The "before" is the Run 9 build that was in `dist/` when this run
+  started (Run 9's own summary said 1,463.7 kB). My try at rebuilding
+  Run 9's commit in a scratch copy was denied by the permission prompt,
+  and I didn't try another way. No new assets were downloaded.
+
+### Weak or unseen
+
+- **All of it is unseen.** The likeliest things to need a tweak:
+  - how the stroke built letters and digits read (boxy carved strokes);
+  - the hex cells' lamp size;
+  - whether the typewriter's keys are big enough to click easily
+    (`firstWords.keyRadius`, `keyGap`);
+  - whether the Gate's bands read from Ring Lock L, 197 m away
+    (`gateBands.strength`, `fogLeft`, `from`, `to`).
+- **The branch runs at 2.9 m**, about 1.2 m over your eyes. It comes into
+  each machine over your head from behind, which is right for the "facing
+  the way you come in" rule, but you have to look back to see it come.
+- **The prism stands 5 m in front and to the right** of the Switchboard's
+  face (where the loop's last leg is). It may crowd the view of the panel
+  from the right.
+- **The hex crystal** is drawn 20 cm deep, but the beam engine reflects
+  off a 10 cm plate, so the beam goes a little way into the glass before
+  it turns.
+- **The hornets are moving pieces of the comb's one draw**, not a
+  separate instanced mesh. The cost is the same (uniforms only), and
+  it's one draw fewer.
+- **Every machine has 20k to 42k vertices**, with an 11 attribute
+  layout and a little more vertex work. Speed on the Intel UHD 630 is
+  unmeasured.
+- **The Liar's mirror never turns**, unlike the spec's "solving turns its
+  mirror or opens its shutters": its shutters open the way, as the spec
+  also allows.
+- **The hologram shapes for lessons 5 to 10 are rough boxes** taken from
+  each machine's numbers.
+- **The "minus zero" deopt.** While hunting garbage I found V8 boxing a
+  number every frame in the ring lock's look (a deopt on minus zero). Its
+  numbers now live in a Float64Array, as the levers' do. Worth knowing for
+  later looks.
+
+### Checks
+
+- **Committed** locally twice with the existing identity: after Part 2
+  (the branch and the six levels), then the end. **No push. No remote**
+  (`.git/config` has no `[remote]` section).
+- **No keychain or password prompts.** One permission prompt was denied
+  (the scratch rebuild of Run 9, above).
+- **Internet:** not used (no installs, no downloads).
+- **Nothing outside this folder changed**, apart from a few throwaway
+  check scripts in my session scratchpad (under `/private/tmp`), which I
+  deleted.
+- **Nothing left running** (no server was ever started).
+
+---
+
 ## Run 9: fixes and the graphics upgrade
 
 **Model:** Claude Opus 5.5 (`claude-opus-5-5`).

@@ -58,6 +58,19 @@ packages: `glslang-validator-prebuilt-predownloaded` (the shader check),
   `motion.js` (gears and gauge needles), `crystals.js` and `Crystals.jsx`,
   `furniture.js` and `Furniture.jsx` (grass, rocks, ruins, the scatter),
   `ambient.js` (every sector's ambient life), `useLanterns.js`.
+- Run 10, Act 2's beam and lessons 5 to 10: `src/beam/branch.js` (the
+  branch: the prism's spot in the loop's last leg, every stop's layout in
+  order, the mirrors' solve, open and close, its legs), `src/levels/act2.js`
+  (the live branch: the prism rising, mirrors turning, the beam growing and
+  landing; the six levels' codex, solveLevel, skipToAct2), the rules
+  (`honeycomb.js`, `liar.js`, `firstWords.js`, `ringLock.js`, `abacus.js`,
+  `mirrorRails.js`), `act2Layout.js` (where their pieces stand: each faces
+  the way you come in), `pieces.js` (the pieces shader's fixed sizes). The
+  3D side: `src/world/act2Parts.js` (their shapes and the carved letters),
+  `act2Kits.js` (each machine's kit), `BranchScene.jsx` (one generic scene
+  for all six), `BranchExtras.jsx` (the prism, The Multiplier's
+  placeholder receiver), `GateBands.jsx` (Ring 1's byte on the Gate),
+  `laserStrips.js` (the laser's strips, both beams).
 - `src/sectors/jump.js`: exact map jumps (map point → the sand, pushed to
   the nearest free spot). `src/beam/legs.js`: the beam's legs (furniture,
   crystals and tests keep out of them).
@@ -144,7 +157,15 @@ numbers in components. Code reads `config.*` directly.
   sunken ruins, the rocks) is drawn by `PART_FRAG`; a piece says what it is
   made of by its part (`PART`) and turns by its spin channel (`uSpin`,
   `motion.js`). New machines reuse it (one more part, never a new shader
-  per machine) and merge their pieces into a few draws.
+  per machine) and merge their pieces into a few draws. Run 10's machines
+  are ONE draw each (`pieceMaterial`: body and moving pieces together;
+  each piece turns, slides, shows or glows by its slot in the fixed
+  `uPiece` / `uSel` arrays, `src/levels/pieces.js`); new machines from
+  Run 11 on should use it too (`act2Parts.js` asPiece, showIf, finish).
+- **Two lasers (Run 10)**: the Act 1 loop and the branch share the laser
+  mesh, the beam's light uniforms (a fixed 8 pieces each) and the spark
+  slots (0 and 1). A later act's beam extends the branch (more stops in
+  `branch.js`), never a third laser without fixed slots for it.
 - **The particle pool (Run 9)**: one instanced draw, a fixed pool, a fixed
   number of emitter slots (`particles.js`). Never spawn particles on the
   CPU or grow the pool at runtime: register emitters once (`addEmitters`),
@@ -168,7 +189,11 @@ numbers in components. Code reads `config.*` directly.
 
 ## Tests
 
-- `npm test` must pass with no failures. Run 9's tests (`test/run9.test.js`):
+- `npm test` must pass with no failures. Run 10's tests (`test/run10.test.js`):
+  a solver for each of the six levels, the branch's legs clear and live
+  (each solve extends it to the next receiver), the unlock graph through
+  Run 10, every piece on the sand, save version 4, and the heap check over
+  the new frame code. Run 9's tests (`test/run9.test.js`):
   the laser ends at the Pulley after it fires, map jumps, the act themes,
   crystals, the Gate's furniture and the scatter (on the sand, out of the
   beam's legs and the landing view), lanterns and the plaque, the

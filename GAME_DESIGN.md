@@ -185,31 +185,39 @@ disagree, this file wins (or gets updated on purpose).
      red with a deep tone. Broken before, it fades back. Locked, it holds
      (the machines no longer move), pays **1 gem**, adds the Codex entry
      *"Light that feeds itself holds its state: that's how a computer
-     remembers a bit."*, and a surge runs from the Switchboard to the next
-     sector: **Honeycomb (Ring 1 slice 2)**, Act 2's first.
+     remembers a bit."*, and (Run 10) **a brass and glass prism rises**
+     beside the Switchboard and splits the branch off the held loop toward
+     the next sector: **Honeycomb (Ring 1 slice 2)**, Act 2's first (no
+     surge: the branch itself lands there; section 6).
 - **The unlock graph** is one data table (`src/progress/progress.js`): a
   sector can open more than one sector. A new game starts with only the
   Switchboard new. Switchboard → A; A → B and C; the loop → Honeycomb; then
-  the chain of section 6's beam map, to the Gate. Solving a sector makes everything it opens new; a
-  surge of light runs from the puzzle to it (for the Switchboard: straight
-  along the beam's line, through the Gate, to A), and its hologram rises
-  where the surge lands (until then it is veiled: it looks locked).
+  the chain of section 6's beam map, to the Gate. Solving a sector makes everything it opens new; in
+  Act 1 a surge of light runs from the puzzle to it (for the Switchboard:
+  straight along the beam's line, through the Gate, to A), and its
+  hologram rises where the surge lands (until then it is veiled: it looks
+  locked). **From Act 2 on (Run 10) the beam itself opens the next
+  sector**: solving a sector turns its top mirror (or slides its
+  shutters) and the branch reaches on, live, to the next sector's
+  receiver; where it lands, that sector's hologram rises.
 - **Holograms**: a new or open sector shows a glowing, flickering shape of
   its scene rising from the sand at its middle, seen through most of the fog
   (new ones glow gold, open ones sea-glass blue). Every level has a simple
   placeholder shape that hints at its puzzle, one per lesson, so it
   follows its lesson on the beam map (`src/levels/shapes.js`; A: the
-  pulley frame; B and C: a mirror cube on its turntable, slowly turning).
-  **Walk into it and it turns solid**: that is the puzzle (Act 1's real
-  machines turn solid out of their holograms). A level without a puzzle
+  pulley frame; B and C: a mirror cube on its turntable, slowly turning;
+  Run 10: lessons 5 to 10 show their real scenes' shapes, facing the way
+  you come in). **Walk into it and it turns solid**: that is the puzzle
+  (the real machines, Act 1's and Run 10's, turn solid out of their
+  holograms). A level without a puzzle
   yet stays a plain, quiet stone shape. One shared cheap hologram shader for all of them; they hang on the
   nearby sectors hook (only near sectors, plus every new one, are mounted),
   so far ones cost nothing.
 - **Using things**: a tiny soft dot marks the center of the view. Things you
   can use glow softly when the dot is on them and they are within reach of
   your eyes (3.2 m), and the dot brightens. E or a click uses them. Every
-  puzzle machine (the Switchboard, the Pulley, the two turntables) has a
-  **close view**: E or a click glides the camera in, frees the mouse (a
+  puzzle machine (the Switchboard, the Pulley, the two turntables, and
+  Run 10's six) has a **close view**: E or a click glides the camera in, frees the mouse (a
   visible cursor) and you click its parts (a note at the bottom says
   what); Esc, E or a step glides back out.
 - **Solved sectors stay lit.**
@@ -266,14 +274,15 @@ clockwise from the dome: S3 east, S5 south, S7 west).
 | 18 (R3 S2) | 1 | The East Mirror (C) | 4 Carved Numbers: a number into bits | 29 | (with 24) wakes 1 | mirror |
 | (the loop) | | held 9 s at 1 | Light Jars' first taste | 1's second byte | 2 | the beam's first loop: a remembered bit, 1 gem |
 | **Act 2: Signal** | | | | | | |
-| 2 (R1 S2) | 1 | Honeycomb | 5 hex: 4 bits a cell | the loop | 3 | mirror: a hex crystal splits the held loop's light east along Ring 1 |
-| 3 (R1 S3) | 0 | The Liar | 6 parity | 2 | 4 | blocker: 8 stone shutters in the beam, one lies |
-| 4 (R1 S4) | 0 | First Words | 7 letters are numbers (ASCII) | 3 | 5 | receiver: the beam's pulses read as letters (the Run Stone stands here) |
-| 5 (R1 S5) | 1 | Ring Lock (L) | 8 read L off the Gate | 4 | 13 | receiver; 1 gem |
+| (the prism) | | beside the Switchboard | | the loop | | splits the branch off the held loop (Run 10) |
+| 2 (R1 S2) | 1 | Honeycomb (built, Run 10) | 5 hex: 4 bits a cell | the loop | 3 | mirror: its hex crystal turns and sends the branch east along Ring 1 |
+| 3 (R1 S3) | 0 | The Liar (built) | 6 parity: a 4 by 4 grid with parity stones | 2 | 4 | blocker: the grid of shutters stands in the branch; solved, it slides down and a fixed mirror sends the branch on |
+| 4 (R1 S4) | 0 | First Words (built) | 7 letters are numbers (ASCII) | 3 | 5 | receiver: a telegraph that punched DROOL; its relay mirror flips (the Run Stone stands here) |
+| 5 (R1 S5) | 1 | Ring Lock (L) (built) | 8 read L off the Gate | 4 | 13 | receiver; its mirror sends the branch inward; 1 gem |
 | **Act 3: Arithmetic** | | | | | | |
-| 13 (R2 S5) | 1 | The Abacus | 9 adding with carries | 5 | 14 | receiver: two beams' counts add on its rods |
-| 14 (R2 S6) | 1 | Mirror Rails | 10 shifting doubles and halves | 13 | 15 | mirror: mirrors on rails shift the beam a place |
-| 15 (R2 S7) | 1 | The Multiplier | 11 shift and add | 14 | 16 | mirror |
+| 13 (R2 S5) | 1 | The Abacus (built) | 9 adding with carries | 5 | 14 | receiver: its top mirror turns once row 3 holds the sum |
+| 14 (R2 S6) | 1 | Mirror Rails (built) | 10 shifting doubles and halves | 13 | 15 | mirror: the rails lock and send the branch on |
+| 15 (R2 S7) | 1 | The Multiplier | 11 shift and add | 14 | 16 | mirror (Run 10: a placeholder receiver post catches the branch until Run 11) |
 | 16 (R2 S8) | 1 | The Dark Ring | 12 negatives (two's complement) | 15 | 9 | blocker: shutters that flip every bit |
 | 9 (R2 S1) | 0 | Take Away | 13 subtract by adding a negative | 16 | 10 | blocker |
 | 10 (R2 S2) | 1 | Overflow | 14 past 255 wraps to 0 | 9 | 11 | receiver: a counter that wraps; gems are weights |
@@ -317,13 +326,45 @@ clockwise from the dome: S3 east, S5 south, S7 west).
 - Each act's beam grows out of the one before (Act 2 splits the held
   loop's light; later acts add mirrors, blockers and receivers to it), so
   the light the player first held keeps feeding the machine.
+- **The branch (Run 10, `src/beam/branch.js`, `src/levels/act2.js`)**:
+  when the loop locks, a **brass and glass prism** rises out of the sand
+  beside the Switchboard, on its east side, standing in the loop's last
+  leg (C back home, 5 m before the Switchboard's face; the held loop
+  passes through its glass at 1.92 m). It splits a second beam off the
+  loop, **the branch**, which leaves the prism's top at **2.9 m**, high
+  over every machine, toward Honeycomb. It exists only while the loop is
+  locked (and that is for good). Its path: prism → Honeycomb (R1 S2) →
+  The Liar (R1 S3) → First Words (R1 S4) → Ring Lock L (R1 S5) → The
+  Abacus (R2 S5) → Mirror Rails (R2 S6) → The Multiplier's placeholder
+  receiver (R2 S7, until Run 11). Its legs are chords along Ring 1, one
+  step inward to Ring 2 at the south, and chords along Ring 2: never near
+  the Gate, never over another sector's pad, clear of Act 1's legs, the
+  machines and the crystals (all tested).
+- **Each stop's top mirror is a thin mirror plate** (0.5 m, 10 cm thick:
+  a chord round a ring turns only 45°, so the branch strikes at a grazing
+  67°, which a cube would catch on its side). Unsolved, a sector's mirror
+  is **turned away** (180°): its back, the receiver, catches the branch
+  and its glass glows red. Solving the sector turns it (1.4 s) to its one
+  right turn of 16 and the branch **reaches on live** (40 m a second) to
+  the next receiver; where it lands, that sector's hologram rises (the
+  branch replaces the surge from here on). The Liar's mirror never turns:
+  its grid of shutters stands in front of it until solved, then slides
+  down. Every machine **faces the way you come in** (toward the stop the
+  branch arrives from), so the branch comes in over your head from behind
+  you, into the top mirror.
+- **Ring Lock L's bands on the Gate**: when Ring Lock L's sector opens,
+  Ring 1's byte **01001100** shows on the Gate column as **8 tall bands of
+  light**, top to bottom (13 m to 43 m up; lit = 1, a dark band only a
+  faint outline so you can count 8). They see very little of the fog, so
+  they read from Ring 1, across the disc. They fade in when the sector
+  opens and stay lit. Nobody names the letter.
 
 **The next runs** (every new level from Run 10 on is built in Run 9's
 look: its act's theme, crystals, materials and life; section 2b)
 
 | Run | What |
 | --- | --- |
-| 10 | Lessons 5 to 10: Honeycomb, The Liar, First Words, Ring Lock L, The Abacus, Mirror Rails, including how Act 2's beam leaves the locked loop |
+| 10 | Lessons 5 to 10: Honeycomb, The Liar, First Words, Ring Lock L, The Abacus, Mirror Rails, including how Act 2's beam leaves the locked loop (**done**) |
 | 11 | Lessons 11 to 16: The Multiplier, The Dark Ring, Take Away, Overflow, The Vault, Ring Lock O |
 | 12 | Lessons 17 to 22: Doors, Poppy Field, Truth Stones, One Crystal, Half Adder, Full Adder |
 | 13 | Lessons 23 to 27: The Cipher, Ring Lock V, The Clock, Light Jars, Addresses |
@@ -342,8 +383,8 @@ look: its act's theme, crystals, materials and life; section 2b)
 | 3 | The Pulse | Count up in binary: 4 bits count 0 to 15. Held by B, the West Mirror (its dial counts the turn). |
 | 4 | Carved Numbers | Turn a number into bits. Held by C, the East Mirror (a direction counted, then set in bits). |
 | 5 | Honeycomb | Hex: 4 bits fill one hexagon cell (hornets). B and C's 16 step dials are its first step. |
-| 6 | The Liar | One stone in a row lies; find it with parity. |
-| 7 | First Words | Letters are numbers (ASCII); decode a piece of the orb's "Binary Drool" message. |
+| 6 | The Liar | One stone in a 4 by 4 grid lies; its row and column parity stones find it (Run 10). |
+| 7 | First Words | Letters are numbers (ASCII): the telegraph's tape reads DROOL (a piece of "Binary Drool"); type it. |
 | 8 | Ring Lock | Read the ring's byte off the Gate (L). |
 
 #### Arithmetic: lessons 9 to 16
@@ -515,6 +556,106 @@ scenes: `PulleyScene.jsx`, `TurntableScene.jsx`).
 - **Saving**: the save (version 3) keeps the laser fired, the loop locked,
   A's weights and the three dials' turns, so a visit comes back to them.
 
+### Lessons 5 to 10 in detail (Run 10)
+
+Each is built in its act's look (section 2b: Act 2, a hive and telegraph
+works, amber crystals and amber lamps; Act 3, a clockwork counting
+house, emerald crystals and emerald lamps), in the shared machine
+materials (brass, patina, iron, stone, wood) with filigree, gauges with
+live needles, turning gears, a steam valve and two lanterns each, and
+life from the particle pool. Each stands on its sand pad **facing the way
+you come in**, every piece on the sand (tested within 2 cm), turns solid
+out of its hologram, and has a close view (E or a click glides in, the
+mouse is freed, a note says what to click; Esc, E or a step backs out).
+No words: each shows something working. It completes by itself when
+right; wrong just doesn't work. Each solve: a chime, its Codex entry,
+saved progress, its top mirror turns and the branch reaches on. Each is
+ONE draw (body and moving pieces together: the pieces shader). Rules in
+plain JS with Node solver tests (`src/levels/honeycomb.js`, `liar.js`,
+`firstWords.js`, `ringLock.js`, `abacus.js`, `mirrorRails.js`; where
+pieces stand: `act2Layout.js`; shapes: `src/world/act2Parts.js`; scenes:
+`BranchScene.jsx` with `act2Kits.js`).
+
+- **5, Honeycomb** (sector 2, hex): a great honeycomb wall of **16 hex
+  cells in order, 0 1 2 ... 9 A B C D E F**, four to a row (odd rows set
+  half a cell over), each with its digit carved big and its **4 bit
+  pattern in 4 small lamps** under it (0000 to 1111, lit warm), so 4 bits
+  make one hex digit. Five **brass clockwork hornets** crawl over the comb
+  (moving pieces of the comb's one draw: no per-frame cost but uniforms).
+  The **hex crystal** at the top is the mirror. In front, a carved stone
+  console with **8 brass levers (up = 1) in two groups of 4**, a gauge
+  reading their byte, and an **ornate plaque carved 4C** at eye level.
+  Set the levers to **01001100** and it completes: the hex crystal turns
+  and sends the branch on to The Liar. Codex: *"You just read hex: each
+  digit is 4 bits, so two digits make a byte."*
+- **6, The Liar** (sector 3, parity): a **4 by 4 grid of carved stone
+  shutters** in the branch's path, each lit (an amber glass face) or dark
+  (its carved back), with **one parity stone** (ringed in polished brass)
+  at the end of each row and the foot of each column, fixed. Three small
+  **example grids** on plinths nearby always have an even number of lit
+  stones in every row and column counting their parity stone, and glow
+  content (a steady crystal on each). In the main grid **exactly one data
+  stone lies** (row 2, column 3, counting from 1), so one row and one
+  column are odd (a gauge on the sill reads how many lines are odd). The
+  player gets **one flip** at a time: flip the liar and every row and
+  column is even, it completes, and **the whole grid slides down** into
+  its sill so the branch passes to the fixed mirror behind and on to
+  First Words. A wrong flip makes it worse (the gauge jumps); after a
+  moment it clacks back (no game over). Exactly one of the 16 single
+  flips solves it (tested). Codex: *"You just used parity: an extra bit
+  that tells you when one bit has lied."*
+- **7, First Words** (sector 4, ASCII): telegraph works. The branch
+  arrives into the **relay mirror on top of a telegraph mast** (glass
+  insulators, wires down to an iron telegraph box with turning gears and
+  a punch arm on an oak desk). The telegraph has punched a paper tape: the
+  word **DROOL as 5 ASCII bytes** (8 holes across, highest bit on top,
+  a hole = 1; small feed holes between), hanging in view on a brass frame.
+  Beside it a **brass typewriter** with **keys A to Z** (three rows, cream
+  caps, letters in ink) and **a back key** (an arrow): each key typed
+  punches its own byte onto **a second tape under the first**, byte under
+  byte, and shows the letter on the carriage's paper (the carriage moves
+  a place per letter), so the player compares the holes and learns
+  letters are numbers. It takes 5 letters. When it reads **DROOL** it
+  completes: the telegraph's mirror flips and relays the branch to Ring
+  Lock L. Room is kept at the pad's front right edge for **the Run Stone**
+  (Run 16; tested free). Codex: *"You just read ASCII: every letter is a
+  number, and every number is a byte."*
+- **8, Ring Lock L** (sector 5): when the sector opens, **Ring 1's byte
+  shows on the Gate column as 8 tall bands** (section 6). The lock: **a
+  great round brass lock** on a carved base, with a **letter wheel (A to
+  Z** round its rim, A at the top, clockwise) under a brass pointer; two
+  big handles turn it a letter back (left) or on (right), and a click on
+  the wheel turns it on. Gears behind it turn with it. Set it to **L** and
+  it opens: a deep tone, its four bolts slide back, **1 gem**, and its
+  mirror sends the branch inward to The Abacus. The bands stay lit.
+  Codex: *"You just read a letter straight off the machine: 01001100 is
+  L."*
+- **9, The Abacus** (sector 13, Act 3, adding with carries): a tall brass
+  abacus of **three rows of 8 bead rods (bead up = 1)**. **Rows 1 and 2
+  are fixed: 01011011 and 00110110**; a carved **+** and **=** stand at the
+  left, and a polished sum line under row 2. **Row 3 the player sets.**
+  Beside it a **small working adder** counts up by one each beat (the
+  Gate's 0.75 s) on 4 bead rods, so a **carry ripples** across (rod by
+  rod, from the right) when a rod passes 1. Set row 3 to **10010001** and
+  it completes: its top mirror turns and sends the branch to Mirror
+  Rails. Codex: *"You just added in binary: 1 + 1 is 0, carry the 1."*
+- **10, Mirror Rails** (sector 14, shifting): a brass register of **8
+  lamps** on a carved stone panel, lit by **a comb of thin beams** off
+  small mirrors that ride a rail above it (a lamp at the rail's end feeds
+  them light); it starts at **01011000**. Two big levers slide the whole
+  comb **one place left or right per pull** (bits that fall off the end
+  are gone), a third **resets** it to the start (arrows and a ring carved
+  under them). An ornate plaque at eye level is carved **11**. Shift right
+  3 times (**00001011**) and it completes: the rails lock and send the
+  branch to The Multiplier's receiver. Every way to 11 without a reset is
+  a net 3 right shifts, and the shortest is exactly right, right, right
+  (tested). Codex: *"You just shifted: one place left doubles a number,
+  one place right halves it."*
+- **Saving** (version 4): each machine's state (Honeycomb's levers, what
+  the typewriter reads, the lock's letter, row 3's beads, the register)
+  is kept, so a visit comes back to it; the Liar keeps nothing (a wrong
+  flip always clacks back). An older save starts a fresh game.
+
 ## 7. The beam, mirrors and gems
 
 - **The beam engine** (`src/beam/beam.js`, plain JS; the Node tests trace
@@ -534,6 +675,12 @@ scenes: `PulleyScene.jsx`, `TurntableScene.jsx`).
     target.**
   - **The loop**: while the beam returns into the Switchboard a hold timer
     runs; held 9 s it reports "locked". Breaking the beam resets it.
+- **Two lasers** (Run 10): the Act 1 loop and the branch (section 6).
+  Each is traced on its own (no garbage); the renderer draws both in the
+  same one mesh (a fixed 8 pieces each), the sand's red glow and the
+  machines' red light read both (a fixed 16 pieces), and each has its own
+  red spot, hot glow and sparks where it ends (the particle pool's slots
+  0 and 1). The branch grows from where it was to its new end.
 - **Drawn** (`src/world/Laser.jsx`, Run 9) as a few straight pieces (one
   per bounce), one mesh, one shared material: **a thick glowing red beam
   you can see across the whole disc**: a bright core about 4 cm wide with
@@ -546,8 +693,8 @@ scenes: `PulleyScene.jsx`, `TurntableScene.jsx`).
   glow, and sparks (a burst from the particle pool). The Pulley's backstop
   is brass and iron, scorched where the beam burns it.
 - **Gems**: **7 gems lift the pulley** at the finale. Gems come from the
-  loop locking (Act 1 pays one) and from optional Master layers. Hints cost
-  gems.
+  loop locking (Act 1 pays one), the Ring Locks (Ring Lock L pays one,
+  Run 10) and from optional Master layers. Hints cost gems.
 
 ## 8. Bonus puzzles (not on the main path)
 
@@ -583,8 +730,8 @@ scenes: `PulleyScene.jsx`, `TurntableScene.jsx`).
 - **Ring save points**; replay rings for missed gems.
 - **Saves live in the browser** (from M3): sector states, which sectors have
   turned solid, which layers are done, gems and codex entries, saved to
-  localStorage under one versioned key (`binarydroolgame.save`, version 2
-  since Run 7's unlock graph),
+  localStorage under one versioned key (`binarydroolgame.save`, version 4
+  since Run 10's Act 2 and 3 machines),
   read and written inside try/catch, loaded on start. A broken, old or odd
   save (or storage switched off) falls back to a fresh game. Later maybe a
   hex save code.
@@ -723,11 +870,14 @@ fine.
   Gate's furniture) or past the wall, you are pushed to the nearest free
   spot (`src/sectors/jump.js`, Node tested: map point → world point and
   back); a small panel: reset progress, solve the
-  sector you stand in, unlock everything, **skip to the laser** (Act 1
-  solved up to the laser firing), fire the laser (on or off, whatever the
-  progress says), aim the mirrors (the machines set to the solver's
-  answers: the beam loops back into the Switchboard and locks after 9 s;
-  again: back to where the first puzzles left them);
+  sector you stand in (Run 10: on an Act 2 or 3 machine it sets its real
+  answer, and the branch reaches on), unlock everything, **skip to the
+  laser** (Act 1 solved up to the laser firing), **skip to Act 2** (Act 1
+  solved and the loop locked: the prism rises and the branch fires toward
+  Honeycomb), fire the laser (on or off, whatever the progress says), aim
+  the mirrors (the machines set to the solver's answers: the beam loops
+  back into the Switchboard and locks after 9 s; again: back to where the
+  first puzzles left them);
   `?states` previews still work. F hides or
   shows the meter. **`?play`** turns all of it off there (test as a
   player). On any other host (the public site) none of the dev tools exist
@@ -759,7 +909,8 @@ fine.
 - [x] **Run 7**: the speed fixed (no garbage per frame, no mid-game compiles, a cheap glowing orb), first person only, the Switchboard as one play (the byte I, one lamp, the emitter, no sign), the beam spine unlock graph (Switchboard → A → B and C), the surge straight through the Gate to A, placeholder holograms for A, B and C.
 - [x] **M4** (Runs 7 and 8): the beam engine, and **Act 1 playable start to finish** (Run 8): the Pulley, B and C with their 4 lever dials and arrows, the Switchboard's second byte firing the laser, live aiming with receivers, the 9 s red loop with its gem, Codex entry and the surge to Honeycomb; mirror metal cubes. Also Run 8: no man, no painting, a first person start; north facing dev jumps; the beam map (section 6).
 - [x] **Run 9**: the Run 8 fixes (a visible laser with red light and sparks, the 11 plaque, the lens side, lanterns at every machine, exact map jumps) and the graphics upgrade (CC0 materials and an HDR, richer machines, the act themes and crystals, life in every sector, a clearer Gate with light drips, furniture round the Gate; section 2b).
-- [ ] **M5**: the rest of the Signal lessons along the beam path (Run 10: lessons 5 to 10, section 6's plan).
+- [x] **Run 10**: Act 2's beam (the prism splits the branch off the locked loop; the beam itself opens each next sector) and lessons 5 to 10: Honeycomb, The Liar (the 4 by 4 parity grid), First Words, Ring Lock L (its byte as 8 bands on the Gate, 1 gem), The Abacus, Mirror Rails; The Multiplier's placeholder receiver; save version 4; "skip to Act 2".
+- [x] **M5**: the rest of the Signal lessons along the beam path (Run 10: lessons 5 to 8, and the first two of Arithmetic, 9 and 10).
 - [ ] **M6**: Arithmetic (O).
 - [ ] **M7**: Logic and Light (V).
 - [ ] **M8**: The Machine (E).
@@ -800,7 +951,9 @@ fine.
 - **Hex save code**: wanted at launch, or later?
 - **Power ups** (Run and Fly, section 8): they come after more Ring 1 levels
   are built (the Run Stone needs level 7, First Words, to be readable).
-- **How Act 2's beam leaves the locked loop** (section 6 says Honeycomb's
-  crystal splits the loop's light east; the exact mechanism is Run 10's to
-  design). (Answered in Run 8: the loop opens Honeycomb; the second byte is
-  L, 1 beat a slot.)
+- ~~**How Act 2's beam leaves the locked loop**~~ **Answered in Run 10**:
+  a brass and glass prism rises beside the Switchboard in the loop's last
+  leg and splits the branch off the held loop; it runs high (2.9 m) to
+  Honeycomb's hex crystal and on from sector to sector, each solve
+  turning that sector's mirror (section 6). (Run 8 had answered the rest:
+  the loop opens Honeycomb; the second byte is L, 1 beat a slot.)

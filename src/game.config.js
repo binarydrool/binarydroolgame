@@ -666,7 +666,7 @@ const config = {
     console: { z: 1.05, width: 1.9, height: 1.0, depth: 0.5 }, // the stone console with the 8 levers (local z of its middle)
     leverGap: 0.16, // between levers in a group of 4...
     groupGap: 0.42, // ...and between the two groups
-    leverY: 0.82, // the levers' pivots above the sand
+    leverY: 0.74, // the levers' pivots above the sand (on the console's face)
     plaque: { x: -1.45, z: 1.05, y: 1.6, width: 0.5, height: 0.34 }, // the plaque carved 4C (its middle: local x, z; y above the sand)
     lanterns: [[-2.1, 1.6], [2.2, 1.5]], // two lanterns on the sand (local x, z)
     view: { x: 0, distance: 3.6, height: 1.85, lookHeight: 1.45, seconds: 0.7 }, // the close view
@@ -686,7 +686,7 @@ const config = {
   },
   firstWords: {
     desk: { z: 0.55, width: 2.2, height: 0.86, depth: 0.8 }, // the oak desk the typewriter stands on
-    tapeY: [1.95, 1.5], // the two tapes' middles above the sand: the telegraph's DROOL, the typewriter's under it
+    tapeY: [2.05, 1.62], // the two tapes' middles above the sand: the telegraph's DROOL, the typewriter's under it
     tapeWidth: 0.3, // a tape's width (meters; its 8 holes run across it)
     byteGap: 0.13, // between bytes along a tape
     hole: 0.012, // a hole's radius
@@ -697,7 +697,7 @@ const config = {
     runStone: [3.6, 2.6], // room kept free at the pad's edge for the Run Stone (Run 16; local x, z: front right, clear of the branch)
     maxLetters: 5, // the typewriter takes this many letters
     lanterns: [[-2.0, 1.4], [2.0, 1.5]],
-    view: { x: 0.1, distance: 2.4, height: 1.75, lookHeight: 1.45, seconds: 0.7 },
+    view: { x: 0.1, distance: 2.4, height: 1.8, lookHeight: 1.6, seconds: 0.7 },
   },
   ringLock: {
     radius: 1.05, // the great brass ring's radius (meters)
