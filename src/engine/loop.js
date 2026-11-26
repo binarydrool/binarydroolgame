@@ -1,5 +1,6 @@
 import config from '../game.config.js'
 import { buildLadder } from './ladder.js'
+import { frameGap, note } from './busy.js'
 
 // THE FRAME LOOP: one requestAnimationFrame loop for the whole page. Every
 // 3D canvas (the painted frame, the world) registers here and is drawn on the
@@ -17,14 +18,24 @@ import { buildLadder } from './ladder.js'
 // draw resolution first (1.5x → 1.25x → 1x → 0.85x of CSS pixels, never
 // above the screen's own), then the effects (high → medium → low), and
 // only then low at 30 fps. It starts on a step picked from the GPU (gpu.js).
-// A second is slow when too many frames missed their beat (took 2+
-// refreshes) or the frame rate is under dropBelowFps, and never when hardly
-// a beat was missed at the full rate (steadyMissedShare); dropAfterSeconds of
-// slow seconds in a row → a step down. A single stall (a shader compiling)
-// is left out of the count, never the whole second. A step up only after a
-// long smooth stretch, on trial: if it gets slow again soon, it is undone
-// and that step waits much longer next time (and after a few failures it
-// is never tried again).
+// Run 5: only MANY missed beats over time step down. A second is slow when
+// more than missedBeatShare of its frames missed their beat AND at least
+// minMissedFrames of them did, or when its TYPICAL frame (the median, which
+// no single long task can move) is slower than dropBelowFps, or when it
+// is full of stalls (stallsSlow or more). A stall (a frame over hitchMs) is
+// left out of the numbers, and the second it falls in and the next
+// (stallQuietSeconds) are never counted as slow. dropAfterSeconds slow
+// seconds in a row → one step down. Before landing (App.jsx holds it until
+// the glide is done and things have settled) and while the full map is
+// open, nothing is judged at all. A step up only after a long smooth
+// stretch, on trial: if it gets slow again soon, it is undone and that step
+// waits much longer next time (and after a few failures it is never tried
+// again). The last change and its reason are kept for ?perf (pace.lastDrop).
+// (Run 4's false step downs: a long task of 150 to 250 ms is under the
+// stall limit, so it counted as a frame, and the rate worked out over the
+// whole second fell under 52: two such seconds in a row stepped down with
+// every other frame on beat. They come in bunches while loading and right
+// after landing, and each step down rebuilt the glow, which made more.)
 //
 // The clock is wrapped back by whole 300 s loops when that can't be seen
 // (the tab coming back, the map opening) so shader times stay small.
@@ -72,6 +83,11 @@ export const pace = {
   holdRebase: false, // set during the glide (it times itself on the clock)
   contextLosses: 0,
   drift: 0, // seconds the clock was wrapped back, in total
+  held: false, // the ladder is held (not judging): before landing, the map open (hold())
+  typicalFps: 0, // the median frame's rate, last second (no single long task moves it)
+  lastDrop: null, // the last step down: { at (s since the page opened), from, to, why }
+  lastUp: null, // ...and the last step up (or an undone trial)
+  landedAt: 0, // when the glide landed (performance.now() ms; App.jsx), so ?perf can split long tasks into before and after
 }
 
 let raf = 0
@@ -83,6 +99,8 @@ let graceUntil = 0
 let slowFor = 0
 let smoothFor = 0
 let trial = null // { target, until }
+let quietUntil = 0 // no slow seconds counted until then (a stall just happened)
+const holds = new Set()
 const tries = ladder.map(() => 0)
 const waitMul = ladder.map(() => 1)
 const rafGaps = []
@@ -172,13 +190,31 @@ export function grace(seconds = P.graceSeconds) {
   smoothFor = 0
 }
 
-function setStep(i, now) {
+// Hold the ladder (no judging) for a reason ('landing', 'map' ...), and let
+// it go again: judging restarts after a grace of `seconds`.
+export function hold(reason) {
+  holds.add(reason)
+  pace.held = true
+}
+export function release(reason, seconds = P.graceSeconds) {
+  holds.delete(reason)
+  pace.held = holds.size > 0
+  if (!pace.held) grace(seconds)
+}
+
+const stepName = (i) => `${ladder[i].level} at ${ladder[i].scale}x${ladder[i].fps !== P.targetFps ? ` ${ladder[i].fps} fps` : ''}`
+
+function setStep(i, now, why) {
   if (i === pace.step) return
+  const change = { at: Math.round(now / 100) / 10, from: stepName(pace.step), to: stepName(i), why }
+  if (i > pace.step) pace.lastDrop = change
+  else pace.lastUp = change
   pace.step = i
   setDivider()
   graceUntil = now + P.graceSeconds * 1000
   slowFor = 0
   smoothFor = 0
+  note('quality step')
   for (const fn of stepListeners) fn(i)
 }
 
@@ -187,6 +223,7 @@ function setStep(i, now) {
 // (the beat = one refresh, or N on a fast screen) missed at least one.
 // A single stall over hitchMs is left out of the numbers (and the second
 // is judged on the rest), so one compile can't hide a slow machine.
+const sorted = [] // reused every second (no garbage)
 function judge(now) {
   const secs = (now - winStart) / 1000
   pace.fps = winFrames / secs
@@ -198,6 +235,7 @@ function judge(now) {
   let missed = 0
   let on = 0
   let stall = 0
+  sorted.length = 0
   for (const g of drawGaps) {
     if (g > P.hitchMs) {
       stall++
@@ -205,46 +243,67 @@ function judge(now) {
     }
     n++
     total += g
+    sorted.push(g)
     if (g >= beat * 1.5) missed++
     if (Math.abs(g - beat) < pace.refreshMs * 0.5) on++
   }
   if (n > 2) {
     const m = total / n
     let v = 0
-    for (const g of drawGaps) if (g <= P.hitchMs) v += (g - m) * (g - m)
+    for (const g of sorted) v += (g - m) * (g - m)
     pace.jitterMs = Math.sqrt(v / n)
     pace.even = on / n
     pace.missed = missed / n
+    sorted.sort((a, b) => a - b)
+    pace.typicalFps = 1000 / sorted[n >> 1]
   }
   drawGaps.length = 0
   pace.stalls += stall
-  if (ladder.length < 2 || now < graceUntil || total < 400) return
-  const fps = (n * 1000) / total // the rate without the stall
+  if (stall) quietUntil = now + P.stallQuietSeconds * 1000 + 500 // (so the next second falls inside it)
+  if (ladder.length < 2) return
+  if (pace.held || now < graceUntil) {
+    slowFor = 0
+    smoothFor = 0
+    return
+  }
+  if (n < 8 && !stall) return // too few frames to judge (and not a slow machine's stalls)
   const expected = pace.refreshHz / pace.divider
-  // steady (hardly a beat missed, the rate on target) is never slow, whatever else
-  const steady = missed / n <= P.steadyMissedShare && fps >= expected * 0.97
-  const slow = !steady && (fps < expected * (P.dropBelowFps / 60) || missed / n > P.missedBeatShare)
-  if (slow) {
-    slowFor += total / 1000
+  const typical = n > 2 ? pace.typicalFps : 0
+  const missedShare = n ? missed / n : 0
+  // slow: many missed beats (a share AND a count), a slow typical frame, or
+  // a second full of stalls. A stall or a long task alone is never enough.
+  let why = null
+  if (stall >= P.stallsSlow) why = `${stall} stalls in one second`
+  else if (now >= quietUntil) {
+    if (missed >= P.minMissedFrames && missedShare > P.missedBeatShare) why = `${Math.round(missedShare * 100)}% of frames missed their beat`
+    else if (typical < expected * (P.dropBelowFps / 60)) why = `typical frame ${typical.toFixed(0)} fps (target ${Math.round(expected)})`
+  }
+  if (stall && stall < P.stallsSlow) why = null // the second a stall falls in is never slow
+  if (why) {
+    slowFor += 1
     smoothFor = 0
   } else {
     slowFor = 0
-    smoothFor = fps >= expected * 0.97 && missed / n < P.missedBeatShare * 0.25 ? smoothFor + total / 1000 : 0
+    // smooth (for a step up): the real rate on target (the mean: the gaps add
+    // up exactly, so timestamp wobble can't fool it) and hardly a beat missed
+    const rate = (n * 1000) / Math.max(1, total)
+    smoothFor = !stall && rate >= expected * 0.97 && missedShare < P.missedBeatShare * 0.25 ? smoothFor + total / 1000 : 0
   }
   if (trial && now > trial.until) trial = null // it held: keep it
   if (slowFor >= P.dropAfterSeconds && pace.step < ladder.length - 1) {
-    if (trial && trial.target === pace.step) {
+    const undo = trial && trial.target === pace.step
+    if (undo) {
       tries[pace.step]++
       waitMul[pace.step] *= P.stepUpBackoff
     }
     trial = null
-    setStep(pace.step + 1, now)
+    setStep(pace.step + 1, now, `${undo ? 'a step up that did not hold: ' : ''}${why} for ${slowFor} s in a row`)
     return
   }
   const up = pace.step - 1
   if (up >= 0 && !trial && tries[up] < P.stepUpTries && smoothFor >= P.stepUpAfterSeconds * waitMul[up]) {
     trial = { target: up, until: now + P.stepUpTrial * 1000 }
-    setStep(up, now)
+    setStep(up, now, `smooth for ${Math.round(smoothFor)} s (on trial)`)
   }
 }
 
@@ -252,7 +311,7 @@ function draw(now, ms) {
   const dt = Math.min(0.1, ms / 1000)
   pace.time += dt
   if (pace.time > P.rebaseForceSeconds) rebase(true)
-  for (const d of drivers) if (d.wants()) d.tick(pace.time, dt)
+  for (const d of drivers) if (d.wants()) d.tick(pace.time, dt) // (each canvas notes its own drawing time: FrameDriver.jsx)
   if (lastDraw >= 0) {
     drawGaps.push(now - lastDraw)
     if (drawGaps.length > 240) drawGaps.shift()
@@ -271,7 +330,10 @@ function frame(now) {
     return
   }
   raf = requestAnimationFrame(frame)
-  if (lastRaf >= 0) sampleRefresh(now - lastRaf)
+  if (lastRaf >= 0) {
+    sampleRefresh(now - lastRaf)
+    frameGap(now - lastRaf, pace.refreshMs) // what made the last frame late, if it was (busy.js)
+  }
   lastRaf = now
   if (lastDraw < 0) {
     draw(now, 0)
@@ -308,7 +370,8 @@ export function wake() {
   lastDraw = -1
   winStart = performance.now()
   winFrames = 0
-  grace(1.5) // the first frames after a pause are never typical
+  drawGaps.length = 0 // (gaps from before the pause are not this stretch's)
+  grace(P.resumeGraceSeconds) // the first frames after a pause are never typical
   raf = requestAnimationFrame(frame)
 }
 

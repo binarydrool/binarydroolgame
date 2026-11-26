@@ -37,20 +37,23 @@ packages: `glslang-validator-prebuilt-predownloaded` (the shader check) and
   camera (`Player.jsx`), the man (`ManModel.jsx`), the sand's height in
   plain JS (`ground.js`), post effects).
 - `public/models/`: `man.glb` (CC0, Quaternius) and its license.
-- `tools/build-man.mjs`: rebuilds `man.glb` from the original FBX (run by
-  hand, never by the game or the build).
+- `tools/build-man.mjs`: rebuilds `man.glb` (with its closed hood and
+  boots) from the original FBX, kept in `.cache/man-source/` (git ignores
+  it). Run by hand, never by the game or the build.
 - `src/sectors/`: the 33 sectors (`sectors.js`), the disc's math (`geometry.js`,
   shared by the world, the maps and the tests), what's near (`nearby.js`).
 - `src/progress/`: the unlock chain, sector states and saving (`progress.js`,
   plain JS), the live store React reads (`store.js`).
-- `src/levels/`: each level's rules in plain JS (`lantern.js`) and the
-  placeholder hologram shapes (`shapes.js`). The 3D side is in `src/world/`
+- `src/levels/`: each level's rules in plain JS (`lantern.js`), where each
+  puzzle's pieces stand on the sand (`layout.js`) and the placeholder
+  hologram shapes (`shapes.js`). The 3D side is in `src/world/`
   (`LanternScene.jsx`, `Holograms.jsx`, `Interact.jsx`, `materials.js`).
 - `src/map/`: the legend map and the full map (SVG).
 - `src/engine/`: the frame loop (`loop.js`), the quality ladder and GPU kinds
   (`ladder.js`, plain JS), the GPU check (`gpu.js`), the canvas hook
   (`FrameDriver.jsx`), live shared state (`live.js`), the `?perf` meter,
-  the one link (`env.js`: dev tools on locally), sound (`sound.js`).
+  the one link (`env.js`: dev tools on locally), sound (`sound.js`), what
+  made a frame late for `?perf` (`busy.js`).
 - `test/`: Node tests: sectors, the ladder (with replays of real frame
   timings), progress and saving, the puzzle solvers, the man's model and
   the sand height, and every shader compiled.
@@ -79,7 +82,12 @@ numbers in components. Code reads `config.*` directly.
 - Every shader is compiled under the painting (World.jsx warm-up). Quality
   steps change uniforms, not shader code (no recompiles mid-game).
 - Keep `?perf` (target fps, real fps, pacing, missed beats, quality, GPU,
-  pixel ratio, draw scale and size) working.
+  pixel ratio, draw scale and size, the last step down and why, long task
+  causes) working.
+- Only many missed beats over time step down: a stall or a long task alone
+  never may. The ladder is held before landing and while the map is open.
+- Every puzzle gets one carved picture sign (no words) and a flat sand pad;
+  every piece sits on the sand's real height (`layout.js`, tested).
 
 ## Hidden switches (one link: `src/engine/env.js`)
 

@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import config from '../game.config.js'
 import { SHAPES, shapeHeight } from '../levels/shapes.js'
 import { holoMaterial, solidMaterial } from './materials.js'
+import { groundAt } from './ground.js'
 
 // HOLOGRAMS: a new or open sector shows a glowing, flickering shape of its
 // scene rising from the sand at its middle (levels/shapes.js), seen through
@@ -83,10 +84,10 @@ function Hologram({ sector, solid, isNew, rise, water }) {
     stoneRef.current.visible = v.solid > 0
   })
 
-  // the shape faces the Gate
+  // the shape faces the Gate, standing on the sand (its sector's flat pad)
   const turn = Math.atan2(-sector.center.x, -sector.center.z)
   return (
-    <group position={[sector.center.x, 0, sector.center.z]} rotation={[0, turn, 0]}>
+    <group position={[sector.center.x, groundAt(sector.center.x, sector.center.z), sector.center.z]} rotation={[0, turn, 0]}>
       <mesh ref={stoneRef} geometry={geo} material={stone} visible={solid} />
       <mesh ref={holoRef} geometry={geo} material={holo} renderOrder={45} visible={!solid} />
     </group>

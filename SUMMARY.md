@@ -2,6 +2,307 @@
 
 ---
 
+## Run 5: hood, easy Lantern and sign, stones on sand, step downs and freezes
+
+**Model:** Claude Opus 5.5 (`claude-opus-5-5`).
+
+**Read this first:** I still can't see the game (no browser allowed). The
+hood, the sign and the new colors were checked by numbers, by the shader
+compiler and by Node tests, not by eye. Every look number is in `config`.
+
+### The hood (how it's built)
+
+- `tools/build-man.mjs` now builds a **real hood** into the same mesh (still
+  one mesh, one material, one draw call):
+  - A grid of directions around his head (pole on the face axis). Each one
+    is cast as a ray against his head, neck and shoulders; the hood sits
+    3.4 cm off his head and 1.2 cm off his shoulders and back. Rays aimed
+    down start from the base of his neck, so the hood reaches his upper
+    back (about 1.41 m up) and shoulders.
+  - A "membrane" pass lifts each point to at least the average of its
+    neighbors, so the fabric bridges the hollow of his neck instead of
+    following it in. A soft point at the back of the crown.
+  - Below that it sinks into his chest and back: joined to the hoodie.
+  - The face opening is an oval; its sides come down onto his chest, like a
+    real hoodie's hood.
+- **Closed and solid:** an outer skin, an inner skin 1.2 cm inside it, and
+  a strip joining the two round the face opening. Every edge is shared, and
+  every face points out of the solid. The build stops with an error if not.
+- **Dark inside:** the inside (and the head under it) has its own part tag
+  and is shaded dark: no gold, no rim light.
+- **No gold ring:** each vertex now says how much the rim light may touch it
+  (`COLOR_0.b`): 0 on the face, inside the hood and around the opening. The
+  hood's outer edge gets only a soft share (`man.hoodRim` 0.4).
+- Part ids are now a `flat` varying: a triangle never blends two parts
+  (before, a hoodie-to-skin edge could show thin bands of other colors).
+- **Skinning:** the upper hood follows the Head bone. Lower down it takes
+  the weights of the hoodie right under it (neck, upper back, shoulders).
+- **Boots (cheap):** the feet and the bottom 15 cm of the shins are boots
+  now, a little chunkier than the bare feet, dark brown (`man.boots`).
+- The source FBX (CC0) was in Run 4's scratch folder. I copied it into
+  `.cache/man-source/` (git ignores it), so the tool can be rerun from here.
+- **Test:** the model file loads in Node (GLTFLoader + meshopt). The hood
+  exists, has over 1000 triangles, has **no open edges** and is wound the
+  same way all over. Most of it moves with his head. Its inside never gets
+  the rim light.
+
+### The Lantern, made easy (how it pulses, how to play)
+
+- **Pulse:** one slot per beat (0.75 s), always the same even rhythm.
+  **Yellow = 1** (`#fff050`), **blue = 0** (`#5c8cff`, bluer than the
+  fog's teal). Blue is drawn 1.5x stronger (`zeroBoost`) so both read alike.
+  Every slot shows a color, so a 0 is never just dark.
+- Each pulse is one steady light, with a short dark gap at its end (22%
+  of the slot). So two of a color in a row read as two, and nothing
+  flickers inside a slot. The color only changes while the light is off.
+- **Start:** a dark pause (2 beats; 3 in Learn), the slots left to right,
+  then the pause again. The double flash is gone.
+- **Speeds:**
+  - Learn: 2 beats a slot (slower)
+  - Prove: 1 beat a slot
+  - Master: half a beat a slot, shown once (after the same pause)
+- **Shimmer:** while a slot shows, its stone shimmers faintly, pale and
+  neutral. It shows which stone the slot is for, never the answer.
+- **The moment a layer is done** (no enter button; it completes when the
+  stones match):
+  - a clear rising chime (four bell notes)
+  - **every stone flashes gold together** (twice)
+  - the lantern glows steady yellow for 1.5 beats
+  - **a notch lights** on the post
+- There are three notches above the sign, one per layer done: Learn
+  lowest, then Prove, then Master. Unearned ones are faint carved slots.
+- **How to play:**
+  1. Walk to the lantern (Ring 1, straight ahead across the Gate).
+  2. Walk into its hologram.
+  3. Read the sign.
+  4. Watch one showing after the dark pause. For each yellow slot, light
+     its stone; for each blue slot, leave it dark. The shimmer shows whose
+     turn it is.
+- **Tests:**
+  - a solver still solves Learn, Prove and Master by reading the light
+  - the pause is dark
+  - every slot shows its color all through its pulse, then a gap
+  - all pulses are the same length and start exactly one slot apart
+  - it loops exactly
+  - Learn is slower than Prove, Master faster
+  - the shimmer goes left to right in the same order as the slots (none
+    in the pause)
+  - all of this with the game's own timing from config
+
+### The sign
+
+- A carved stone slab, 62 × 48 cm, on the post's Gate side at 1.5 m (eye
+  height), facing the stones. Its back rests on the post.
+- Pictures only, no words:
+  - top left: a yellow lantern next to a lit (gold) stone
+  - top right: a blue lantern next to a dark stone (a plain recess)
+  - below: a row of 8 stones with an arrow from left to right under them
+- Drawn in its own shader (`signMaterial` in `src/world/materials.js`): no
+  picture file, nothing to upload. It is compiled under the painting like
+  everything else.
+- The outlines are carved grooves (the wall facing up catches the light).
+  The flames and the lit stone are glowing inlays. The lantern's light and
+  the fog fall on it like on stone.
+- **Looking at it** shows the usable glow.
+- **E or a click** eases the camera in 0.85 m in front of it (0.6 s) to read
+  it. He fades so he's never in the way. **E, a click, Esc or a walking
+  key** eases back out.
+
+### Stones on the sand (the pads)
+
+- **The cause:** the stones sat at a fixed height on a group at y = 0, but
+  Ring 1's mounds are up to 35 cm tall there. Also the four sleeping stones
+  in Learn (the outer ones, so the 8th too) were placed 8 cm *lower* on
+  purpose. Together those half buried the 8th stone.
+- **Fix:**
+  - Every sector's middle (every puzzle site) is now a **flat, soft pad**:
+    flat out to 8.5 m, and the mounds ease back over 7 m
+    (`world.sand.padRadius`, `padEase`). The ripples there are softer
+    (`padRipples`).
+  - The pad is the same math in the sand's shader and in `ground.js`.
+  - `src/levels/layout.js` (plain JS) puts the post, every stone, the button
+    and the sign on the sand's real height at its own spot. Sleeping stones
+    sit on the sand too (just dimmer). Holograms stand on the sand as well.
+- **Test:** the post, all 8 stones and the button sit within 2 cm of the
+  sand all round their rims. Every one of the 32 sector middles is flat to
+  within 2 cm across its pad.
+
+### The false step downs (exact cause and fix)
+
+- **Cause, proved by replay through the real loop:**
+  - A long task of 150 to 250 ms is under the 250 ms stall limit, so it
+    counted as an ordinary frame. The second's rate was worked out over
+    its whole time, so one such frame dropped it under 52 fps ("slow").
+  - Two such seconds in a row stepped down, with every other frame on beat.
+    Replayed: 60 fps with one 180 ms task in each of 2 seconds stepped down.
+    So did a loading-like burst of 60 to 210 ms tasks.
+  - The ladder was judging all through loading and the opening, where long
+    tasks come in bunches. The only grace was 1.5 s at the start, and 3 s
+    at the glide's start and at landing.
+  - A second that had a stall in it was skipped without resetting the slow
+    count, so slow seconds on either side of a stall still added up.
+  - **Each step down made the next one likelier:** at "medium" the glow
+    was remounted, and at "low" the whole effect composer. Both compile new
+    shaders, which means more long tasks. During the opening a step also
+    rebuilt the painting's shaders. That chain walked it down to step 6.
+  - Your meter showed 60.0 fps and 0% missed because those are the *last
+    second* only; it had no memory of why it stepped.
+- **Fix (`src/engine/loop.js`):**
+  - **A stall or a long task alone can never step down.** A second is slow
+    only when more than 15% of its frames missed their beat **and** at
+    least 6 did. Or when its **typical** frame (the median, which no single
+    long task moves) is under 52 fps. Or when it has 2 or more stalls (a
+    machine that can't keep up).
+  - Stalls are left out, and the second they fall in and the next never
+    count as slow.
+  - **3** slow seconds in a row are needed (was 2).
+  - **Held, nothing judged:** from the page opening until 6 s after
+    landing (`performance.landSettleSeconds`), and while the full map is
+    open. After the tab comes back, it waits 3 s.
+  - Step ups judge on the real mean rate (timestamp wobble can't fool it).
+- **Tests (new):**
+  - 60 fps with 0% missed plus **five 1000 ms stalls over 5 minutes: no
+    step down**
+  - 180 ms tasks in seconds back to back, one 150 to 240 ms task every
+    second for 20 s, a loading burst, and a 1000 ms stall followed by a
+    150 ms task: none step down
+  - nothing is judged while held, and a real slow machine still steps
+    down and records why
+  - all the old replays still pass (37 fps, a 20 ms GPU, a real 50 Hz
+    screen, 120 Hz, 75 Hz, the wobbly 60 Hz report)
+
+### The freezes (what they were, and the fixes)
+
+I can't watch your Mac, so here is each cause I found in the code, and what
+I did about it:
+
+1. **Every step down rebuilt the glow** (a shader compile mid-game, likely
+   your 1 s freezes after landing). Now the glow is built once. Its
+   softness stays at the starting level. At "low" its strength goes to 0
+   and its blur passes are skipped. Nothing recompiles on any step.
+2. **Steps during the opening rebuilt the painting** (its shaders use
+   quality #defines). Now the ladder is held then, and the painting keeps
+   the quality it opened with.
+3. **Opening the map tore down the sleeping painting's 3D canvas** (its
+   WebGL context and everything on the GPU) right at that moment. Now
+   that happens only while the tab is hidden.
+4. **The sound system started on your very first click**: the one that
+   locks the mouse on landing. It now starts on the first sound wanted
+   (the first stone flip), and that is timed. The click's noise is made
+   once, not on every flip.
+5. **The long task counter counted loading too** (buffered). Your "14
+   (max 1013 ms)" mixed the shader build under the black (expected) with
+   play. Now `?perf` shows them apart.
+6. Checked and **not** causes:
+   - Saving: only on a change, never every frame. Now timed.
+   - The man's chunk: it loads in the scene's own wait, under the black,
+     and is compiled in the warm-up.
+   - The corner map: it moves its dot with `setAttribute`, with no React
+     renders. The full map renders once when it opens (noted).
+   - Per-frame garbage: small. I removed the man's per-frame objects.
+
+### ?perf additions
+
+- the last step down: when (seconds since the page opened), from → to,
+  and why (for example "22% of frames missed their beat for 3 s in a
+  row")
+- "· held" while the ladder isn't judging, and the typical (median) fps
+- long tasks: **loading** N (max) · **since landing** N (max)
+- **long frames came from:** the top 3 causes, each with count and max ms.
+  Every long frame is put down to what ran in it (`src/engine/busy.js`):
+  - "world: building 2 shaders", "world: uploading a texture", "world:
+    drawing" (gl.info, before and after each frame)
+  - "saving progress", "sound start", "after: quality step / map opened /
+    progress changed / mouse locked"
+  - "untracked (garbage collection or the browser)"
+- **browser says:** on Brave and Chrome, what the browser's own long
+  animation frame report names as the biggest script in each long frame
+  after landing
+
+### npm test
+
+**42 tests, 42 pass, 0 fail, no warnings** (the shader check compiles every
+program, the new sign shader included). New this run:
+- the hood is closed
+- the pulse, the shimmer order
+- stones on the sand and the pads
+- three ladder replays
+
+`npm run build`: no warnings or errors.
+
+### The config knobs that matter most
+
+- `lantern`:
+  - colors: `oneColor`, `zeroColor`, `zeroBoost`
+  - timing: `learnBeats` / `proveBeats` / `masterBeats`, `learnPauseBeats`
+    / `pauseBeats` / `masterPauseBeats`, `pulseShare`, `edgeSeconds`
+  - the shimmer: `shimmer`, `shimmerColor`
+  - the done moment: `chime`, `flashSeconds`, `flashes`, `steadyBeats`,
+    `nextAfterSeconds`
+  - the notches: `notchDim`
+  - the sign: `sign.height`, `sign.width`, `sign.carve`, `sign.inlayGlow`,
+    `sign.readDistance`, `sign.readSeconds`
+- `man`: `hood`, `hoodInside`, `hoodRim`, `boots`
+- `world.sand`: `padRadius`, `padEase`, `padRipples`
+- `performance`: `minMissedFrames`, `missedBeatShare`, `dropBelowFps`,
+  `stallsSlow`, `dropAfterSeconds`, `stallQuietSeconds`,
+  `landSettleSeconds`, `resumeGraceSeconds`
+
+### How to test
+
+1. `npm run local`, then open **http://localhost:4173** (dev tools and the
+   meter are on). Ctrl+C in the terminal stops it.
+2. Use the corner map to jump to sector 1 (straight ahead across the Gate)
+   and walk into the hologram.
+3. Look at the sign and press E.
+4. Watch the meter's "last step down" and "long frames came from" lines.
+5. Add `?play` to test as a player.
+
+### Sizes (before → after)
+
+| | Run 4 | Run 5 |
+| --- | --- | --- |
+| first (main) JS chunk | 1,382.52 kB (gzip 388.78) | 1,396.31 kB (gzip 393.77) |
+| man chunk (code + glTF loader) | 77.51 kB (gzip 23.31) | 78.52 kB (gzip 23.65) |
+| CSS | 7.72 kB | 7.72 kB |
+| `man.glb` | 102.8 kB (105,248 bytes) | 118.7 kB (121,576 bytes) |
+
+### What looks weak or I couldn't do
+
+- **Not seen in a browser:**
+  - the hood's shape from every side
+  - the sign's legibility at 0.85 m
+  - the yellow and blue through the fog
+  - the shimmer's strength
+  - the reading pose
+- **The hood:**
+  - Its face opening comes down to the chest (an open-front hood); the
+    throat shows inside it.
+  - At the back its hem stands about 3 to 4 cm off the hoodie before it
+    tucks in.
+  - The head and the shoulders move on different bones, so a sharp head
+    turn may stretch the fabric or let the neck touch the inside.
+- **The boots** are the model's own foot shape, made chunkier and dark;
+  there are no real soles or laces.
+- **The exact freezes on your Mac aren't proven.** I fixed every cause I
+  could find in the code. The new `?perf` lines will name the cause of any
+  freeze that's left.
+- The glow no longer gets softer (fewer mip levels) at medium and low:
+  changing that rebuilds it. At low it is still fully off.
+- One file read outside the project: the CC0 FBX from Run 4's own Claude
+  scratch folder, copied into `.cache/man-source/`.
+
+### Checks
+
+- `.git/config` has **no `[remote]`**. No push, no GitHub, no Vercel.
+- No keychain or password prompt appeared.
+- Nothing outside this folder was changed.
+- No server or watcher was started; nothing is left running.
+- Committed locally with the existing git identity (no git config changed).
+
+---
+
+
 ## Run 4: floor fix, shader test, screen rate, opening, third person man, one link, Lantern
 
 **Model:** Claude Opus 5.5 (`claude-opus-5-5`).

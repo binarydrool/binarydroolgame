@@ -1,8 +1,11 @@
 import config from '../game.config.js'
+import { DISC } from '../sectors/geometry.js'
 
 // THE SAND'S HEIGHT in plain JavaScript: the same slow mounds the sand's
 // vertex shader raises (Sand.jsx: duneAt, from frame/glsl.js's noise), so
 // the man's feet, the camera and the lantern stand on the sand you see.
+// Every puzzle site (each sector's middle) sits on a flat, soft pad: the
+// mounds ease down to flat around it (padAt), so nothing there sinks.
 // (The GPU works in 32-bit floats, this in 64-bit: they agree to well
 // under a centimeter.)
 const fract = (v) => v - Math.floor(v)
@@ -48,8 +51,20 @@ const smoothstep = (a, b, v) => {
   return t * t * (3 - 2 * t)
 }
 
+// 1 out on the plain sand, easing to 0 on the flat pad at the middle of
+// the sector this spot is in (sand.padRadius, then padEase back to full).
+export function padAt(x, z) {
+  const s = config.world.sand
+  const r = Math.hypot(x, z)
+  if (r < DISC.gateR) return 1
+  const k = Math.min(DISC.rings - 1, Math.floor((r - DISC.gateR) / DISC.ringW))
+  const rm = DISC.gateR + (k + 0.5) * DISC.ringW
+  const a = Math.floor(Math.atan2(x, -z) / DISC.sliceAngle + 0.5) * DISC.sliceAngle
+  return smoothstep(s.padRadius, s.padRadius + s.padEase, Math.hypot(x - Math.sin(a) * rm, z + Math.cos(a) * rm))
+}
+
 // The sand's height (meters) at a spot on the disc.
 export function groundAt(x, z) {
   const s = config.world.sand
-  return (fbmN(x * 0.045, z * 0.045, 3) - 0.5) * 2 * s.dunes * smoothstep(s.dunesFrom, s.dunesTo, Math.hypot(x, z))
+  return (fbmN(x * 0.045, z * 0.045, 3) - 0.5) * 2 * s.dunes * smoothstep(s.dunesFrom, s.dunesTo, Math.hypot(x, z)) * padAt(x, z)
 }

@@ -3,21 +3,27 @@ import { byteOf } from '../sectors/sectors.js'
 // LEVEL 1, THE LANTERN: the puzzle's rules. Plain JavaScript (no React, no
 // three.js): the Node tests solve it; LanternScene.jsx only shows it.
 //
-// The lantern blinks on the Gate's heartbeat. Each slot is one blink:
-// light = 1, dark = 0. Before each pattern a short pale blue double flash
-// marks the start, then the slots, then it repeats. In front of it lie 8
-// flat stones (left to right = first slot to last). Look at one and press E
-// (or click) to light it or darken it. When the lit stones match the
-// pattern, the layer is done. Matching is checked whenever a stone changes;
-// a wrong answer just doesn't work (no game over).
+// The lantern pulses on the Gate's heartbeat, one slot per beat, always the
+// same even rhythm: YELLOW = 1, BLUE = 0 (every slot shows a color, so a 0 is
+// never just dark). Each showing starts with a short dark pause (about 2
+// beats), then the slots left to right, then the pause again. Every pulse
+// is steady (no flicker inside a slot) with a short dark gap at its end, so
+// two slots of the same color still read as two. While a slot shows, the
+// stone that belongs to it shimmers faintly (its place, never its answer).
+// In front of it lie 8 flat stones (left to right = first slot to last).
+// Look at one and press E (or click) to light it or darken it: a yellow slot
+// wants a lit stone, a blue slot a dark one. When the stones match the
+// pattern, the layer is done (checked whenever a stone changes; a wrong
+// answer just doesn't work, no game over). A carved picture sign on the post
+// shows this without words (LanternScene.jsx).
 //
-//  Learn:  4 stones (the middle four), a 4 slot pattern, slow.
+//  Learn:  4 stones (the middle four), a 4 slot pattern, slower.
 //  Prove:  all 8 stones, 8 slots at the normal beat: 01001100, the ring's own
 //          byte (L, never named). Solving it solves the sector.
-//  Master: optional. A new random 8 bit pattern, shown only ONCE at double
-//          speed. Right = 1 gem. The button stone by the lantern replays,
-//          but every replay makes a new pattern.
-//  Done:   the lantern keeps blinking the ring's byte (it is the lighthouse).
+//  Master: optional. A new random 8 bit pattern, faster, shown only ONCE.
+//          Right = 1 gem. The button stone by the lantern replays, but every
+//          replay makes a new pattern.
+//  Done:   the lantern keeps pulsing the ring's byte (it is the lighthouse).
 
 export const STONES = 8
 export const LEARN_PATTERN = '1011'
@@ -89,44 +95,58 @@ export function replayMaster(state, rng = Math.random) {
   return { ...state, pattern: newMasterPattern(rng, state.pattern, state.stones), shows: state.shows + 1 }
 }
 
-// What the lantern plays: 'S' (the start flash) then the slots. Slow in
-// Learn, one beat a slot in Prove (and when done), double speed in Master,
-// where it plays only once per showing.
-export function sequenceOf(state, beats = { learn: 2, prove: 1, master: 0.5 }) {
-  const slots = ['S', ...state.pattern.split('')]
-  if (state.layer === 'learn') return { slots, beatsPerSlot: beats.learn, loop: true }
-  if (state.layer === 'master') return { slots, beatsPerSlot: beats.master, loop: false }
-  return { slots, beatsPerSlot: beats.prove, loop: true }
+// How long things last, in beats of the Gate (config.lantern passes its own):
+// a slot in each layer, the dark pause before each showing, and the share of
+// each slot that is lit (the rest is the short dark gap that ends it).
+export const TIMING = {
+  slot: { learn: 2, prove: 1, master: 0.5 },
+  pause: { learn: 3, prove: 2, master: 2 },
+  pulse: 0.78,
 }
 
-// The lantern's light at a time measured in slots (0 = the start of a
-// showing). Returns { light: 'start' | 'on' | 'off', slot } where slot is
-// the pattern position (−1 for the start flash or rest). The start slot is
-// two short pale blue flashes.
-export function signalAt(seq, slotTime) {
-  const n = seq.slots.length
-  if (slotTime < 0 || (!seq.loop && slotTime >= n)) return { light: 'off', slot: -1 }
-  const whole = Math.floor(slotTime)
-  const k = seq.loop ? ((whole % n) + n) % n : whole
-  const phase = slotTime - whole
-  const s = seq.slots[k]
-  if (s === 'S') {
-    const flash = (phase > 0.08 && phase < 0.3) || (phase > 0.5 && phase < 0.72)
-    return { light: flash ? 'start' : 'off', slot: -1 }
-  }
-  // a short dark gap at the end of each slot so two lit slots in a row read as two
-  return { light: s === '1' && phase < 0.82 ? 'on' : 'off', slot: k - 1 }
+// What the lantern plays: the pause, then one slot per bit. Slower in Learn,
+// one beat a slot in Prove (and when done), faster in Master, where it plays
+// only once per showing. `length` is one showing, in beats.
+export function sequenceOf(state, timing = TIMING) {
+  const layer = state.layer === 'done' ? 'prove' : state.layer
+  const beatsPerSlot = timing.slot[layer]
+  const pauseBeats = timing.pause[layer]
+  const bits = state.pattern
+  return { bits, beatsPerSlot, pauseBeats, pulse: timing.pulse, loop: state.layer !== 'master', length: pauseBeats + bits.length * beatsPerSlot }
 }
 
-// Plays a whole pattern back into bits, the way a careful player reads it
-// (the tests use this to check the lantern can always be read).
-export function readPattern(seq, samplesPerSlot = 4) {
-  const n = seq.slots.length
+// The lantern's light `beat` beats after a showing began. Returns
+// { light: 'one' (yellow) | 'zero' (blue) | 'dark', slot } where slot is the
+// pattern position shown right now (−1 in the pause, or after Master's one
+// showing). Inside a slot the light never changes until its gap.
+export function signalAt(seq, beat) {
+  if (beat < 0 || (!seq.loop && beat >= seq.length)) return { light: 'dark', slot: -1 }
+  const t = seq.loop ? ((beat % seq.length) + seq.length) % seq.length : beat
+  if (t < seq.pauseBeats) return { light: 'dark', slot: -1 }
+  const f = (t - seq.pauseBeats) / seq.beatsPerSlot
+  const slot = Math.min(seq.bits.length - 1, Math.floor(f))
+  const lit = f - slot < seq.pulse
+  return { light: lit ? (seq.bits[slot] === '1' ? 'one' : 'zero') : 'dark', slot }
+}
+
+// Which stone shimmers `beat` beats into a showing: the one that belongs to
+// the slot being shown (left to right), or −1 (the pause). It never tells
+// the answer: every stone shimmers the same way.
+export function shimmerAt(seq, beat, layer) {
+  const { slot } = signalAt(seq, beat)
+  return slot < 0 ? -1 : activeStones(layer)[slot]
+}
+
+// Plays a whole showing back into bits, the way a careful player reads it:
+// yellow = 1, blue = 0 (the tests use this to check it can always be read).
+export function readPattern(seq, samplesPerBeat = 8) {
   let out = ''
-  for (let k = 1; k < n; k++) {
-    let lit = 0
-    for (let j = 0; j < samplesPerSlot; j++) if (signalAt(seq, k + (j + 0.5) / samplesPerSlot).light === 'on') lit++
-    out += lit > samplesPerSlot / 2 ? '1' : '0'
+  let last = -1
+  for (let b = 0; b < seq.length; b += 1 / samplesPerBeat) {
+    const s = signalAt(seq, b)
+    if (s.slot < 0 || s.slot === last || s.light === 'dark') continue
+    out += s.light === 'one' ? '1' : '0'
+    last = s.slot
   }
   return out
 }

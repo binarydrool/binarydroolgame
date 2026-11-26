@@ -75,7 +75,7 @@ export default function Frame({ quality, scale, running, asleep, onReady }) {
         onCreated={({ gl }) => gl.setClearColor('#010a0f')}
       >
         <ContextWatch onLost={onLost} />
-        <FrameDriver running={running} />
+        <FrameDriver running={running} name="painting" />
         <Suspense fallback={null}>
           <FrameWorld quality={quality} onReady={sceneReady} />
         </Suspense>

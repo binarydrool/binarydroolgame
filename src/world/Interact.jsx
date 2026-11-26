@@ -46,6 +46,11 @@ export default function Interact() {
 
   useEffect(() => {
     const use = () => {
+      // reading a sign: E or a click (anywhere) eases back out
+      if (live.reading) {
+        live.reading = null
+        return
+      }
       const u = hovered.current
       if (u && u.enabled()) u.use()
     }

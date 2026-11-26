@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { Vector2, Vector3 } from 'three'
+import { Matrix4, Quaternion, Vector2, Vector3 } from 'three'
 import config from '../game.config.js'
 import { easeInOut, glide, paintBox, paintToScreen, solveStart } from '../opening/align.js'
 import { DISC, forwardOf, rightOf } from '../sectors/geometry.js'
@@ -22,7 +22,9 @@ import { groundAt } from './ground.js'
 //     The camera follows behind and above his shoulder, pulls in when the
 //     Gate column, the lantern post or the sand is in the way, and eases in
 //     closer near things you can use. V switches to first person (his eyes)
-//     and back. The gate column, posts and an invisible wall at the disc's
+//     and back. Reading a sign (live.reading, set by the sign's use): the
+//     camera eases in right in front of it, and back out on E, a click, Esc
+//     or a step. The gate column, posts and an invisible wall at the disc's
 //     edge stop him. While the full map is open (live.mapOpen) he slows to a stop.
 // Where he is and which way the camera faces go to `live` (maps, holograms,
 // using things); live.man tells ManModel.jsx how to draw him.
@@ -124,8 +126,13 @@ export default function Player({ onGlideDone, onLock }) {
     dist: C.distance, // the camera's real distance (pulled in when blocked)
     pivot: new Vector3(),
     smoothPivot: null,
+    read: 0, // 0..1: eased in to read a sign
+    readPose: { x: 0, y: 0, z: 0, lookX: 0, lookY: 0, lookZ: -1 },
   })
-  const v = useMemo(() => ({ pivot: new Vector3(), cam: new Vector3(), dir: new Vector3(), eye: new Vector3(), end: new Vector3(), tmp: new Vector3() }), [])
+  const v = useMemo(
+    () => ({ pivot: new Vector3(), cam: new Vector3(), dir: new Vector3(), eye: new Vector3(), end: new Vector3(), tmp: new Vector3(), q0: new Quaternion(), q1: new Quaternion(), mat: new Matrix4(), up: new Vector3(0, 1, 0), at: new Vector3() }),
+    [],
+  )
 
   // keys (only once you are in the world)
   useEffect(() => {
@@ -137,6 +144,7 @@ export default function Player({ onGlideDone, onLock }) {
       }
       const k = WALK_KEYS[e.code]
       if (!k) return
+      if (live.reading && k !== 'jog') live.reading = null // a step ends reading
       keys.current[k] = true
       if (e.code.startsWith('Arrow')) e.preventDefault()
     }
@@ -170,10 +178,13 @@ export default function Player({ onGlideDone, onLock }) {
     }
     const onChange = () => {
       onLock?.(locked())
-      if (!locked()) keys.current = {}
+      if (!locked()) {
+        keys.current = {}
+        live.reading = null // Esc while reading eases back out
+      }
     }
     const onMove = (e) => {
-      if (!locked()) return
+      if (!locked() || live.reading) return
       // ignore the odd huge jump some browsers report right after locking
       const mx = Math.max(-200, Math.min(200, e.movementX || 0))
       const my = Math.max(-200, Math.min(200, e.movementY || 0))
@@ -263,7 +274,7 @@ export default function Player({ onGlideDone, onLock }) {
       m.vel.set(0, 0)
       m.smoothPivot = null
     }
-    if (live.mapOpen) keys.current = {} // the map is open: walking slows to a stop
+    if (live.mapOpen || live.reading) keys.current = {} // the map is open (or reading a sign): walking slows to a stop
     const k = keys.current
     const R = config.world.gate.radius
     const wall = DISC.edge - config.world.wallInset
@@ -337,7 +348,16 @@ export default function Player({ onGlideDone, onLock }) {
       m.manYaw = wrapAngle(m.manYaw + wrapAngle(want - m.manYaw) * (1 - Math.exp(-P.turnSpeed * dt)))
     }
     const gy = groundAt(m.pos.x, m.pos.y)
-    Object.assign(man, { x: m.pos.x, z: m.pos.y, y: gy, yaw: m.manYaw, speed: sp, fade: 1 - smoothstep(0.35, 0.85, fp) })
+    // reading a sign: eased in (and he fades a little, so he's never in the way)
+    if (live.reading) Object.assign(m.readPose, live.reading)
+    m.read = clamp01(m.read + (live.reading ? 1 : -1) * (dt / Math.max(0.05, config.lantern.sign.readSeconds)))
+    const rd = easeInOut(m.read, 2)
+    man.x = m.pos.x
+    man.z = m.pos.y
+    man.y = gy
+    man.yaw = m.manYaw
+    man.speed = sp
+    man.fade = Math.min(1 - smoothstep(0.35, 0.85, fp), 1 - smoothstep(0.3, 0.8, rd))
 
     // near something you can use: ease in closer for easy aiming
     let near = false
@@ -365,6 +385,16 @@ export default function Player({ onGlideDone, onLock }) {
     v.eye.set(m.pos.x, gy + P.eyeHeight, m.pos.y)
     cam.position.lerpVectors(v.cam, v.eye, fp)
     cam.rotation.set(m.pitch, m.yaw, 0, 'YXZ')
+    // ...and toward the sign while reading it
+    if (rd > 0) {
+      const r = m.readPose
+      v.q0.copy(cam.quaternion)
+      v.tmp.set(r.x, r.y, r.z)
+      v.at.set(r.lookX, r.lookY, r.lookZ)
+      v.q1.setFromRotationMatrix(v.mat.lookAt(v.tmp, v.at, v.up))
+      cam.position.lerp(v.tmp, rd)
+      cam.quaternion.slerpQuaternions(v.q0, v.q1, rd)
+    }
     cam.updateMatrixWorld()
     live.x = m.pos.x
     live.z = m.pos.y

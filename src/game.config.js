@@ -91,9 +91,12 @@ const config = {
   // tools/build-man.mjs), dressed like the painting. Colors are his clothes.
   man: {
     model: 'models/man.glb', // the file in public/
-    hoodie: '#2a2b2e', // dark hoodie (and its hood, up)
+    hoodie: '#2a2b2e', // dark hoodie
+    hood: '#26272a', // its hood, up: soft dark fabric framing his face, draping onto his shoulders and upper back
+    hoodInside: '#0c0c0d', // inside the hood (seen around his face): dark
+    hoodRim: 0.4, // how much of the Gate's rim light the hood's outer edge gets (0 to 1; never the inside or the face opening)
     pants: '#3b3a33', // dark cargo pants
-    boots: '#2e261e', // boots
+    boots: '#211d18', // dark boots (the feet and the bottom of the shins)
     skin: '#8c6c58', // face and hands
     light: 1.1, // how much of the water's light from above he catches (0 = black)
     gateLight: 1.6, // the Gate's gold light on him...
@@ -183,6 +186,9 @@ const config = {
       dunes: 0.35, // the slow rolling mounds (meters tall)
       dunesFrom: 13, // the sand is flat out to this far from the Gate's center (meters; where you land it matches the painting)...
       dunesTo: 26, // ...and the mounds are full height from here
+      padRadius: 8.5, // every puzzle site (a sector's middle) sits on a flat sand pad this wide (meters, from its middle)...
+      padEase: 7, // ...and the mounds ease back to full height over this many meters around it
+      padRipples: 0.45, // the pad's sand is softer: this share of the ripples (0 = smooth, 1 = like everywhere)
       caustics: 0.75, // the moving light patterns on the sand (0 = none, 1 = strong)
       causticsSharpness: 6, // how thin the caustic lines are up close (8 = very thin; lower = softer, calmer)
       causticsSoftFar: 2.5, // ...and far away, where thin lines would flicker (they soften toward this)
@@ -329,12 +335,18 @@ const config = {
     gpuStart: { strong: 1.5, unknown: 1.25, weak: 1 }, // (Brave hides the name: unknown)
     effectsResolution: 0.5, // the glow (bloom) is worked out at this fraction of the drawn size
     quality: 'auto', // 'auto' = the ladder steps by itself. Or force 'high', 'medium', 'low'
-    dropBelowFps: 52, // a second is slow when the frame rate is under this (at a 60 target; scaled for 30)...
-    missedBeatShare: 0.15, // ...or when more than this share of its frames missed their beat (took 2+ refreshes)
-    steadyMissedShare: 0.02, // a second with at most this share of missed beats and its full frame rate is never slow (never a step down)
-    dropAfterSeconds: 2, // this many slow seconds in a row → one step down
-    hitchMs: 250, // a single frame longer than this (a stall) is left out of the judging; the rest of that second still counts
-    graceSeconds: 3, // after a quality change (or a pause), wait this long before judging again
+    // Stepping down: only MANY missed beats over time (Run 5). A stall or a
+    // long task alone never steps down.
+    dropBelowFps: 52, // a second is slow when its TYPICAL frame (the median: no single long task moves it) is slower than this (at a 60 target; scaled for 30)...
+    missedBeatShare: 0.15, // ...or when more than this share of its frames missed their beat (took 2+ refreshes)...
+    minMissedFrames: 6, // ...and at least this many of them (one long task is one missed frame)...
+    stallsSlow: 2, // ...or when it has this many stalls (a machine that can't keep up, not one compile)
+    dropAfterSeconds: 3, // this many slow seconds in a row → one step down
+    hitchMs: 250, // a single frame longer than this (a stall) is left out of the judging...
+    stallQuietSeconds: 1, // ...and the second it falls in, and this long after, never count as slow
+    landSettleSeconds: 6, // nothing is judged before landing; after the glide, wait this long (seconds) before judging starts
+    graceSeconds: 3, // after a quality change (or the map closing), wait this long before judging again
+    resumeGraceSeconds: 3, // ...and after the tab comes back (the first frames are never typical)
     stepUpAfterSeconds: 90, // a step back up is tried only after this long fully smooth
     stepUpTrial: 12, // a step up that drops again within this many seconds is undone...
     stepUpBackoff: 4, // ...and the next try at that step waits this many times longer
@@ -368,10 +380,9 @@ const config = {
   lighthouse: {
     height: 34, // how tall the beam of light is (meters)
     width: 2.6, // how wide it is at the bottom (meters)
-    color: '#ffd27a', // a lit slot (1)
-    startColor: '#86c8ff', // the pale blue double flash that marks the start of a pattern (clearly bluer than a lit slot)
+    color: '#ffd27a', // its own warm color (the slots' yellow and blue are config.lantern.oneColor and zeroColor)
     strength: 0.62, // how bright the beam is when lit (0 to 1; not too bright)
-    darkGlow: 0.08, // how much of it stays on when the slot is dark (so you still know where it is)
+    darkGlow: 0.08, // how much of it stays on in the dark pause and gaps (so you still know where it is)
     fogLeft: 0.12, // the beam sees the fog this much thinner (share of its density: 0 = ignores fog, 1 = normal), so it shows from the Gate (about half of it at 195 m)
   },
 
@@ -399,34 +410,68 @@ const config = {
   },
 
   // ── LEVEL 1: THE LANTERN ─────────────────────────────────────────────
-  // The puzzle's rules are in src/levels/lantern.js (plain JavaScript).
+  // The puzzle's rules are in src/levels/lantern.js (plain JavaScript), where
+  // its pieces stand in src/levels/layout.js. The lantern pulses one slot per
+  // beat, evenly: YELLOW = 1, BLUE = 0, after a short dark pause.
   lantern: {
     beatSeconds: 0.75, // one heartbeat of the Gate (8 beats = one breath of the Gate's 6 s pulse)
-    learnBeats: 2, // Learn: each slot lasts this many beats (slow)
+    learnBeats: 2, // Learn: each slot lasts this many beats (slower)
     proveBeats: 1, // Prove: one slot per beat
-    masterBeats: 0.5, // Master: two slots per beat (double speed)
+    masterBeats: 0.5, // Master: two slots per beat (faster), shown once
+    learnPauseBeats: 3, // the dark pause before each showing, in beats: Learn...
+    pauseBeats: 2, // ...Prove (and the lighthouse when done)...
+    masterPauseBeats: 2, // ...and Master
+    pulseShare: 0.78, // each slot is lit for this share of it, then a short dark gap (so two of a color read as two)
+    oneColor: '#fff050', // a 1 slot: clear yellow (reads warm and bright through the fog)
+    zeroColor: '#5c8cff', // a 0 slot: clear blue (bluer than the fog's teal, so it never blends in)
+    zeroBoost: 1.5, // blue looks dimmer than yellow at the same strength: this much stronger, so both read alike
+    edgeSeconds: 0.06, // how fast a pulse turns on and off (seconds; short, so a slot is one steady light)
     postHeight: 3.2, // the lantern post (meters)
     stoneRadius: 0.42, // each flat stone (meters)
     arcRadius: 5, // the stones stand in an arc this far in front of the lantern (meters)
     arcDegrees: 84, // how wide the arc is (degrees)
+    buttonAt: [0.9, 0.7], // Master's button stone, from the post (meters: right, toward the Gate)
     litColor: '#ffc861', // a lit stone glows warm gold
     litGlow: 1.1, // how bright a lit stone glows
     stoneColor: '#6b6a63', // a dark (unlit) stone
+    asleepDim: 0.6, // a stone that isn't in play yet (Learn's outer four) is this much as bright (it still sits on the sand)
     stoneEdge: 0.18, // the faint pale edge on an unlit stone, so you can see it in the dark (0 = none)
     stoneSandGlow: 0.9, // how much a lit stone lights the sand around it...
     stoneGlowRadius: 0.9, // ...and how far that glow spreads (meters)
+    shimmer: 0.32, // while a slot shows, its stone shimmers faintly (0 = off): only its place, never its answer
+    shimmerColor: '#dfeeff', // a pale, neutral shimmer (neither yellow nor blue)
     glowReach: 5, // how far the lantern's light reaches on the sand, the stones and you (meters)
-    lampLight: 2.4, // how strong that light is when a slot is lit (1)
-    startLight: 2.8, // ...and in the pale blue start flash
-    darkLight: 0.12, // ...and what's left in a dark slot (0), so the post never goes black
+    lampLight: 2.4, // how strong that light is in a lit slot
+    darkLight: 0.12, // ...and what's left in the pause and the gaps, so the post never goes black
     flameGlow: 2.2, // how bright the flame itself is when lit
     clickVolume: 0.22, // the soft click when a stone flips (0 = silent)
-    notchColor: '#ffd98a', // the small glowing notches on the post: 1, 2 or 3 for Learn, Prove, Master
+    notchColor: '#ffd98a', // the small notches on the post: one lights for each layer done (Learn, Prove, Master)
+    notchDim: 0.07, // a notch not yet earned: a faint carved slot
     postRadius: 0.35, // you and the camera stay this far from the post's middle (meters)
-    lampColor: '#ffd27a', // the lantern's lit flame
-    chime: 0.18, // the soft chime's loudness (0 = silent, 1 = loud)
-    flashSeconds: 1.2, // the stones flash this long when they match
-    masterPauseSeconds: 2.5, // after Prove, wait this long before Master's one showing
+    lampColor: '#ffd27a', // the lantern's flame
+    // the moment a layer is done: a clear chime, every stone flashes gold
+    // together, the lantern glows steady, and a new notch lights
+    chime: 0.32, // the chime's loudness (0 = silent, 1 = loud)
+    flashSeconds: 1.4, // how long the stones flash gold together
+    flashes: 2, // how many flashes in that time
+    steadyBeats: 1.5, // the lantern glows steady yellow this many beats...
+    nextAfterSeconds: 2.2, // ...and the next layer's first showing starts this long after the match
+    masterPauseSeconds: 2.5, // after Prove, wait this long (on top) before Master's one showing
+    // the carved picture sign on the post, facing the stones (no words):
+    // a yellow lantern by a lit stone, a blue lantern by a dark stone, and an
+    // arrow from left to right over a row of stones
+    sign: {
+      height: 1.5, // its middle, above the sand (meters: about eye height)
+      width: 0.62, // meters
+      tall: 0.48, // meters
+      depth: 0.06, // meters (a stone slab)
+      offset: 0.14, // its middle stands this far out from the post's middle (meters; its back then rests on the post)
+      color: '#77736a', // the stone
+      carve: 0.55, // how dark the carved grooves are (0 = flat, 1 = black)
+      inlayGlow: 0.9, // how brightly the painted lanterns and the lit stone glow
+      readDistance: 0.85, // E or a click eases the camera this far in front of it, to read it (meters)
+      readSeconds: 0.6, // how long that easing takes
+    },
   },
 
   // ── ?dev: testing helpers (only with ?dev in the address) ─────────────

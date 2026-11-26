@@ -22,14 +22,31 @@ const N_SECTORS = DISC.rings * DISC.slices + 1
 const num = (v) => Number(v).toFixed(4)
 
 const VERT = /* glsl */ `
+#define GATE_R ${num(DISC.gateR)}
+#define RING_W ${num(DISC.ringW)}
+#define RINGS ${num(DISC.rings)}
+#define SLICE_A ${num(DISC.sliceAngle)}
 uniform float uDunes;
 varying vec3 vWorld;
 varying vec3 vNormal;
+varying float vPad;   // 1 = plain sand, 0 = on a puzzle site's flat pad
 ${NOISE}
+// 1 out on the plain sand, easing to 0 on the flat pad at every sector's
+// middle (where its puzzle stands); the same as world/ground.js padAt
+float padAt(vec2 xz) {
+  float r = length(xz);
+  if (r < GATE_R) return 1.0;
+  float k = min(RINGS - 1.0, floor((r - GATE_R) / RING_W));
+  float rm = GATE_R + (k + 0.5) * RING_W;
+  float a = floor(atan(xz.x, -xz.y) / SLICE_A + 0.5) * SLICE_A;
+  float d = length(xz - vec2(sin(a), -cos(a)) * rm);
+  return smoothstep(${num(config.world.sand.padRadius)}, ${num(config.world.sand.padRadius + config.world.sand.padEase)}, d);
+}
 // the slow rolling mounds, flat around the Gate (so the column stands cleanly
-// and the man lands on the painting's flat sand); the same as world/ground.js
+// and the man lands on the painting's flat sand) and on the puzzle pads;
+// the same as world/ground.js
 float duneAt(vec2 xz) {
-  return (fbmN(xz * 0.045, 3) - 0.5) * 2.0 * uDunes * smoothstep(${config.world.sand.dunesFrom.toFixed(2)}, ${config.world.sand.dunesTo.toFixed(2)}, length(xz));
+  return (fbmN(xz * 0.045, 3) - 0.5) * 2.0 * uDunes * smoothstep(${config.world.sand.dunesFrom.toFixed(2)}, ${config.world.sand.dunesTo.toFixed(2)}, length(xz)) * padAt(xz);
 }
 void main() {
   vec4 wp = modelMatrix * vec4(position, 1.0);
@@ -39,6 +56,7 @@ void main() {
   vec2 g = vec2(duneAt(wp.xz + vec2(e, 0.0)) - duneAt(wp.xz - vec2(e, 0.0)), duneAt(wp.xz + vec2(0.0, e)) - duneAt(wp.xz - vec2(0.0, e))) / (2.0 * e);
   vNormal = normalize(vec3(-g.x, 1.0, -g.y));
   wp.y += duneAt(wp.xz);
+  vPad = padAt(wp.xz);
   vWorld = wp.xyz;
   gl_Position = projectionMatrix * viewMatrix * wp;
 }
@@ -84,6 +102,7 @@ uniform vec4 uStoneLight[8]; // the lantern's lit stones: x, z, strength (0 = da
 uniform vec3 uStoneColor;
 varying vec3 vWorld;
 varying vec3 vNormal;
+varying float vPad;
 ${NOISE}
 ${WATER}
 #define TAU 6.28318530718
@@ -143,7 +162,8 @@ void main() {
   // pixel gets too coarse to show them (no moire shimmer far away)
   float rk = (1.0 - smoothstep(uRippleReach * 0.35, uRippleReach, dist))
            * (1.0 - smoothstep(uRippleSize * 0.08, uRippleSize * 0.22, px))
-           * smoothstep(${config.world.gate.radius.toFixed(2)}, ${(config.world.gate.radius + 2.5).toFixed(2)}, length(p));
+           * smoothstep(${config.world.gate.radius.toFixed(2)}, ${(config.world.gate.radius + 2.5).toFixed(2)}, length(p))
+           * mix(${num(config.world.sand.padRipples)}, 1.0, vPad); // softer on the puzzle pads
   if (rk > 0.0) {
     float e = 0.04;
     float h0 = ripple(p);

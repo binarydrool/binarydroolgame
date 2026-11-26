@@ -10,7 +10,9 @@ import { WATER, gatePulse } from './shaders.js'
 // YOUR MAN in 3D (third person): Quaternius's CC0 "Animated Human"
 // (public/models/man.glb, made by tools/build-man.mjs), dressed like the
 // painting by this shader: dark hoodie with the hood up, dark cargo pants,
-// boots, and the thin glowing pentagon in a circle on his back. The Gate's
+// boots, and the thin glowing pentagon in a circle on his back. The hood
+// (Run 5) is a closed fabric solid: its inside is shaded dark and the rim
+// light never reaches the face or the opening (COLOR_0.b says where it may). The Gate's
 // gold light falls on him and wraps his edges (the painting's rim light),
 // the lantern lights him when he's near, and the fog takes him like the world.
 // Player.jsx says where he is and how fast he goes (live.man); this blends
@@ -24,7 +26,8 @@ const VERT = /* glsl */ `
 #include <skinning_pars_vertex>
 varying vec3 vWorld;
 varying vec3 vNormal;
-varying vec3 vTag;    // part (r × 8), facing backward (g)
+flat varying float vPart; // which part (× 1/8): hoodie, pants, boots, skin, hood, hood inside, head inside (flat: a triangle never blends two parts)
+varying vec3 vTag;    // facing backward (g: the badge), how much the rim light may touch it (b)
 varying vec2 vBack;   // where on his back (meters: across, up from his soles)
 void main() {
   #include <skinbase_vertex>
@@ -35,6 +38,7 @@ void main() {
   vec4 wp = modelMatrix * vec4(transformed, 1.0);
   vWorld = wp.xyz;
   vNormal = normalize(mat3(modelMatrix) * objectNormal);
+  vPart = color.r;
   vTag = color.rgb;
   vBack = uv;
   gl_Position = projectionMatrix * viewMatrix * wp;
@@ -46,6 +50,9 @@ uniform vec3 uHoodie;
 uniform vec3 uPants;
 uniform vec3 uBoots;
 uniform vec3 uSkin;
+uniform vec3 uHood;       // the hood's fabric (outside)
+uniform vec3 uHoodIn;     // inside the hood: dark
+uniform float uHoodRim;   // how much of the rim light its outer edge gets (softly)
 uniform float uAmbient;
 uniform vec3 uGateC;
 uniform vec2 uGateFall;   // reach (m), what's left far away (0 to 1)
@@ -56,18 +63,25 @@ uniform vec3 uBadgeColor;
 uniform float uFade;      // 1 = all there; less dissolves him (first person)
 varying vec3 vWorld;
 varying vec3 vNormal;
+flat varying float vPart;
 varying vec3 vTag;
 varying vec2 vBack;
 ${WATER}
 void main() {
   if (uFade < 0.999 && fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453) > uFade) discard;
-  float part = floor(vTag.x * 8.0 + 0.5);
-  vec3 alb = part < 0.5 ? uHoodie : part < 1.5 ? uPants : part < 2.5 ? uBoots : part < 3.5 ? uSkin : uHoodie;
+  float part = floor(vPart * 8.0 + 0.5);
+  vec3 alb = part < 0.5 ? uHoodie : part < 1.5 ? uPants : part < 2.5 ? uBoots : part < 3.5 ? uSkin : part < 4.5 ? uHood : uHoodIn;
   vec3 N = normalize(vNormal);
   vec3 V = normalize(cameraPosition - vWorld);
   // the soft light from the surface above
   float sky = clamp(dot(N, normalize(vec3(0.25, 1.0, 0.35))), 0.0, 1.0) * 0.6 + 0.4 * (N.y * 0.5 + 0.5);
   vec3 col = alb * uAmbient * (0.35 + 0.9 * sky);
+  // inside the hood (and the head under it): dark and soft, no gold, no rim
+  if (part > 4.5) {
+    col = alb * uAmbient * (0.3 + 0.4 * sky) + lampLight(vWorld, N) * alb * 0.6;
+    gl_FragColor = vec4(applyFog(col, vWorld), 1.0);
+    return;
+  }
   // the Gate's gold light, from the column (strong near it, a little everywhere)
   vec3 toG = vec3(-vWorld.x, 5.0 - vWorld.y, -vWorld.z);
   vec3 L = normalize(toG);
@@ -76,7 +90,9 @@ void main() {
   // ...and wrapping his edges when he stands between you and it (the rim)
   float rim = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.0);
   float behind = smoothstep(-0.3, 0.7, dot(-V, L));
-  col += uRimColor * rim * (0.25 + 0.75 * behind) * gk * uRim;
+  // (never on the face or around the hood's opening: vTag.b is 0 there,
+  // and the hood's outer edge gets only a soft share)
+  col += uRimColor * rim * (0.25 + 0.75 * behind) * gk * uRim * vTag.b * (part > 3.5 ? uHoodRim : 1.0);
   // the lantern, when he's near it
   vec3 lamp = lampLight(vWorld, N);
   col += lamp * (alb * 1.5 + rim * 0.6);
@@ -105,6 +121,9 @@ export function manMaterial(water) {
       uPants: { value: new Color(M.pants) },
       uBoots: { value: new Color(M.boots) },
       uSkin: { value: new Color(M.skin) },
+      uHood: { value: new Color(M.hood) },
+      uHoodIn: { value: new Color(M.hoodInside) },
+      uHoodRim: { value: M.hoodRim },
       uAmbient: { value: M.light },
       uGateC: { value: new Color(config.world.gate.colorGold).multiplyScalar(M.gateLight) },
       uGateFall: { value: [M.gateReach, M.gateFar] },
@@ -177,13 +196,14 @@ export default function ManModel({ water }) {
     const s = man.speed
     const move = smooth(0.05, 0.9, s)
     const t = Math.max(0, Math.min(1, (s - M.walkStride) / (M.runStride - M.walkStride)))
-    const target = { idle: 1 - move, walk: move * (1 - t), run: move * t }
     const k = 1 - Math.exp(-M.blendSpeed * dt)
-    const w = st.current.w
-    for (const n of ['idle', 'walk', 'run']) {
-      w[n] += (target[n] - w[n]) * k
-      act[n].setEffectiveWeight(w[n])
-    }
+    const w = st.current.w // (no new objects each frame)
+    w.idle += (1 - move - w.idle) * k
+    w.walk += (move * (1 - t) - w.walk) * k
+    w.run += (move * t - w.run) * k
+    act.idle.setEffectiveWeight(w.idle)
+    act.walk.setEffectiveWeight(w.walk)
+    act.run.setEffectiveWeight(w.run)
     const cycle = M.walkStride * clips.walk.duration * (1 - t) + M.runStride * clips.run.duration * t // meters per stride cycle
     st.current.phase = (st.current.phase + (dt * s) / Math.max(0.1, cycle)) % 1
     act.walk.time = st.current.phase * clips.walk.duration

@@ -123,6 +123,16 @@ disagree, this file wins (or gets updated on purpose).
 - **Hints cost gems**, and gems lift the pulley, so every hint is a real
   choice.
 - **No game over.** Wrong answers just don't work.
+- **Every puzzle has one carved picture sign** (no words): a stone plaque
+  at its site, at about eye height, facing where you play. Looking at it
+  shows the usable glow; E or a click eases the camera in close to read it
+  (E, a click, Esc or a step eases back). It shows the rule as pictures
+  only, carved and lit like stone. It never gives the answer.
+- **Every puzzle stands on a sand pad**: each sector's middle is a flat,
+  soft pad of sand (the mounds ease down to flat around it,
+  `world.sand.padRadius` and `padEase`), and every stone, post and piece
+  sits on the sand's real height at its own spot (`src/levels/layout.js`,
+  tested in Node to within 2 cm), so nothing sinks or floats.
 - **Pacing**: early levels take minutes, late ones 30 to 45 minutes. A full run
   is 10 to 15 hours.
 - **Every puzzle has a solver test that runs in Node**, so no level can be
@@ -192,17 +202,27 @@ Gate. The note inside says **"you won ♥"** in a handwriting style font.
 ### Level 1 in detail: the Lantern
 
 - **Scene**: the lantern on its post (the lighthouse) and 8 flat stones in
-  a gentle arc in front of it, on the Gate's side. Each stone lights up or
-  goes dark when you look at it and press E or click. Lit stones glow warm
-  gold. Left to right = first slot to last.
-- **How the lantern talks**: it blinks on the Gate's heartbeat (0.75 s a
-  beat: 8 beats = one 6 s breath of the Gate). Each slot is one blink: light
-  = 1, dark = 0 (a short dark gap ends every slot, so two 1s in a row read
-  as two blinks). Before each pattern it gives a **short pale blue double
-  flash** that marks the start, then the slots, then it repeats.
-- **Learn**: only the middle 4 stones are awake. The pattern is 4 slots,
-  slow (2 beats a slot): `1011`. When the stones match, a soft chime plays,
-  they flash, and Prove starts (all stones go dark).
+  a gentle arc in front of it, on the Gate's side, all on the sector's flat
+  sand pad. Each stone lights up or goes dark when you look at it and press
+  E or click. Lit stones glow warm gold. Left to right = first slot to last.
+- **How the lantern talks** (Run 5, made easy): a **steady pulse, one slot
+  per beat**, always the same even rhythm, on the Gate's heartbeat (0.75 s
+  a beat: 8 beats = one 6 s breath of the Gate). **Yellow = 1, blue = 0**:
+  every slot shows a color, so a 0 is never just dark. Each pulse is one
+  steady light (no flicker inside a slot) with a short dark gap at its end,
+  so two of a color in a row read as two. Each showing starts with **a
+  short dark pause** (about 2 beats; 3 in Learn), then the slots left to
+  right, then the pause again. There is no start flash.
+- **The shimmer**: while the lantern shows a slot, the stone that belongs to
+  it gives a faint pale shimmer: it shows the reading order (which stone
+  this slot is for), never the answer (every stone shimmers the same way).
+- **The sign**: a carved stone plaque on the lantern post at eye height,
+  facing the stones. Pictures only: a yellow lantern next to a lit stone, a
+  blue lantern next to a dark stone, and an arrow from left to right under a
+  row of stones. Drawn in its own shader (no picture file), carved and lit
+  like stone, the lanterns' flames and the lit stone as glowing inlays.
+- **Learn**: only the middle 4 stones are awake (the outer four rest on the
+  sand, dimmer). The pattern is 4 slots, slower (2 beats a slot): `1011`.
 - **Prove**: all 8 stones, 8 slots at the normal beat (1 beat a slot). The
   pattern is `01001100`: L, the ring's own byte (never named). When the
   stones match, the sector is solved: it glows cool blue (L's first bit is
@@ -210,24 +230,28 @@ Gate. The note inside says **"you won ♥"** in a handwriting style font.
   Codex gets "You just read a byte: 8 bits, each one on or off." (saved; the
   Codex screen comes in M10).
 - **Master** (optional): a moment later the lantern shows a new random 8 bit
-  pattern **only once**, at double speed (half a beat a slot), when you are
-  near enough to see it. Getting it right pays **1 gem** (shown on the full
-  map). A small button stone by the lantern replays it, but **each replay
-  makes a new pattern** (never the last one, never what the stones already
-  show).
-- **Done**: the lantern keeps blinking L as the lighthouse; the stones are
+  pattern **only once**, faster (half a beat a slot, after the same dark
+  pause), when you are near enough to see it. Getting it right pays **1
+  gem** (shown on the full map). A small button stone by the lantern
+  replays it, but **each replay makes a new pattern** (never the last one,
+  never what the stones already show).
+- **The moment a layer is done** (no enter button: it completes by itself
+  when the stones match, checked whenever a stone changes): a clear rising
+  chime, **every stone flashes gold together**, the lantern glows steady
+  yellow for a moment, and **a notch lights on the post**. The post has
+  three small notches above the sign, one for each layer done (Learn lowest,
+  then Prove, then Master); unearned ones are faint carved slots.
+- **Done**: the lantern keeps pulsing L as the lighthouse; the stones are
   free to play with.
-- Wrong answers just don't work; matching is checked whenever a stone
-  changes. No game over.
-- **Reading it up close** (Run 4): the lantern's blink lights the sand, the
-  post, the stones and the man around it with a soft warm glow, so every
-  slot (light or dark) reads up close; the start's double flash is a clearly
-  bluer light. A dark stone is plain stone with a faint pale edge; a lit one
-  glows warm gold at once and lights the sand by it. Each flip clicks
-  softly. Small glowing notches on the post's Gate side show the layer: one
-  for Learn, two for Prove, three for Master (no words).
-- All the rules are plain JavaScript (`src/levels/lantern.js`); Node tests
-  solve every layer.
+- Wrong answers just don't work. No game over.
+- **Reading it up close**: the lantern's light (yellow or blue with the
+  slot) falls on the sand, the post, the stones and the man around it. A
+  dark stone is plain stone with a faint pale edge; a lit one glows warm
+  gold at once and lights the sand by it. Each flip clicks softly.
+- All the rules are plain JavaScript (`src/levels/lantern.js`; where the
+  pieces stand: `src/levels/layout.js`); Node tests solve every layer and
+  check the pulse (yellow 1, blue 0, the start pause, the even rhythm) and
+  that the shimmer's order matches the slots'.
 
 ## 7. Mirrors and gems
 
@@ -247,7 +271,7 @@ Gate. The note inside says **"you won ♥"** in a handwriting style font.
 - **Shattered Painting**: a slide puzzle of the artist's own art.
 - **Mirror Maker**: teaches light bouncing.
 
-### Power ups (optional side unlocks; built in Run 5)
+### Power ups (optional side unlocks; built after more Ring 1 levels)
 
 - **Walking stays the base.** From the start, **Shift is a light jog**.
 - **Run**: a carved **Run Stone** in Ring 1 shows a short binary (ASCII)
@@ -303,17 +327,26 @@ Gate. The note inside says **"you won ♥"** in a handwriting style font.
 | E or click | Use what's under the center dot (within his reach) |
 | M | Open or close the full map (with the Fly power up: click an unlocked sector to fly there) |
 | F | Show or hide the frame rate meter (on by default when run locally) |
-| Run power up | Shift runs (Run 5) |
-| Fly power up | Jump, hover and glide; map flights (Run 5) |
+| Run power up | Shift runs (later: after more Ring 1 levels) |
+| Fly power up | Jump, hover and glide; map flights (later) |
 
 ### You: the man and the camera
 
 - **Your man** stands, walks and jogs in 3D: Quaternius's CC0 "Animated
   Human" (`public/models/man.glb`, built by `tools/build-man.mjs`),
   dressed like the painting: dark hoodie with the hood up, dark cargo
-  pants, boots, and the thin glowing pentagon in a circle on his back. His
-  eyes are about 1.7 m up. The Gate's gold light rims his edges and the fog
-  takes him like the world.
+  pants, dark boots, and the thin glowing pentagon in a circle on his back.
+  His eyes are about 1.7 m up. The Gate's gold light rims his edges and the
+  fog takes him like the world.
+- **The hood** (Run 5) is real soft dark fabric: it frames the face, comes
+  down behind the head and drapes onto the shoulders and upper back, where
+  it sinks into the hoodie (joined, like the painting). It is a closed solid
+  (an outer skin, a dark inner skin and a strip joining them at the face
+  opening), so it can't be seen through from any side. It is skinned to his
+  head, and lower down to the hoodie's own bones. The rim light and the
+  Gate's glow touch only its outer edge, softly: never the inside or the
+  face opening (no gold ring). Tested in Node: the file loads, the hood
+  exists and has no open edges.
 - **He faces where he moves** and turns smoothly; idle, walk and jog blend
   by speed, on one stride phase, so his feet don't slide.
 - **The camera**: third person, behind and a little above his right
@@ -362,28 +395,42 @@ look around" note (with the controls) shows until the first click.
   other built-in graphics start at 1x, unknown GPUs (Safari says "Apple
   GPU") at 1.25x, strong GPUs at 1.5x (`performance.gpuStart`), so the first
   seconds are already smooth.
-- **Stepping down**: a second is slow when the frame rate is under about 52
-  fps or more than 15% of its frames missed their beat, and **never** when
-  hardly a beat was missed (2% or less) at the full rate. Two slow seconds in a
-  row → one step down. A single stall over 250 ms (a shader compiling) is left
-  out of the count, never the whole second. A slow GPU is never mistaken for
-  a slow screen: a slower refresh is only believed when its beat is as steady
-  as a real screen's. It steps back up only after a long smooth stretch, on
-  trial, with no flip flopping.
+- **Stepping down** (Run 5): **only many missed beats over time step
+  down; a stall or a long task alone never does.** A second is slow when
+  more than 15% of its frames missed their beat **and** at least 6 did, or
+  when its *typical* frame (the median, which no single long task can move)
+  is under about 52 fps, or when it holds 2 or more stalls (a machine that
+  can't keep up). A stall over 250 ms is left out of the numbers, and the
+  second it falls in and the next never count as slow. Three slow seconds
+  in a row → one step down. **Nothing is judged before landing** (loading
+  and the opening, until 6 s after the glide: `performance.landSettleSeconds`)
+  **or while the full map is open**, and after the tab comes back it waits
+  3 s. A slow GPU is never mistaken for a slow screen: a slower refresh is
+  only believed when its beat is as steady as a real screen's. It steps
+  back up only after a long smooth stretch, on trial, with no flip flopping.
 - **No freeze on landing**: every shader (the whole world, the lantern,
   holograms, the stones) is compiled while the painting is still up
   (compileAsync), and a few hidden warm-up frames are drawn, before the auto
   start may begin. Quality steps change only uniforms, never shader code, so
-  a step down doesn't recompile either (except bloom turning off at "low").
+  a step down doesn't recompile either: the glow keeps the softness it
+  started with, and at "low" it is only switched off (strength 0, its blur
+  skipped), never rebuilt. The painting keeps the quality it opened with,
+  and its 3D canvas is let go only while the tab is hidden (never when the
+  map opens: tearing it down can take a moment).
 - Every moving thing runs on real elapsed time; the animation clock is
   wrapped back by whole loops so nothing loses precision in a long session.
 - Fog hides distance; only nearby sectors are fully loaded, and far things
   (the Gate's column, binary and orb when you're far out) are not drawn.
 - Beams are math plus glowing lines (no physics engine).
 - A hidden `?perf` meter: target and real fps, frame pacing, missed beats,
-  stalls, the quality step and draw scale, the GPU the browser reports, the
-  screen's pixel ratio and the real drawn size in pixels. A hidden `?states`
-  shows a sample mix of sector states.
+  stalls, the quality step and draw scale (and whether the ladder is held),
+  the typical frame rate it judges by, **the last step down with its reason
+  and time**, the GPU the browser reports, the screen's pixel ratio and the
+  real drawn size in pixels, long tasks while loading and since landing,
+  and **the top causes of long frames** (`src/engine/busy.js`: what ran in
+  them, such as a canvas building a shader, saving the progress, the sound
+  starting, a quality step; plus what Chromium itself names). A hidden
+  `?states` shows a sample mix of sector states.
 - **One link** (`src/engine/env.js`): when the game runs on this computer
   (`npm run local`: localhost or 127.0.0.1), the dev tools and the full
   meter are **on by default**: clicking any sector on the corner map or the
@@ -419,7 +466,8 @@ look around" note (with the controls) shows until the first click.
 - [x] **M2**: the full disc, the 33 sectors with their seams and state looks, the legend map and the full map.
 - [x] **M3**: the sector system (unlocking, states, saving), holograms, using things, `?dev`, the lantern lighthouse and Level 1 (Lantern) playable. (Run 3: built and Node-tested; not yet seen in a browser by Claude. Run 4: the floor fixed, third person man, the one link, a clearer Lantern.)
 - [ ] **M4**: the light, mirror and receiver system.
-- [ ] **M5**: the Ring 1 levels (Signal, L), plus the Run Stone and Wing Stone power ups (planned for Run 5).
+- [x] **M3 polish (Run 5)**: a real hood, an easy Lantern (yellow 1, blue 0, start pause, shimmer) with its carved sign, sand pads, no false step downs.
+- [ ] **M5**: the Ring 1 levels (Signal, L), then the Run Stone and Wing Stone power ups.
 - [ ] **M6**: the Ring 2 levels (Arithmetic, O).
 - [ ] **M7**: the Ring 3 levels (Logic and Light, V).
 - [ ] **M8**: the Ring 4 levels (The Machine, E).
@@ -436,6 +484,8 @@ look around" note (with the controls) shows until the first click.
   auto quality ladder (30 fps only as the last step), render loop stops when
   the tab is hidden, nothing draws below 900 × 600.
 - Every look and feel number lives in `src/game.config.js` with a comment.
+- Every puzzle has one carved picture sign (no words) and stands on a flat
+  sand pad, every piece on the sand's real height (tested).
 - `npm test` (plain Node) must pass; every puzzle gets a solver test there.
   Puzzle rules live in plain JavaScript (`src/levels/`, no three.js) so Node
   can solve them; the 3D side only shows them.
@@ -452,3 +502,5 @@ look around" note (with the controls) shows until the first click.
 - **Which art** goes in the Shattered Painting bonus puzzle.
 - **Handwriting font** for the final note (needs a free license).
 - **Hex save code**: wanted at launch, or later?
+- **Power ups** (Run and Fly, section 8): they come after more Ring 1 levels
+  are built (the Run Stone needs level 7, First Words, to be readable).

@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import config from './game.config.js'
 import Frame from './frame/Frame.jsx'
 import World from './world/World.jsx'
 import PerfMeter from './engine/PerfMeter.jsx'
 import { levelSettings } from './engine/quality.js'
-import { after, grace, onStep, pace, rebase, startAt } from './engine/loop.js'
+import { after, hold, onStep, pace, rebase, release, startAt } from './engine/loop.js'
+import { note } from './engine/busy.js'
 import { startStepFor } from './engine/ladder.js'
 import { probeGpu } from './engine/gpu.js'
 import { live } from './engine/live.js'
@@ -30,8 +31,12 @@ import DevPanel from './DevPanel.jsx'
 //  'world' — you walk the disc. "click to look around" shows until the
 //            first click (browsers lock the mouse only after a click). The
 //            legend map sits bottom right; M opens the full map. The painted
-//            frame stays asleep (hidden, not drawn) until a quiet moment (the
-//            map opening or the tab hidden), so letting it go never stutters.
+//            frame stays asleep (hidden, not drawn) until the tab is hidden,
+//            and only then is let go (tearing down a 3D canvas can take a
+//            moment: Run 5 stopped doing it when the map opens).
+// The quality ladder is held (nothing judged) while loading and through the
+// opening, until performance.landSettleSeconds after landing, and while the
+// full map is open; the painting keeps the quality it opened with.
 // Too small a window shows a note and nothing draws.
 //
 // At start the GPU is asked for once (gpu.js): its kind picks the quality
@@ -60,6 +65,7 @@ export default function App() {
     pace.gpu = g.renderer || 'not reported'
     pace.gpuKind = g.kind
     startAt(startStepFor(pace.ladder, g.kind, config.performance))
+    hold('landing') // loading and the opening are never judged
     return g
   })
   const webgl = gpu.webgl
@@ -78,16 +84,22 @@ export default function App() {
   const small = useTooSmall()
   const { level, scale } = pace.ladder[step]
   const quality = useMemo(() => levelSettings(level), [level])
+  // the painting keeps the quality it opened with (a step later would rebuild its shaders)
+  const frameLook = useRef(null)
+  if (phase !== 'world' || !frameLook.current) frameLook.current = { quality, scale }
 
   useEffect(() => onStep(setStep), [])
   const onFrameReady = useCallback(() => setFrameReady(true), [])
   const onWorldReady = useCallback(() => setWorldReady(true), [])
   const onGlideDone = useCallback(() => {
     pace.holdRebase = false
-    grace()
+    pace.landedAt = performance.now()
+    note('landing')
+    release('landing', config.performance.landSettleSeconds) // things settle a moment before the ladder judges
     setPhase('world')
   }, [])
   const onLock = useCallback((v) => {
+    note(v ? 'mouse locked' : 'mouse freed')
     setLocked(v)
     if (v) setEverLocked(true)
   }, [])
@@ -132,7 +144,6 @@ export default function App() {
     glide.p = 0
     glide.phase = 'glide'
     pace.holdRebase = true // the glide times itself on the clock
-    grace()
     setPhase('glide')
   }, [wantIn, shown, phase, small])
 
@@ -144,6 +155,8 @@ export default function App() {
       glide.p = 1
       glide.phase = 'world'
       pace.holdRebase = false
+      pace.landedAt = performance.now()
+      release('landing', config.performance.landSettleSeconds)
       setPhase('world')
     }
   }, [small, phase])
@@ -164,9 +177,11 @@ export default function App() {
   useEffect(() => {
     live.mapOpen = mapOpen
     if (mapOpen) {
+      note('map opened')
+      hold('map') // nobody watches the world's frame rate behind the map
       if (document.pointerLockElement) document.exitPointerLock?.()
       rebase() // a moment nobody watches the world: wrap the clock if it's due
-      setFrameGone(true) // ...and let the sleeping painted frame go
+      return () => release('map')
     }
   }, [mapOpen])
 
@@ -224,7 +239,7 @@ export default function App() {
       {/* the world and the painting both load under the black at once */}
       <World quality={quality} scale={scale} sectors={sectors} progress={progress} running={worldRunning} onReady={onWorldReady} onGlideDone={onGlideDone} onLock={onLock} />
 
-      {(phase !== 'world' || !frameGone) && <Frame quality={quality} scale={scale} running={frameRunning} asleep={phase === 'world'} onReady={onFrameReady} />}
+      {(phase !== 'world' || !frameGone) && <Frame quality={frameLook.current.quality} scale={frameLook.current.scale} running={frameRunning} asleep={phase === 'world'} onReady={onFrameReady} />}
       {phase !== 'world' && <div className={`blackout ${shown ? 'is-gone' : ''}`} style={{ transitionDuration: `${config.opening.fadeInSeconds}s` }} aria-hidden="true" />}
       {inWorld && !locked && !mapOpen && (
         <div className={`controls-hint ${everLocked ? 'is-short' : ''}`}>

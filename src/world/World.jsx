@@ -53,7 +53,7 @@ export default function World({ quality, scale, sectors, progress, running, onRe
       onCreated={({ gl }) => gl.setClearColor(config.world.water.bottom)}
     >
       <ContextWatch />
-      <FrameDriver running={running && compiled} />
+      <FrameDriver running={running && compiled} name="world" />
       <Suspense fallback={null}>
         <Scene quality={quality} sectors={sectors} progress={progress} compiled={compiled} onCompiled={() => setCompiled(true)} onReady={onReady} onGlideDone={onGlideDone} onLock={onLock} />
       </Suspense>

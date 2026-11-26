@@ -189,3 +189,48 @@ test('screen rates snap to real ones only', async () => {
   assert.deepEqual([60, 61, 75, 90, 100, 120, 144, 165].map((hz) => dividerFor(hz, 60)), [1, 1, 2, 2, 2, 2, 3, 3])
   for (const hz of [48, 50, 60, 72, 75, 90, 100, 120, 144, 165]) assert.ok(hz / dividerFor(hz, 60) <= 60 * 1.05, `${hz} Hz stays at or under 60 fps`)
 })
+
+// Run 5: the false step downs (60 fps, 0% missed, yet "low at 0.85x").
+test('60 fps with 0% missed plus five 1000 ms stalls over 5 minutes never steps down', async () => {
+  const downs = []
+  const stallAt = new Set([20, 80, 140, 200, 260].map((s) => s * 60)) // frame numbers (about once a minute)
+  const pace = await replay((i) => (stallAt.has(i) ? 1000 : VSYNC), 300, (loop) => loop.startAt(1), {
+    dpr: 2,
+    watch: (step, p, t) => step > 1 && downs.push(`${(t / 1000).toFixed(0)} s → step ${step}`),
+  })
+  assert.deepEqual(downs, [])
+  assert.ok(pace.stalls >= 5, `the stalls were seen and left out (${pace.stalls})`)
+  assert.equal(pace.lastDrop, null)
+})
+
+test('long tasks alone never step down: 180 ms ones in seconds back to back, and a loading-like burst', async () => {
+  const r = seeded(5)
+  const cases = {
+    'two 180 ms tasks a second apart': (i) => (i === 300 || i === 360 ? 180 : VSYNC),
+    'one 150 to 240 ms task every second for 20 s': (i) => (i > 300 && i < 1500 && i % 60 === 7 ? 150 + r() * 90 : VSYNC),
+    'a burst of 60 to 210 ms tasks every 10 frames': (i) => (i > 300 && i < 900 && i % 10 === 0 ? 60 + r() * 150 : VSYNC),
+    'a 1000 ms stall and then a 150 ms task': (i) => (i === 300 ? 1000 : i === 340 ? 150 : VSYNC),
+  }
+  for (const [name, next] of Object.entries(cases)) {
+    const pace = await replay(next, 40, (loop) => loop.startAt(1), { dpr: 2, watch: (step) => assert.ok(step <= 1, `${name}: no step down`) })
+    assert.equal(pace.step, 1, name)
+  }
+})
+
+test('nothing is judged while held (loading, the map open), and a real step down says why', async () => {
+  const r = seeded(7)
+  const slow = () => (r() < 0.38 ? 1 : 2) * VSYNC
+  // held for the whole time: never steps, however slow
+  let pace = await replay(slow, 15, (loop) => loop.hold('landing'))
+  assert.equal(pace.step, 0)
+  assert.ok(pace.held)
+  // released: the same slow frames step down, and the reason is kept for ?perf
+  pace = await replay(slow, 15, (loop) => {
+    loop.hold('landing')
+    loop.release('landing', 1)
+  })
+  assert.ok(pace.step >= 1)
+  assert.match(pace.lastDrop.why, /missed their beat/)
+  assert.ok(pace.lastDrop.at > 0)
+  assert.match(pace.lastDrop.from, /^high at /)
+})

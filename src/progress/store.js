@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { freshProgress, loadProgress, saveProgress } from './progress.js'
+import { note, track } from '../engine/busy.js'
 
 // The live progress for this visit: loaded from the browser at start, saved
 // after every change. React parts read it with useProgress(); the 3D world
@@ -22,7 +23,8 @@ export function updateProgress(fn) {
   const next = fn(current)
   if (!next || next === current) return
   current = next
-  saveProgress(storage, current)
+  track('saving progress', () => saveProgress(storage, current)) // (only on a change, never every frame)
+  note('progress changed') // React redraws the maps and the scene next
   for (const f of subs) f()
 }
 

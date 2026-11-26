@@ -30,6 +30,90 @@ test('the man: one small CC0 file with its license beside it, holding Idle, Walk
   for (const a of ['POSITION', 'NORMAL', 'COLOR_0', 'TEXCOORD_0', 'JOINTS_0', 'WEIGHTS_0']) assert.ok(attrs.includes(a), `has ${a}`)
 })
 
+// The parts' numbers (tools/build-man.mjs PART, read by ManModel.jsx)
+const HOOD = 4
+const HOOD_INSIDE = 5
+
+async function loadMan() {
+  const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js')
+  const { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js')
+  const buf = fs.readFileSync(MODEL)
+  const loader = new GLTFLoader()
+  loader.setMeshoptDecoder(MeshoptDecoder)
+  const gltf = await loader.parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), '')
+  let mesh = null
+  gltf.scene.traverse((o) => {
+    if (o.isSkinnedMesh) mesh = o
+  })
+  return { gltf, mesh }
+}
+
+test('the hood: it exists, is skinned to his head, and is closed and solid (no open edges anywhere)', async () => {
+  const { gltf, mesh } = await loadMan()
+  assert.ok(mesh, 'the model file loads (one skinned mesh)')
+  assert.deepEqual(gltf.animations.map((a) => a.name).sort(), ['Idle', 'Run', 'Walk'])
+  const g = mesh.geometry
+  const pos = g.attributes.position
+  const col = g.attributes.color
+  const idx = g.index.array
+  const part = (i) => Math.floor(col.getX(i) * 8 + 0.5)
+  const rimOk = (i) => col.getZ(i)
+  const isHood = (i) => part(i) === HOOD || part(i) === HOOD_INSIDE
+  // weld by position (the opening's strip has its own vertices for its own normals)
+  const box = new (await import('three')).Box3().setFromBufferAttribute(pos)
+  const q = (box.max.x - box.min.x) * 1e-5
+  const key = new Map()
+  const weld = (i) => {
+    const k = `${Math.round(pos.getX(i) / q)},${Math.round(pos.getY(i) / q)},${Math.round(pos.getZ(i) / q)}`
+    if (!key.has(k)) key.set(k, key.size)
+    return key.get(k)
+  }
+  const edges = new Map()
+  let tris = 0
+  let outer = 0
+  let inside = 0
+  for (let t = 0; t < idx.length; t += 3) {
+    const v = [idx[t], idx[t + 1], idx[t + 2]]
+    if (!v.every(isHood)) continue
+    tris++
+    for (const i of v) part(i) === HOOD ? outer++ : inside++
+    const w = v.map(weld)
+    if (w[0] === w[1] || w[1] === w[2] || w[0] === w[2]) continue // a sliver where the hood tucks into the hoodie
+    for (let e = 0; e < 3; e++) {
+      const a = w[e]
+      const b = w[(e + 1) % 3]
+      const k = `${a}>${b}`
+      edges.set(k, (edges.get(k) || 0) + 1)
+    }
+  }
+  assert.ok(tris > 1000, `the hood has ${tris} triangles`)
+  assert.ok(outer > 0 && inside > 0, 'an outer skin and a dark inner skin')
+  let open = 0
+  let twice = 0
+  for (const [k, c] of edges) {
+    const [a, b] = k.split('>')
+    const back = edges.get(`${b}>${a}`) || 0
+    if (back === 0) open++
+    if (c > 1) twice++
+  }
+  assert.equal(open, 0, 'no open edges: every edge of the hood is shared by a triangle on the other side')
+  assert.equal(twice, 0, 'wound the same way all over (so every face points out of the solid)')
+  // skinned to the head (and lower down to the hoodie under it)
+  const headBone = mesh.skeleton.bones.findIndex((b) => b.name === 'Head')
+  const si = g.attributes.skinIndex
+  const sw = g.attributes.skinWeight
+  let onHead = 0
+  let hoodVerts = 0
+  for (let i = 0; i < pos.count; i++) {
+    if (!isHood(i)) continue
+    hoodVerts++
+    for (let k = 0; k < 4; k++) if (si.getComponent(i, k) === headBone && sw.getComponent(i, k) > 0.5) onHead++
+    // no gold ring: the rim light never touches the inside or the face opening's strip
+    if (part(i) === HOOD_INSIDE) assert.equal(rimOk(i), 0)
+  }
+  assert.ok(onHead > hoodVerts * 0.4, `most of it moves with his head (${onHead} of ${hoodVerts})`)
+})
+
 test('the sand height (ground.js): flat where you land, gentle mounds further out', () => {
   const s = config.world.sand
   assert.ok(Math.abs(groundAt(0, config.player.startDistance)) < 1e-12, 'flat at the landing spot (it matches the painting)')

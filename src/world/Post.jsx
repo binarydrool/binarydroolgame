@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { useThree } from '@react-three/fiber'
 import { EffectComposer, Bloom, Vignette, Noise } from '@react-three/postprocessing'
 import { BlendFunction } from 'postprocessing'
@@ -8,37 +8,53 @@ import config from '../game.config.js'
 // The final pass over the 3D world (the portal's Finish, without its flat
 // haze plane: the fog does that job here): bloom so bright things glow, a
 // soft vignette and a whisper of film grain. Settings: config.world.finish
+// Run 5: a quality step never rebuilds this. The passes are made once (the
+// glow's softness, bloomLevels, is the one the game started with: changing
+// it would rebuild the effect, and its shader compile froze the frame), and
+// at "low" the glow is only switched off: its strength goes to 0 and its
+// blur passes are skipped. (Run 4 remounted the whole composer at "low" and
+// the glow at "medium", which compiled new shaders mid-game.)
 export default function Post({ quality }) {
   const s = config.world.finish
   const gl = useThree((st) => st.gl)
   const scale = config.performance.effectsResolution ?? 0.5
+  const levels = useRef(quality.bloomLevels).current // fixed at the start
+  const fx = useRef(null)
 
   // the glow is worked out at a fraction of the screen size (4x fewer pixels
-  // at half size; glow is blurry anyway, so it looks the same)
+  // at half size; glow is blurry anyway, so it looks the same), and its
+  // update can be skipped while it's off
   const bloomRef = useCallback(
-    (fx) => {
-      if (!fx || fx.__scaled === scale) return
-      const original = fx.__origSetSize ?? fx.setSize.bind(fx)
-      fx.__origSetSize = original
-      fx.setSize = (w, h) => original(Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale)))
-      fx.__scaled = scale
+    (e) => {
+      fx.current = e
+      if (!e || e.__scaled === scale) return
+      const original = e.__origSetSize ?? e.setSize.bind(e)
+      e.__origSetSize = original
+      e.setSize = (w, h) => original(Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale)))
+      e.__scaled = scale
+      const update = e.update.bind(e)
+      e.update = (...a) => {
+        if (e.__on !== false) update(...a)
+      }
       const v = gl.getDrawingBufferSize(new Vector2())
-      fx.setSize(v.x, v.y)
+      e.setSize(v.x, v.y)
     },
     [gl, scale],
   )
+  useEffect(() => {
+    if (fx.current) fx.current.__on = quality.bloom
+  }, [quality.bloom])
 
   return (
-    <EffectComposer multisampling={0} key={quality.bloom ? 'bloom' : 'plain'}>
-      {quality.bloom && s.bloom > 0 ? (
+    <EffectComposer multisampling={0}>
+      {s.bloom > 0 ? (
         <Bloom
           ref={bloomRef}
-          key={quality.bloomLevels}
           mipmapBlur
-          intensity={s.bloom}
+          intensity={quality.bloom ? s.bloom : 0}
           luminanceThreshold={s.bloomThreshold}
           luminanceSmoothing={s.bloomSoftness}
-          levels={quality.bloomLevels}
+          levels={levels}
         />
       ) : (
         <></>

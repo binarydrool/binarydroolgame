@@ -1,12 +1,15 @@
 import { useEffect, useRef } from 'react'
 import { advance, useStore, useThree } from '@react-three/fiber'
 import { addDriver, pace, wake } from './loop.js'
+import { note } from './busy.js'
 
 // Hooks one 3D canvas into the shared frame loop (loop.js), which decides
 // when frames are drawn (evenly paced, 60 or 30 fps, nothing while the tab
 // is hidden). This canvas draws only while `running` is on, plus `warmup`
-// frames before that (so its shaders compile early).
-export default function FrameDriver({ running, warmup = 0 }) {
+// frames before that (so its shaders compile early). Each frame notes how
+// long its drawing took, and whether it had to build a shader, upload a
+// texture or make new geometry (gl.info), for ?perf's long task causes.
+export default function FrameDriver({ running, warmup = 0, name = 'canvas' }) {
   const get = useThree((s) => s.get)
   const store = useStore()
   const live = useRef(running)
@@ -18,13 +21,23 @@ export default function FrameDriver({ running, warmup = 0 }) {
       wants: () => live.current || warm > 0,
       tick: (t, dt) => {
         const s = get()
+        const info = s.gl.info
+        const p0 = info.programs ? info.programs.length : 0
+        const t0 = info.memory.textures
+        const g0 = info.memory.geometries
+        const start = performance.now()
         // R3F hands useFrame (t − its last time) as the frame's dt: make that exactly ours
         s.clock.elapsedTime = t - dt
         advance(t, true, s)
         if (!live.current && warm > 0) warm--
+        const ms = performance.now() - start
+        const np = (info.programs ? info.programs.length : 0) - p0
+        const what =
+          np > 0 ? `building ${np} shader${np > 1 ? 's' : ''}` : info.memory.textures > t0 ? 'uploading a texture' : info.memory.geometries > g0 ? 'new geometry' : 'drawing'
+        note(`${name}: ${what}`, ms)
       },
     })
-  }, [get, warmup])
+  }, [get, warmup, name])
 
   useEffect(() => {
     if (running) wake()
