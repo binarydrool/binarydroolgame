@@ -1,6 +1,12 @@
 import config from '../game.config.js'
 import { DISC, GATE_ID, sectorIdOf } from '../sectors/geometry.js'
 import { STATES } from '../sectors/sectors.js'
+import * as Doors from '../levels/doors.js'
+import * as Poppy from '../levels/poppyField.js'
+import * as Truth from '../levels/truthStones.js'
+import * as One from '../levels/oneCrystal.js'
+import * as Half from '../levels/halfAdder.js'
+import * as Full from '../levels/fullAdder.js'
 
 // PROGRESS: the unlock graph, each sector's state, gems, finished layers and
 // codex entries, and saving them in the browser. Plain JavaScript (no React,
@@ -22,7 +28,9 @@ import { STATES } from '../sectors/sectors.js'
 //  The Liar (3) → First Words (4) → Ring Lock L (5) → The Abacus (13,
 //  Act 3) → Mirror Rails (14) → (Run 11, Ring 2) The Multiplier (15) →
 //  The Dark Ring (16) → Take Away (9) → Overflow (10) → The Vault (11) →
-//  Ring Lock O (12) → Doors (19, Run 12's).
+//  Ring Lock O (12) → (Run 12, Act 4) Doors (19) → Poppy Field (20) →
+//  Truth Stones (21) → One Crystal (22) → Half Adder (23) → Full Adder (6)
+//  → The Cipher (7, Run 13's).
 // Each sector's floor still shows its own bit once solved (the floor reads
 // LOVE whatever order they're solved in).
 //
@@ -113,13 +121,19 @@ export const SETTINGS = ['weights', 'turnA', 'turnB', 'turnC']
 // = row k, 0..15); darkRing: its byte; takeAway: row 2's beads (a byte);
 // overflow: the weights hung (bit k = weight k, 0..31); vault: its 12
 // levers (three 4 bit x's, 0..4095); lockO: Ring Lock O's letter wheel.
+// Run 12 (save version 6), Act 4: doors: its 3 crystals (0..7); poppy: the
+// lit poppies (bit i, 0..4095); truthLevers: its 6 levers (0..63);
+// truthCradles: its 3 cradles' crystals (base 6, 0..215); oneCrystal: the
+// 12 feed mirrors' sources (0..9215); halfAdder: its 2 sockets (0..15);
+// fullAdder: its 4 carry sockets and 3 carry mirrors (0..2047).
 export const RAILS_START = 0b01011000
+export const ACT4_START = { doors: Doors.START, poppy: Poppy.START, truthLevers: 0, truthCradles: Truth.START_CRADLES, oneCrystal: One.START, halfAdder: Half.START, fullAdder: Full.START }
 export function freshAct2() {
-  return { honeycomb: 0, words: '', lock: 0, abacus: 0, rails: RAILS_START, multiplier: 0, darkRing: 0, takeAway: 0, overflow: 0, vault: 0, lockO: 0 }
+  return { honeycomb: 0, words: '', lock: 0, abacus: 0, rails: RAILS_START, multiplier: 0, darkRing: 0, takeAway: 0, overflow: 0, vault: 0, lockO: 0, ...ACT4_START }
 }
 const ACT2_BYTES = ['honeycomb', 'abacus', 'rails', 'darkRing', 'takeAway']
 // Run 11's other numbers: each key's largest value
-const ACT2_RANGES = { multiplier: 15, overflow: 31, vault: 4095, lockO: 25 }
+const ACT2_RANGES = { multiplier: 15, overflow: 31, vault: 4095, lockO: 25, doors: 7, poppy: Poppy.ALL, truthLevers: 63, truthCradles: Truth.CRADLES - 1, oneCrystal: One.WIRINGS - 1, halfAdder: 15, fullAdder: Full.SETTINGS - 1 }
 const inRange = (v, max) => Number.isInteger(v) && v >= 0 && v <= max
 const okWords = (w) => typeof w === 'string' && w.length <= 5 && /^[A-Z]*$/.test(w)
 
@@ -265,7 +279,9 @@ export function parseSave(text) {
   for (const k of ACT2_BYTES) if (!Number.isInteger(b[k]) || b[k] < 0 || b[k] > 255) return null
   if (!okWords(b.words) || !Number.isInteger(b.lock) || b.lock < 0 || b.lock > 25) return null
   for (const k in ACT2_RANGES) if (!inRange(b[k], ACT2_RANGES[k])) return null
-  out.act2 = { honeycomb: b.honeycomb, words: b.words, lock: b.lock, abacus: b.abacus, rails: b.rails, multiplier: b.multiplier, darkRing: b.darkRing, takeAway: b.takeAway, overflow: b.overflow, vault: b.vault, lockO: b.lockO }
+  out.act2 = { words: b.words, lock: b.lock }
+  for (const k of ACT2_BYTES) out.act2[k] = b[k]
+  for (const k in ACT2_RANGES) out.act2[k] = b[k]
   out.gems = d.gems
   out.codex = [...new Set(d.codex)]
   // something must be playable: at least one sector new, open or solved

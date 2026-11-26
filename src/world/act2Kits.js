@@ -3,6 +3,7 @@ import { clack, click } from '../engine/sound.js'
 import { BRANCH_IDS, STOPS, branchLayouts } from '../beam/branch.js'
 import { lever, openAngle, pick, save, solvedIn } from './kitTools.js'
 import { RUN11_KITS } from './act3Kits.js'
+import { RUN12_KITS } from './act4Kits.js'
 import * as H from '../levels/honeycomb.js'
 import * as Li from '../levels/liar.js'
 import * as Wd from '../levels/firstWords.js'
@@ -13,7 +14,7 @@ import { ABACUS_MIRROR, HONEYCOMB_CRYSTAL, LOCK_MIRROR, RAILS_MIRROR, WORDS_MIRR
 import { driven, gearAt, needle, setAngle } from './motion.js'
 
 // ACT 2'S AND ACT 3'S MACHINES, one kit each (Run 10; Run 11's six, all of
-// Ring 2, are in act3Kits.js), for BranchScene.jsx:
+// Ring 2, are in act3Kits.js; Run 12's six, Act 4, in act4Kits.js), for BranchScene.jsx:
 // where it stands (levels/act2Layout.js via beam/branch.js), its one
 // merged geometry (act2Parts.js), the boxes a click is tested against
 // (each a pick and the piece it outlines), what the center dot aims at,
@@ -288,8 +289,10 @@ function rails() {
   return k
 }
 
-const MAKE = { H: honeycomb, L: liar, W: words, R: lock, A: abacus, M: rails, ...RUN11_KITS }
+const MAKE = { H: honeycomb, L: liar, W: words, R: lock, A: abacus, M: rails, ...RUN11_KITS, ...RUN12_KITS }
 // Makes the kit for stop `key` (once per machine).
+// Is there a machine for this stop yet? (World.jsx mounts only those)
+export const hasKit = (key) => key in MAKE
 export function makeKit(key) {
   const k = MAKE[key]()
   k.sector = BRANCH_IDS[key]

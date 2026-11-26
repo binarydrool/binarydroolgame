@@ -16,7 +16,7 @@ import { makeSectors, byteOf } from '../src/sectors/sectors.js'
 import { groundAt } from '../src/world/ground.js'
 import { createTrace, endsIn, makeShape, traceBeam } from '../src/beam/beam.js'
 import { applySettings, makeSpine } from '../src/beam/spine.js'
-import { BRANCH_IDS, LAST, RUN10, RUN11, STOPS, branchLayouts, branchLegs, endStop, makeBranch, middleOfSector, setOpen } from '../src/beam/branch.js'
+import { BRANCH_IDS, RUN10, RUN11, STOPS, branchLayouts, branchLegs, endStop, makeBranch, middleOfSector, setOpen } from '../src/beam/branch.js'
 import { beamLegs, legDistance } from '../src/beam/legs.js'
 import { AIMED, HIT_HOME, createMachine, stepMachine, syncMachine } from '../src/levels/act1.js'
 import { BRANCH_LANDED, LEVELS, createBranchMachine, skipToAct2, skipToRing2, solveLevel, stepBranch, syncBranch } from '../src/levels/act2.js'
@@ -188,19 +188,19 @@ test('Ring Lock O: the wheel opens only at O; the Gate\'s bands plan gives L, O,
 test('the branch round Ring 2: each new stop opens on to the next receiver, ending at Doors\'; every leg clear of the Gate, other pads, machines and lanterns', () => {
   const b = makeBranch()
   const tr = createTrace(config.branch.maxLegs)
-  for (const key of [...RUN11, LAST]) {
+  for (const key of [...RUN11, 'G']) { // (Run 12: Doors' machine stands where its placeholder receiver was)
     const k = STOPS.indexOf(key)
     for (let i = 0; i < STOPS.length; i++) setOpen(b, i, i < k)
     traceBeam(b.world, b.laser, tr)
     assert.equal(STOPS[endStop(b, tr)], key, `with ${k} stops open it ends at ${key}'s receiver`)
     assert.equal(tr.n, k + 1)
   }
-  assert.equal(BRANCH_IDS[LAST], 19, 'Doors (Ring 3 slice 3)')
+  assert.equal(BRANCH_IDS.G, 19, 'Doors (Ring 3 slice 3)')
   const legs = branchLegs()
   assert.equal(legs.length, STOPS.length)
   const all = STOPS.map((k) => ({ k, lay: lays.stops[k] }))
   legs.forEach((g, n) => {
-    assert.ok(legDistance([g], 0, 0) > 100, 'far from the Gate')
+    assert.ok(legDistance([g], 0, 0) > (n < STOPS.indexOf('G') ? 100 : 90), 'far from the Gate') // (Run 12's Ring 3 chords pass 99 m out)
     // other machines' pieces and lanterns: only the leg's own two stops stand near it (and under it)
     const own = [STOPS[n - 1], STOPS[n]]
     for (const { k, lay } of all) {
@@ -222,8 +222,8 @@ test('the branch round Ring 2: each new stop opens on to the next receiver, endi
       assert.ok(legDistance(legs, l.x, l.z) > 0.6, `${k}: a lantern clear of the branch`)
     }
   }
-  const D = lays.stops[LAST]
-  for (const f of D.foot) assert.ok(Math.abs(groundAt(f.x, f.z) - D.center.y) < 0.02, 'Doors\' receiver on the sand')
+  const D = lays.stops.G
+  for (const f of D.foot) assert.ok(Math.abs(groundAt(f.x, f.z) - D.center.y) < 0.02, 'Doors on the sand')
 })
 
 test('Take Away stands off the held loop; the branch crosses the loop only over open sand; the held loop still reaches home and stays locked with all of Ring 2 solved', () => {
@@ -259,7 +259,7 @@ test('Take Away stands off the held loop; the branch crosses the loop only over 
   const posts = STOPS.flatMap((k) => lays.stops[k].blockers.map((b) => makeShape({ id: `${k} post`, kind: 'circle', x: b.x, z: b.z, r: b.r, y0: 0, y1: 3.5 })))
   const act1Ids = new Set([...spine.world.blockers.map((x) => x.id), spine.board.id])
   const bodies = makeBranch().world.blockers.filter((x) => !act1Ids.has(x.id)) // (the branch machines' own boxes, not Act 1's again)
-  assert.equal(bodies.length, 15) // (Run 10's 6, Run 11's 9: the Vault has its base and 3 lecterns)
+  assert.ok(bodies.length >= 15) // (Run 10's 6, Run 11's 9: the Vault has its base and 3 lecterns; Run 12's in test/run12.test.js)
   const world = { ...spine.world, blockers: [...spine.world.blockers, ...posts, ...bodies] }
   const tr = traceBeam(world, spine.laser, createTrace(config.beam.maxBounces))
   assert.ok(endsIn(tr, 'switchboard'), `the loop still comes home (it ends at ${tr.end?.id})`)
@@ -325,12 +325,13 @@ test('The Vault keeps room for the Wing Stone; its door swings clear of the lect
   const reach = 2 * config.vault.door.radius + 0.1
   for (const l of V.lecterns) for (const f of l.foot) assert.ok(Math.hypot(f.x - hinge.x, f.z - hinge.z) > reach, 'a lectern clear of the door\'s swing')
   assert.ok(Math.hypot(W.x - hinge.x, W.z - hinge.z) > reach)
-  // the save
-  assert.equal(config.save.version, 5)
+  // the save (Run 12: version 6, test/run12.test.js; Ring 2's machines still kept)
+  assert.ok(config.save.version >= 5)
   const p0 = skipToAct2(freshProgress())
   const p = { ...p0, act2: { ...freshAct2(), multiplier: 5, darkRing: 250, takeAway: 227, overflow: 9, vault: Vt.GOAL, lockO: 14 } }
   assert.deepEqual(parseSave(serialize(p)).act2, p.act2)
   assert.equal(parseSave(serialize({ ...p, v: 4 })), null, 'a Run 10 save starts fresh')
+  assert.equal(parseSave(serialize({ ...p, v: config.save.version - 1 })), null, 'an older save starts fresh')
   for (const bad of [{ multiplier: 16 }, { overflow: 32 }, { vault: 4096 }, { lockO: 26 }, { darkRing: -1 }, { takeAway: 1.5 }, { vault: undefined }]) assert.equal(parseSave(serialize({ ...p, act2: { ...p.act2, ...bad } })), null)
   for (let l = 11; l <= 16; l++) {
     assert.ok(REAL.has(l) && SHAPES[l].length >= 6, `lesson ${l}: a real machine's shape`)
@@ -378,34 +379,48 @@ test("Run 11's frame code makes no garbage (10,000 frames): the branch round Rin
   const dt = 1 / 60
   for (const fx of Object.values(looks)) fx.dt = dt
   const fresh = freshProgress()
-  // (time moves by field steps, like the game's frame; the events now and then are the clicks)
+  // (time moves by field steps, like the game's frame). Run 12: the frame
+  // code alone is measured first; the clicks and the branch's re-syncs
+  // (a progress change, not a frame) after it, on their own. Mixed into
+  // one loop they read 77.6 kB in Run 11: rare calls run in V8's
+  // unoptimized code, where every number it works out is a new heap
+  // number, so they counted as if the frame made garbage.
   const frame = (i) => {
-    if (i % 2000 === 0) syncBranch(m, i % 4000 === 0 ? p : fresh)
     m.camX = -150 + (i % 600) * 0.5 // (you walk: the light picks the legs near you)
     m.camZ = (i % 400) * 0.3
     stepBranch(m)
     writeBeam(m.trace, true, undefined, 1, m, m)
     writeLaser(geo, m.trace, 1, true, m)
     looks.mu.now += dt
-    if (i % 300 === 0) Mu.pullFx(looks.mu, i % 600 ? 5 : 1, 2)
     Mu.stepMultiplierFx(looks.mu, i % 600 ? 5 : 1)
     looks.dk.now += dt
-    if (i % 500 === 0) Dk.pullDarkFx(looks.dk, 249, Dk.INVERT)
     Dk.stepDarkFx(looks.dk)
     looks.ta.now += dt
-    if (i % 400 === 0) Ta.workFx(looks.ta, i % 800 ? 227 : 29, Ta.PLUS_ONE)
     Ta.stepTakeAwayFx(looks.ta, i % 800 ? 227 : 29)
     Ta.ballLanded(looks.ta)
     looks.ov.now += dt
     Ov.stepOverflowFx(looks.ov, (i >> 9) & 31)
     looks.vt.now += dt
     looks.vt.open = (i % 240) / 240
-    if (i % 350 === 0) Vt.flipVaultFx(looks.vt, i & 4095, i % 12)
     Vt.stepVaultFx(looks.vt)
     Lk.stepLockFx(looks.lk, i % 26, false)
   }
   const r = measure(frame)
-  assert.ok(r.alloc < 160 * 1024, `allocated ${(r.alloc / 1024).toFixed(1)} kB over 10,000 frames`)
-  assert.ok(r.kept < 48 * 1024, `kept ${(r.kept / 1024).toFixed(1)} kB`)
-  t.diagnostic(`run 11 (the branch round Ring 2, its near legs' light, six machines' looks): ${(r.alloc / 1024).toFixed(1)} kB allocated in 10,000 frames, ${(r.kept / 1024).toFixed(1)} kB kept`)
+  assert.ok(r.alloc < 24 * 1024, `allocated ${(r.alloc / 1024).toFixed(1)} kB over 10,000 frames`)
+  assert.ok(r.kept < 16 * 1024, `kept ${(r.kept / 1024).toFixed(1)} kB`)
+  t.diagnostic(`run 11 frame code (the branch round Ring 2, its near legs' light, six machines' looks): ${(r.alloc / 1024).toFixed(1)} kB allocated in 10,000 frames, ${(r.kept / 1024).toFixed(1)} kB kept`)
+  // the events Run 11 mixed in: clicks every few hundred frames and a re-sync every 2000
+  const events = (i) => {
+    if (i % 2000 === 0) syncBranch(m, i % 4000 === 0 ? p : fresh)
+    if (i % 300 === 0) Mu.pullFx(looks.mu, i % 600 ? 5 : 1, 2)
+    if (i % 500 === 0) Dk.pullDarkFx(looks.dk, 249, Dk.INVERT)
+    if (i % 400 === 0) Ta.workFx(looks.ta, i % 800 ? 227 : 29, Ta.PLUS_ONE)
+    if (i % 350 === 0) Vt.flipVaultFx(looks.vt, i & 4095, i % 12)
+  }
+  const e = measure((i) => {
+    events(i)
+    frame(i)
+  })
+  assert.ok(e.kept < 48 * 1024, `kept ${(e.kept / 1024).toFixed(1)} kB`)
+  t.diagnostic(`run 11 frames with its clicks and re-syncs mixed in (as Run 11 measured): ${(e.alloc / 1024).toFixed(1)} kB allocated, ${(e.kept / 1024).toFixed(1)} kB kept`)
 })

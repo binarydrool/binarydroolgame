@@ -5,6 +5,7 @@ import { TAU, createTrace, makeCube, makeShape, traceBeam } from './beam.js'
 import { applySettings, makeSpine } from './spine.js'
 import { AIMED } from '../levels/act1.js'
 import { abacusLayout, darkRingLayout, honeycombLayout, liarLayout, lockLayout, multiplierLayout, overflowLayout, prismLayout, railsLayout, receiverLayout, takeAwayLayout, vaultLayout, wordsLayout } from '../levels/act2Layout.js'
+import { doorsLayout, fullAdderLayout, halfAdderLayout, oneCrystalLayout, poppyLayout, truthLayout } from '../levels/act4Layout.js'
 
 // ACT 2'S BEAM, THE BRANCH (Run 10), in plain JavaScript (no three.js): the
 // Node tests trace it; the 3D side draws it (world/Laser.jsx) and the
@@ -20,7 +21,10 @@ import { abacusLayout, darkRingLayout, honeycombLayout, liarLayout, lockLayout, 
 //   → Ring Lock L (R1 S5) → The Abacus (R2 S5) → Mirror Rails (R2 S6)
 //   → (Run 11, all of Ring 2) The Multiplier (R2 S7) → The Dark Ring (R2 S8)
 //   → Take Away (R2 S1) → Overflow (R2 S2) → The Vault (R2 S3) → Ring
-//   Lock O (R2 S4) → inward to Doors' placeholder receiver (R3 S3, until Run 12)
+//   Lock O (R2 S4) → (Run 12, Act 4) inward to Doors (R3 S3) → Poppy Field
+//   (R3 S4) → Truth Stones (R3 S5) → One Crystal (R3 S6) → Half Adder (R3
+//   S7) → out across Ring 2 to Full Adder (R1 S6) → The Cipher's
+//   placeholder receiver (R1 S7, until Run 13)
 // Each sector has one top mirror (a thin mirror plate in the beam engine:
 // the legs round a ring turn only 45°, so the branch strikes it at a
 // grazing 67°, which a cube would catch on its side): while
@@ -30,7 +34,8 @@ import { abacusLayout, darkRingLayout, honeycombLayout, liarLayout, lockLayout, 
 // The Liar's mirror never turns: its grid of shutters stands in front of it
 // (a target) until solved, then slides down so the branch passes. The
 // Vault's neither (Run 11): its great door stands in front of it until
-// solved, then swings open. Take Away stands off its sector's middle (off
+// solved, then swings open; nor Doors' (Run 12: its glass doors swing
+// open) or Truth Stones' (its round stone door rolls aside). Take Away stands off its sector's middle (off
 // the held loop's first leg, x = 0, which runs through the sector), and the
 // branch crosses over the loop's legs (2.9 m over 1.92 m) only where
 // nothing stands (tested).
@@ -38,17 +43,24 @@ import { abacusLayout, darkRingLayout, honeycombLayout, liarLayout, lockLayout, 
 export const BRANCH_IDS = {
   H: sectorIdOf(1, 2), L: sectorIdOf(1, 3), W: sectorIdOf(1, 4), R: sectorIdOf(1, 5), A: sectorIdOf(2, 5), M: sectorIdOf(2, 6),
   X: sectorIdOf(2, 7), D: sectorIdOf(2, 8), T: sectorIdOf(2, 1), O: sectorIdOf(2, 2), V: sectorIdOf(2, 3), K: sectorIdOf(2, 4),
-  Z: sectorIdOf(3, 3),
+  G: sectorIdOf(3, 3), P: sectorIdOf(3, 4), S: sectorIdOf(3, 5), N: sectorIdOf(3, 6), C: sectorIdOf(3, 7), F: sectorIdOf(1, 6),
+  Z: sectorIdOf(1, 7),
 }
-export const STOPS = ['H', 'L', 'W', 'R', 'A', 'M', 'X', 'D', 'T', 'O', 'V', 'K', 'Z'] // in the branch's order
-export const LAST = 'Z' // the last stop: only a receiver (Doors' placeholder post, until Run 12)
+export const STOPS = ['H', 'L', 'W', 'R', 'A', 'M', 'X', 'D', 'T', 'O', 'V', 'K', 'G', 'P', 'S', 'N', 'C', 'F', 'Z'] // in the branch's order
+export const LAST = 'Z' // the last stop: only a receiver (Run 12: The Cipher's placeholder post, until Run 13)
 export const MIRRORS = STOPS.filter((k) => k !== LAST) // the stops with a mirror
 export const RUN10 = ['H', 'L', 'W', 'R', 'A', 'M'] // lessons 5 to 10
 export const RUN11 = ['X', 'D', 'T', 'O', 'V', 'K'] // lessons 11 to 16 (Ring 2)
+export const RUN12 = ['G', 'P', 'S', 'N', 'C', 'F'] // lessons 17 to 22 (Act 4: Doors, Poppy Field, Truth Stones, One Crystal, Half Adder, Full Adder)
+// The stops whose mirror never turns: something stands in front of it (a
+// target while closed) until solved, then gets out of the way: the Liar's
+// shutters, the Vault's door, Doors' glass doors, Truth Stones' stone door.
+export const GATED = ['L', 'V', 'G', 'S']
 export const OPEN_TURN = 0 // every branch mirror's right turn (its angle0 is solved for it)
 const MAKERS = {
   H: honeycombLayout, L: liarLayout, W: wordsLayout, R: lockLayout, A: abacusLayout, M: railsLayout,
   X: multiplierLayout, D: darkRingLayout, T: takeAwayLayout, O: overflowLayout, V: vaultLayout, K: (c, f) => lockLayout(c, f, config.ringLockO.lanterns),
+  G: doorsLayout, P: poppyLayout, S: truthLayout, N: oneCrystalLayout, C: halfAdderLayout, F: fullAdderLayout,
   Z: receiverLayout,
 }
 
@@ -104,6 +116,15 @@ export function makeBranch(lays = branchLayouts(), spine = makeSpine()) {
   const Vd = config.vault.door
   const dp = vs.toWorld(0, Vd.z + Vd.depth / 2 - 0.06)
   const door = makeShape({ id: 'V door', kind: 'box', x: dp.x, z: dp.z, hx: Vd.radius * 0.75, hz: 0.06, angle: vs.turn, y0: Vd.y - Vd.radius, y1: Vd.y + Vd.radius })
+  // Run 12: Doors' glass doors (across the doorway, between the sill and their top) and Truth Stones' round stone door
+  const gs = lays.stops.G
+  const Dd = config.doors
+  const gp2 = gs.toWorld(0, Dd.frameZ + Dd.depth / 2)
+  const doors = makeShape({ id: 'G doors', kind: 'box', x: gp2.x, z: gp2.z, hx: Dd.width / 2, hz: Dd.depth / 2, angle: gs.turn, y0: Dd.sill, y1: Dd.height })
+  const ss = lays.stops.S
+  const Td = config.truth.door
+  const sp = ss.toWorld(0, Td.z + Td.depth / 2 - 0.06)
+  const stone = makeShape({ id: 'S door', kind: 'box', x: sp.x, z: sp.z, hx: Td.radius * 0.75, hz: 0.06, angle: ss.turn, y0: Td.y - Td.radius, y1: Td.y + Td.radius })
   const xs = lays.stops[LAST]
   const receiver = makeShape({ id: `${LAST} receiver`, kind: 'box', x: xs.mirror.x, z: xs.mirror.z, hx: 0.24, hz: 0.12, angle: xs.turn, y0: BY - 0.45, y1: BY + 0.45 })
   // the laser: out of the prism toward Honeycomb's crystal, at the branch's height
@@ -160,21 +181,38 @@ export function makeBranch(lays = branchLayouts(), spine = makeSpine()) {
   blockers.push(box('V base', S.V, 0, 0, config.vault.frame + 0.1, 0.3, Vd.y - Vd.radius))
   for (const [x, z] of config.vault.lecterns) blockers.push(box('V lectern', S.V, x, z, 0.42, 0.22, config.vault.plaqueY + 0.25))
   blockers.push(box('K ring', S.K, 0, 0, config.ringLock.radius + 0.1, 0.12, config.ringLock.y + config.ringLock.radius + 0.1))
+  // Run 12's (Act 4): Doors' frame posts and Truth Stones' pillars reach over the branch's height (it passes
+  // between them: tested); the rest stand under it: the consoles, benches, beds, boards and stations
+  for (const st of ['G', 'S']) for (const q of S[st].posts) blockers.push(makeShape({ id: `${st} post`, kind: 'box', x: q.x, z: q.z, hx: q.hx, hz: q.hz, angle: S[st].turn, y0: 0, y1: q.y1 }))
+  const Dc = config.doors.console
+  blockers.push(box('G console', S.G, Dc.x, Dc.z, Dc.width / 2, Dc.depth / 2, S.G.top))
+  for (const [x, z] of config.doors.demos) blockers.push(box('G demo', S.G, x, z, 0.26, 0.22, config.doors.demoY + 0.45))
+  const Pb = config.poppy
+  blockers.push(box('P bed', S.P, 0, Pb.bed.z, S.P.bed.hx, S.P.bed.hz, Pb.bed.y + Pb.stem + Pb.bloom + 0.05))
+  const Tb = config.truth.bench
+  blockers.push(box('S bench', S.S, 0, Tb.z, Tb.width / 2, Tb.depth / 2, Tb.height + 0.35))
+  const Ob = config.oneCrystal.board
+  for (const [x, z] of config.oneCrystal.boards) blockers.push(box('N board', S.N, x, z, Ob.width / 2, 0.2, Ob.y + Ob.height / 2 + 0.3))
+  const Hb = config.halfAdder.board
+  blockers.push(box('C board', S.C, 0, 0, Hb.width / 2 + 0.1, 0.15, Hb.y + Hb.height / 2 + 0.25))
+  blockers.push(box('F stations', S.F, 0, 0, S.F.hw, 0.3, config.fullAdder.stoneY + 0.25))
   const world = {
     edge: spine.world.edge,
     passes: spine.world.passes,
     blockers,
-    targets: [shutters, door, receiver],
+    targets: [shutters, door, doors, stone, receiver],
     cubes: MIRRORS.map((k) => cubes[k]),
   }
-  const branch = { world, laser, cubes, shutters, door, receiver, lays, receivers: null }
+  const branch = { world, laser, cubes, shutters, door, doors, stone, receiver, lays, receivers: null }
   // each stop's receiver (what the branch ends in while that stop is closed)
-  branch.receivers = STOPS.map((k) => (k === 'L' ? shutters : k === 'V' ? door : k === LAST ? receiver : cubes[k]))
+  const gate = { L: shutters, V: door, G: doors, S: stone }
+  branch.receivers = STOPS.map((k) => gate[k] ?? (k === LAST ? receiver : cubes[k]))
   for (const k of MIRRORS) setOpen(branch, STOPS.indexOf(k), false)
   return branch
 }
 
-// Opens or closes stop i (its mirror turns; the Liar's shutters slide; the Vault's door swings).
+// Opens or closes stop i (its mirror turns; the Liar's shutters slide; the
+// Vault's door and Doors' doors swing; Truth Stones' door rolls aside).
 export function setOpen(branch, i, open) {
   const k = STOPS[i]
   if (k === 'L') {
@@ -185,6 +223,13 @@ export function setOpen(branch, i, open) {
     const d = config.vault.door
     branch.door.y1 = open ? 0 : d.y + d.radius // (swung open: out of the way)
     branch.cubes.V.turn = OPEN_TURN
+  } else if (k === 'G') {
+    branch.doors.y1 = open ? 0 : config.doors.height // (swung open: out of the way)
+    branch.cubes.G.turn = OPEN_TURN
+  } else if (k === 'S') {
+    const d = config.truth.door
+    branch.stone.y1 = open ? 0 : d.y + d.radius // (rolled aside: out of the way)
+    branch.cubes.S.turn = OPEN_TURN
   } else if (k !== LAST) branch.cubes[k].turn = open ? OPEN_TURN : (OPEN_TURN + config.branch.closedTurn) % config.beam.cube.turnSteps
 }
 

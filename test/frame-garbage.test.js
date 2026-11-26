@@ -34,6 +34,10 @@ const KEEP_LIMIT = 48 * 1024 // bytes still held after a full collection
 // in parallel) V8 can still be optimizing during the first window, and
 // unoptimized code boxes its numbers; a frame that really makes garbage
 // makes it in every window (the wasteful frame below proves the check).
+// Run 12: each window is read in chunks of CHUNK frames with a collection
+// before each, so a young-generation collection never lands inside a
+// reading (one did, and the wasteful frame read 148 kB instead of over a MB).
+const CHUNK = 1000
 function measure(frame) {
   for (let i = 0; i < 3 * FRAMES; i++) frame(i) // warm up (so the optimizing compiler has finished)
   let best = { alloc: Infinity, kept: Infinity }
@@ -41,12 +45,17 @@ function measure(frame) {
     gc()
     gc()
     const h0 = process.memoryUsage().heapUsed
-    for (let i = 0; i < FRAMES; i++) frame(i)
-    const h1 = process.memoryUsage().heapUsed
+    let alloc = 0
+    for (let c = 0; c < FRAMES; c += CHUNK) {
+      gc()
+      const a = process.memoryUsage().heapUsed
+      for (let i = c; i < c + CHUNK; i++) frame(i)
+      alloc += process.memoryUsage().heapUsed - a
+    }
     gc()
     gc()
     const h2 = process.memoryUsage().heapUsed
-    if (h1 - h0 < best.alloc) best = { alloc: h1 - h0, kept: h2 - h0 }
+    if (alloc < best.alloc) best = { alloc, kept: h2 - h0 }
   }
   return best
 }

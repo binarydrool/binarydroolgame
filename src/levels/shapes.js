@@ -140,6 +140,44 @@ const ringLockO = () => {
   return [['box', 0, 0.19, 0, 2 * K.radius + 0.7, 0.38, 0.75], ['ring', 0, K.y, 0, K.radius, 0.1], ['ring', 0, K.y, 0.03, K.wheel * 0.86, 0.02], ...mirrorAt(0, MZ), ...lanternsOf(config.ringLockO.lanterns)]
 }
 
+// RUN 12'S MACHINES' SHAPES (lessons 17 to 22, Act 4), the same way.
+const doors = () => {
+  const D = config.doors
+  const C = D.console
+  const hw = D.width / 2
+  return [['box', 0, D.sill / 2, D.frameZ, D.width + 0.9, D.sill, 0.7], ['box', -hw / 2, (D.sill + D.height) / 2, D.frameZ, hw, D.height - D.sill, D.depth], ['box', hw / 2, (D.sill + D.height) / 2, D.frameZ, hw, D.height - D.sill, D.depth], ['box', -(hw + 0.13), D.frameTop / 2, D.frameZ, 0.16, D.frameTop, 0.2], ['box', hw + 0.13, D.frameTop / 2, D.frameZ, 0.16, D.frameTop, 0.2], ['box', 0, D.height + 0.12, D.frameZ, D.width + 0.42, 0.14, 0.22], ['box', C.x, C.height / 2, C.z, C.width, C.height, C.depth], ['box', C.x, C.height + D.board.height / 2, C.z - C.depth / 2 + 0.08, C.width - 0.08, D.board.height, 0.04], ...D.demos.map(([x, z]) => ['box', x, D.demoY / 2 + 0.1, z, 0.42, D.demoY + 0.2, 0.36]), ...mirrorAt(0, D.mirrorZ), ...lanternsOf(D.lanterns)]
+}
+const poppyField = () => {
+  const P = config.poppy
+  const B = P.bed
+  const hx = 2 * B.pitch + 0.22
+  const hz = 1.5 * B.pitch + 0.2
+  const blooms = Array.from({ length: 12 }, (_, i) => ['ball', ((i % 4) - 1.5) * B.pitch, B.y + P.stem + P.bloom, B.z + (Math.floor(i / 4) - 1) * B.pitch, P.bloom])
+  return [['box', 0, B.y / 2, B.z, 2 * hx, B.y, 2 * hz], ...blooms, ['box', P.demo.x, 0.42, P.demo.z, 0.6, 0.84, 0.32], ...mirrorAt(0, P.mirrorZ), ...lanternsOf(P.lanterns)]
+}
+const truthStones = () => {
+  const T = config.truth
+  const d = T.door
+  const F = T.frame
+  return [['box', T.roll / 2, 0.06, d.z, 2 * d.radius + T.roll + 0.4, 0.12, d.depth + 0.3], ['ring', 0, d.y, d.z, d.radius * 0.6, d.radius * 0.4], ['box', -F.x, F.top / 2, F.z, 0.4, F.top, 0.32], ['box', F.x, F.top / 2, F.z, 0.4, F.top, 0.32], ['box', 0, F.top - 0.125, F.z, 2 * F.x + 0.6, 0.25, 0.42], ['box', 0, T.bench.height / 2, T.bench.z, T.bench.width, T.bench.height, T.bench.depth], ...mirrorAt(0, T.mirrorZ), ...lanternsOf(T.lanterns)]
+}
+const oneCrystal = () => {
+  const O = config.oneCrystal
+  const B = O.board
+  return [...O.boards.flatMap(([x, z, r]) => [['box', x, 0.31, z, B.width * 0.55, 0.62, 0.3, (r * 180) / Math.PI], ['box', x, B.y, z, B.width, B.height, 0.06, (r * 180) / Math.PI]]), ['hex', 0, BY, O.mirrorZ, 0.25, 0.5], ['cyl', 0, (BY - 0.25) / 2, O.mirrorZ, 0.04, BY - 0.25], ...lanternsOf(O.lanterns)]
+}
+const halfAdder = () => {
+  const H = config.halfAdder
+  const B = H.board
+  const T = H.table
+  return [['box', 0, 0.17, 0, B.width + 0.6, 0.34, 0.62], ['box', 0, (B.y - B.height / 2 + 0.34) / 2, 0, B.width * 0.6, B.y - B.height / 2 - 0.34, 0.28], ['box', 0, B.y, 0, B.width, B.height, 0.04], ...H.sockets.map((x) => ['cyl', x, H.socketY, 0.1, 0.05, 0.13]), ['box', T.x, (T.y + T.height / 2) / 2, T.z, T.width, T.y + T.height / 2, 0.22], ...mirrorAt(0, H.mirrorZ), ...lanternsOf(H.lanterns)]
+}
+const fullAdder = () => {
+  const F = config.fullAdder
+  const S = F.station
+  return [...F.stationX.flatMap((x) => [['box', x, 0.18, 0, S.width + 0.16, 0.36, S.depth + 0.16], ['box', x, (0.36 + S.height) / 2, 0, S.width, S.height - 0.36, S.depth], ['box', x, F.stoneY + 0.07, 0.02, 0.16, 0.26, 0.08]]), ...F.mirrorX.map((x) => ['box', x, F.mirrorY / 2, F.mirrorFront, 0.12, F.mirrorY, 0.06]), ...F.plaques.map(([x, z]) => ['box', x, F.plaqueY / 2, z, 0.8, F.plaqueY, 0.3]), ...mirrorAt(0, F.mirrorZ), ...lanternsOf(F.lanterns)]
+}
+
 // One shape per LESSON (1..32; sectors.js PLAN says which sector holds
 // which), so a lesson's hologram follows it wherever it sits on the disc.
 export const SHAPES = {
@@ -164,13 +202,13 @@ export const SHAPES = {
   14: overflow(),
   15: vault(),
   16: ringLockO(),
-  // Logic and Light
-  17: [...row(2, 2.4, (x) => ['box', x, 1.4, 0, 1.6, 2.8, 0.25]), ['ball', 0, 1, 1.4, 0.3]],
-  18: [...Array.from({ length: 9 }, (_, k) => ['cyl', ((k % 3) - 1) * 1.2, 0.45, (Math.floor(k / 3) - 1) * 1.2, 0.05, 0.9]), ...Array.from({ length: 9 }, (_, k) => ['ball', ((k % 3) - 1) * 1.2, 1, (Math.floor(k / 3) - 1) * 1.2, 0.2])],
-  19: [...row(3, 1.8, (x) => ['box', x, 1.2, 0, 1.2, 2.4, 0.3]), ...row(3, 1.8, (x) => ['ball', x, 0.3, 1, 0.3])],
-  20: [['cone', 0, 2.2, 0, 0.9, 2.2], ['cone', 0, 0.6, 0, 0.9, 1.2, true]],
-  21: [['cyl', -1.2, 0.5, 1.4, 0.12, 1], ['cyl', 1.2, 0.5, 1.4, 0.12, 1], ['ball', 0, 1.2, 0, 0.5], ['cone', 0, 2.3, 0, 0.35, 1.2]],
-  22: [...row(3, 1.2, (x) => ['cyl', x, 0.5, 1.6, 0.12, 1]), ['ball', -0.7, 1.2, 0, 0.45], ['ball', 0.7, 1.2, -0.6, 0.45], ['cone', 0.7, 2.2, -0.6, 0.3, 1]],
+  // Logic and Light (Run 12: real machines too)
+  17: doors(),
+  18: poppyField(),
+  19: truthStones(),
+  20: oneCrystal(),
+  21: halfAdder(),
+  22: fullAdder(),
   23: [['ring', 0, 1.8, 0, 1.6, 0.18], ['ring', 0, 1.8, 0, 0.9, 0.12], ['box', 0, 0.4, 0, 1, 0.8, 0.6]],
   24: ringLock(),
   // The Machine
@@ -183,8 +221,8 @@ export const SHAPES = {
   31: [...row(5, 0, (x, k) => ['box', k === 3 ? 0.35 : 0, 0.3 + k * 0.6, 0, 1.2, 0.55, 1.2, k === 3 ? 18 : 0])],
   32: ringLock(),
 }
-// the lessons with a real machine (Act 1, Run 10's 5 to 10, Run 11's 11 to 16): their holograms fade as the machine turns solid
-export const REAL = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16])
+// the lessons with a real machine (Act 1, Run 10's 5 to 10, Run 11's 11 to 16, Run 12's 17 to 22): their holograms fade as the machine turns solid
+export const REAL = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19])
 
 // The height of a shape (meters), for the rising edge of its hologram.
 export function shapeHeight(parts) {

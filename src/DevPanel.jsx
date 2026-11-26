@@ -6,7 +6,7 @@ import { REAL } from './levels/shapes.js'
 import { SPINE_IDS } from './beam/spine.js'
 import { addCodex, finishLayer, opensOf, setAct1, unlockAll } from './progress/progress.js'
 import { getProgress, resetProgress, unveil, updateProgress, veil } from './progress/store.js'
-import { branchMachine, branchOn, keyOfSector, skipToAct2, skipToRing2, solveLevel } from './levels/act2.js'
+import { branchMachine, branchOn, keyOfSector, skipToAct2, skipToAct4, skipToRing2, solveLevel } from './levels/act2.js'
 
 // ?dev only (on by default locally): a small panel to test with.
 //  reset progress: a fresh game
@@ -23,8 +23,11 @@ import { branchMachine, branchOn, keyOfSector, skipToAct2, skipToRing2, solveLev
 //  skip to Act 3 end (Run 11): everything through Mirror Rails solved
 //    (Act 1, the loop, lessons 5 to 10): the branch reaches The Multiplier,
 //    and all of Ring 2 (lessons 11 to 16) is left to play
-//  (solve this sector on an Act 2 or 3 machine, Ring 2's too, sets its
-//  real answer: its mirror turns and the branch reaches on to the next sector)
+//  skip to Act 4 (Run 12): everything through Ring Lock O solved (lessons 5
+//    to 16, 3 gems): the branch reaches Doors, and all of Act 4 (lessons 17
+//    to 22) is left to play
+//  (solve this sector on an Act 2, 3 or 4 machine sets its real answer:
+//  its mirror turns, or its door opens, and the branch reaches on to the next sector)
 // Clicking either map drops you on the exact spot under the click, facing
 // north (sectors/jump.js). Esc frees the mouse to click it.
 const NAME = { [SPINE_IDS.switchboard]: 'switchboard', [SPINE_IDS.A]: 'A', [SPINE_IDS.B]: 'B', [SPINE_IDS.C]: 'C' }
@@ -76,6 +79,11 @@ export default function DevPanel({ sectors }) {
     updateProgress(skipToRing2)
     setAim(true)
   }
+  const skip4 = () => {
+    unveil()
+    updateProgress(skipToAct4)
+    setAim(true)
+  }
   return (
     <div className="dev-panel" onPointerDown={(e) => e.stopPropagation()}>
       <b>dev</b>
@@ -96,6 +104,9 @@ export default function DevPanel({ sectors }) {
       </button>
       <button type="button" onClick={skip3}>
         skip to Act 3 end
+      </button>
+      <button type="button" onClick={skip4}>
+        skip to Act 4
       </button>
       <button type="button" onClick={fire}>
         {laser ? 'stop the dev laser' : 'fire the laser'}

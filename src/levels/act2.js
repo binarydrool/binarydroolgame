@@ -1,6 +1,6 @@
 import config from '../game.config.js'
 import { createTrace, traceBeam } from '../beam/beam.js'
-import { BRANCH_IDS, LAST, MIRRORS, RUN10, STOPS, endStop, makeBranch, setOpen } from '../beam/branch.js'
+import { BRANCH_IDS, LAST, MIRRORS, RUN10, RUN11, STOPS, endStop, makeBranch, setOpen } from '../beam/branch.js'
 import { AIMED, CODEX_IDS, skipToLaser } from './act1.js'
 import { addCodex, addGems, finishLayer, lockLoop, setAct1, setAct2 } from '../progress/progress.js'
 import * as Honeycomb from './honeycomb.js'
@@ -14,6 +14,12 @@ import * as Dark from './darkRing.js'
 import * as Take from './takeAway.js'
 import * as Over from './overflow.js'
 import * as Vault from './vault.js'
+import * as Doors from './doors.js'
+import * as Poppy from './poppyField.js'
+import * as Truth from './truthStones.js'
+import * as One from './oneCrystal.js'
+import * as Half from './halfAdder.js'
+import * as Full from './fullAdder.js'
 
 // ACT 2 AND THE START OF ACT 3 AS ONE LIVE BRANCH (Run 10), in plain
 // JavaScript (no React, no three.js). The Act 1 loop locked: the prism
@@ -25,8 +31,8 @@ import * as Vault from './vault.js'
 // rises (the store's veil is lifted: stepBranch says LANDED).
 // The Node tests run its frame step 10,000 times (no garbage).
 
-// The twelve levels (Run 10's six, Run 11's six: all of Ring 2): their
-// sector, their Codex entry.
+// The eighteen levels (Run 10's six, Run 11's six: all of Ring 2, Run
+// 12's six: Act 4): their sector, their Codex entry.
 export const LEVELS = {
   H: { sector: BRANCH_IDS.H, codex: Honeycomb.CODEX_ID, text: Honeycomb.CODEX },
   L: { sector: BRANCH_IDS.L, codex: Liar.CODEX_ID, text: Liar.CODEX },
@@ -40,6 +46,13 @@ export const LEVELS = {
   O: { sector: BRANCH_IDS.O, codex: Over.CODEX_ID, text: Over.CODEX },
   V: { sector: BRANCH_IDS.V, codex: Vault.CODEX_ID, text: Vault.CODEX },
   K: { sector: BRANCH_IDS.K, codex: Lock.CODEX_ID_O, text: Lock.CODEX_O },
+  // Run 12, Act 4: Logic and Light
+  G: { sector: BRANCH_IDS.G, codex: Doors.CODEX_ID, text: Doors.CODEX },
+  P: { sector: BRANCH_IDS.P, codex: Poppy.CODEX_ID, text: Poppy.CODEX },
+  S: { sector: BRANCH_IDS.S, codex: Truth.CODEX_ID, text: Truth.CODEX },
+  N: { sector: BRANCH_IDS.N, codex: One.CODEX_ID, text: One.CODEX },
+  C: { sector: BRANCH_IDS.C, codex: Half.CODEX_ID, text: Half.CODEX },
+  F: { sector: BRANCH_IDS.F, codex: Full.CODEX_ID, text: Full.CODEX },
 }
 // The Ring Locks pay a gem each (L and, Run 11, O).
 export const GEM_LEVELS = ['R', 'K']
@@ -50,6 +63,7 @@ export const keyOfSector = (id) => MIRRORS.find((k) => LEVELS[k].sector === id) 
 const ANSWER_OF = {
   H: { honeycomb: Honeycomb.GOAL }, L: {}, W: { words: Words.WORD }, R: { lock: Lock.GOAL }, A: { abacus: Abacus.SUM }, M: { rails: Rails.GOAL },
   X: { multiplier: Multiplier.GOAL }, D: { darkRing: Dark.GOAL }, T: { takeAway: Take.GOAL }, O: { overflow: Over.GOAL }, V: { vault: Vault.GOAL }, K: { lockO: Lock.GOAL_O },
+  G: { doors: Doors.GOAL }, P: { poppy: Poppy.GOAL }, S: { truthCradles: Truth.GOAL }, N: { oneCrystal: One.GOAL }, C: { halfAdder: Half.GOAL }, F: { fullAdder: Full.GOAL },
 }
 export const ANSWERS = Object.assign({}, ...Object.values(ANSWER_OF))
 
@@ -77,6 +91,15 @@ export function skipToAct2(p) {
 export function skipToRing2(p) {
   let q = skipToAct2(p)
   for (const k of RUN10) q = solveLevel(q, k)
+  return q
+}
+
+// ?dev (Run 12): "skip to Act 4": everything through Ring Lock O solved
+// (Act 1, the loop, lessons 5 to 16: 3 gems), so the branch reaches Doors
+// and all of Act 4 is left to play.
+export function skipToAct4(p) {
+  let q = skipToRing2(p)
+  for (const k of RUN11) q = solveLevel(q, k)
   return q
 }
 

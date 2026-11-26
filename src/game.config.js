@@ -616,7 +616,7 @@ const config = {
     closedTurn: 8, // an unsolved sector's mirror is turned this many of its 16 steps away from sending the branch on (8 = its back to it)
     receiverGlow: 2.6, // how bright a receiver's glass glows red while the branch ends in it
     landChime: 0.2, // the soft chime when the branch lands on the next sector's receiver (its hologram rises there)
-    maxLegs: 16, // the most straight pieces the branch is drawn as (Run 11: 13, prism to Doors; fixed: the laser mesh's strips)
+    maxLegs: 24, // the most straight pieces the branch is drawn as (Run 12: 19, prism to The Cipher; fixed: the laser mesh's strips, built once at the start)
     lightRange: 85, // only the branch's legs this near you (meters) light the sand and machines (the fixed 8 light slots: a leg further off is fogged out anyway)
     lightMove: 6, // ...and that choice is made again once you have walked this far (meters)
   },
@@ -812,8 +812,108 @@ const config = {
   ringLockO: {
     lanterns: [[-2.0, 1.3], [2.0, 1.25]], // the same brass lock as Ring Lock L (ringLock), its own two lanterns
   },
+
+  // ── ACT 4: LOGIC AND LIGHT (Run 12; rules in src/levels/, places in
+  // src/levels/act4Layout.js, shapes in src/world/act4Parts.js) ──────────
+  // A glass and optics observatory: brass telescopes and lens mounts,
+  // prisms, armillary rings, glass domes and cases, star wheels carved in
+  // stone, violet crystals and violet lamps. Every small logic beam inside a
+  // machine is a glowing glass rod (lit by the machine's own draw).
+  act4: {
+    beat: 0.75, // the Gate's heartbeat: Act 4's inputs step one combination (00, 01, 10, 11) a beat (seconds)
+    lit: '#c79cff', // Act 4's violet lamps and lit glass rods
+    litGlow: 2.1, // ...how bright
+    rod: 0.016, // a logic beam's glass rod (its radius, meters)
+  },
   doors: {
-    receiver: 3.6, // Doors' placeholder receiver post (until Run 12) stands this far from its sector's middle, toward Ring Lock O
+    frameZ: 0.3, // the brass observatory frame and its two glass doors stand here (local z)
+    width: 1.8, // the doorway (two doors, each half of it)
+    sill: 0.7, // the doors stand on a carved stone step this high (its face carries the target and live rows)
+    height: 3.35, // the doors' top above the sand (they catch the branch at 2.9 m: a glass eye at their meeting edge)
+    depth: 0.1, // a door's thickness
+    frameTop: 3.75, // the frame's lintel top (its glass dome and armillary ring stand on it)
+    mirrorZ: -0.75, // the fixed mirror behind the doors (local z)
+    openAngle: 100, // solved, the doors swing open this far (degrees, inward, each on its outer hinge; over branch.turnSeconds)
+    rows: { x: -0.4, y: 0.42, gap: 0.12 }, // under the doors: the target row (left) and the live row (right) of 4 lamps each, on the step's face (middle x, height, lamp spacing)
+    console: { x: 0.95, z: 1.65, width: 1.1, depth: 0.5, height: 0.95 }, // the carved stone console with the A and B rods and the three crystal sockets on its brass board
+    board: { height: 0.8, emitX: -0.42, rodA: 1.6, rodB: 1.2, socketX: -0.08, joinX: 0.3 }, // the board (its height over the console), the emitters' x, A's and B's rod heights, the two input sockets' x and the join's x (all local to the console)
+    demos: [[-2.05, -0.45], [-2.05, 0.5], [-2.05, 1.45]], // the three demo gates' plinths (NOT, AND, OR; local x, z)
+    demoY: 1.0, // their gates sit this high
+    turnSeconds: 0.35, // a crystal's half turn when clicked (seconds)
+    lanterns: [[-2.55, 2.45], [2.3, 0.05]],
+    view: { x: 0.2, distance: 4.0, height: 1.95, lookHeight: 1.2, seconds: 0.7 },
+  },
+  poppy: {
+    bed: { z: 0.5, y: 0.78, pitch: 0.5 }, // the carved stone bed (its middle local z, its top above the sand) and the poppies' spacing (row 1 is the far row)
+    stem: 0.34, // a poppy's brass stem above the bed
+    bloom: 0.1, // its glass bloom's radius
+    dip: 0.06, // a pressed poppy dips this far (meters)
+    dipSeconds: 0.25, // ...and back over this long
+    mirrorZ: -0.75, // its top mirror (local z), on a brass post behind the bed
+    demo: { x: 2.05, z: 1.75, gap: 0.36 }, // the demo bed beside it (local x, z) and its 2 poppies' spacing
+    armSwing: 0.95, // the demo's brass arm swings this far between its poppies (radians)
+    lanterns: [[-2.35, 1.75], [2.3, -0.45]],
+    view: { x: 0, distance: 2.8, height: 2.35, lookHeight: 0.85, seconds: 0.7 },
+  },
+  truth: {
+    door: { y: 1.58, z: 0.25, radius: 1.45, depth: 0.34 }, // the great round carved stone door: its middle above the sand and its local z (the branch at 2.9 m strikes its top)
+    roll: 3.25, // solved, it rolls aside to the right this far (meters, over branch.turnSeconds)
+    frame: { x: 1.75, z: -0.3, top: 3.4 }, // its carved pillars (either side, local x and z: set just behind the door's track) and the lintel's top
+    stones: [-0.78, 0, 0.78], // the three sealed truth stones set in the door (local x)
+    stoneY: 1.3, // ...their height (their lamps sit over them)
+    bench: { z: 1.4, width: 3.0, depth: 0.5, height: 0.85 }, // the carved stone bench in front: each stone's two levers and its cradle
+    leverGap: 0.22, // a stone's A and B levers apart
+    mirrorZ: -0.85, // the fixed mirror behind the door (local z)
+    turnSeconds: 0.35, // a cradle's crystal turns to the next in this long (seconds)
+    lanterns: [[-2.55, 1.95], [2.6, 2.3]],
+    view: { x: 0, distance: 4.4, height: 1.85, lookHeight: 1.2, seconds: 0.7 },
+  },
+  oneCrystal: {
+    boards: [[-1.62, 0.55, 0.35], [0, 0.2, 0], [1.62, 0.55, -0.35]], // the three boards in their glass cases (NOT, AND, OR): local x, z, and their turn toward the middle (radians)
+    board: { y: 1.4, width: 1.15, height: 0.95 }, // a board's middle above the sand, and its size
+    // where each board's pieces sit on it (u across, v up, from its middle): its A and B emitters, its crystals, and each crystal's two feed mirrors
+    pieces: [
+      { a: [-0.46, 0.22], b: [-0.46, -0.12], crystals: [[0.12, 0.05]], feeds: [[[-0.12, 0.15], [-0.12, -0.05]]] },
+      { a: [-0.48, 0.22], b: [-0.48, -0.12], crystals: [[-0.12, 0.05], [0.3, 0.05]], feeds: [[[-0.28, 0.14], [-0.28, -0.04]], [[0.14, 0.14], [0.14, -0.04]]] },
+      { a: [-0.48, 0.25], b: [-0.48, -0.17], crystals: [[-0.2, 0.2], [-0.2, -0.12], [0.3, 0.04]], feeds: [[[-0.32, 0.26], [-0.32, 0.14]], [[-0.32, -0.06], [-0.32, -0.18]], [[0.15, 0.12], [0.15, -0.04]]] },
+    ],
+    rowsV: [0.37, -0.36], // the carved target row (top) and the live row (bottom) on each board
+    mirrorZ: -0.6, // the great NAND crystal (the top mirror), on its brass post behind the middle board
+    turnSeconds: 0.3, // a feed mirror turns to its next source in about this long (seconds)
+    lanterns: [[-2.6, 1.8], [2.6, 1.75]],
+    view: { x: 0, distance: 3.9, height: 1.85, lookHeight: 1.35, seconds: 0.7 },
+  },
+  halfAdder: {
+    board: { y: 1.35, width: 1.2, height: 1.05 }, // the brass and glass adder's board (its middle above the sand, its size)
+    emitters: [-0.16, 0.16], // A's and B's emitters across its top (local x)
+    sockets: [-0.3, 0.3], // the carry (left) and sum (right) sockets (local x)...
+    socketY: 1.38, // ...at this height
+    lampY: 1.0, // the carry and sum lamps under them
+    table: { x: -1.55, z: 0.75, y: 1.3, width: 0.8, height: 0.9 }, // the carved table of 4 rows on its stone stand (left): its middle, its size
+    turnSeconds: 0.3, // a socket's crystal turns to the next gate in this long (seconds)
+    mirrorZ: -0.45, // its top mirror (local z)
+    lanterns: [[-2.4, 1.9], [2.25, 1.45]],
+    view: { x: -0.45, distance: 3.4, height: 1.85, lookHeight: 1.3, seconds: 0.7 },
+  },
+  fullAdder: {
+    stationX: [2.4, 0.8, -0.8, -2.4], // the 4 stations (local x: station 0, the 1s, on the right)
+    station: { width: 0.9, height: 1.45, depth: 0.5 }, // each small glass case on its carved plinth
+    stoneY: 1.78, // the two carved stones over each station (its bit of each number)
+    mirrorX: [1.6, 0, -1.6], // the 3 carry mirrors on brass posts between the stations (local x)...
+    mirrorY: 0.95, // ...their height...
+    mirrorFront: 0.45, // ...and how far in front of the stations (local z)
+    mirrorAway: 70, // a carry mirror turned away stands this far off linking (degrees)
+    fifth: -3.4, // the fifth lamp (the last carry) on the left (local x)
+    plaques: [[-2.3, 2.2], [0, 2.4], [2.3, 2.2]], // the three carved sums' lecterns in front (local x, z), the active one glowing
+    plaqueY: 1.0, // their slanted plaques' height
+    sumBeats: 4, // each sum is fed for this many beats before the next
+    turnSeconds: 0.3, // a socket's crystal or a carry mirror turns in about this long (seconds)
+    mirrorZ: -0.65, // its top mirror (local z), on a brass post behind the middle
+    lanterns: [[-4.0, 1.45], [4.0, 1.5]],
+    view: { x: 0, distance: 5.5, height: 2.05, lookHeight: 1.3, seconds: 0.7 },
+  },
+  cipher: {
+    receiver: 3.6, // The Cipher's placeholder receiver post (until Run 13) stands this far from its sector's middle, toward Full Adder
   },
 
   // ── MATERIALS: the CC0 textures and the HDR (Run 9, world/assets.js) ──
@@ -965,7 +1065,7 @@ const config = {
   // ── SAVING ──────────────────────────────────────────────────────────
   save: {
     key: 'binarydroolgame.save', // the browser storage key (localStorage)
-    version: 5, // bump when the save's shape changes: an old save then starts a fresh game (3 = Run 8's Act 1 settings and the loop; 4 = Run 10's Act 2 and 3 machines; 5 = Run 11's Ring 2 machines)
+    version: 6, // bump when the save's shape changes: an old save then starts a fresh game (3 = Run 8's Act 1 settings and the loop; 4 = Run 10's Act 2 and 3 machines; 5 = Run 11's Ring 2 machines; 6 = Run 12's Act 4 machines)
   },
 
   // ── THE MAPS ─────────────────────────────────────────────────────────

@@ -23,14 +23,14 @@ export function frameToward(center, toward) {
   const s = Math.sin(turn)
   return { turn, toWorld: (lx, lz) => ({ x: center.x + lx * c + lz * s, z: center.z - lx * s + lz * c }) }
 }
-function placer(f) {
+export function placer(f) {
   return (lx, lz) => {
     const w = f.toWorld(lx, lz)
     return { lx, lz, x: w.x, z: w.z, y: groundAt(w.x, w.z) }
   }
 }
 // the corners and edge points of a footprint (half sizes hx, hz around lx, lz)
-function footprint(place, lx, lz, hx, hz) {
+export function footprint(place, lx, lz, hx, hz) {
   const out = []
   for (let i = 0; i <= 4; i++) {
     const u = -1 + i / 2
@@ -39,20 +39,20 @@ function footprint(place, lx, lz, hx, hz) {
   return out
 }
 const LB = () => config.lantern.blockRadius
-function lanternAt(place, lx, lz) {
+export function lanternAt(place, lx, lz) {
   const p = place(lx, lz)
   const L = config.lantern
   const r = L.footRadius * L.size
   return { ...p, lightY: L.flameY * L.size, foot: Array.from({ length: 8 }, (_, k) => place(lx + Math.cos((k / 8) * Math.PI * 2) * r, lz + Math.sin((k / 8) * Math.PI * 2) * r)) }
 }
 // the frame, the placer, the lanterns and the top mirror every machine shares
-function base(center, toward, lanterns, mirror = [0, config.act2.mirrorZ]) {
+export function base(center, toward, lanterns, mirror = [0, config.act2.mirrorZ]) {
   const f = frameToward(center, toward)
   const place = placer(f)
   const lt = lanterns.map(([x, z]) => lanternAt(place, x, z))
   return { f, place, out: { turn: f.turn, toWorld: f.toWorld, center: place(0, 0), mirror: { ...place(mirror[0], mirror[1]), ly: config.branch.height }, lanterns: lt } }
 }
-const lanternBlocks = (lt) => lt.map((l) => ({ x: l.x, z: l.z, r: LB() }))
+export const lanternBlocks = (lt) => lt.map((l) => ({ x: l.x, z: l.z, r: LB() }))
 
 // THE PRISM (beside the Switchboard, in the loop's last leg): it splits the branch off the held loop.
 export function prismLayout(point, toward) {
@@ -200,10 +200,11 @@ export function railsLayout(center, toward) {
   }
 }
 
-// A PLACEHOLDER RECEIVER (Run 10: The Multiplier's; Run 11: Doors', sector
-// 19, until Run 12): a brass post at its pad's edge, `d` meters from its
-// middle toward the stop before, its glass eye at the branch's height.
-export function receiverLayout(center, toward, d = config.doors.receiver) {
+// A PLACEHOLDER RECEIVER (Run 10: The Multiplier's; Run 11: Doors'; Run
+// 12: The Cipher's, sector 7, until Run 13): a brass post at its pad's
+// edge, `d` meters from its middle toward the stop before, its glass eye at
+// the branch's height.
+export function receiverLayout(center, toward, d = config.cipher.receiver) {
   const f0 = frameToward(center, toward)
   const p = f0.toWorld(0, d)
   const f = frameToward(p, toward)
@@ -212,7 +213,7 @@ export function receiverLayout(center, toward, d = config.doors.receiver) {
 }
 
 // ── RING 2 (Run 11): lessons 11 to 16 ───────────────────────────────────
-const plaqueOn = (place, Q) => ({ ...place(Q.x, Q.z), ly: Q.y })
+export const plaqueOn = (place, Q) => ({ ...place(Q.x, Q.z), ly: Q.y })
 
 // LESSON 11, THE MULTIPLIER: the brass engine's 8 columns (column i at
 // colX(i)), the fixed register on top, the 4 shifted rows, the sum and its

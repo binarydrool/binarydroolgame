@@ -180,8 +180,8 @@ test("the branch's legs: clear of the Gate, the machines, the crystals and Act 1
   const lays = branchLayouts()
   assert.equal(legs.length, STOPS.length) // (Run 11: on round Ring 2 to Doors; its new legs: test/run11.test.js)
   for (const [n, g] of legs.entries()) {
-    // the Gate: far from its column (it stays in Rings 1 and 2)
-    assert.ok(legDistance([g], 0, 0) > 100)
+    // the Gate: far from its column (Rings 1 and 2: over 100 m; Run 12's Ring 3 chords pass 99 m out, test/run12.test.js)
+    assert.ok(legDistance([g], 0, 0) > 90)
     // Act 1's legs: never crossing them (only the prism stands in one)
     for (let i = 0; i <= 40; i++) {
       const x = g.ax + ((g.bx - g.ax) * i) / 40

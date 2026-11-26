@@ -25,6 +25,7 @@ import TurntableScene from './TurntableScene.jsx'
 import Surges from './Surges.jsx'
 import BranchScene from './BranchScene.jsx'
 import { Prism, Receiver } from './BranchExtras.jsx'
+import { hasKit } from './act2Kits.js'
 import GateBands, { gateBandsMaterial } from './GateBands.jsx'
 import { BRANCH_IDS, LAST, MIRRORS, middleOfSector } from '../beam/branch.js'
 import { mirrorMaterial } from './mirrorMaterial.js'
@@ -125,7 +126,7 @@ function Scene({ quality, sectors, progress, veiled, compiled, onCompiled, onRea
       <PulleyScene sector={byId(SPINE_IDS.A)} progress={progress} veiled={veiled} water={water} />
       <TurntableScene sector={byId(SPINE_IDS.B)} which="B" progress={progress} veiled={veiled} water={water} />
       <TurntableScene sector={byId(SPINE_IDS.C)} which="C" progress={progress} veiled={veiled} water={water} />
-      {MIRRORS.map((k) => (
+      {MIRRORS.filter(hasKit).map((k) => (
         <BranchScene key={k} stop={k} sector={byId(BRANCH_IDS[k])} progress={progress} veiled={veiled} water={water} />
       ))}
       <Prism progress={progress} water={water} />
