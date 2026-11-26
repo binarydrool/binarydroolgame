@@ -92,3 +92,6 @@ export default function Rays({ water }) {
   })
   return <mesh geometry={geometry} material={material} renderOrder={35} frustumCulled={false} />
 }
+
+// Every shader program this file builds, for the Node shader check (test/shaders.test.js).
+export const SHADERS = [{ name: 'rays', vertexShader: VERT, fragmentShader: FRAG }]

@@ -147,3 +147,6 @@ export default function Sparkles() {
     <points geometry={geometry} material={material} renderOrder={order} frustumCulled={false} />
   )
 }
+
+// Every shader program this file builds, for the Node shader check (test/shaders.test.js).
+export const SHADERS = [{ name: 'frame sparkles', vertexShader: VERT, fragmentShader: FRAG }]

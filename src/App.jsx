@@ -18,13 +18,15 @@ import { FullMap, LegendMap } from './map/Maps.jsx'
 import DevPanel from './DevPanel.jsx'
 
 // The whole page, in three phases:
-//  'frame' — the painted portal frame. The 3D world loads underneath it,
-//            builds every shader and draws a few frames to get ready, then
-//            rests. Once it is ready the painting holds for
-//            opening.autoStartDelay, then the glide starts on its own (a
-//            click or any key starts it sooner).
-//  'glide' — both draw for about 2.5 s: the camera glides into his eyes and
-//            the painting melts into the live world (World → Player.jsx).
+//  'frame' — the page starts black. Under the black, the live painted frame
+//            and the 3D world both load, build every shader and draw a few
+//            frames to get ready (the world then rests). Once both are
+//            ready, the live painting fades in (opening.fadeInSeconds; no
+//            still picture ever shows), and opening.autoStartDelay later the
+//            glide starts on its own (a click or any key starts it sooner).
+//  'glide' — both draw for about 3 s: the camera glides to just behind the
+//            man (third person) and the painting melts into the live world,
+//            where the 3D man stands right where he was painted (Player.jsx).
 //  'world' — you walk the disc. "click to look around" shows until the
 //            first click (browsers lock the mouse only after a click). The
 //            legend map sits bottom right; M opens the full map. The painted
@@ -35,7 +37,7 @@ import DevPanel from './DevPanel.jsx'
 // At start the GPU is asked for once (gpu.js): its kind picks the quality
 // ladder's starting step (weak built-in graphics start at a lower resolution).
 
-const PREVIEW = typeof location !== 'undefined' ? statesMode(location.search) : 'normal'
+const PREVIEW = DEV && typeof location !== 'undefined' ? statesMode(location.search) : 'normal' // ?states previews: dev only
 const BASE_SECTORS = makeSectors()
 
 function useTooSmall() {
@@ -70,6 +72,7 @@ export default function App() {
   const [everLocked, setEverLocked] = useState(false)
   const [mapOpen, setMapOpen] = useState(false)
   const [frameGone, setFrameGone] = useState(false)
+  const shown = frameReady && worldReady // the live painting fades in from black
   const progress = useProgress()
   const sectors = useMemo(() => (PREVIEW !== 'normal' ? applyStates(BASE_SECTORS.map((s) => ({ ...s })), PREVIEW) : applyProgress(BASE_SECTORS, progress)), [progress])
   const small = useTooSmall()
@@ -99,13 +102,13 @@ export default function App() {
     }
   }, [])
 
-  // the auto start: once the world is ready, hold the painting, then go
+  // the auto start: once both are ready, fade in, hold a moment, then go
   useEffect(() => {
-    if (phase !== 'frame' || !worldReady || !frameReady || small || wantIn) return
-    return after(config.opening.autoStartDelay, () => setWantIn(true))
-  }, [phase, worldReady, frameReady, small, wantIn])
+    if (phase !== 'frame' || !shown || small || wantIn) return
+    return after(config.opening.fadeInSeconds + config.opening.autoStartDelay, () => setWantIn(true))
+  }, [phase, shown, small, wantIn])
 
-  // a click or any key while the painting holds starts the glide right away
+  // a click or any key during the fade (or the hold) starts the glide right away
   useEffect(() => {
     if (phase !== 'frame') return
     const go = () => setWantIn(true)
@@ -123,7 +126,7 @@ export default function App() {
 
   // the glide starts when it's wanted AND the world is ready
   useEffect(() => {
-    if (!wantIn || !worldReady || phase !== 'frame' || small) return
+    if (!wantIn || !shown || phase !== 'frame' || small) return
     glide.start = solveStart(window.innerWidth, window.innerHeight)
     glide.t0 = null
     glide.p = 0
@@ -131,7 +134,7 @@ export default function App() {
     pace.holdRebase = true // the glide times itself on the clock
     grace()
     setPhase('glide')
-  }, [wantIn, worldReady, phase, small])
+  }, [wantIn, shown, phase, small])
 
   // a too-small window: free the mouse, close the map, and skip a glide to its end
   useEffect(() => {
@@ -218,20 +221,11 @@ export default function App() {
 
   return (
     <main className={`game phase-${phase}`}>
-      {/* the world mounts once the painting is up, so the painting comes first */}
-      {frameReady && (
-        <World
-          quality={quality}
-          scale={scale}
-          sectors={sectors}
-          progress={progress}
-          running={worldRunning}
-          onReady={onWorldReady}
-          onGlideDone={onGlideDone}
-          onLock={onLock}
-        />
-      )}
+      {/* the world and the painting both load under the black at once */}
+      <World quality={quality} scale={scale} sectors={sectors} progress={progress} running={worldRunning} onReady={onWorldReady} onGlideDone={onGlideDone} onLock={onLock} />
+
       {(phase !== 'world' || !frameGone) && <Frame quality={quality} scale={scale} running={frameRunning} asleep={phase === 'world'} onReady={onFrameReady} />}
+      {phase !== 'world' && <div className={`blackout ${shown ? 'is-gone' : ''}`} style={{ transitionDuration: `${config.opening.fadeInSeconds}s` }} aria-hidden="true" />}
       {inWorld && !locked && !mapOpen && (
         <div className={`controls-hint ${everLocked ? 'is-short' : ''}`}>
           {everLocked ? (
@@ -239,7 +233,7 @@ export default function App() {
           ) : (
             <>
               <span>click to look around</span>
-              <span>W A S D or arrows to walk · Shift to hurry · E to use · M for the map</span>
+              <span>W A S D or arrows to walk · Shift to jog · E to use · M for the map · V first person</span>
               <span>Esc frees the mouse</span>
             </>
           )}

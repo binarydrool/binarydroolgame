@@ -26,9 +26,10 @@ uniform float uDunes;
 varying vec3 vWorld;
 varying vec3 vNormal;
 ${NOISE}
-// the slow rolling mounds, flattened right at the gate's foot so the column stands cleanly
+// the slow rolling mounds, flat around the Gate (so the column stands cleanly
+// and the man lands on the painting's flat sand); the same as world/ground.js
 float duneAt(vec2 xz) {
-  return (fbmN(xz * 0.045, 3) - 0.5) * 2.0 * uDunes * smoothstep(${config.world.gate.radius.toFixed(2)}, ${(config.world.gate.radius + 2.5).toFixed(2)}, length(xz));
+  return (fbmN(xz * 0.045, 3) - 0.5) * 2.0 * uDunes * smoothstep(${config.world.sand.dunesFrom.toFixed(2)}, ${config.world.sand.dunesTo.toFixed(2)}, length(xz));
 }
 void main() {
   vec4 wp = modelMatrix * vec4(position, 1.0);
@@ -79,6 +80,8 @@ uniform float uCausticReach;
 uniform float uGrain;
 uniform vec4 uSparkle;     // strength, radius (m), share of cells, reach (m)
 uniform float uRippleReach;
+uniform vec4 uStoneLight[8]; // the lantern's lit stones: x, z, strength (0 = dark), glow radius squared
+uniform vec3 uStoneColor;
 varying vec3 vWorld;
 varying vec3 vNormal;
 ${NOISE}
@@ -119,6 +122,15 @@ float glints(vec2 p, float t, float px) {
   float beats = 40.0 + floor(hash12(cell + 5.5) * 40.0);   // 40..79 breaths per 300 s (3.8 to 7.5 s each)
   float tw = 0.5 + 0.5 * sin(t * TAU * beats / 300.0 + h * 50.0);
   return shape * tw * tw * tw;
+}
+// the fine ripples' height (meters): long crests, gently bent by slow noise,
+// sharper on top than in the troughs. (Run 3 dropped this function by
+// mistake, which broke the whole floor: npm test now compiles every shader.)
+float ripple(vec2 p) {
+  float warp = fbmN(p * 0.12 + 3.0, 2) * 6.0;
+  float r = sin(dot(p, vec2(0.83, 0.56)) * (TAU / uRippleSize) + warp);
+  r = 1.0 - abs(r);
+  return (r - 0.5) * uRipple * (0.6 + 0.4 * vnoise(p * 0.2));
 }
 void main() {
   // the mounds' slope (smooth, from the vertex shader)
@@ -215,6 +227,19 @@ void main() {
   float sk = uSparkle.x * exp(-(r - uGateR) * 0.4) * (1.0 - smoothstep(uSparkle.w * 0.5, uSparkle.w, dist));
   if (sk > 0.002) col += uGateColor * glints(p, uClock, px) * sk * uPulse;
   col += uGateColor * exp(-(r - uGateR) * 1.6) * 0.5 * uPulse;   // the bright seam where the column meets the sand
+
+  // the lantern's light pooled on the sand around its post, and each lit
+  // stone's warm glow (only worked out near the lantern)
+  vec2 toLamp = p - uLampPos.xz;
+  if (dot(toLamp, toLamp) < 144.0) {
+    col += lampLight(vWorld, n) * base * 1.6;
+    for (int k = 0; k < 8; k++) {
+      vec4 s = uStoneLight[k];
+      if (s.z <= 0.0) continue;
+      vec2 d = p - s.xy;
+      col += uStoneColor * base * s.z * exp(-dot(d, d) / max(s.w, 0.01));
+    }
+  }
 
   gl_FragColor = vec4(applyFog(col, vWorld), 1.0);
 }
@@ -323,3 +348,6 @@ export default function Sand({ quality, water, sectors }) {
   })
   return <mesh ref={ref} geometry={geometry} material={material} renderOrder={0} frustumCulled={false} />
 }
+
+// Every shader program this file builds, for the Node shader check (test/shaders.test.js).
+export const SHADERS = [{ name: 'sand', vertexShader: VERT, fragmentShader: FRAG }]

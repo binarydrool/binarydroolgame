@@ -23,11 +23,13 @@ export default function Interact() {
     let best = null
     if (glide.phase === 'world' && !live.mapOpen && usables.size) {
       ray.setFromCamera(center, state.camera)
-      ray.far = I.reach + 1.7 // reach is measured from your feet's spot, the eyes are higher
+      // aimed from the camera (the center dot), but the reach counts from him
+      ray.far = live.camToMan + I.reach + 1
       let bestD = Infinity
       for (const u of usables) {
         if (!u.object?.visible || !u.enabled()) continue
         const hit = ray.intersectObject(u.object, false)[0]
+        if (hit && Math.hypot(hit.point.x - live.x, hit.point.z - live.z) > I.reach) continue
         if (hit && hit.distance < bestD) {
           bestD = hit.distance
           best = u

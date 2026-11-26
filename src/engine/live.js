@@ -10,4 +10,9 @@ export const live = {
   near: null, // { full: [ids], cheap: [ids] }: the sectors near you (World → SectorLod, 4 times a second)
   landing: { x: 0, z: 10 }, // where the glide set you down (Player.jsx), for ?dev's jump to the Gate
   teleport: null, // ?dev: { x, z, yaw } — Player.jsx moves you there on its next frame
+  // the man, for ManModel.jsx: where he stands (y = the sand), which way he
+  // faces (yaw), how fast he goes (m/s) and how much of him shows (fade: 0 in first person)
+  man: { x: 0, y: 0, z: 10, yaw: 0, speed: 0, fade: 1 },
+  camToMan: 3, // about how far the camera is from him (meters), so using things reaches from him, not the camera
+  blockers: [], // upright posts you and the camera can't pass through: { x, z, r, h } (meters)
 }

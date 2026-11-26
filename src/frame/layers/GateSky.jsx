@@ -26,7 +26,7 @@ import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { AdditiveBlending } from 'three'
 import { usePortal, useLayer, color, gatePulse, introTime, beat, smooth, introLine, edgesOpen, verticalShift, liveGate, gateLightEdges, INTRO_DONE } from '../layout.js'
-import { NOISE, useShader } from '../glsl.js'
+import { NOISE, useShader, VERT as LAYER_VERT } from '../glsl.js'
 
 const FRAG = /* glsl */ `
 uniform sampler2D uImage;
@@ -317,3 +317,9 @@ function IntroLine({ gate, order, colors }) {
     </mesh>
   )
 }
+
+// Every shader program this file builds, for the Node shader check (test/shaders.test.js).
+export const SHADERS = [
+  ...[[1, 2, 2], [1, 2, 3], [2, 3, 4]].map((o) => ({ name: `frame gate sky ${o}`, vertexShader: LAYER_VERT, fragmentShader: FRAG, defines: { Q_OCT: o[0], R_OCT: o[1], N_OCT: o[2] } })),
+  { name: 'frame gate lines', vertexShader: LAYER_VERT, fragmentShader: LINE_FRAG },
+]

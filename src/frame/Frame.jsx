@@ -6,7 +6,7 @@ import FrameDriver from '../engine/FrameDriver.jsx'
 import { GL_OPTIONS } from '../engine/gpu.js'
 import ContextWatch from '../engine/ContextWatch.jsx'
 import { CAMERA_FOV, CAMERA_Z, LayerContext, PortalContext, computeLayout, overscanFor, usePortal } from './layout.js'
-import { glide, paintBox } from '../opening/align.js'
+import { glide } from '../opening/align.js'
 import cleanUrl from '../assets/clean-desktop.jpg'
 import figureUrl from '../assets/figure-desktop.png'
 import Scene from './layers/Scene.jsx'
@@ -20,8 +20,8 @@ import Finish from './layers/Finish.jsx'
 
 // THE PAINTED FRAME: the portal from binarydrool.com in its finished state
 // (the same art and live layers, copied into src/frame/ from artifacts/), drawn
-// full window. It holds while the 3D world gets ready underneath, then the
-// glide starts on its own (App.jsx). During the glide the 3D world
+// full window. It gets ready under the black (App.jsx), shows only live (no
+// still picture), then the glide starts on its own. During the glide the 3D world
 // (World.jsx) zooms and melts this whole wrapper away (glide.frameEl), so it
 // stays lined up with the 3D gate.
 
@@ -47,20 +47,15 @@ const FRAME_CONFIG = { ...config.frame, intro: {}, performance: config.performan
 export default function Frame({ quality, scale, running, asleep, onReady }) {
   const wrap = useRef(null)
   const [ready, setReady] = useState(false)
-  const [vp, setVp] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }))
-  const box = useMemo(() => paintBox(vp.w, vp.h), [vp])
 
   useEffect(() => {
     glide.frameEl = wrap.current
-    const onResize = () => setVp({ w: window.innerWidth, h: window.innerHeight })
-    window.addEventListener('resize', onResize)
     return () => {
-      window.removeEventListener('resize', onResize)
       if (glide.frameEl === wrap.current) glide.frameEl = null
     }
   }, [])
 
-  // the 3D context dropped out: hide the canvas, the still picture under it shows
+  // the 3D context dropped out: hide the canvas (the dark background shows)
   const onLost = useCallback(() => setReady(false), [])
   const sceneReady = useCallback(() => {
     setReady(true)
@@ -69,11 +64,6 @@ export default function Frame({ quality, scale, running, asleep, onReady }) {
 
   return (
     <div ref={wrap} className={`frame ${asleep ? 'is-asleep' : ''}`} aria-label="The painted gate. The way in opens on its own.">
-      <div className="frame-poster" style={{ left: box.left, top: box.top, width: box.W, height: box.H }}>
-        <img src={cleanUrl} alt="" draggable="false" />
-        <img src={figureUrl} alt="" draggable="false" />
-        <span className="frame-poster-shade" />
-      </div>
       <Canvas
         className={`frame-canvas ${ready ? 'is-in' : ''}`}
         linear

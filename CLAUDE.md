@@ -1,6 +1,6 @@
 # binarydroolgame
 
-A first person 3D puzzle game, set inside a switched-off computer on the sea
+A third person 3D puzzle game (V: first person), set inside a switched-off computer on the sea
 floor, that teaches how computers really work, from one bit up to a running program.
 It runs on the web, on desktops only (Chrome, Safari, Firefox), with mouse and keyboard.
 
@@ -14,10 +14,15 @@ It runs on the web, on desktops only (Chrome, Safari, Firefox), with mouse and k
 ## Stack
 
 Vite 8, React 19, three.js 0.187, React Three Fiber 9, postprocessing. Plain
-JavaScript (no TypeScript). Tests: `node --test` (built in, no extra packages).
+JavaScript (no TypeScript). Tests: `node --test` (built in). Dev-only
+packages: `glslang-validator-prebuilt-predownloaded` (the shader check) and
+`gltfpack` (compresses the man's model in `tools/build-man.mjs`).
 
 - `npm run build` builds into `dist/`.
-- `npm test` runs `test/*.test.js` in plain Node.
+- `npm test` runs `test/*.test.js` in plain Node, including the shader
+  check (`test/shaders.test.js`).
+- `vite.config.js` points `three` at `src/engine/three.js` (three with a
+  quiet `Clock` for React Three Fiber: THREE.Clock is deprecated).
 - `npm run local` builds and serves at http://localhost:4173. **That one is for
   the user, not for Claude.**
 
@@ -28,7 +33,12 @@ JavaScript (no TypeScript). Tests: `node --test` (built in, no extra packages).
 - `src/opening/`: lining up the 3D world with the painting (`align.js`).
 - `src/frame/`: the painted portal frame (copied from the portal; its layers in `layers/`).
 - `src/world/`: the 3D world (sand with the sector seams, the Gate column,
-  orb, binary, rays, bits, water and dome, the player, post effects).
+  orb, binary, rays, bits, water and dome, the player and third person
+  camera (`Player.jsx`), the man (`ManModel.jsx`), the sand's height in
+  plain JS (`ground.js`), post effects).
+- `public/models/`: `man.glb` (CC0, Quaternius) and its license.
+- `tools/build-man.mjs`: rebuilds `man.glb` from the original FBX (run by
+  hand, never by the game or the build).
 - `src/sectors/`: the 33 sectors (`sectors.js`), the disc's math (`geometry.js`,
   shared by the world, the maps and the tests), what's near (`nearby.js`).
 - `src/progress/`: the unlock chain, sector states and saving (`progress.js`,
@@ -40,9 +50,10 @@ JavaScript (no TypeScript). Tests: `node --test` (built in, no extra packages).
 - `src/engine/`: the frame loop (`loop.js`), the quality ladder and GPU kinds
   (`ladder.js`, plain JS), the GPU check (`gpu.js`), the canvas hook
   (`FrameDriver.jsx`), live shared state (`live.js`), the `?perf` meter,
-  `?dev` (`dev.js`), sound (`sound.js`).
+  the one link (`env.js`: dev tools on locally), sound (`sound.js`).
 - `test/`: Node tests: sectors, the ladder (with replays of real frame
-  timings), progress and saving, and the puzzle solvers.
+  timings), progress and saving, the puzzle solvers, the man's model and
+  the sand height, and every shader compiled.
 - `artifacts/`: a reference shelf (the portal's code and art). **The game
   never imports from it.**
 
@@ -70,16 +81,23 @@ numbers in components. Code reads `config.*` directly.
 - Keep `?perf` (target fps, real fps, pacing, missed beats, quality, GPU,
   pixel ratio, draw scale and size) working.
 
-## Hidden switches
+## Hidden switches (one link: `src/engine/env.js`)
 
-- `?perf`: the full frame meter. `?states` / `?states=all`: preview sector
-  states (display only). `?dev`: click a sector on either map to jump there,
-  plus a panel (reset progress, solve this sector, unlock everything).
-  Without `?dev`, none of that exists for players.
+- **Locally** (`npm run local` → localhost or 127.0.0.1) the dev tools and
+  the full `?perf` meter are on by default: click a sector on either map to
+  jump there, the dev panel (reset progress, solve this sector, unlock
+  everything), and `?states` / `?states=all` previews. F hides or shows
+  the meter. `?play` turns all of that off (test as a player).
+- **Any other host** (the public site): no dev tools at all (`?dev` does
+  nothing); the meter only with `?perf`.
 
 ## Tests
 
-- `npm test` must pass with no failures. Every puzzle's rules live in plain
+- `npm test` must pass with no failures. Every file with GLSL in it
+  exports `SHADERS` (each program it builds, with its defines); the
+  shader check builds them exactly as three.js does for WebGL 2 and
+  compiles and links them with glslangValidator. A new shader file must
+  list its programs there or the test fails. Every puzzle's rules live in plain
   JS under `src/levels/` (no three.js) and get a Node solver test that
   proves every layer can be solved. The unlock chain and saving have tests
   too; keep them passing when they change.

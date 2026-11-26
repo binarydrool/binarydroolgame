@@ -93,3 +93,6 @@ export default function Orb({ quality }) {
     </mesh>
   )
 }
+
+// Every shader program this file builds, for the Node shader check (test/shaders.test.js).
+export const SHADERS = [{ name: 'orb', vertexShader: VERT, fragmentShader: FRAG }]

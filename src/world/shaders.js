@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react'
-import { Color, ShaderMaterial } from 'three'
+import { Color, ShaderMaterial, Vector3, Vector4 } from 'three'
 import config from '../game.config.js'
 export { NOISE } from '../frame/glsl.js'
 
@@ -20,6 +20,16 @@ uniform float uPulse;
 uniform vec3 uHorizonC;
 uniform vec4 uHorizon;   // strength, width (m), height (0..1), unused
 uniform vec2 uHorizonFade;
+uniform vec3 uLampPos;    // the lantern's flame (world, meters)
+uniform vec3 uLampColor;  // its light right now (color × strength; black when dark)
+uniform float uLampReach; // how far its glow reaches (meters)
+// the lantern's soft light on a point with normal n (sand, stones, the man)
+vec3 lampLight(vec3 p, vec3 n) {
+  vec3 d = uLampPos - p;
+  float r = length(d);
+  float k = exp(-(r * r) / (uLampReach * uLampReach));
+  return uLampColor * k * (0.35 + 0.65 * max(dot(n, d / max(r, 1e-3)), 0.0));
+}
 // the Gate's faint glow over the horizon, seen from anywhere on the disc:
 // a soft pillar of light in the Gate's direction, narrower the further you are
 vec3 gateHorizon(vec3 dir) {
@@ -73,6 +83,13 @@ export function makeWaterUniforms() {
     uHorizonC: { value: new Color(w.horizonGlow.color) },
     uHorizon: { value: [w.horizonGlow.strength, w.horizonGlow.width, w.horizonGlow.height, 0] },
     uHorizonFade: { value: [w.horizonGlow.fadeFrom, w.horizonGlow.fadeTo] },
+    // the lantern's light (LanternScene.jsx sets these every frame)
+    uLampPos: { value: new Vector3(0, -100, 0) },
+    uLampColor: { value: new Color(0, 0, 0) },
+    uLampReach: { value: config.lantern.glowReach },
+    // the lit stones' warm glow on the sand (x, z, strength, 0), Sand.jsx
+    uStoneLight: { value: Array.from({ length: 8 }, () => new Vector4(0, 0, 0, 0)) },
+    uStoneColor: { value: new Color(config.lantern.litColor).multiplyScalar(config.lantern.stoneSandGlow) },
   }
 }
 

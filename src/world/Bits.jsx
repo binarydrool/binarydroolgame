@@ -48,6 +48,9 @@ void main() {
 }
 `
 
+// the vertex shader needs fogAmount too (declared there, defined in WATER)
+const BITS_VERT = `${WATER}\n${VERT.replace('float fogAmount(float dist);\n', '')}`
+
 const FRAG = /* glsl */ `
 uniform sampler2D uAtlas;
 uniform vec3 uGold;
@@ -124,11 +127,9 @@ export default function Bits({ quality, water }) {
     }),
     [water, atlas, s],
   )
-  // the vertex shader needs fogAmount too (declared there, defined here)
-  const vert = useMemo(() => `${WATER}\n${VERT.replace('float fogAmount(float dist);\n', '')}`, [])
   const material = useMaterial(
-    { uniforms, vertexShader: vert, fragmentShader: FRAG, transparent: true, depthWrite: false, blending: AdditiveBlending },
-    [uniforms, vert],
+    { uniforms, vertexShader: BITS_VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, blending: AdditiveBlending },
+    [uniforms],
   )
   useFrame((state) => {
     uniforms.uTime.value = state.clock.elapsedTime
@@ -138,3 +139,6 @@ export default function Bits({ quality, water }) {
   })
   return <points geometry={geometry} material={material} renderOrder={40} frustumCulled={false} />
 }
+
+// Every shader program this file builds, for the Node shader check (test/shaders.test.js).
+export const SHADERS = [{ name: 'bits', vertexShader: BITS_VERT, fragmentShader: FRAG }]

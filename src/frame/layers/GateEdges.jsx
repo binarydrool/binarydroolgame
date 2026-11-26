@@ -231,3 +231,6 @@ export default function GateEdges() {
     </group>
   )
 }
+
+// Every shader program this file builds, for the Node shader check (test/shaders.test.js).
+export const SHADERS = [{ name: 'frame drips', vertexShader: DRIP_VERT, fragmentShader: DRIP_FRAG }]

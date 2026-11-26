@@ -2,6 +2,278 @@
 
 ---
 
+## Run 4: floor fix, shader test, screen rate, opening, third person man, one link, Lantern
+
+**Model:** Claude Opus 5.5 (`claude-opus-5-5`).
+
+**Read this first:** I still can't see the game (no browser allowed). This
+time every shader is compiled by a real GLSL compiler in `npm test`, so a
+broken shader can't slip through again. How things *look* (brightness, the
+man's clothes, the melt) is checked only by reading and by numbers.
+
+### The floor bug (exact cause and fix)
+
+- **Cause:** Run 3 rewrote the sand shader and deleted the `ripple()`
+  function by mistake, but `main()` still called it 3 times. Your GPU said
+  "no matching overloaded function found" (its way of saying "no such
+  function"). The whole sand program failed, so the sand never drew and
+  you saw the dark water behind it. The stones and the lantern looked dim
+  because their light was tuned to sit on lit sand.
+- **Fix:** `ripple()` is back in `src/world/Sand.jsx`. I checked every
+  other shader: the new compile check (below) passes all 30 programs.
+- **THREE.Clock notice:** it came from inside React Three Fiber, which still
+  makes a `THREE.Clock` for each canvas. `vite.config.js` now points `three`
+  at `src/engine/three.js`. That file is three plus a quiet `Clock` stand-in,
+  and our frame loop writes its time. The deprecated Clock (and its warning
+  text) is gone from the bundle.
+
+### The shader test (how it works)
+
+- `test/shaders.test.js`, run by `npm test`:
+  1. Every file with GLSL in it exports `SHADERS`, the programs it builds
+     with their defines (for example the sky at each quality level). A
+     test fails if a shader file forgets to list them.
+  2. Those files are bundled for Node with rolldown, which Vite already
+     uses (JSX handled, pictures stubbed).
+  3. A real `THREE.WebGLRenderer` builds each program. It gets a stand-in
+     WebGL 2 context that records what it's given. So the source checked is
+     byte for byte what three hands your browser: its prefix, `#include`
+     chunks, defines and GLSL ES 3.00 conversion.
+  4. Each vertex and fragment pair is compiled **and linked** by Khronos's
+     `glslangValidator`, the reference GLSL compiler. It comes from the npm
+     dev package `glslang-validator-prebuilt-predownloaded` and works offline
+     on your Intel Mac.
+- **Proof it works:** with Run 3's sand put back in, the test fails with
+  `'ripple' : no matching overloaded function found` at **line 226**. That
+  is the exact line your browser named. The check also caught one mistake
+  of mine this run (in the man's shader) before you ever saw it.
+- Errors print the shader's name, the line and the offending source line.
+
+### The 66 Hz and the needless step downs (exact cause and fix)
+
+- **Cause:** Brave's frame timestamps wobble by about 1 to 2 ms around the
+  true 16.7 ms beat. The old guess took the **fast edge** of the gaps (the
+  20th percentile) and averaged only the gaps near it, so short gaps always
+  pulled it low. It also **believed any faster rate at once**. Replaying a
+  true 60 Hz screen with that wobble through the Run 3 loop: 1 ms gave 64
+  to 68 Hz, 1.5 to 2 ms gave 70 to 81 Hz.
+- **Why that stepped down:** the ladder judged real 60 fps against the
+  imagined rate. Once the guess passed about 69 Hz, 60 fps counted as "under
+  52 of 60" and two such seconds stepped it down. The replay walked from
+  1.25x all the way to 30 fps in under a minute, with 0% missed beats. And
+  since 60 fps never looked "smooth" against 66 Hz, it could never step back up.
+- **Fix (`src/engine/loop.js`):**
+  - Each window of 30 frame gaps uses its **median** (the rate frames really
+    arrive at). The median is snapped to a real screen rate (48, 50, 60,
+    72, 75, 90, 100, 120, 144, 165) and must agree with 70% of the window's
+    gaps.
+  - The guess changes only after 2 windows in a row agree (5 for a slower
+    rate, which must also be as steady as a real screen). A screen faster
+    than the frames arriving can never be assumed.
+  - **A steady second is never slow:** 2% or fewer missed beats at the full
+    rate means no step down, whatever else.
+  - When drawing every refresh, a frame that only *looks* early because of
+    a wobbly timestamp is drawn anyway. Skipping it used to cause a fake
+    missed beat that blocked step ups.
+  - The **60 fps cap is strict now**: a 75 Hz screen draws every other
+    refresh (37.5 fps), 144 Hz every third (48 fps). It used to draw 75 and
+    72 fps there. The knob is `performance.maxOverTarget`.
+- Unknown GPUs (Brave says just "Brave") still start at 1.25x, and they step
+  up to 1.5x after 90 smooth seconds. If Brave's name is only "Brave", the
+  debug renderer name is now asked for too (Brave may still hide it).
+- **Tests:** your numbers replayed (60 fps, 100% on beat, 0% missed, with
+  0.5, 1, 1.5 and 2 ms of timestamp wobble, 5 minutes each) never step
+  down, read 60 Hz, and step up to 1.5x. A true 120 Hz screen gives 120 Hz,
+  every other refresh, 60 fps. A true 75 Hz screen gives 75 Hz and 37.5 fps.
+  The old tests (slow GPU, real 50 Hz, stalls) still pass.
+
+### The opening, just the zoom
+
+- The page starts **black**. Under the black, the live painting and the 3D
+  world both load and build every shader (compile plus warm-up frames).
+  **No still picture ever shows**: the poster images are gone.
+- Once both are ready, the live moving painting fades in (0.9 s,
+  `opening.fadeInSeconds`). **0.6 s later** (`autoStartDelay`) the glide starts.
+- The glide (2.8 s) ends **just behind the man**, over his right shoulder,
+  looking a little down toward the Gate. The 3D man stands exactly where the
+  painted man stands. The sand is now flat out to 13 m from the center
+  (`sand.dunesFrom`), so his feet sit on the painted ground.
+- **The melt is softer:** the hole's edge is twice as wide, with a long
+  smooth tail. The fade runs over almost the whole glide (0.15 to 0.95),
+  and both ease smoothly.
+- A click or any key during the fade starts the glide sooner. "click to look
+  around" still shows after landing (now with Shift to jog and V).
+
+### Your man (where he came from)
+
+- **Source:** "Animated Human" by **Quaternius** (Tomás Laulhé), from
+  OpenGameArt (https://opengameart.org/content/animated-human-low-poly). No
+  login needed. **License: CC0 1.0** (public domain). The text is saved in
+  `public/models/man.LICENSE.txt`. It came as FBX only.
+- **Internet use:** one web search to find the model, its OpenGameArt page,
+  the one zip, and npm installs. Nothing else.
+- `tools/build-man.mjs` (run by hand once, kept so it can be redone):
+  - converts the FBX to glTF in Node
+  - keeps Idle, Walk and Run, in place
+  - sizes him to 1.82 m (eyes about 1.7 m) and turns him to face forward
+  - **adds a hood** around his head (same mesh, skinned to the head)
+  - tags each vertex with its part (hoodie, pants, boots, skin, hood) and
+    its spot on his back
+  - compresses with gltfpack (meshopt). Result: **`public/models/man.glb`,
+    102.8 kB**.
+- **Dressed by our own shader** (`src/world/ManModel.jsx`, colors in
+  `config.man`):
+  - dark hoodie, hood up, dark cargo pants, boots
+  - the **thin glowing pentagon in a circle** drawn on his upper back
+  - the Gate's gold light on him, and its **rim light** on his edges
+    (stronger when he stands between you and the Gate, like the painting)
+  - the lantern's light, and the fog
+- **Feet don't slide:** idle, walk and jog blend by speed on one shared
+  stride phase. The clips' own speeds were measured by the build script
+  (`walkStride` 1.79, `runStride` 6.15 m/s).
+- **Cheap:**
+  - one skinned mesh and one material: **one draw call**
+  - his bones only move while he's on screen
+  - his code and the glTF loader load as their own 77.5 kB chunk, in
+    parallel, under the black
+
+### Third person camera and V
+
+- The camera is behind him and a little above his right shoulder, with
+  smooth follow. The mouse circles it (pitch −55° to +45°).
+- W A S D walk him relative to the camera. He turns smoothly to face where
+  he goes. **Shift is a light jog** (4.8 m/s).
+- It **pulls in** whenever the Gate column, the lantern post or the sand
+  would be in the way, then slides back out gently. He also can't walk
+  through the post now.
+- **Near something you can use** (within 5 m) it eases in to 2.1 m, closer
+  over his shoulder.
+- The center dot, E and click aim from the camera, but **reach counts from
+  him** (3.2 m).
+- **V** switches to first person (his eyes; he dissolves away) and back, in
+  0.45 s.
+
+### One link (dev tools on locally)
+
+- `src/engine/env.js`: on **localhost or 127.0.0.1** (`npm run local`):
+  - the full meter is on
+  - all dev tools are on: map click jumps, and the dev panel (reset, solve
+    this sector, unlock everything)
+  - `?states` previews work
+  - **F** hides or shows the meter
+- **`?play`** turns all of that off, to test as a player.
+- **Any other host:** no dev tools at all (`?dev` does nothing there), and
+  the meter only with `?perf`.
+
+### A clearer Lantern
+
+- The blink is brighter. Its light now **falls on the sand, the post, the
+  stones and you**, with a soft pool about 5 m around the post, so a lit or
+  dark slot reads up close. A little stays on in a dark slot so the post
+  never goes black.
+- The start's double flash is a clearly **bluer and stronger light**
+  (`#86c8ff`).
+- **Dark stones** are lighter stone with a faint pale edge. **Lit stones**
+  glow warm gold *instantly* and light the sand around them. Each flip
+  makes a **soft click** (made on the spot, no sound file).
+- **Layer notches:** 1, 2 or 3 small glowing notches on the post's Gate
+  side for Learn, Prove, Master. No words.
+- All stone, hologram and placeholder shapes catch more light (they were
+  nearly black: the colors are linear, so a dark grey became about 4%).
+- The lantern logic didn't change; its tests all pass.
+
+### Power up design (written into GAME_DESIGN.md; build in Run 5)
+
+- Walking is the base. Shift is a light jog from the start.
+- **Run Stone** (Ring 1): a binary ASCII message you can read only after
+  level 7 (First Words). It tells you an action to do on the stone (for
+  example turn around 3 times on it). Doing it unlocks Run: much faster,
+  Shift runs.
+- **Wing Stone** (Ring 2): an equation carved in stone. Light x in bits on
+  it to unlock Fly: jump, hover and glide fast. With Fly, clicking an
+  **unlocked** sector on the map flies you there.
+- Both are optional and get solver tests when built. In dev mode
+  everything is unlocked. The Controls table has V and both power ups.
+
+### npm test
+
+**36 tests, 36 pass, 0 fail, no warnings.** New tests:
+- the shader check (3 tests)
+- the replays of your report, 120 Hz and 75 Hz
+- the snapping
+- the man's model file
+- the sand height
+- the one link
+
+`npm run build`: no warnings.
+
+### The config knobs that matter most
+
+- `opening`: `fadeInSeconds`, `autoStartDelay`, `glideSeconds`, `melt.feather`.
+- `player.camera`: `distance`, `pivotHeight`, `shoulder`, `startPitch`,
+  `follow`, `closeDistance`, `firstPersonKey`. Also `player.jogSpeed` and
+  `player.turnSpeed`.
+- `man`:
+  - clothes: `hoodie`, `pants`, `boots`, `skin`
+  - light: `light`, `gateLight`, `rim`
+  - the badge: `badgeHeight`, `badgeRadius`, `badgeGlow`
+- `lantern`: `lampLight`, `startLight`, `glowReach`, `litGlow`,
+  `stoneEdge`, `stoneSandGlow`, `clickVolume`. Also `lighthouse.strength`
+  and `startColor`.
+- `performance`: `maxOverTarget` (the 60 cap on 75/144 Hz screens),
+  `screenRates`, `refreshConfirm`, `steadyMissedShare`.
+- `world.sand.dunesFrom` / `dunesTo`: where the mounds start.
+
+### How to test
+
+`npm run local`, then open **http://localhost:4173** (dev tools and meter
+on). Add `?play` to see it as a player. Ctrl+C in the terminal stops it.
+If something is black or odd, the console (Cmd+Option+J) names any error.
+
+### Sizes (before → after)
+
+| | Run 3 | Run 4 |
+| --- | --- | --- |
+| first (main) JS chunk | 1,372.16 kB (gzip 384.40) | 1,382.52 kB (gzip 388.78) |
+| man chunk (code + glTF loader) | none | 77.51 kB (gzip 23.31) |
+| CSS | 7.84 kB | 7.72 kB |
+| the man's model | none (a cutout of the painting) | `man.glb` 102.8 kB |
+| painting images | 443 + 60 kB | same |
+
+### What looks weak or I couldn't do
+
+- **Not seen in a browser.** These are judged by reading only:
+  - the brightness near the lantern and in Ring 1
+  - the man's colors and badge size
+  - how the melt looks
+  - whether the camera feels right
+  Every number for them is in `config`.
+- **The man is low poly.** The source model's head is big and its hands
+  hang at its sides (the painted man's hands are in his front pockets). The
+  hood is a simple shell; from behind it reads as a hood, but up close it
+  is plain. The pose at the melt is close to the painting, not exact.
+- **75 Hz and 144 Hz screens now run at 37.5 and 48 fps** to honor "60 fps
+  at most". Set `performance.maxOverTarget` to 0.3 to let 75 Hz draw every
+  refresh.
+- A *real* 50 Hz screen with very wobbly timestamps would still be taken
+  for 60 Hz. A struggling GPU looks the same, and I chose to never be
+  fooled by the GPU.
+- The shader check needs the x64 glslangValidator binary. That's fine on
+  your Intel Mac; an Apple Silicon Mac would need Rosetta.
+
+### Checks
+
+- `.git/config` has **no `[remote]`**. Nothing was pushed, and there was no
+  GitHub or Vercel use.
+- No keychain or password prompt appeared.
+- Nothing outside this folder was changed. (The downloaded zip sat in
+  Claude's own scratch folder, which is not part of the project.)
+- No server or watcher was started; nothing is left running.
+- Committed locally with the existing git identity (no config changed).
+
+---
+
+
 ## Run 3: speed, fixes, lantern, Milestone 3, Level 1
 
 **Model:** Claude Opus 5.5 (`claude-opus-5-5`).

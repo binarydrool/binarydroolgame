@@ -152,3 +152,6 @@ export default function BinaryRain({ quality, water }) {
   })
   return <mesh ref={ref} geometry={geometry} material={material} renderOrder={30} frustumCulled={false} />
 }
+
+// Every shader program this file builds, for the Node shader check (test/shaders.test.js).
+export const SHADERS = [{ name: 'binary rain', vertexShader: VERT, fragmentShader: FRAG }]

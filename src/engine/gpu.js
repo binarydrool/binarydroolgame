@@ -15,7 +15,7 @@ export function probeGpu() {
     if (!gl) return out
     out.webgl = true
     let name = String(gl.getParameter(gl.RENDERER) || '')
-    if (!name || /^webkit webgl$|^webgl$|^mozilla$/i.test(name.trim())) {
+    if (!name || /^webkit webgl$|^webgl$|^mozilla$|^brave$/i.test(name.trim())) {
       const ext = gl.getExtension('WEBGL_debug_renderer_info')
       if (ext) name = String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || name)
     }

@@ -5,7 +5,7 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { usePortal, useLayer, color } from '../layout.js'
-import { NOISE, useShader } from '../glsl.js'
+import { NOISE, useShader, VERT as LAYER_VERT } from '../glsl.js'
 
 const HALO = 2.6 // the drawn square is this many times the orb's diameter (room for the glow)
 
@@ -81,3 +81,6 @@ export default function Orb() {
     </group>
   )
 }
+
+// Every shader program this file builds, for the Node shader check (test/shaders.test.js).
+export const SHADERS = [2, 3].map((n) => ({ name: `frame orb ${n}`, vertexShader: LAYER_VERT, fragmentShader: FRAG, defines: { OCTAVES: n } }))

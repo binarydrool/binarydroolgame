@@ -6,7 +6,7 @@ import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { AdditiveBlending } from 'three'
 import { usePortal, useLayer, color, introTime, beat, smooth, introLine, verticalShift, liveGate } from '../layout.js'
-import { NOISE, useShader } from '../glsl.js'
+import { NOISE, useShader, VERT as LAYER_VERT } from '../glsl.js'
 
 // The picture. During the opening it starts in the dark: the gate is shut
 // (black) except for the part that has opened, and the gate's light spreads
@@ -240,3 +240,10 @@ export default function Scene() {
     </group>
   )
 }
+
+// Every shader program this file builds, for the Node shader check (test/shaders.test.js).
+export const SHADERS = [
+  { name: 'frame base', vertexShader: LAYER_VERT, fragmentShader: BASE_FRAG },
+  ...[2, 3].map((n) => ({ name: `frame rays ${n}`, vertexShader: LAYER_VERT, fragmentShader: RAYS_FRAG, defines: { RAY_LAYERS: n } })),
+  ...[1, 2].map((n) => ({ name: `frame caustics ${n}`, vertexShader: LAYER_VERT, fragmentShader: CAUSTIC_FRAG, defines: { ITER: 3, CAUSTIC_LAYERS: n } })),
+]

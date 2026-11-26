@@ -72,3 +72,6 @@ export default function Backdrop({ water }) {
   })
   return <mesh ref={ref} geometry={geometry} material={material} renderOrder={-10} frustumCulled={false} />
 }
+
+// Every shader program this file builds, for the Node shader check (test/shaders.test.js).
+export const SHADERS = [{ name: 'backdrop', vertexShader: VERT, fragmentShader: FRAG }]

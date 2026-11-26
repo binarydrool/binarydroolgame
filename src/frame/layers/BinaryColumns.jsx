@@ -462,3 +462,9 @@ function Pops({ atlas }) {
   if (p.on === false) return null
   return <mesh ref={mesh} geometry={geometry} material={material} renderOrder={order + 3} frustumCulled={false} />
 }
+
+// Every shader program this file builds, for the Node shader check (test/shaders.test.js).
+export const SHADERS = [
+  { name: 'frame binary', vertexShader: VERT, fragmentShader: FRAG },
+  { name: 'frame binary pops', vertexShader: POP_VERT, fragmentShader: POP_FRAG },
+]

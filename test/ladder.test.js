@@ -64,15 +64,17 @@ test('the GPU picks the starting step: weak Intel graphics start lower, strong G
 
 // Runs the real frame loop with a fake clock. next(i, t) gives the gap to
 // the next rAF call (ms). Returns the loop's live numbers after `seconds`.
-async function replay(next, seconds, setup) {
+async function replay(next, seconds, setup, { dpr = 1, watch } = {}) {
   let t = 0
   let cb = null
+  globalThis.window = { devicePixelRatio: dpr }
   globalThis.document = { hidden: false, addEventListener() {} }
   globalThis.performance = { now: () => t }
   globalThis.requestAnimationFrame = (f) => ((cb = f), 1)
   globalThis.cancelAnimationFrame = () => {}
   const loop = await import(`../src/engine/loop.js?replay=${Math.random()}`)
   setup?.(loop)
+  loop.onStep((step) => watch?.(step, loop.pace, t))
   loop.addDriver({ wants: () => true, tick() {} })
   for (let i = 0; t < seconds * 1000; i++) {
     const f = cb
@@ -80,6 +82,7 @@ async function replay(next, seconds, setup) {
     f(t)
     t += next(i, t)
   }
+  delete globalThis.window
   return loop.pace
 }
 
@@ -124,4 +127,65 @@ test('smooth frames stay at the starting step (60 Hz, and 120 Hz drawing every o
   assert.equal(pace.step, 0)
   assert.equal(pace.divider, 2)
   assert.ok(Math.abs(pace.fps - 60) < 1.5)
+})
+
+// a 60 Hz screen whose timestamps wobble: each frame lands on its vsync
+// plus a random error (Brave on the 2018 MacBook Pro: about 1 to 2 ms)
+function wobbly(hz, sd, seed) {
+  const r = seeded(seed)
+  const gauss = () => Math.sqrt(-2 * Math.log(r() + 1e-12)) * Math.cos(2 * Math.PI * r())
+  let vsync = 0
+  let t = 0
+  return () => {
+    vsync += 1000 / hz
+    const next = Math.max(t + 2.5, vsync + gauss() * sd)
+    const gap = next - t
+    t = next
+    return gap
+  }
+}
+
+test('the Run 3 report: 60.0 fps, 100% on beat, 0% missed never steps down (and the screen reads 60 Hz, not 66)', async () => {
+  for (const sd of [0.5, 1, 1.5, 2]) {
+    const downs = []
+    let maxHz = 0
+    const pace = await replay(wobbly(60, sd, 21), 300, (loop) => loop.startAt(1), {
+      dpr: 2,
+      watch: (step, p, t) => {
+        if (step > 1) downs.push(`${(t / 1000).toFixed(0)} s → step ${step}`)
+      },
+    })
+    maxHz = pace.refreshHz
+    assert.equal(maxHz, 60, `jitter ${sd} ms: screen reads ${maxHz} Hz`)
+    assert.deepEqual(downs, [], `jitter ${sd} ms: never steps down`)
+    assert.ok(pace.fps > 59 && pace.fps < 61, `${pace.fps.toFixed(1)} fps`)
+    assert.ok(pace.missed < 0.01)
+    // an unknown GPU starts at 1.25x, and after a long smooth stretch it may step up to 1.5x
+    assert.equal(pace.step, 0, `jitter ${sd} ms: stepped up after the smooth stretch (step ${pace.step})`)
+  }
+})
+
+test('a true 120 Hz screen: 120 Hz found, every other refresh drawn (60 fps), no step down', async () => {
+  const pace = await replay(wobbly(120, 0.3, 4), 120, (loop) => loop.startAt(1), { dpr: 2, watch: (step) => assert.ok(step <= 1, 'no step down') })
+  assert.equal(pace.refreshHz, 120)
+  assert.equal(pace.divider, 2)
+  assert.ok(Math.abs(pace.fps - 60) < 1, `${pace.fps.toFixed(1)} fps`)
+})
+
+test('a true 75 Hz screen: 75 Hz found, every other refresh drawn (37.5 fps, never over 60), no step down', async () => {
+  const pace = await replay(wobbly(75, 0.3, 8), 120, (loop) => loop.startAt(1), { dpr: 2, watch: (step) => assert.ok(step <= 1, 'no step down') })
+  assert.equal(pace.refreshHz, 75)
+  assert.equal(pace.divider, 2)
+  assert.ok(Math.abs(pace.fps - 37.5) < 1, `${pace.fps.toFixed(1)} fps`)
+})
+
+test('screen rates snap to real ones only', async () => {
+  globalThis.document = { hidden: false, addEventListener() {} }
+  const { snapRate, dividerFor } = await import(`../src/engine/loop.js?snap=${Math.random()}`)
+  assert.equal(snapRate(66), 0)
+  assert.equal(snapRate(59.4), 60)
+  assert.equal(snapRate(143), 144)
+  assert.equal(snapRate(74.2), 75)
+  assert.deepEqual([60, 61, 75, 90, 100, 120, 144, 165].map((hz) => dividerFor(hz, 60)), [1, 1, 2, 2, 2, 2, 3, 3])
+  for (const hz of [48, 50, 60, 72, 75, 90, 100, 120, 144, 165]) assert.ok(hz / dividerFor(hz, 60) <= 60 * 1.05, `${hz} Hz stays at or under 60 fps`)
 })

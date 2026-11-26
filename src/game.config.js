@@ -20,22 +20,26 @@ const SEA_FOG = '#06303d' // the fog color: what distance fades into
 const GOLD = '#ffd27a' // the gate's warm gold
 
 const config = {
-  // ── THE OPENING: the painted frame, then the glide into his eyes ──────
+  // ── THE OPENING: black, the live painting fades in, then the glide ────
+  // The page starts black while every shader is built under it. Once the
+  // painting and the 3D world are both ready, the live painting fades in;
+  // a moment later the camera glides to just behind the man (third person),
+  // as the painting melts into the 3D world with him in the same spot.
   opening: {
-    autoStartDelay: 1.5, // seconds the painting holds once the 3D world is ready, then the glide starts on its own (a click or any key starts it sooner)
-    glideSeconds: 2.5, // how long the glide into his eyes takes
+    fadeInSeconds: 0.9, // the live painting fades in from black over this long
+    autoStartDelay: 0.6, // seconds after the fade in, the glide starts on its own (a click or any key starts it sooner)
+    glideSeconds: 2.8, // how long the glide to behind his shoulder takes
     glideCurve: 2.2, // how it eases: 1 = steady, 2 = gentle start and landing, 3 = slower start and longer landing
-    endPitch: 10, // where you look at the end of the glide (degrees; + = a little up toward the gate)
-    endFov: 68, // the camera's field of view once you are him (degrees, up and down)
-    // The melt: the painting opens from the man outward (a soft round hole)
-    // and fades, showing the live world behind it. Shares of the glide (0 to 1).
+    endFov: 68, // the camera's field of view in the world (degrees, up and down)
+    // The melt: the painting opens from the man outward (a very soft round
+    // hole) and fades, showing the live world behind it. Shares of the glide (0 to 1).
     melt: {
       center: { x: 49.6, y: 74 }, // where the hole starts (percent of the picture): on the man
-      start: 0, // when the hole starts opening
-      end: 0.8, // when it has opened past every corner
-      feather: 0.22, // how soft its edge is (share of the screen's diagonal)
-      fadeFrom: 0.35, // the whole painting also fades out from here...
-      fadeTo: 0.9, // ...to here
+      start: 0.05, // when the hole starts opening
+      end: 0.9, // when it has opened past every corner
+      feather: 0.45, // how soft its edge is (share of the screen's diagonal; bigger = a softer, gentler change)
+      fadeFrom: 0.15, // the whole painting also fades out from here...
+      fadeTo: 0.95, // ...to here
     },
     // Where things are in the painting, so the 3D world lines up with it
     // when the glide starts (measured on the 1254 px painting).
@@ -53,11 +57,58 @@ const config = {
     eyeHeight: 1.7, // meters
     startDistance: 10, // how far from the gate's center you start (meters); the glide ends here
     walkSpeed: 3.2, // meters per second
-    runSpeed: 6.5, // with Shift held
+    jogSpeed: 4.8, // with Shift held: a light jog (a faster Run is a power up, from Run 5)
     acceleration: 10, // how quickly you get up to speed and stop (bigger = snappier)
     mouseSensitivity: 0.0022, // radians of turn per pixel of mouse movement
-    maxPitch: 80, // how far up or down you can look (degrees)
+    maxPitch: 80, // how far up or down you can look in first person (degrees)
     gateClearance: 0.7, // how close you can get to the gate column's surface (meters)
+    turnSpeed: 9, // how quickly he turns to face where he walks (bigger = snappier)
+    // The camera. Third person: behind him and a little above his right
+    // shoulder, following smoothly; the mouse orbits it. V switches to first
+    // person (his eyes) and back.
+    camera: {
+      firstPersonKey: 'v', // switches first person ↔ third person
+      distance: 3.2, // how far behind him (meters)
+      pivotHeight: 1.75, // the point it circles: this high above his soles (meters)...
+      shoulder: 0.45, // ...and this far to his right (meters)
+      startPitch: -7, // where it looks when you land (degrees; − = a little down)
+      minPitch: -55, // how far down it can look in third person (degrees)
+      maxPitch: 45, // ...and up
+      follow: 14, // how tightly it follows him (bigger = tighter; smaller = floatier)
+      clearance: 0.3, // it stays this far from the Gate column, the lantern post and the sand (meters)...
+      minDistance: 0.45, // ...pulling in, but never closer to him than this
+      releaseSpeed: 3, // how fast it slides back out once nothing is in the way
+      closeRange: 5, // near something you can use (within this many meters of him)...
+      closeDistance: 2.1, // ...it eases in this close...
+      closeShoulder: 0.38, // ...and this far over his shoulder, so aiming is easy
+      closeSpeed: 2.5, // how quickly it eases in and out
+      switchSeconds: 0.45, // how long the V switch takes
+    },
+  },
+
+  // ── YOUR MAN (third person) ─────────────────────────────────────────
+  // Quaternius's CC0 "Animated Human" (public/models/man.glb, made by
+  // tools/build-man.mjs), dressed like the painting. Colors are his clothes.
+  man: {
+    model: 'models/man.glb', // the file in public/
+    hoodie: '#2a2b2e', // dark hoodie (and its hood, up)
+    pants: '#3b3a33', // dark cargo pants
+    boots: '#2e261e', // boots
+    skin: '#8c6c58', // face and hands
+    light: 1.1, // how much of the water's light from above he catches (0 = black)
+    gateLight: 1.6, // the Gate's gold light on him...
+    gateReach: 22, // ...fading over this many meters from the column...
+    gateFar: 0.12, // ...to this much, anywhere on the disc
+    rim: 1.3, // the Gate's light wrapping his edges (the painting's rim light)
+    rimColor: '#ffd98a',
+    badgeColor: '#e6eef0', // the thin glowing pentagon in a circle on his back
+    badgeGlow: 1.5, // how bright it glows
+    badgeHeight: 1.33, // its middle, this high above his soles (meters)
+    badgeRadius: 0.075, // the circle's radius (meters)
+    badgeLine: 0.006, // its lines' width (meters)
+    walkStride: 1.79, // the Walk clip's speed at 1x (meters per second; measured by tools/build-man.mjs, so feet don't slide)
+    runStride: 6.15, // the Run clip's speed at 1x
+    blendSpeed: 8, // how quickly idle, walk and run blend into each other
   },
 
   // ── THE WORLD: the whole disc ────────────────────────────────────────
@@ -130,6 +181,8 @@ const config = {
       rippleHeight: 0.07, // how tall the ripples are (meters)
       rippleSize: 1.6, // meters between ripples
       dunes: 0.35, // the slow rolling mounds (meters tall)
+      dunesFrom: 13, // the sand is flat out to this far from the Gate's center (meters; where you land it matches the painting)...
+      dunesTo: 26, // ...and the mounds are full height from here
       caustics: 0.75, // the moving light patterns on the sand (0 = none, 1 = strong)
       causticsSharpness: 6, // how thin the caustic lines are up close (8 = very thin; lower = softer, calmer)
       causticsSoftFar: 2.5, // ...and far away, where thin lines would flicker (they soften toward this)
@@ -255,6 +308,17 @@ const config = {
   performance: {
     targetFps: 60, // frames per second while things run well (never more)
     fallbackFps: 30, // the last step of the ladder: low quality at this rate (still evenly paced)
+    maxOverTarget: 0.05, // a screen may be drawn up to this share above the target (0.05: a 61 Hz screen still draws every refresh). Faster screens draw every 2nd or 3rd refresh, so 75 Hz → 37.5 fps, 144 Hz → 48 fps. Raise to 0.3 to let 75 Hz draw every refresh
+    // The screen's refresh rate is measured from the frames (loop.js) and
+    // snapped to one of these real rates (Hz). It changes only on strong,
+    // steady evidence, and never to a rate faster than the frames really arrive.
+    screenRates: [48, 50, 60, 72, 75, 90, 100, 120, 144, 165],
+    refreshWindow: 30, // frames per measuring window
+    refreshSnap: 0.035, // a window's typical (median) frame gap must be within this share of a real rate's...
+    refreshAgree: 0.7, // ...and at least this share of its frames must sit on that beat (within 10%)
+    refreshConfirm: 2, // windows in a row that must agree before a faster (or the first) rate is believed
+    refreshConfirmSlow: 5, // ...or a slower one, which must also be as steady as a real screen:
+    refreshTight: 0.01, // its gaps within this share of the beat (a struggling GPU is never this even)
     // The draw resolution comes first on the ladder: device pixels per CSS
     // pixel (never above the screen's own; 2 on a retina Mac). Each step down
     // draws fewer pixels before any effect is cut.
@@ -262,11 +326,12 @@ const config = {
     // Where the ladder starts, by the GPU the browser reports (gpu.js): the
     // render scale to start at. Weak = Intel and other built-in graphics;
     // unknown = a name we can't read (Safari says "Apple GPU" for all).
-    gpuStart: { strong: 1.5, unknown: 1.25, weak: 1 },
+    gpuStart: { strong: 1.5, unknown: 1.25, weak: 1 }, // (Brave hides the name: unknown)
     effectsResolution: 0.5, // the glow (bloom) is worked out at this fraction of the drawn size
     quality: 'auto', // 'auto' = the ladder steps by itself. Or force 'high', 'medium', 'low'
     dropBelowFps: 52, // a second is slow when the frame rate is under this (at a 60 target; scaled for 30)...
     missedBeatShare: 0.15, // ...or when more than this share of its frames missed their beat (took 2+ refreshes)
+    steadyMissedShare: 0.02, // a second with at most this share of missed beats and its full frame rate is never slow (never a step down)
     dropAfterSeconds: 2, // this many slow seconds in a row → one step down
     hitchMs: 250, // a single frame longer than this (a stall) is left out of the judging; the rest of that second still counts
     graceSeconds: 3, // after a quality change (or a pause), wait this long before judging again
@@ -304,8 +369,8 @@ const config = {
     height: 34, // how tall the beam of light is (meters)
     width: 2.6, // how wide it is at the bottom (meters)
     color: '#ffd27a', // a lit slot (1)
-    startColor: '#bfe6ff', // the pale blue double flash that marks the start of a pattern
-    strength: 0.5, // how bright the beam is when lit (0 to 1; not too bright)
+    startColor: '#86c8ff', // the pale blue double flash that marks the start of a pattern (clearly bluer than a lit slot)
+    strength: 0.62, // how bright the beam is when lit (0 to 1; not too bright)
     darkGlow: 0.08, // how much of it stays on when the slot is dark (so you still know where it is)
     fogLeft: 0.12, // the beam sees the fog this much thinner (share of its density: 0 = ignores fog, 1 = normal), so it shows from the Gate (about half of it at 195 m)
   },
@@ -345,7 +410,19 @@ const config = {
     arcRadius: 5, // the stones stand in an arc this far in front of the lantern (meters)
     arcDegrees: 84, // how wide the arc is (degrees)
     litColor: '#ffc861', // a lit stone glows warm gold
-    stoneColor: '#4a4a46', // a dark stone
+    litGlow: 1.1, // how bright a lit stone glows
+    stoneColor: '#6b6a63', // a dark (unlit) stone
+    stoneEdge: 0.18, // the faint pale edge on an unlit stone, so you can see it in the dark (0 = none)
+    stoneSandGlow: 0.9, // how much a lit stone lights the sand around it...
+    stoneGlowRadius: 0.9, // ...and how far that glow spreads (meters)
+    glowReach: 5, // how far the lantern's light reaches on the sand, the stones and you (meters)
+    lampLight: 2.4, // how strong that light is when a slot is lit (1)
+    startLight: 2.8, // ...and in the pale blue start flash
+    darkLight: 0.12, // ...and what's left in a dark slot (0), so the post never goes black
+    flameGlow: 2.2, // how bright the flame itself is when lit
+    clickVolume: 0.22, // the soft click when a stone flips (0 = silent)
+    notchColor: '#ffd98a', // the small glowing notches on the post: 1, 2 or 3 for Learn, Prove, Master
+    postRadius: 0.35, // you and the camera stay this far from the post's middle (meters)
     lampColor: '#ffd27a', // the lantern's lit flame
     chime: 0.18, // the soft chime's loudness (0 = silent, 1 = loud)
     flashSeconds: 1.2, // the stones flash this long when they match

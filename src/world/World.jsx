@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
 import { BoxGeometry, TextureLoader } from 'three'
 import config from '../game.config.js'
@@ -7,13 +7,13 @@ import ContextWatch from '../engine/ContextWatch.jsx'
 import { GL_OPTIONS } from '../engine/gpu.js'
 import { pace } from '../engine/loop.js'
 import cleanUrl from '../assets/clean-desktop.jpg'
-import figureUrl from '../assets/figure-desktop.png'
 import { makeWaterUniforms } from './shaders.js'
 import Backdrop from './Backdrop.jsx'
 import Sand from './Sand.jsx'
 import Orb from './Orb.jsx'
 import GateColumn from './GateColumn.jsx'
-import Man from './Man.jsx'
+// the man (and the glTF loader) load as their own chunk, in parallel, under the black
+const ManModel = lazy(() => import('./ManModel.jsx'))
 import BinaryRain from './BinaryRain.jsx'
 import Rays from './Rays.jsx'
 import Bits from './Bits.jsx'
@@ -38,7 +38,7 @@ import { live } from '../engine/live.js'
 // The draw resolution comes from the quality ladder (scale: device pixels
 // per CSS pixel). Draw order (renderOrder): water backdrop, sand (with the
 // sector seams and looks), orb, lighthouse beam, gate column, the man
-// (glide only), binary, rays, holograms, floating bits.
+// (third person, ManModel.jsx), binary, rays, holograms, floating bits.
 export default function World({ quality, scale, sectors, progress, running, onReady, onGlideDone, onLock }) {
   const [compiled, setCompiled] = useState(false)
   return (
@@ -62,7 +62,7 @@ export default function World({ quality, scale, sectors, progress, running, onRe
 }
 
 function Scene({ quality, sectors, progress, compiled, onCompiled, onReady, onGlideDone, onLock }) {
-  const [image, figure] = useLoader(TextureLoader, [cleanUrl, figureUrl])
+  const image = useLoader(TextureLoader, cleanUrl)
   const water = useMemo(() => makeWaterUniforms(), [])
   const [near, setNear] = useState(() => new Set())
   // ready once everything is compiled and a few real frames are drawn
@@ -79,7 +79,7 @@ function Scene({ quality, sectors, progress, compiled, onCompiled, onReady, onGl
       <Sand quality={quality} water={water} sectors={sectors} />
       <Orb quality={quality} />
       <GateColumn quality={quality} water={water} image={image} />
-      <Man water={water} figure={figure} />
+      <ManModel water={water} />
       <BinaryRain quality={quality} water={water} />
       <Rays water={water} />
       <Bits quality={quality} water={water} />

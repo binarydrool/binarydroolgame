@@ -7,8 +7,9 @@ disagree, this file wins (or gets updated on purpose).
 
 ## 1. What it is
 
-- A **first person 3D puzzle game** that teaches how computers really work,
-  from one bit up to a running program.
+- A **third person 3D puzzle game** (you see your man from behind; **V**
+  switches to first person and back) that teaches how computers really
+  work, from one bit up to a running program.
 - A **pre game to intro computer science**, for smart kids and curious adults.
 - **Challenging, not a quiz.**
 - **Web only, desktop, mouse and keyboard.** No phones.
@@ -98,8 +99,10 @@ disagree, this file wins (or gets updated on purpose).
   hang on the nearby sectors hook (only near sectors, plus every new one, are
   mounted), so far ones cost nothing.
 - **Using things**: a tiny soft dot marks the center of the view. Things you
-  can use glow softly when you look at them within reach (3.2 m), and the dot
-  brightens. E or a click uses them.
+  can use glow softly when the dot is on them and they are within reach of
+  the man (3.2 m), and the dot brightens. E or a click uses them. Aiming is
+  from the camera; near something you can use, the camera eases in closer
+  over his shoulder so aiming is easy.
 - **Solved sectors stay lit.**
 
 ## 5. How it teaches and stays hard
@@ -216,6 +219,13 @@ Gate. The note inside says **"you won ♥"** in a handwriting style font.
   free to play with.
 - Wrong answers just don't work; matching is checked whenever a stone
   changes. No game over.
+- **Reading it up close** (Run 4): the lantern's blink lights the sand, the
+  post, the stones and the man around it with a soft warm glow, so every
+  slot (light or dark) reads up close; the start's double flash is a clearly
+  bluer light. A dark stone is plain stone with a faint pale edge; a lit one
+  glows warm gold at once and lights the sand by it. Each flip clicks
+  softly. Small glowing notches on the post's Gate side show the layer: one
+  for Learn, two for Prove, three for Master (no words).
 - All the rules are plain JavaScript (`src/levels/lantern.js`); Node tests
   solve every layer.
 
@@ -236,6 +246,24 @@ Gate. The note inside says **"you won ♥"** in a handwriting style font.
 - **Constellation**
 - **Shattered Painting**: a slide puzzle of the artist's own art.
 - **Mirror Maker**: teaches light bouncing.
+
+### Power ups (optional side unlocks; built in Run 5)
+
+- **Walking stays the base.** From the start, **Shift is a light jog**.
+- **Run**: a carved **Run Stone** in Ring 1 shows a short binary (ASCII)
+  message. You can't read it until level 7 (First Words) teaches letters.
+  The message tells you a simple thing to do on the stone (for example
+  "TURN 3", meaning turn around three times standing on it). Doing it
+  unlocks **Run**: much faster than the jog; Shift then runs.
+- **Fly**: a **Wing Stone** in Ring 2 shows an equation carved in stone
+  (for example x + 0011 = 1010). Solve for x and light x in bits on the
+  stone (its row of small stones) to unlock **Fly**: jump, hover and glide
+  fast across the disc. With Fly, clicking a sector on the map flies you
+  there, but only to sectors you have unlocked.
+- Both are **optional**: never on the main path, never needed to finish.
+  Their rules go in plain JS under `src/levels/` with solver tests (the
+  message decodes to an action the stone checks; the equation has exactly
+  one x that fits in the stone's bits). In dev mode everything is unlocked.
 
 ## 9. Extras
 
@@ -267,29 +295,61 @@ Gate. The note inside says **"you won ♥"** in a handwriting style font.
 | Input | Action |
 | --- | --- |
 | Click | Lock the mouse and look (or start the opening glide early) |
+| Mouse | Look: in third person the camera circles him |
 | Esc | Free the mouse, or close the map |
-| W A S D or arrow keys | Walk |
-| Shift | Walk faster |
-| E or click | Use what's under the center dot (within reach) |
-| M | Open or close the full map |
-| F | Frame rate meter (`?perf` for the full one) |
+| W A S D or arrow keys | Walk (he turns to face where he goes) |
+| Shift | A light jog (with the Run power up: run) |
+| V | First person (his eyes) ↔ third person (behind him) |
+| E or click | Use what's under the center dot (within his reach) |
+| M | Open or close the full map (with the Fly power up: click an unlocked sector to fly there) |
+| F | Show or hide the frame rate meter (on by default when run locally) |
+| Run power up | Shift runs (Run 5) |
+| Fly power up | Jump, hover and glide; map flights (Run 5) |
+
+### You: the man and the camera
+
+- **Your man** stands, walks and jogs in 3D: Quaternius's CC0 "Animated
+  Human" (`public/models/man.glb`, built by `tools/build-man.mjs`),
+  dressed like the painting: dark hoodie with the hood up, dark cargo
+  pants, boots, and the thin glowing pentagon in a circle on his back. His
+  eyes are about 1.7 m up. The Gate's gold light rims his edges and the fog
+  takes him like the world.
+- **He faces where he moves** and turns smoothly; idle, walk and jog blend
+  by speed, on one stride phase, so his feet don't slide.
+- **The camera**: third person, behind and a little above his right
+  shoulder, smooth follow; the mouse circles it around him. It never goes
+  into the Gate column, the lantern post or the sand (it pulls in when
+  something is in the way). Near something you can use it eases in closer.
+  **V** switches to first person (his eyes; he dissolves away) and back.
+- **Cheap**: one skinned mesh, one material (one draw call); his bones move
+  only while he's on screen.
 
 ## 12. Opening
 
-The game opens on the **same painted portal frame as binarydrool.com**. The
-still painting holds while the 3D world gets ready underneath; once it is
-ready, after a short pause (1.5 s), the camera **glides into the man's eyes
-on its own** as the painting melts into the live 3D world, in one smooth
-move. A click or any key starts it sooner. Browsers only lock the mouse after
-a click, so on landing a soft "click to look around" note (with the
-controls) shows until the first click.
+The page starts **black**. Under the black, the live painted portal frame
+(the **same painting as binarydrool.com**) and the 3D world both load,
+build every shader and draw a few frames. No still picture ever shows.
+Once both are ready, the **live, moving painting fades in** (0.9 s), and
+about **0.6 s later the camera glides to just behind the man** (third
+person: him from behind, facing the Gate, the same view as the painting)
+as the painting melts softly into the live 3D world. The 3D man stands
+exactly where the painted man stands, so he stays in the same spot through
+the melt. A click or any key during the fade starts the glide sooner.
+Browsers only lock the mouse after a click, so on landing a soft "click to
+look around" note (with the controls) shows until the first click.
 
 ## 13. Performance and testing
 
 - **60 fps, evenly paced**, driven by `requestAnimationFrame` and the
   display's own refresh (never `setTimeout`). A 60 Hz screen draws every
   frame; a 120 Hz screen (ProMotion) draws every other frame, so the pacing
-  stays even. Never more than 60.
+  stays even. Never more than 60: a 75 Hz screen draws every other refresh
+  (37.5 fps), 144 Hz every third (48 fps) (`performance.maxOverTarget`).
+- **The screen's rate** is measured from the frames: each window's typical
+  (median) gap is snapped to a real screen rate (48, 50, 60, 72, 75, 90,
+  100, 120, 144, 165 Hz), and the guess changes only when several windows in
+  a row agree (a slower rate must also be as steady as a real screen's).
+  A screen faster than the frames really arriving is never assumed.
 - **Auto quality ladder, resolution first**: every step is a draw
   resolution (device pixels per CSS pixel, never above the screen's own)
   plus an effects level plus a frame rate. On a retina screen: 1.5x high →
@@ -303,7 +363,8 @@ controls) shows until the first click.
   GPU") at 1.25x, strong GPUs at 1.5x (`performance.gpuStart`), so the first
   seconds are already smooth.
 - **Stepping down**: a second is slow when the frame rate is under about 52
-  fps or more than 15% of its frames missed their beat. Two slow seconds in a
+  fps or more than 15% of its frames missed their beat, and **never** when
+  hardly a beat was missed (2% or less) at the full rate. Two slow seconds in a
   row → one step down. A single stall over 250 ms (a shader compiling) is left
   out of the count, never the whole second. A slow GPU is never mistaken for
   a slow screen: a slower refresh is only believed when its beat is as steady
@@ -323,11 +384,19 @@ controls) shows until the first click.
   stalls, the quality step and draw scale, the GPU the browser reports, the
   screen's pixel ratio and the real drawn size in pixels. A hidden `?states`
   shows a sample mix of sector states.
-- **`?dev`** (testing only; without it none of this exists): clicking any
-  sector on the corner map or the full map drops you near its middle (9 m
-  toward the Gate, so you don't land inside its hologram), facing the Gate;
-  clicking the Gate area drops you at the landing spot. A small panel:
-  reset progress, solve the sector you stand in, unlock everything.
+- **One link** (`src/engine/env.js`): when the game runs on this computer
+  (`npm run local`: localhost or 127.0.0.1), the dev tools and the full
+  meter are **on by default**: clicking any sector on the corner map or the
+  full map drops you near its middle (9 m toward the Gate, so you don't land
+  inside its hologram), facing the Gate; clicking the Gate area drops you
+  at the landing spot; a small panel: reset progress, solve the sector you
+  stand in, unlock everything; `?states` previews still work. F hides or
+  shows the meter. **`?play`** turns all of it off there (test as a
+  player). On any other host (the public site) none of the dev tools exist
+  and the meter is hidden unless the address has `?perf`.
+- **Shader check**: `npm test` builds every GLSL program the way three.js
+  does for WebGL 2 and compiles and links it with Khronos's glslangValidator,
+  so a broken shader fails the tests.
 - The render loop stops when the tab is hidden.
 - A small window shows a "make the window bigger" note.
 
@@ -348,9 +417,9 @@ controls) shows until the first click.
 
 - [x] **M1**: walk the Gate area (the painted opening, the glide, the Gate column).
 - [x] **M2**: the full disc, the 33 sectors with their seams and state looks, the legend map and the full map.
-- [x] **M3**: the sector system (unlocking, states, saving), holograms, using things, `?dev`, the lantern lighthouse and Level 1 (Lantern) playable. (Run 3: built and Node-tested; not yet seen in a browser by Claude.)
+- [x] **M3**: the sector system (unlocking, states, saving), holograms, using things, `?dev`, the lantern lighthouse and Level 1 (Lantern) playable. (Run 3: built and Node-tested; not yet seen in a browser by Claude. Run 4: the floor fixed, third person man, the one link, a clearer Lantern.)
 - [ ] **M4**: the light, mirror and receiver system.
-- [ ] **M5**: the Ring 1 levels (Signal, L).
+- [ ] **M5**: the Ring 1 levels (Signal, L), plus the Run Stone and Wing Stone power ups (planned for Run 5).
 - [ ] **M6**: the Ring 2 levels (Arithmetic, O).
 - [ ] **M7**: the Ring 3 levels (Logic and Light, V).
 - [ ] **M8**: the Ring 4 levels (The Machine, E).
@@ -359,7 +428,7 @@ controls) shows until the first click.
 
 ## 15. Standing rules for every run
 
-- No headless browsers. Check with `npm run build` only. Never leave a server running.
+- No headless browsers. Check with `npm run build` and `npm test` (which also compiles every shader). Never leave a server running.
 - Never touch the keychain or git config; no GitHub, remotes, pushes or Vercel.
 - Work only inside this folder. `artifacts/` is a reference shelf: the game never imports from it.
 - All npm commands use `--cache /Users/pat/projects/binarydroolgame/.cache/npm`. No npx.

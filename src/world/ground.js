@@ -1,0 +1,55 @@
+import config from '../game.config.js'
+
+// THE SAND'S HEIGHT in plain JavaScript: the same slow mounds the sand's
+// vertex shader raises (Sand.jsx: duneAt, from frame/glsl.js's noise), so
+// the man's feet, the camera and the lantern stand on the sand you see.
+// (The GPU works in 32-bit floats, this in 64-bit: they agree to well
+// under a centimeter.)
+const fract = (v) => v - Math.floor(v)
+function hash12(x, y) {
+  let a = fract(x * 0.1031)
+  let b = fract(y * 0.1031)
+  let c = fract(x * 0.1031)
+  const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33)
+  a += d
+  b += d
+  c += d
+  return fract((a + b) * c)
+}
+function vnoise(x, y) {
+  const ix = Math.floor(x)
+  const iy = Math.floor(y)
+  const fx = x - ix
+  const fy = y - iy
+  const ux = fx * fx * (3 - 2 * fx)
+  const uy = fy * fy * (3 - 2 * fy)
+  const a = hash12(ix, iy)
+  const b = hash12(ix + 1, iy)
+  const c = hash12(ix, iy + 1)
+  const d = hash12(ix + 1, iy + 1)
+  return a + (b - a) * ux + (c - a + (d - c - b + a) * ux) * uy
+}
+function fbmN(x, y, n) {
+  let v = 0
+  let amp = 0.5
+  for (let i = 0; i < n; i++) {
+    v += amp * vnoise(x, y)
+    // p = r * p * 2.03 + 17.1, r = mat2(0.8, -0.6, 0.6, 0.8) (column major)
+    const nx = (0.8 * x + 0.6 * y) * 2.03 + 17.1
+    const ny = (-0.6 * x + 0.8 * y) * 2.03 + 17.1
+    x = nx
+    y = ny
+    amp *= 0.5
+  }
+  return v / (1 - 2 * amp)
+}
+const smoothstep = (a, b, v) => {
+  const t = Math.max(0, Math.min(1, (v - a) / (b - a)))
+  return t * t * (3 - 2 * t)
+}
+
+// The sand's height (meters) at a spot on the disc.
+export function groundAt(x, z) {
+  const s = config.world.sand
+  return (fbmN(x * 0.045, z * 0.045, 3) - 0.5) * 2 * s.dunes * smoothstep(s.dunesFrom, s.dunesTo, Math.hypot(x, z))
+}

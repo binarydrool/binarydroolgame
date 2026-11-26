@@ -7,7 +7,7 @@ import { EffectComposer, Bloom, Vignette, Noise } from '@react-three/postprocess
 import { BlendFunction } from 'postprocessing'
 import { Vector2 } from 'three'
 import { usePortal, useLayer, color, introTime, beat, smooth } from '../layout.js'
-import { useShader } from '../glsl.js'
+import { useShader, VERT as LAYER_VERT } from '../glsl.js'
 
 const HAZE_FRAG = /* glsl */ `
 uniform vec3 uColor;
@@ -90,3 +90,6 @@ export default function Finish() {
     </>
   )
 }
+
+// Every shader program this file builds, for the Node shader check (test/shaders.test.js).
+export const SHADERS = [{ name: 'frame haze', vertexShader: LAYER_VERT, fragmentShader: HAZE_FRAG }]

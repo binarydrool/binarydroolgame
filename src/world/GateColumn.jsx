@@ -222,3 +222,6 @@ export default function GateColumn({ quality, water, image }) {
   // drawn after the orb (which sits inside it), so the orb glows through
   return <mesh ref={ref} geometry={geometry} material={material} renderOrder={20} />
 }
+
+// Every shader program this file builds, for the Node shader check (test/shaders.test.js).
+export const SHADERS = [{ name: 'gate column', vertexShader: WORLD_VERT, fragmentShader: FRAG }]

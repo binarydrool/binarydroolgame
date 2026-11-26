@@ -36,6 +36,7 @@ uniform vec3 uEmissive;
 uniform vec3 uHoverColor;
 uniform float uHover;
 uniform float uDissolve;
+uniform float uEdge;      // a faint pale edge (so a dark stone still shows in the dark)
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying float vLocalY;
@@ -46,9 +47,11 @@ void main() {
   if (uDissolve < 1.0 && vnoise(vWorld.xz * 4.1 + vWorld.y * 3.3) > uDissolve) discard;
   vec3 N = normalize(vNormal);
   float sky = clamp(dot(N, normalize(vec3(0.25, 1.0, 0.35))), 0.0, 1.0) * 0.7 + 0.3 * (N.y * 0.5 + 0.5);
-  vec3 col = uColor * (0.1 + 0.55 * sky);
+  vec3 col = uColor * (0.18 + 0.75 * sky);
+  col += uColor * lampLight(vWorld, N) * 1.2;      // the lantern's light, when near it
   vec3 V = normalize(cameraPosition - vWorld);
   float rim = pow(1.0 - abs(dot(N, V)), 2.0);
+  col += vec3(0.55, 0.6, 0.62) * uEdge * (0.25 + rim);
   col += uEmissive;
   col += uHoverColor * uHover * (0.25 + 0.9 * rim);
   gl_FragColor = vec4(applyFog(col, vWorld), 1.0);
@@ -149,6 +152,7 @@ export function solidMaterial(water, color) {
       uHoverColor: { value: new Color(config.lantern.litColor) },
       uHover: { value: 0 },
       uDissolve: { value: 1.05 },
+      uEdge: { value: 0 },
     },
     vertexShader: VERT,
     fragmentShader: SOLID_FRAG,
@@ -196,3 +200,10 @@ export function beamMaterial(water, shape, color, width, height, fogLeft) {
     blending: AdditiveBlending,
   })
 }
+
+// Every shader program this file builds, for the Node shader check (test/shaders.test.js).
+export const SHADERS = [
+  { name: 'solid', vertexShader: VERT, fragmentShader: SOLID_FRAG },
+  { name: 'hologram', vertexShader: VERT, fragmentShader: HOLO_FRAG },
+  { name: 'beam', vertexShader: BEAM_VERT, fragmentShader: BEAM_FRAG },
+]

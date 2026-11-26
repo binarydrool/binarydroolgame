@@ -6,8 +6,9 @@ import { buildLadder } from './ladder.js'
 // same beat. Never setTimeout: frames follow the display's own refresh.
 //
 // Pacing. The loop measures the screen's refresh (60 Hz, 120 Hz ProMotion,
-// 144 Hz ...) from the rAF timestamps and draws every Nth refresh, so the
-// frames are evenly spaced: 60 Hz → every refresh, 120 Hz → every other one.
+// 144 Hz ...) from the rAF timestamps, snapped to a real screen rate, and
+// draws every Nth refresh so the frames are evenly spaced and never over
+// 60 fps: 60 Hz → every refresh, 120 Hz → every other one, 75 Hz → every other.
 // Each drawn frame advances the animation clock by exactly N refreshes (a
 // late frame by however many refreshes really passed), so motion is smooth
 // and runs on real elapsed time.
@@ -17,7 +18,8 @@ import { buildLadder } from './ladder.js'
 // above the screen's own), then the effects (high → medium → low), and
 // only then low at 30 fps. It starts on a step picked from the GPU (gpu.js).
 // A second is slow when too many frames missed their beat (took 2+
-// refreshes) or the frame rate is under dropBelowFps; dropAfterSeconds of
+// refreshes) or the frame rate is under dropBelowFps, and never when hardly
+// a beat was missed at the full rate (steadyMissedShare); dropAfterSeconds of
 // slow seconds in a row → a step down. A single stall (a shader compiling)
 // is left out of the count, never the whole second. A step up only after a
 // long smooth stretch, on trial: if it gets slow again soon, it is undone
@@ -32,10 +34,12 @@ const P = config.performance
 const LOOP_SECONDS = 300 // the clock wraps by whole multiples of this (the gate pulse, orb float and caustics all loop on it)
 const SCREEN_DPR = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1
 
-// How many refreshes per drawn frame, for a target rate on this screen.
-// 60 Hz → 1, 120 Hz → 2, 144 Hz → 2 (72 fps, still even), 90 Hz → 1.
+// How many refreshes per drawn frame, for a target rate on this screen:
+// the fewest that keep the frame rate at or under the target (60 fps at
+// most), allowing performance.maxOverTarget above it. 60 Hz → 1, 120 Hz → 2,
+// 75 Hz → 2 (37.5 fps), 144 Hz → 3 (48 fps), 165 Hz → 3 (55 fps).
 export function dividerFor(refreshHz, fps) {
-  return Math.max(1, Math.floor(refreshHz / fps + 0.25))
+  return Math.max(1, Math.ceil(refreshHz / (fps * (1 + (P.maxOverTarget ?? 0))) - 1e-9))
 }
 
 const ladder = buildLadder(P, SCREEN_DPR)
@@ -83,8 +87,6 @@ const tries = ladder.map(() => 0)
 const waitMul = ladder.map(() => 1)
 const rafGaps = []
 const drawGaps = []
-let pendingSlow = 0
-let known = false // the refresh has been measured once
 
 function anyWants() {
   for (const d of drivers) if (d.wants()) return true
@@ -106,50 +108,58 @@ export function startAt(i) {
   setDivider()
 }
 
-// The screen's refresh, from the gaps between rAF calls: the fastest
-// steady cluster. A faster refresh is believed at once (rAF can't beat the
-// screen). A slower one only if it holds for about 3 s, is a real screen
-// rate (47 Hz or more) AND is as tight as a real screen's beat (the gaps
-// within 0.5% of each other): a GPU that steadily needs 20 ms a frame is
-// not a 50 Hz screen. Small re-estimates never go below 47 Hz and never
-// restart the grace period (only a change of the draw divider does).
+// The screen's refresh, from the gaps between rAF calls, in windows of
+// refreshWindow gaps. Each window's MEDIAN gap (the rate frames really
+// arrive at, not its fast edge) is snapped to a real screen rate
+// (screenRates: 48, 50, 60, 72 ... 165 Hz) when it is within refreshSnap of
+// one, and most of the window's gaps sit on that beat. Only then is it
+// evidence, and the guess changes only after several windows in a row
+// agree: refreshConfirm (a faster or a first rate) or refreshConfirmSlow (a
+// slower one, which must also be as tight as a real screen's beat, so a GPU
+// that steadily needs 20 ms is never taken for a 50 Hz screen). So a screen
+// faster than the frames really arriving is never assumed.
+// (Run 3's "66 Hz": it took the fast edge of the gaps (the 20th percentile)
+// and believed a faster rate at once; Brave's timestamps wobble about 1 ms,
+// so it read 64 to 75 Hz on a 60 Hz screen, and then real 60 fps looked slow.)
+let pending = null // { hz, n }: a different rate seen in n windows in a row
 function sampleRefresh(gap) {
   if (gap <= 2 || gap > 100) return
   rafGaps.push(gap)
-  if (rafGaps.length < (known ? 40 : 12)) return
+  if (rafGaps.length < P.refreshWindow) return
   const sorted = rafGaps.slice().sort((a, b) => a - b)
   rafGaps.length = 0
-  const p20 = sorted[Math.floor(sorted.length * 0.2)]
-  let sum = 0
-  let n = 0
-  for (const g of sorted) {
-    if (Math.abs(g - p20) < p20 * 0.12) {
-      sum += g
-      n++
-    }
+  const hz = snapRate(1000 / sorted[sorted.length >> 1])
+  if (!hz) return void (pending = null)
+  const beat = 1000 / hz
+  const on = sorted.filter((g) => Math.abs(g - beat) < beat * 0.1)
+  if (on.length < sorted.length * P.refreshAgree) return void (pending = null)
+  if (hz === pace.refreshHz) {
+    pending = null
+    return
   }
-  if (n < 8) return
-  const est = sum / n
-  let v = 0
-  for (const g of sorted) if (Math.abs(g - p20) < p20 * 0.12) v += (g - est) * (g - est)
-  const tight = Math.sqrt(v / n) < est * 0.005
-  const cur = pace.refreshMs
-  if (1000 / est < 47) pendingSlow = 0
-  else if (est < cur * 0.94 || Math.abs(est - cur) < cur * 0.06) {
-    pendingSlow = 0
-    adoptRefresh(est)
-  } else if (tight) {
-    if (++pendingSlow >= 4) {
-      pendingSlow = 0
-      adoptRefresh(est)
-    }
-  } else pendingSlow = 0
+  const slower = hz < pace.refreshHz
+  if (slower) {
+    const m = on.reduce((a, g) => a + g, 0) / on.length
+    const sd = Math.sqrt(on.reduce((a, g) => a + (g - m) * (g - m), 0) / on.length)
+    if (sd > beat * P.refreshTight) return void (pending = null)
+  }
+  pending = pending?.hz === hz ? { hz, n: pending.n + 1 } : { hz, n: 1 }
+  if (pending.n >= (slower ? P.refreshConfirmSlow : P.refreshConfirm)) {
+    pending = null
+    adoptRefresh(1000 / hz)
+  }
+}
+
+// The real screen rate nearest to hz, or 0 if none is close enough.
+export function snapRate(hz) {
+  let best = 0
+  for (const r of P.screenRates) if (Math.abs(hz - r) <= r * P.refreshSnap && (!best || Math.abs(hz - r) < Math.abs(hz - best))) best = r
+  return best
 }
 
 function adoptRefresh(ms) {
-  known = true
   pace.refreshMs = ms
-  pace.refreshHz = 1000 / ms
+  pace.refreshHz = Math.round(1000 / ms)
   if (setDivider()) grace()
 }
 
@@ -211,7 +221,9 @@ function judge(now) {
   if (ladder.length < 2 || now < graceUntil || total < 400) return
   const fps = (n * 1000) / total // the rate without the stall
   const expected = pace.refreshHz / pace.divider
-  const slow = fps < expected * (P.dropBelowFps / 60) || missed / n > P.missedBeatShare
+  // steady (hardly a beat missed, the rate on target) is never slow, whatever else
+  const steady = missed / n <= P.steadyMissedShare && fps >= expected * 0.97
+  const slow = !steady && (fps < expected * (P.dropBelowFps / 60) || missed / n > P.missedBeatShare)
   if (slow) {
     slowFor += total / 1000
     smoothFor = 0
@@ -270,7 +282,9 @@ function frame(now) {
   // look like whole refreshes (the screen's rate not known yet): then by the real gap.
   const gap = now - lastDraw
   const beatsF = gap / pace.refreshMs
-  const beats = Math.round(beatsF)
+  // (drawing every refresh, a gap that looks short is only a wobbly
+  // timestamp: never skip that frame, it would show as a missed beat)
+  const beats = Math.max(pace.divider === 1 ? 1 : 0, Math.round(beatsF))
   if (beats < pace.divider) return
   draw(now, Math.abs(beatsF - beats) < 0.2 ? beats * pace.refreshMs : gap)
 }

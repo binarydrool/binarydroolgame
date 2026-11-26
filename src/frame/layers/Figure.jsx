@@ -8,7 +8,7 @@
 import { useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { usePortal, useLayer, color, gatePulse, introTime, beat, smooth } from '../layout.js'
-import { useShader } from '../glsl.js'
+import { useShader, VERT as LAYER_VERT } from '../glsl.js'
 
 const FRAG = /* glsl */ `
 uniform sampler2D uFigure;
@@ -118,3 +118,9 @@ export default function Figure() {
     </group>
   )
 }
+
+// Every shader program this file builds, for the Node shader check (test/shaders.test.js).
+export const SHADERS = [
+  ...[8, 12].map((n) => ({ name: `frame figure ${n}`, vertexShader: LAYER_VERT, fragmentShader: FRAG, defines: { RIM_TAPS: n } })),
+  { name: 'frame figure shadow', vertexShader: LAYER_VERT, fragmentShader: SHADOW_FRAG },
+]

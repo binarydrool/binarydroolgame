@@ -234,11 +234,11 @@ test('near sectors: the distance to a sector is 0 inside it and grows outside', 
   assert.ok(distanceToSector(east, 0, -200) > 100)
 })
 
-test('frame pacing: draw every Nth refresh so frames stay evenly spaced', () => {
+test('frame pacing: draw every Nth refresh so frames stay evenly spaced, never over 60 fps', () => {
   assert.equal(dividerFor(60, 60), 1)
   assert.equal(dividerFor(120, 60), 2) // ProMotion: every other refresh
-  assert.equal(dividerFor(144, 60), 2)
+  assert.equal(dividerFor(144, 60), 3) // 48 fps (72 would be over 60)
   assert.equal(dividerFor(60, 30), 2)
   assert.equal(dividerFor(120, 30), 4)
-  assert.equal(dividerFor(90, 60), 1)
+  assert.equal(dividerFor(90, 60), 2) // 45 fps
 })
