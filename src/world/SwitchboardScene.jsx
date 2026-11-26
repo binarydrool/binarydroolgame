@@ -6,10 +6,11 @@ import { pace } from '../engine/loop.js'
 import { note } from '../engine/busy.js'
 import { live, onReading, setReading } from '../engine/live.js'
 import { clack, chime, success } from '../engine/sound.js'
-import { CODEX_ENTRY, boostOf, createSwitchboard, createSwitchboardFx, flip, sequenceOf, stepSwitchboardFx, swingLever } from '../levels/switchboard.js'
+import { BYTE, BYTE2, CODEX_ENTRY, CODEX_ENTRY2, TIMING, TIMING2, boostOf, createSwitchboard, createSwitchboardFx, flip, sequenceOf, stepSwitchboardFx, swingLever } from '../levels/switchboard.js'
+import { HIT_HOME, machine } from '../levels/act1.js'
 import { switchboardLayout } from '../levels/layout.js'
 import { surgePath } from '../sectors/surge.js'
-import { addCodex, finishLayer, opensOf } from '../progress/progress.js'
+import { act1Stage, addCodex, finishLayer, fireLaser, opensOf } from '../progress/progress.js'
 import { unveil, updateProgress, veil } from '../progress/store.js'
 import { beamMaterial } from './materials.js'
 import { cableMaterial, orbMaterial, panelMaterial, surgeMaterial } from './switchboardMaterials.js'
@@ -34,8 +35,15 @@ import { groundAt } from './ground.js'
 // and a surge of light runs out of the cables, straight along the sand
 // through the Gate to Sector A, whose hologram rises where it lands (the
 // store's veil holds it back until then).
-// The laser emitter (a small dark glass eye in the middle of the face)
-// lights while the dev laser fires (world/Laser.jsx).
+// THE SECOND BYTE (Run 8): once B and C are both solved (and the surge
+// from the second of them has landed here) the machine wakes: its levers
+// drop with a heavy clatter, the lamp goes dark and the orb shows a second,
+// faster byte (L, one beat a slot, the same green start). Matching it fires
+// the laser from the small center light in the middle of the face (the
+// emitter: it glows red while the laser fires, and brighter when the beam
+// comes home into it). The loop turns the whole machine red (Laser.jsx).
+// Phases: 'first' (the byte I) → 'firstDone' (green) → 'second' (the byte
+// L) → 'secondDone' (green, the laser fires).
 // Nothing is made per frame: the frame's numbers come from the plain-JS
 // update (stepSwitchboardFx) and are copied into the uniforms.
 
@@ -45,7 +53,19 @@ const smooth = (v) => {
   return t * t * (3 - 2 * t)
 }
 
-export default function SwitchboardScene({ sector, sectors, progress, water }) {
+// Which phase the machine is in, from the saved progress (and the veil: it
+// wakes only once the surge from B or C has landed).
+function phaseOf(progress, veiled) {
+  const stage = act1Stage(progress)
+  if (stage === 'switchboard') return 'first'
+  if (stage === 'pulley' || stage === 'mirrors' || (stage === 'wake' && veiled.includes('wake'))) return 'firstDone'
+  return stage === 'wake' ? 'second' : 'secondDone'
+}
+const firstPhase = (ph) => ph === 'first' || ph === 'firstDone'
+const SEQ1 = sequenceOf(TIMING, BYTE)
+const SEQ2 = sequenceOf(TIMING2, BYTE2)
+
+export default function SwitchboardScene({ sector, sectors, progress, veiled, water }) {
   const B = config.switchboard
   const LH = config.lighthouse
   const P = B.panel
@@ -58,13 +78,15 @@ export default function SwitchboardScene({ sector, sectors, progress, water }) {
   solidRef.current = solid
   const gl = useThree((s) => s.gl)
   const camera = useThree((s) => s.camera)
-  const seq = useMemo(() => sequenceOf({ slot: B.slotBeats, pulse: B.pulseShare }), [B])
+  const phase = phaseOf(progress, veiled)
 
   // the puzzle and its look (the look keeps every per-frame number)
   const game = useRef(null)
   const look = useRef(null)
+  const phaseRef = useRef(phase) // the phase the machine shows now
+  const seqRef = useRef(firstPhase(phase) ? SEQ1 : SEQ2)
   if (!game.current) {
-    game.current = createSwitchboard(solvedNow)
+    game.current = createSwitchboard(phase === 'firstDone' || phase === 'secondDone', firstPhase(phase) ? BYTE : BYTE2)
     look.current = createSwitchboardFx(game.current)
   }
 
@@ -117,22 +139,43 @@ export default function SwitchboardScene({ sector, sectors, progress, water }) {
   const hitRefs = useRef([])
   const surgeRef = useRef()
   const headRef = useRef()
-  const fx = useRef({ now: 0, dissolve: solid ? 1 : 0, lampAt: solvedNow ? -1e9 : Infinity, stepBackAt: -1, surgeAt: -1, landed: false, hoverPanel: false, hoverLever: -1 })
+  const fx = useRef({ now: 0, dissolve: solid ? 1 : 0, lampAt: game.current.solved ? -1e9 : Infinity, stepBackAt: -1, surgeAt: -1, landed: false, hoverPanel: false, hoverLever: -1 })
 
-  // the save changed from outside (?dev reset or solve): start again from it
+  // the phase changed: it wakes for the second byte (the levers drop), or
+  // the save changed from outside (?dev reset, solve or skip): start again from it
   useEffect(() => {
-    if (game.current.solved === solvedNow) return
-    game.current = createSwitchboard(solvedNow)
+    const from = phaseRef.current
+    if (from === phase) return
+    phaseRef.current = phase
+    const f = fx.current
+    const solved = phase === 'firstDone' || phase === 'secondDone'
+    seqRef.current = firstPhase(phase) ? SEQ1 : SEQ2
+    const before = game.current
+    game.current = createSwitchboard(solved, firstPhase(phase) ? BYTE : BYTE2)
+    if (from === 'firstDone' && phase === 'second') {
+      // it wakes: every lever that's up drops with a heavy clatter, the lamp goes dark, the new byte starts on the next beat
+      let n = 0
+      for (let i = 0; i < 8; i++) {
+        if (!before.switches[i]) continue
+        swingLever(look.current, i, false, f.now + n * V.wakeStagger)
+        n++
+      }
+      if (n) clack(V.clackVolume, V.flipSeconds, n)
+      look.current.showStart = -1
+      f.lampAt = Infinity
+      return
+    }
     look.current = createSwitchboardFx(game.current)
-    fx.current.lampAt = solvedNow ? -1e9 : Infinity
-  }, [solvedNow])
+    f.lampAt = solved ? -1e9 : Infinity
+  }, [phase, V])
 
   // the panel's close view and the levers
   useEffect(() => {
     const f = fx.current
     const flipLever = (k) => {
       const before = game.current
-      const r = flip(before, k)
+      const second = !firstPhase(phaseRef.current)
+      const r = flip(before, k, second ? BYTE2 : BYTE)
       if (r.state === before) return
       const now = f.now
       swingLever(look.current, k, r.state.switches[k], now)
@@ -145,6 +188,13 @@ export default function SwitchboardScene({ sector, sectors, progress, water }) {
       f.lampAt = landed
       success(B.chime, V.flipSeconds)
       if (B.stepBackAfterSolve > 0) f.stepBackAt = now + B.stepBackAfterSolve
+      if (second) {
+        // the second byte: the laser fires from the center light (Laser.jsx draws it)
+        phaseRef.current = 'secondDone'
+        updateProgress((p) => addCodex(fireLaser(p), CODEX_ENTRY2))
+        return
+      }
+      phaseRef.current = 'firstDone'
       if (next) {
         f.surgeAt = landed + B.surge.delay
         f.landed = false
@@ -225,11 +275,11 @@ export default function SwitchboardScene({ sector, sectors, progress, water }) {
     }
   }, [B, P, V, gl, camera, layout, next])
   // (only when the machine goes away: never lift the veil on a re-render)
-  useEffect(() => () => unveil(), [])
+  useEffect(() => () => unveil(opensOf(ID)), [])
 
   // every color the frame needs, made once
   const C = useMemo(
-    () => ({ one: new Color(B.oneColor), zero: new Color(B.zeroColor), start: new Color(B.startColor), laser: new Color(config.beam.color), black: new Color(0, 0, 0) }),
+    () => ({ one: new Color(B.oneColor), zero: new Color(B.zeroColor), start: new Color(B.startColor), laser: new Color(config.beam.color), black: new Color(0, 0, 0), red: new Color(config.loop.red), tmp: new Color() }),
     [B],
   )
   const orbAt = useMemo(() => {
@@ -253,8 +303,9 @@ export default function SwitchboardScene({ sector, sectors, progress, water }) {
     // the orb's light: the byte on a loop, or locked green once solved
     lk.now = now
     lk.dt = dt
-    stepSwitchboardFx(lk, g, seq)
-    const col = C[lk.color]
+    stepSwitchboardFx(lk, g, seqRef.current)
+    // the loop turns its light red with the rest of the machine
+    const col = C.tmp.copy(C[lk.color]).lerp(C.red, machine.red)
     const boost = boostOf(lk.color) * lk.wob
     const level = lk.level
     const u = mats.orb.uniforms
@@ -281,10 +332,11 @@ export default function SwitchboardScene({ sector, sectors, progress, water }) {
       const inView = live.reading?.owner === 'switchboard'
       mats.levers.uniforms.uHoverLever.value = inView ? f.hoverLever : -1
       mats.panel.uniforms.uHover.value = f.hoverPanel && !live.reading ? config.interact.hoverGlow : 0
-      // the one lamp: dark until solved, then steady green
-      mats.panel.uniforms.uLamp.value.copy(now >= f.lampAt ? C.start : C.black).multiplyScalar(B.lamp.glow)
-      // the laser emitter: lit while the laser fires
-      mats.panel.uniforms.uEmitter.value.copy(live.laser.on ? C.laser : C.black).multiplyScalar(B.emitter.glow)
+      // the one lamp: dark until solved, then steady green (red once the loop turns it)
+      mats.panel.uniforms.uLamp.value.copy(now >= f.lampAt ? C.start : C.black).lerp(now >= f.lampAt ? C.red : C.black, machine.red).multiplyScalar(B.lamp.glow)
+      // the laser emitter (the center light): lit while the laser fires, brighter while the beam comes home into it
+      const home = machine.on && (machine.hits & HIT_HOME) !== 0
+      mats.panel.uniforms.uEmitter.value.copy(machine.on ? C.laser : C.black).multiplyScalar(home ? config.beam.receiverGlow : B.emitter.glow)
     }
 
     // after the solve, glide back out of the close view so you see the surge

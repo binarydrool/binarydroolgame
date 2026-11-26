@@ -4,23 +4,27 @@ import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, ShaderMateria
 import config from '../game.config.js'
 import { note } from '../engine/busy.js'
 import { live } from '../engine/live.js'
-import { chime } from '../engine/sound.js'
-import { LOOP_LOCKED, createLoop, createTrace, endsIn, stepLoop, traceBeam } from '../beam/beam.js'
-import { makeSpine, resetSpine, solveSpine } from '../beam/spine.js'
+import { deepTone, ring } from '../engine/sound.js'
+import { LOOP_LOCKED } from '../beam/beam.js'
+import { CODEX_IDS, HIT_B, HIT_C, HIT_HOME, machine, stepMachine, syncMachine } from '../levels/act1.js'
+import { LOOP_OPENS, addCodex, lockLoop } from '../progress/progress.js'
+import { updateProgress, veil } from '../progress/store.js'
+import { act1Red } from './materials.js'
+import { startSurge } from './Surges.jsx'
 import { WATER } from './shaders.js'
 
-// THE LASER, drawn: the beam engine (src/beam/) says where the beam runs;
-// this draws it as a few thin straight pieces (one per bounce, at most
-// config.beam.maxBounces), ONE mesh, ONE shared material (one draw). Each
-// piece is a flat strip that turns about its own line to face you: a bright
-// thin core with a soft glow, never thinner than a couple of pixels (so you
-// can follow it far), dimmer as it is widened, and it sees only part of the
-// fog. Nothing is made per frame: the strip's points are written into the
-// same arrays, and only when the beam's path changes.
-// For now it fires from the dev panel ("fire the laser": from the
-// Switchboard's emitter straight through the Gate to Sector A; "aim the
-// mirrors": the solver turns and lifts A, B and C so it loops back into the
-// Switchboard, and after 9 s held it locks).
+// THE LASER, drawn: Act 1's machine (levels/act1.js, over the beam engine
+// in src/beam/) says where the beam runs; this draws it as a few thin
+// straight pieces (one per bounce, at most config.beam.maxBounces), ONE
+// mesh, ONE shared material (one draw). Each piece is a flat strip that
+// turns about its own line to face you: a bright thin core with a soft
+// glow, never thinner than a couple of pixels (so you can follow it far),
+// dimmer as it is widened, and it sees only part of the fog. Nothing is
+// made per frame: the strips are rewritten only when the path changes.
+// It fires once the Switchboard's second byte is matched (or from the dev
+// panel). Every frame the machine lights the receivers it reaches (a soft
+// ring), holds the loop and turns the machine red; held 9 s it locks: a
+// deep tone, a gem, the codex, and a surge to the next sector.
 
 const LASER_VERT = /* glsl */ `
 attribute vec3 aB;        // the piece's other end (position is its start)
@@ -136,11 +140,8 @@ export function writeLaser(geo, trace) {
   geo.setDrawRange(0, trace.n * 6)
 }
 
-export default function Laser({ water }) {
+export default function Laser({ progress, water }) {
   const Bm = config.beam
-  const spine = useMemo(() => makeSpine(), [])
-  const trace = useMemo(() => createTrace(Bm.maxBounces), [Bm])
-  const loop = useMemo(() => createLoop(Bm.holdSeconds), [Bm])
   const geo = useMemo(() => laserGeometry(Bm.maxBounces), [Bm])
   const mat = useMemo(() => laserMaterial(water), [water])
   useEffect(
@@ -150,32 +151,39 @@ export default function Laser({ water }) {
     },
     [geo, mat],
   )
+  // the machine follows the saved progress (at load, and whenever it changes)
+  useEffect(() => syncMachine(machine, progress), [progress])
   const ref = useRef()
   const seen = useRef(-1)
 
   useFrame((state, dt) => {
+    const t0 = performance.now()
+    const m = machine
+    m.dt = dt
+    const r = stepMachine(m)
+    act1Red.value = m.red
     const L = live.laser
     const mesh = ref.current
-    mesh.visible = L.on
-    if (!L.on) {
-      if (loop.held > 0 || loop.locked) stepLoop(loop, dt, false)
-      L.held = 0
-      L.locked = false
-      return
+    mesh.visible = m.on
+    L.on = m.on
+    L.held = m.loop.held
+    L.locked = m.locked
+    if (!m.on) return
+    if (m.traced !== seen.current) {
+      // the path changes only when the laser or the machines change
+      seen.current = m.traced
+      writeLaser(geo, m.trace)
+      L.end = m.end
     }
-    const t0 = performance.now()
-    if (L.version !== seen.current) {
-      // the path changes only when the laser or the mirrors change
-      seen.current = L.version
-      if (L.aim) solveSpine(spine, trace)
-      else resetSpine(spine)
-      traceBeam(spine.world, spine.laser, trace)
-      writeLaser(geo, trace)
-      L.end = trace.end ? trace.end.id : 'the disc edge'
+    // the receivers it just reached ring softly
+    if (m.rang & (HIT_B | HIT_C | HIT_HOME)) ring(Bm.ringVolume)
+    if (r === LOOP_LOCKED) {
+      // held 9 s: it locks solid red with a deep tone, pays a gem and opens the next sector
+      deepTone(config.loop.toneVolume, config.loop.toneSeconds)
+      veil(LOOP_OPENS)
+      startSurge('home-next', LOOP_OPENS)
+      updateProgress((p) => addCodex(lockLoop(p), CODEX_IDS.loop))
     }
-    if (stepLoop(loop, dt, endsIn(trace, 'switchboard')) === LOOP_LOCKED) chime(0.25)
-    L.held = loop.held
-    L.locked = loop.locked
     // a pixel's size 1 m away, so the beam never gets thinner than a couple of pixels
     const cam = state.camera
     mat.uniforms.uPixel.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / Math.max(1, state.size.height * state.viewport.dpr)

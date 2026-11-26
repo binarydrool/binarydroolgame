@@ -13,6 +13,10 @@ import config from '../src/game.config.js'
 import { createSwitchboard, createSwitchboardFx, flip, sequenceOf, stepSwitchboardFx, swingLever } from '../src/levels/switchboard.js'
 import { createLoop, createTrace, endsIn, stepLoop, traceBeam } from '../src/beam/beam.js'
 import { makeSpine, solveSpine } from '../src/beam/spine.js'
+import { createPulley, createPulleyFx, moveWeight, stepPulleyFx } from '../src/levels/pulley.js'
+import { createLeverFx, stepLevers, swingTo } from '../src/levels/levers.js'
+import { createTurnFx, stepTurn } from '../src/levels/dial.js'
+import { AIMED, createMachine, setLaser, setSettings, stepMachine } from '../src/levels/act1.js'
 
 v8.setFlagsFromString('--expose-gc')
 const gc = vm.runInNewContext('gc')
@@ -22,18 +26,26 @@ const ALLOC_LIMIT = 160 * 1024 // bytes for all 10,000 frames (one small object 
 const KEEP_LIMIT = 48 * 1024 // bytes still held after a full collection
 
 // Runs `frame` FRAMES times after a warm-up (so the JIT has settled), and
-// returns how much the heap grew while it ran and after a collection.
+// returns how much the heap grew while it ran and after a collection. It
+// measures three windows and keeps the best: under load (the test files run
+// in parallel) V8 can still be optimizing during the first window, and
+// unoptimized code boxes its numbers; a frame that really makes garbage
+// makes it in every window (the wasteful frame below proves the check).
 function measure(frame) {
   for (let i = 0; i < 3 * FRAMES; i++) frame(i) // warm up (so the optimizing compiler has finished)
-  gc()
-  gc()
-  const h0 = process.memoryUsage().heapUsed
-  for (let i = 0; i < FRAMES; i++) frame(i)
-  const h1 = process.memoryUsage().heapUsed
-  gc()
-  gc()
-  const h2 = process.memoryUsage().heapUsed
-  return { alloc: h1 - h0, kept: h2 - h0 }
+  let best = { alloc: Infinity, kept: Infinity }
+  for (let w = 0; w < 3; w++) {
+    gc()
+    gc()
+    const h0 = process.memoryUsage().heapUsed
+    for (let i = 0; i < FRAMES; i++) frame(i)
+    const h1 = process.memoryUsage().heapUsed
+    gc()
+    gc()
+    const h2 = process.memoryUsage().heapUsed
+    if (h1 - h0 < best.alloc) best = { alloc: h1 - h0, kept: h2 - h0 }
+  }
+  return best
 }
 
 const kb = (b) => `${(b / 1024).toFixed(1)} kB`
@@ -76,6 +88,40 @@ test("the beam's frame update makes no garbage (10,000 traces and loop steps)", 
   assert.ok(r.kept < KEEP_LIMIT, `kept ${kb(r.kept)} after a collection (limit ${kb(KEEP_LIMIT)})`)
   t.diagnostic(`beam: ${kb(r.alloc)} allocated in ${FRAMES} frames, ${kb(r.kept)} kept`)
   assert.ok(locks > 0, 'the loop locked along the way')
+})
+
+test("Act 1's frame updates make no garbage: the Pulley, the dials, the turntables and the machine (10,000 frames)", (t) => {
+  const pulley = createPulleyFx(createPulley(11))
+  const levers = createLeverFx(4, 0.6, [true, false, true, true])
+  const turn = createTurnFx(3)
+  const m = createMachine()
+  setLaser(m, true)
+  const broken = { ...AIMED, turnB: 2 }
+  setSettings(m, AIMED)
+  const V = config.switchboard.levers
+  const dt = 1 / 60
+  let locks = 0
+  const r = measure((i) => {
+    // weights and levers moving now and then, the turntable easing round, the beam breaking and coming back
+    pulley.now += dt
+    pulley.dt = dt
+    if (i % 97 === 0) moveWeight(pulley, i % 4, (i & 1) === 1, i % 16)
+    stepPulleyFx(pulley)
+    levers.now = pulley.now
+    if (i % 89 === 0) swingTo(levers, i % 4, (i & 2) === 2)
+    stepLevers(levers, V)
+    turn.dt = dt
+    if (i % 101 === 0) turn.target = i % 16
+    stepTurn(turn)
+    m.dt = dt
+    if (i % 1200 === 0) setSettings(m, i % 2400 === 0 ? broken : AIMED, true)
+    if (stepMachine(m) === 1) locks++
+  })
+  assert.ok(r.alloc < ALLOC_LIMIT, `allocated ${kb(r.alloc)} in ${FRAMES} frames (limit ${kb(ALLOC_LIMIT)})`)
+  assert.ok(r.kept < KEEP_LIMIT, `kept ${kb(r.kept)} after a collection (limit ${kb(KEEP_LIMIT)})`)
+  t.diagnostic(`act 1: ${kb(r.alloc)} allocated in ${FRAMES} frames, ${kb(r.kept)} kept`)
+  assert.ok(Number.isFinite(pulley.shown) && Number.isFinite(turn.shown) && Number.isFinite(levers.ang[2]))
+  assert.ok(m.red >= 0 && m.red <= 1)
 })
 
 test('the garbage check really catches a frame that makes an object', (t) => {

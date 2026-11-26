@@ -5,7 +5,7 @@ import { NOISE, WATER } from './shaders.js'
 // SHARED MATERIALS for the sector props (holograms, the placeholder shapes,
 // the lighthouse beam, the Switchboard's halo and the surge's head). Every copy of one kind uses the
 // same shader text, so the GPU builds each program once (World.jsx warms
-// them up under the painting) and any number of copies cost no compiling.
+// them up under the black) and any number of copies cost no compiling.
 // Copies keep their own colors but share the water/fog uniforms and one
 // clock (shared.uTime), so a frame updates them all at once.
 //  • solid:  plain lit stone or metal, fogged like the world, with a glow
@@ -18,6 +18,8 @@ import { NOISE, WATER } from './shaders.js'
 // needs one; the Switchboard's light on top is enough.)
 
 export const shared = { uTime: { value: 0 } }
+// The Act 1 loop's red (0..1), one value every Act 1 machine's material shares (Laser.jsx sets it).
+export const act1Red = { value: 0 }
 
 const VERT = /* glsl */ `
 varying vec3 vWorld;

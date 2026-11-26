@@ -1,44 +1,59 @@
 import { useState } from 'react'
 import { live } from './engine/live.js'
 import { sectorIdAt } from './sectors/geometry.js'
-import { CODEX_ENTRY } from './levels/switchboard.js'
-import { addCodex, finishLayer, unlockAll } from './progress/progress.js'
-import { resetProgress, updateProgress } from './progress/store.js'
+import { CODEX_IDS, AFTER_PUZZLES, AIMED, machine, setLaser, setSettings, skipToLaser } from './levels/act1.js'
+import { REAL } from './levels/shapes.js'
+import { SPINE_IDS } from './beam/spine.js'
+import { addCodex, finishLayer, setAct1, unlockAll } from './progress/progress.js'
+import { getProgress, resetProgress, unveil, updateProgress } from './progress/store.js'
 
-// ?dev only (on by default locally): a small panel to test with. Reset
-// progress (a fresh game), solve the sector you stand in (so the sectors it
-// opens become new), unlock everything (every locked sector opens; nothing
-// is marked solved), fire the laser (from the Switchboard's emitter
-// straight through the Gate to Sector A) and aim the mirrors (the solver
-// turns and lifts A, B and C so the beam loops back into the Switchboard;
-// held 9 s it locks: ?perf shows it). Esc frees the mouse to click it.
+// ?dev only (on by default locally): a small panel to test with.
+//  reset progress: a fresh game
+//  solve this sector: the sector you stand in (the sectors it opens become new)
+//  unlock everything: every locked sector opens (nothing is marked solved)
+//  skip to the laser: Act 1 solved up to the laser firing (the Switchboard,
+//    A, B and C solved, the second byte matched; the machines as the first
+//    puzzles left them: A at 11, B and C along their arrows)
+//  fire the laser: the laser on (or off) whatever the progress says
+//  aim the mirrors: A, B and C set to the solver's answers (the beam loops
+//    home; held 9 s it locks), or back to where the first puzzles left them
+// Esc frees the mouse to click it.
+const NAME = { [SPINE_IDS.switchboard]: 'switchboard', [SPINE_IDS.A]: 'A', [SPINE_IDS.B]: 'B', [SPINE_IDS.C]: 'C' }
+
 export default function DevPanel({ sectors }) {
-  const [laser, setLaser] = useState(live.laser.on)
-  const [aim, setAim] = useState(live.laser.aim)
+  const [laser, setLaserShown] = useState(machine.devFire)
+  const [aim, setAim] = useState(false)
   const solveHere = () => {
     const id = sectorIdAt(live.x, live.z)
     const s = sectors.find((x) => x.id === id)
     if (!s || s.ring === 0) return
     updateProgress((p) => {
       let q = finishLayer(p, id, 'prove')
-      if (s.level === 1) q = addCodex(q, CODEX_ENTRY)
+      if (REAL.has(s.level) && NAME[id]) q = addCodex(q, CODEX_IDS[NAME[id]])
       return q
     })
   }
   const fire = () => {
-    live.laser.on = !live.laser.on
-    live.laser.version++
-    setLaser(live.laser.on)
+    machine.devFire = !machine.devFire
+    setLaser(machine, machine.devFire || getProgress().act1.laser)
+    setLaserShown(machine.devFire)
   }
   const aimMirrors = () => {
-    live.laser.aim = !live.laser.aim
-    live.laser.version++
-    setAim(live.laser.aim)
+    const next = !aim
+    const s = next ? AIMED : AFTER_PUZZLES
+    setSettings(machine, s, true)
+    updateProgress((p) => setAct1(p, s))
+    setAim(next)
+  }
+  const skip = () => {
+    unveil()
+    updateProgress(skipToLaser)
+    setAim(false)
   }
   return (
     <div className="dev-panel" onPointerDown={(e) => e.stopPropagation()}>
       <b>dev</b>
-      <button type="button" onClick={resetProgress}>
+      <button type="button" onClick={() => (unveil(), resetProgress())}>
         reset progress
       </button>
       <button type="button" onClick={solveHere}>
@@ -47,8 +62,11 @@ export default function DevPanel({ sectors }) {
       <button type="button" onClick={() => updateProgress(unlockAll)}>
         unlock everything
       </button>
+      <button type="button" onClick={skip}>
+        skip to the laser
+      </button>
       <button type="button" onClick={fire}>
-        {laser ? 'stop the laser' : 'fire the laser'}
+        {laser ? 'stop the dev laser' : 'fire the laser'}
       </button>
       <button type="button" onClick={aimMirrors}>
         {aim ? 'mirrors back to start' : 'aim the mirrors'}

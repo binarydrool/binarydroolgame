@@ -2,29 +2,22 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Matrix4, Quaternion, Vector3 } from 'three'
 import config from '../game.config.js'
-import { easeInOut, glide, paintBox, paintToScreen, solveStart } from '../opening/align.js'
 import { DISC } from '../sectors/geometry.js'
 import { live, setReading } from '../engine/live.js'
 import { groundAt } from './ground.js'
 
 // YOU, in first person: the camera is your eyes (player.eyeHeight up).
-// Three jobs:
-//  1. Before the glide: the camera waits at the painting's own pose (lined
-//     up with it, opening/align.js) and the 3D man stands exactly where the
-//     painted man stands, so the world is ready and compiled underneath.
-//  2. The glide (config.opening): the camera moves forward and up into his
-//     eyes, the field of view and the painting's horizon easing to normal,
-//     while it zooms and melts the painted frame (glide.frameEl) so the two
-//     stay lined up on the 3D gate. He dissolves as the camera reaches him
-//     (opening.manFadeFrom → manFadeTo); after landing he is never drawn.
-//  3. Walking (config.player): click to lock the mouse; the mouse looks
-//     around; W A S D or the arrows walk (relative to where you look), Shift
-//     jogs. A close view (live.reading: the Switchboard's close view): the
-//     camera eases in to its pose, and back out on E, Esc or a step; in it
-//     the mouse is free (free: true), so a click flips a lever instead; E or
-//     a step back out locks the mouse again. The gate column, the panel's
-//     posts (live.blockers) and an invisible wall at the disc's edge stop
-//     you. While the full map is open (live.mapOpen) you slow to a stop.
+// You start at the landing spot (player.startDistance south of the Gate's
+// middle), facing north at the Gate; the page is black while the world
+// builds under it, then the black fades and you are already here
+// (App.jsx). Click to lock the mouse; the mouse looks around; W A S D or
+// the arrows walk (relative to where you look), Shift jogs. A close view
+// (live.reading: a puzzle machine's close view): the camera eases in to its
+// pose, and back out on E, Esc or a step; in it the mouse is free (free:
+// true), so a click works the machine instead; E or a step back out locks
+// the mouse again. The gate column, the machines' posts (live.blockers)
+// and an invisible wall at the disc's edge stop you. While the full map is
+// open (live.mapOpen) you slow to a stop.
 // Where you are and which way you face go to `live` (maps, holograms,
 // using things). Nothing is made per frame (every vector is kept).
 
@@ -34,7 +27,6 @@ const smoothstep = (a, b, v) => {
   const t = clamp01((v - a) / (b - a || 1e-6))
   return t * t * (3 - 2 * t)
 }
-const lerp = (a, b, t) => a + (b - a) * t
 
 const WALK_KEYS = {
   KeyW: 'f',
@@ -66,20 +58,16 @@ function pushOut(m, cx, cz, min) {
   }
 }
 
-// the 3D man stands where the painted man stands (only in the opening)
-function placeMan(st, fade) {
-  const man = live.man
-  man.x = st.man.x
-  man.z = st.man.z
-  man.y = groundAt(st.man.x, st.man.z)
-  man.yaw = 0
-  man.speed = 0
-  man.fade = fade
+// Ease in and out (k = 2: gentle at both ends).
+function easeInOut(p, k = 2) {
+  const x = Math.min(1, Math.max(0, p))
+  const a = Math.pow(x, k)
+  const b = Math.pow(1 - x, k)
+  return a / Math.max(1e-6, a + b)
 }
 
-export default function Player({ onGlideDone, onLock }) {
+export default function Player({ onLock }) {
   const gl = useThree((s) => s.gl)
-  const size = useThree((s) => s.size)
   const P = config.player
   const keys = useRef({ f: false, b: false, l: false, r: false, jog: false })
   const me = useRef({
@@ -94,6 +82,9 @@ export default function Player({ onGlideDone, onLock }) {
     readPose: { x: 0, y: 0, z: 0, lookX: 0, lookY: 0, lookZ: -1 },
   })
   const v = useMemo(() => ({ eye: new Vector3(), tmp: new Vector3(), at: new Vector3(), q0: new Quaternion(), q1: new Quaternion(), mat: new Matrix4(), up: new Vector3(0, 1, 0) }), [])
+  useEffect(() => {
+    live.landing = { x: 0, z: P.startDistance }
+  }, [P])
   const clearKeys = () => {
     const k = keys.current
     k.f = k.b = k.l = k.r = k.jog = false
@@ -102,7 +93,7 @@ export default function Player({ onGlideDone, onLock }) {
   // keys (only once you are in the world)
   useEffect(() => {
     const down = (e) => {
-      if (glide.phase !== 'world' || live.mapOpen || e.metaKey || e.ctrlKey || e.altKey) return
+      if (!live.started || live.mapOpen || e.metaKey || e.ctrlKey || e.altKey) return
       if (e.key === 'Escape' && live.reading) {
         setReading(null) // Esc eases back out (the mouse stays free)
         return
@@ -137,7 +128,7 @@ export default function Player({ onGlideDone, onLock }) {
     const canvas = gl.domElement
     const locked = () => document.pointerLockElement === canvas
     const onClick = () => {
-      if (glide.phase !== 'world' || locked() || live.mapOpen || live.reading?.free) return
+      if (!live.started || locked() || live.mapOpen || live.reading?.free) return
       try {
         const r = canvas.requestPointerLock()
         r?.catch?.(() => {})
@@ -176,63 +167,9 @@ export default function Player({ onGlideDone, onLock }) {
 
   useFrame((state, dt) => {
     const cam = state.camera
-    const W = size.width
-    const H = size.height
-
-    // 1. waiting under the painting, lined up with it; he stands where he's painted
-    if (glide.phase === 'frame') {
-      if (!glide.pre || glide.pre.w !== W || glide.pre.h !== H) glide.pre = solveStart(W, H)
-      const st = glide.pre
-      cam.position.set(st.position[0], st.position[1], st.position[2])
-      cam.rotation.set(0, 0, 0, 'YXZ')
-      cam.fov = st.fov
-      cam.setViewOffset(W, H, st.offset[0], st.offset[1], W, H)
-      cam.updateMatrixWorld()
-      placeMan(st, 1)
-      return
-    }
-
-    // 2. the glide, from the painting's pose forward and up into his eyes
-    if (glide.phase === 'glide') {
-      const o = config.opening
-      // a new window size mid-glide: solve the line-up again (the painting
-      // re-lays itself out too), so the two never drift apart
-      if (!glide.start || glide.start.w !== W || glide.start.h !== H) glide.start = solveStart(W, H)
-      const st = glide.start
-      if (glide.t0 == null) glide.t0 = state.clock.elapsedTime
-      const p = clamp01((state.clock.elapsedTime - glide.t0) / Math.max(0.1, o.glideSeconds))
-      glide.p = p
-      const e = easeInOut(p, o.glideCurve)
-      const pitch = o.endPitch * DEG
-      const eyeY = groundAt(st.man.x, st.man.z) + P.eyeHeight
-      cam.position.set(lerp(st.position[0], st.man.x, e), lerp(st.position[1], eyeY, e), lerp(st.position[2], st.man.z, e))
-      cam.rotation.set(lerp(0, pitch, e), 0, 0, 'YXZ')
-      cam.fov = lerp(st.fov, o.endFov, e)
-      cam.setViewOffset(W, H, st.offset[0] * (1 - e), st.offset[1] * (1 - e), W, H)
-      cam.updateMatrixWorld()
-      // he dissolves as the camera reaches him
-      placeMan(st, 1 - smoothstep(o.manFadeFrom, o.manFadeTo, e))
-      movePainting(cam, st, p, W, H, v.tmp)
-      if (p >= 1) {
-        cam.clearViewOffset()
-        const m = me.current
-        m.x = st.man.x
-        m.z = st.man.z
-        m.yaw = 0
-        m.pitch = pitch
-        m.vx = 0
-        m.vz = 0
-        live.man.fade = 0
-        live.landing = { x: st.man.x, z: st.man.z }
-        glide.phase = 'world'
-        onGlideDone?.()
-      }
-      return
-    }
-
-    // 3. walking, in his eyes
+    // walking, in your eyes
     const m = me.current
-    // ?dev: a jump from the map (App.jsx), facing the Gate
+    // ?dev: a jump from the map (App.jsx), facing north
     if (live.teleport) {
       const j = live.teleport
       live.teleport = null
@@ -319,48 +256,11 @@ export default function Player({ onGlideDone, onLock }) {
     live.x = m.x
     live.z = m.z
     live.yaw = m.yaw
-    if (cam.fov !== config.opening.endFov) {
-      cam.fov = config.opening.endFov
+    if (cam.fov !== P.fov) {
+      cam.fov = P.fov
       cam.updateProjectionMatrix()
     }
   })
 
   return null
-}
-
-// Zooms and melts the painted frame so it stays on the 3D gate: its scale
-// follows the gate's width on screen and its position follows the gate's
-// foot, while a soft round hole opens from the man outward and the whole
-// painting fades. (At the very start this is no change at all: the 3D world
-// was posed to match the painting.)
-function movePainting(cam, st, p, W, H, v) {
-  const el = glide.frameEl
-  if (!el) return
-  const R = config.world.gate.radius
-  const o = config.opening
-  const m = o.melt
-  const f0 = H / 2 / Math.tan((st.fov * DEG) / 2)
-  const ft = H / 2 / Math.tan((cam.fov * DEG) / 2)
-  const d0 = Math.hypot(st.position[0], st.position[2])
-  const dt = Math.hypot(cam.position.x, cam.position.z)
-  const s = ft / Math.sqrt(Math.max(1e-3, dt * dt - R * R)) / (f0 / Math.sqrt(Math.max(1e-3, d0 * d0 - R * R)))
-  v.set(0, 0, R).project(cam)
-  const X = (v.x * 0.5 + 0.5) * W
-  const Y = (-v.y * 0.5 + 0.5) * H
-  const tx = X - s * st.paint.gateX
-  const ty = Y - s * st.paint.gateFoot
-  el.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${s.toFixed(5)})`
-
-  const [cx, cy] = paintToScreen(paintBox(W, H), m.center.x, m.center.y)
-  const diag = Math.hypot(W, H)
-  const F = m.feather * diag
-  const q = smoothstep(m.start, m.end, p)
-  const r = -F + (diag + F) * q
-  // a soft edge with a long smooth tail (several stops), so no ring shows
-  const stop = (k, a) => `rgba(0,0,0,${a}) ${(r + F * k).toFixed(1)}px`
-  const mask = `radial-gradient(circle at ${cx.toFixed(1)}px ${cy.toFixed(1)}px, ${stop(0, 0)}, ${stop(0.25, 0.1)}, ${stop(0.5, 0.42)}, ${stop(0.75, 0.82)}, ${stop(1, 1)})`
-  el.style.webkitMaskImage = mask
-  el.style.maskImage = mask
-  const fade = smoothstep(m.fadeFrom, m.fadeTo, p)
-  el.style.opacity = String(1 - fade * fade * (3 - 2 * fade))
 }

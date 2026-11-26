@@ -4,7 +4,7 @@ import { pace } from './loop.js'
 
 // Counts the browser taking a canvas's 3D context away (for ?perf). The
 // listener goes when the canvas unmounts, before R3F releases the context on
-// purpose, so the painted frame going away after the glide never counts.
+// purpose, so a canvas unmounting on purpose never counts.
 export default function ContextWatch({ onLost }) {
   const gl = useThree((s) => s.gl)
   useEffect(() => {

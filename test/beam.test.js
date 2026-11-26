@@ -11,7 +11,7 @@ import { DISC } from '../src/sectors/geometry.js'
 import { makeSectors } from '../src/sectors/sectors.js'
 import { SPINE } from '../src/progress/progress.js'
 import { LOOP_BROKEN, LOOP_LOCKED, LOOP_NONE, createLoop, createTrace, cubeAngle, cubeBottom, endsIn, stepLoop, traceBeam, windowSpans } from '../src/beam/beam.js'
-import { LEGS, RIGHT_TURNS, SPINE_IDS, makeSpine, resetSpine, solveSpine } from '../src/beam/spine.js'
+import { ARROW_TURNS, LEGS, RIGHT_TURNS, SPINE_IDS, applySettings, makeSpine, solveSpine } from '../src/beam/spine.js'
 
 const K = config.beam.cube
 const close = (a, b, eps, what) => assert.ok(Math.abs(a - b) < eps, `${what}: ${a} vs ${b}`)
@@ -154,13 +154,13 @@ test('blockers stop it (if tall enough there), targets report it, the Gate lets 
   assert.equal(traceBeam(g, laser, createTrace(4)).end, gate)
 })
 
-test('the spine: the Switchboard fires through the Gate into Sector A (the dev laser)', () => {
+test('the spine: the Switchboard fires through the Gate into Sector A', () => {
   const sp = makeSpine()
   const tr = traceBeam(sp.world, sp.laser, createTrace(config.beam.maxBounces))
   close(sp.laser.y - sp.layout.panel.y, config.switchboard.emitter.height, 1e-9, 'at the emitter height')
   assert.equal(tr.n, 1, 'one straight piece')
   assert.equal(tr.nPassed, 1, 'through the Gate')
-  assert.equal(tr.end, sp.receiverA, "into A's receiver (the cube hangs low, under the beam)")
+  assert.equal(tr.end, sp.receiverA, "into A's backstop (the cube hangs low, under the beam)")
   close(segDist(0, 0, tr.segs[0]), 0, 1e-6, "straight through the Gate's middle")
   const sectors = makeSectors()
   for (const key of LEGS) assert.equal(sp.cubes[key].sector, SPINE[key], `${key}'s cube stands in its sector`)
@@ -211,8 +211,8 @@ test('the solver finds the one setting of A, B and C: Switchboard → A → B �
     }
   }
   assert.ok(tr.nPassed === 1, 'only the first leg goes through the Gate')
-  // back to the start: the beam ends at A again
-  resetSpine(sp)
+  // as the first puzzles leave them (A at notch 11, B and C along their arrows): the beam passes under A's cube into its backstop
+  applySettings(sp, { weights: 11, turnA: 0, turnB: ARROW_TURNS.B, turnC: ARROW_TURNS.C })
   assert.equal(traceBeam(sp.world, sp.laser, tr).end, sp.receiverA)
 })
 

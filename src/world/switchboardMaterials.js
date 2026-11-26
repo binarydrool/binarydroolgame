@@ -1,10 +1,10 @@
 import { AdditiveBlending, Color, ShaderMaterial, Vector3 } from 'three'
 import config from '../game.config.js'
 import { NOISE, WATER } from './shaders.js'
-import { shared } from './materials.js'
+import { act1Red, shared } from './materials.js'
 
 // THE SWITCHBOARD'S MATERIALS (Level 1, SwitchboardScene.jsx). Five programs,
-// all compiled under the painting (World.jsx's warm-up holds one of each):
+// all compiled under the black (World.jsx's warm-up holds one of each):
 //  • panel:  the dark stone and brass machine, ONE draw for the whole static
 //            body. Each vertex says what it is (aPart): stone, the brass frame
 //            (it shows the usable glow), a dark lever slot, the lamp's glass,
@@ -70,7 +70,9 @@ void main() {
 `
 
 // parts: 0 stone, 1 brass frame (usable glow), 2 lever slot, 3 the lamp,
-// 4 the laser emitter, 7 other brass, 8 a lever
+// 4 the laser emitter (or a receiver's glass), 5 carved (a carved number
+// or arrow: a faint warm glow in the groove), 7 other brass, 8 a lever.
+// Act 1's machines all share uRed (the loop turning them red).
 const PART_FRAG = /* glsl */ `
 uniform vec3 uStone;
 uniform vec3 uBrass;
@@ -85,6 +87,10 @@ uniform vec3 uOutline;
 uniform float uOutlineK;
 uniform float uHoverLever; // the lever with the thin outline (−1: none)
 uniform float uDissolve;
+uniform vec3 uCarve;      // a carved groove's faint glow
+uniform float uRed;       // the loop: how red the machine has turned (0..1)
+uniform vec3 uRedColor;
+uniform float uRedShare;
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec3 vLocal;
@@ -126,6 +132,9 @@ void main() {
   } else if (part < 2.5) {
     // a lever's slot: a dark carved recess
     col = uSlot * (0.4 + 0.6 * sky) + uSlot * lampLight(vWorld, N) * 0.8;
+  } else if (part > 4.5 && part < 5.5) {
+    // carved: a groove with a faint warm glow, breathing with the Gate
+    col = uSlot * 0.5 + uCarve * (0.8 + 0.2 * uPulse);
   } else {
     // glass: the lamp (3) or the laser emitter (4), dark glass when unlit
     vec3 e = part < 3.5 ? uLamp : uEmitter;
@@ -137,6 +146,11 @@ void main() {
   if (part > 0.5 && part < 1.5) col += uHoverColor * uHover * (0.25 + 0.9 * pow(1.0 - facing, 2.0));
   // the lever under the mouse: a thin pale outline (only its silhouette edge)
   if (abs(vLever - uHoverLever) < 0.5) col += uOutline * uOutlineK * smoothstep(0.62, 0.92, 1.0 - facing);
+  // the loop: stone and brass turn red (the glass and glow keep their own light)
+  if (uRed > 0.0 && (part < 2.5 || part > 6.5)) {
+    float lum = dot(col, vec3(0.3, 0.59, 0.11));
+    col = mix(col, uRedColor * (lum * 2.4 + 0.035), uRed * uRedShare);
+  }
   gl_FragColor = vec4(applyFog(col, vWorld), 1.0);
 }
 `
@@ -298,6 +312,10 @@ export function panelMaterial(water, lever = false) {
       uOutlineK: { value: S.levers.outlineStrength },
       uHoverLever: { value: -1 },
       uDissolve: { value: 1.05 },
+      uCarve: { value: new Color(config.carve).multiplyScalar(config.carveGlow) },
+      uRed: act1Red, // (one shared value: every Act 1 machine turns red together)
+      uRedColor: { value: new Color(config.loop.red) },
+      uRedShare: { value: config.loop.redShare },
       ...(lever ? { uAngle: { value: new Float32Array(8) } } : {}),
     },
     vertexShader: lever ? LEVER_VERT : PART_VERT,
@@ -367,7 +385,7 @@ export function surgeMaterial(water) {
   })
 }
 
-// One of each, for the warm-up under the painting (World.jsx).
+// One of each, for the warm-up under the black (World.jsx).
 export function switchboardWarmUp(water) {
   return [panelMaterial(water), panelMaterial(water, true), orbMaterial(water), cableMaterial(water), surgeMaterial(water)]
 }

@@ -7,9 +7,9 @@ disagree, this file wins (or gets updated on purpose).
 
 ## 1. What it is
 
-- A **first person 3D puzzle game** (you are the man's eyes, 1.7 m up)
-  that teaches how computers really work, from one bit up to a running
-  program.
+- A **first person 3D puzzle game** (your eyes are 1.7 m up; no body is
+  ever drawn) that teaches how computers really work, from one bit up to a
+  running program.
 - A **pre game to intro computer science**, for smart kids and curious adults.
 - **Challenging, not a quiz.**
 - **Web only, desktop, mouse and keyboard.** No phones.
@@ -77,8 +77,8 @@ disagree, this file wins (or gets updated on purpose).
 
 ## 4. Flow: the beam spine
 
-- You **land at the Gate**: the opening glides you into the man's eyes
-  there, facing north.
+- You **start at the Gate**: the black fades and you are already standing
+  at the landing spot in first person, facing north (section 12).
 - **The lantern is a lighthouse.** It is the glass orb of living light on
   top of the Switchboard in Ring 1 slice 1 (sector 1), straight ahead
   across the Gate. Its tall soft beam blinks with the byte and sees the fog
@@ -95,46 +95,64 @@ disagree, this file wins (or gets updated on purpose).
   a stop on the laser's path: **sectors open along the beam's path, not
   strictly ring by ring**, and the lessons still build in order inside the
   beam puzzles.
-- **Act 1** (the beam spine; positions are tested in Node, `src/beam/spine.js`):
-  1. **The Switchboard** (Ring 1 slice 1): read a byte of light (bits, the
-     byte I) and copy it onto 8 levers. Solving it opens **A**.
-  2. **A, the Pulley** (Ring 4 slice 5: just south of the Gate, close to
-     where you land): raise a mirror cube on a pulley with weights 1, 2, 4
-     and 8 (**The Scale's lesson moves here**: binary place values) until
-     its mirror window sits in the laser's height. Solving it opens **B and
-     C**.
+- **Act 1** (the beam spine, **built in Run 8**, playable start to finish;
+  positions and answers are tested in Node: `src/beam/spine.js`,
+  `src/levels/act1.js`, `test/act1.test.js`):
+  1. **The Switchboard** (Ring 1 slice 1): read a byte of light (the byte
+     I, 01001001) and copy it onto 8 levers. Solving it opens **A**.
+  2. **A, the Pulley** (Ring 4 slice 5: just south of the Gate, behind
+     where you land): hang weights 8, 4, 2, 1 so the mirror cube rides to
+     the carved number, **11** (8 + 2 + 1: the Scale's lesson, binary place
+     values). Solving it opens **B and C** (a surge runs to each).
   3. **B** (Ring 3 slice 8, upper left) **and C** (Ring 3 slice 2, upper
-     right): mirror cubes turned by a **4 switch dial, 16 steps** (counting
-     to 15 in binary: the first step to hex).
-  4. **Back at the Switchboard** a second, harder byte fires the laser.
-  5. **Aim it**: Switchboard → straight through the Gate's middle (the Gate
-     lets the beam pass) → A → B → C → back into the Switchboard.
-  6. **Hold it 9 s** and the machine turns solid red: light feeding itself
-     is how a computer remembers a bit. It pays a gem and opens the next
-     sector (which one is still open).
+     right): a mirror cube on a turntable, turned by a **4 lever dial**
+     (0 to 15 in binary, 22.5° a step). Turn the mirror to face the carved
+     arrow in the sand (B: **3**, C: **10**). Both solved: a surge runs
+     from the second one to the Switchboard, which **wakes**.
+  4. **Back at the Switchboard**: its levers drop, its lamp goes dark, and
+     the orb shows a second, faster byte, **01001100** (L, never named; 1
+     beat a slot, the same green start). Matching it **fires the laser**
+     from the small center light: straight through the Gate to A, at 1.92 m,
+     which is A's **notch 6**, not 11 (so it passes under A's cube into its
+     backstop stone).
+  5. **Aim it** (live: the beam moves as you change things): A's weights to
+     **6** (4 + 2) and A's own 4 lever dial to **5** send it to B; B's dial
+     to **9** sends it to C; C's dial to **14** sends it home into the
+     Switchboard's center light. Each leg has exactly one right setting
+     (tested). B's and C's receivers (a glass band round each drum) and the
+     center light glow and ring softly when the beam reaches them.
+  6. **Hold it 9 s**: while the beam feeds back home the whole machine
+     (the Switchboard, A, B and C) slowly turns red; at 9 s it locks solid
+     red with a deep tone. Broken before, it fades back. Locked, it holds
+     (the machines no longer move), pays **1 gem**, adds the Codex entry
+     *"Light that feeds itself holds its state: that's how a computer
+     remembers a bit."*, and a surge runs from the Switchboard to the next
+     sector: **Honeycomb (Ring 1 slice 2)**, Act 2's first.
 - **The unlock graph** is one data table (`src/progress/progress.js`): a
   sector can open more than one sector. A new game starts with only the
-  Switchboard new. Switchboard → A; A → B and C; what opens after the loop
-  is left open for now. Solving a sector makes everything it opens new; a
+  Switchboard new. Switchboard → A; A → B and C; the loop → Honeycomb; then
+  the chain of section 6's beam map, to the Gate. Solving a sector makes everything it opens new; a
   surge of light runs from the puzzle to it (for the Switchboard: straight
   along the beam's line, through the Gate, to A), and its hologram rises
   where the surge lands (until then it is veiled: it looks locked).
 - **Holograms**: a new or open sector shows a glowing, flickering shape of
   its scene rising from the sand at its middle, seen through most of the fog
   (new ones glow gold, open ones sea-glass blue). Every level has a simple
-  placeholder shape that hints at its puzzle (`src/levels/shapes.js`; A: a
-  pulley frame with a cube and its receiver stone; B and C: a mirror cube
-  on a stand, slowly turning). **Walk into it and it turns solid**: that is
-  the puzzle. A level without a puzzle yet stays a plain, quiet stone
-  shape. One shared cheap hologram shader for all of them; they hang on the
+  placeholder shape that hints at its puzzle, one per lesson, so it
+  follows its lesson on the beam map (`src/levels/shapes.js`; A: the
+  pulley frame; B and C: a mirror cube on its turntable, slowly turning).
+  **Walk into it and it turns solid**: that is the puzzle (Act 1's real
+  machines turn solid out of their holograms). A level without a puzzle
+  yet stays a plain, quiet stone shape. One shared cheap hologram shader for all of them; they hang on the
   nearby sectors hook (only near sectors, plus every new one, are mounted),
   so far ones cost nothing.
 - **Using things**: a tiny soft dot marks the center of the view. Things you
   can use glow softly when the dot is on them and they are within reach of
-  your eyes (3.2 m), and the dot brightens. E or a click uses them. A puzzle
-  machine (the Switchboard) has a **close view**: E or a click glides the
-  camera in, frees the mouse (a visible cursor) and you click its parts;
-  Esc, E or a step glides back out.
+  your eyes (3.2 m), and the dot brightens. E or a click uses them. Every
+  puzzle machine (the Switchboard, the Pulley, the two turntables) has a
+  **close view**: E or a click glides the camera in, frees the mouse (a
+  visible cursor) and you click its parts (a note at the bottom says
+  what); Esc, E or a step glides back out.
 - **Solved sectors stay lit.**
 - **The finale stays**: the beam's last stop is the cube at the top of the
   dome (section 6).
@@ -169,29 +187,105 @@ disagree, this file wins (or gets updated on purpose).
 - **Every puzzle has a solver test that runs in Node**, so no level can be
   impossible.
 
-## 6. The 32 levels (being re-placed along the beam path)
+## 6. The beam map: where the 32 lessons sit (Run 8)
 
-The 32 lessons below still build in this order, but from Run 7 they are
-being **re-placed along the beam path** (Act 1 above, then the acts after
-it), so a lesson's sector may change. The map's sector names follow:
-Ring 4 slice 5 is now The Pulley, Ring 3 slices 8 and 2 are the two mirror
-dials (The West Mirror, The East Mirror), and Ring 2 slice 6 (the old
-Pulley) waits as Overflow.
+The 32 lessons still build in order (Signal, then Arithmetic, then Logic
+and Light, then the Machine), but they sit **along the beam's path**, not
+ring by ring. Every sector still shows **its own LOVE bit** once solved
+(so the floor reads LOVE whatever the order), and each **Ring Lock** stays
+in its own ring. The chain below is the unlock graph in code
+(`src/progress/progress.js` UNLOCK_GRAPH; the plan: `src/sectors/sectors.js`
+PLAN; tested in `test/act1.test.js`). R = ring, S = slice (S1 north, then
+clockwise from the dome: S3 east, S5 south, S7 west).
 
-### Ring 1: Signal (what a bit is), spells L
+| Sector | Bit | Name | Lesson | Opened by | Opens | Beam role |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Act 1** (built) | | | | | | |
+| 1 (R1 S1) | 0 | The Switchboard | 1 bits and bytes | the start | 29 | source and receiver: the laser leaves its center light and comes home into it |
+| 29 (R4 S5) | 0 | The Pulley (A) | 2 the Scale: place values 8 4 2 1 | 1 | 24, 18 | mirror (notch and turn); at the finale, the pulley mirror that sends the beam up |
+| 24 (R3 S8) | 0 | The West Mirror (B) | 3 the Pulse: 4 bits count 0 to 15 | 29 | (with 18) wakes 1 | mirror |
+| 18 (R3 S2) | 1 | The East Mirror (C) | 4 Carved Numbers: a number into bits | 29 | (with 24) wakes 1 | mirror |
+| (the loop) | | held 9 s at 1 | Light Jars' first taste | 1's second byte | 2 | the beam's first loop: a remembered bit, 1 gem |
+| **Act 2: Signal** | | | | | | |
+| 2 (R1 S2) | 1 | Honeycomb | 5 hex: 4 bits a cell | the loop | 3 | mirror: a hex crystal splits the held loop's light east along Ring 1 |
+| 3 (R1 S3) | 0 | The Liar | 6 parity | 2 | 4 | blocker: 8 stone shutters in the beam, one lies |
+| 4 (R1 S4) | 0 | First Words | 7 letters are numbers (ASCII) | 3 | 5 | receiver: the beam's pulses read as letters (the Run Stone stands here) |
+| 5 (R1 S5) | 1 | Ring Lock (L) | 8 read L off the Gate | 4 | 13 | receiver; 1 gem |
+| **Act 3: Arithmetic** | | | | | | |
+| 13 (R2 S5) | 1 | The Abacus | 9 adding with carries | 5 | 14 | receiver: two beams' counts add on its rods |
+| 14 (R2 S6) | 1 | Mirror Rails | 10 shifting doubles and halves | 13 | 15 | mirror: mirrors on rails shift the beam a place |
+| 15 (R2 S7) | 1 | The Multiplier | 11 shift and add | 14 | 16 | mirror |
+| 16 (R2 S8) | 1 | The Dark Ring | 12 negatives (two's complement) | 15 | 9 | blocker: shutters that flip every bit |
+| 9 (R2 S1) | 0 | Take Away | 13 subtract by adding a negative | 16 | 10 | blocker |
+| 10 (R2 S2) | 1 | Overflow | 14 past 255 wraps to 0 | 9 | 11 | receiver: a counter that wraps; gems are weights |
+| 11 (R2 S3) | 0 | The Vault | 15 solve for x in binary | 10 | 12 | none (the Wing Stone stands here) |
+| 12 (R2 S4) | 0 | Ring Lock (O) | 16 read O off the Gate | 11 | 19 | receiver; 1 gem |
+| **Act 4: Logic and Light** | | | | | | |
+| 19 (R3 S3) | 0 | Doors | 17 NOT, AND, OR | 12 | 20 | blocker: gates of beams and crystals |
+| 20 (R3 S4) | 1 | Poppy Field | 18 XOR (lights out) | 19 | 21 | receiver |
+| 21 (R3 S5) | 0 | Truth Stones | 19 find the hidden gate | 20 | 22 | blocker |
+| 22 (R3 S6) | 1 | One Crystal | 20 every gate from NAND | 21 | 23 | mirror: a NAND crystal |
+| 23 (R3 S7) | 1 | Half Adder | 21 1 + 1 with light | 22 | 6 | receiver |
+| 6 (R1 S6) | 1 | Full Adder | 22 chain adders across the sector | 23 | 7 | mirror: beams across the wide outer sector |
+| 7 (R1 S7) | 0 | The Cipher | 23 XOR decode with a Ring 1 key | 6 | 17 | receiver |
+| 17 (R3 S1) | 0 | Ring Lock (V) | 24 read V off the Gate | 7 | 25 | receiver (it sits on the first leg's line); 1 gem |
+| **Act 5: The Machine** | | | | | | |
+| 25 (R4 S1) | 0 | The Clock | 25 sync to the Gate's pulse | 17 | 26 | blocker: a shutter on the first leg chops the beam to the Gate's beat |
+| 26 (R4 S2) | 1 | Light Jars | 26 memory: jars hold light | 25 | 27 | receiver: the Act 1 loop grown into a byte |
+| 27 (R4 S3) | 0 | Addresses | 27 choose which jar to read | 26 | 28 | mirror: a turning mirror picks the jar |
+| 28 (R4 S4) | 0 | Instructions | 28 hex opcodes move a pixel bot | 27 | 30 | receiver |
+| 30 (R4 S6) | 1 | Loops | 29 a program that counts | 28 | 31 | mirror: a loop of mirrors |
+| 31 (R4 S7) | 0 | Choices | 30 jump if zero | 30 | 8 | blocker: a shutter opens on zero |
+| 8 (R1 S8) | 0 | The Broken Program | 31 find and fix the bug | 31 | 32 | none |
+| 32 (R4 S8) | 1 | Ring Lock (E) | 32 read E off the Gate | 8 | 33 | receiver; 1 gem |
+| 33 | | The Gate | the finale | 32 | | the processor flashes LOVE through the mirrors, up the pulley mirror into the cube |
+
+**Notes.**
+- **Ring Locks**: each opens when its act's other lessons are done and
+  reads its ring's byte as light on the Gate column (not the floor), so it
+  never waits for sectors of later acts. L is the byte the Switchboard's
+  second play already showed (never named).
+- **Gems (7 lift the pulley)**: the Act 1 loop and the four Ring Locks pay
+  one each (5); the last 2 come from optional Master layers. Hints cost gems.
+- **The finale**: the 7 gems lift A's pulley to the top of its frame,
+  where its mirror tips up: the Gate's processor sends the 4 ring bytes as
+  light through the mirror network, onto the pulley mirror and up into the
+  cube at the top of the dome.
+- **Power ups**: the **Run Stone** stands at the edge of First Words' pad
+  (sector 4, Ring 1), readable once lesson 7 teaches letters; the **Wing
+  Stone** at the edge of The Vault's pad (sector 11, Ring 2), solvable once
+  lesson 15 teaches equations. Both optional (section 8).
+- Each act's beam grows out of the one before (Act 2 splits the held
+  loop's light; later acts add mirrors, blockers and receivers to it), so
+  the light the player first held keeps feeding the machine.
+
+**The next runs**
+
+| Run | What |
+| --- | --- |
+| 9 | Lessons 5 to 10: Honeycomb, The Liar, First Words, Ring Lock L, The Abacus, Mirror Rails (the loop's light split east) |
+| 10 | Lessons 11 to 16: The Multiplier, The Dark Ring, Take Away, Overflow, The Vault, Ring Lock O |
+| 11 | Lessons 17 to 22: Doors, Poppy Field, Truth Stones, One Crystal, Half Adder, Full Adder |
+| 12 | Lessons 23 to 27: The Cipher, Ring Lock V, The Clock, Light Jars, Addresses |
+| 13 | Lessons 28 to 32: Instructions, Loops, Choices, The Broken Program, Ring Lock E |
+| then | The Gate finale (the pulley mirror, the cube, the jar); then the Codex (and its cheat sheet), the Workbench, the power ups (Run Stone, Wing Stone) and polish |
+
+### The lessons, by what they teach
+
+#### Signal (what a bit is): lessons 1 to 8
 
 | # | Name | What it teaches |
 | --- | --- | --- |
 | 1 | The Switchboard | On and off: read a byte of light off the lantern and copy it onto 8 levers. The light source of the beam spine. |
-| 2 | The Scale | Weights 1, 2, 4 up to 128; balance to hit carved numbers. (Run 7: its lesson moves to A, the Pulley.) |
-| 3 | The Pulse | Count up in binary on stepping stones in time with the Gate's heartbeat. |
-| 4 | Carved Numbers | Turn decimal numbers into lit stones, faster each round. |
-| 5 | Honeycomb | Hex: 4 bits fill one hexagon cell (hornets). (Run 7: B and C's 16 step dials are its first step.) |
+| 2 | The Scale | Place values: weights 8, 4, 2, 1 hit a carved number. Held by A, the Pulley (Act 1). |
+| 3 | The Pulse | Count up in binary: 4 bits count 0 to 15. Held by B, the West Mirror (its dial counts the turn). |
+| 4 | Carved Numbers | Turn a number into bits. Held by C, the East Mirror (a direction counted, then set in bits). |
+| 5 | Honeycomb | Hex: 4 bits fill one hexagon cell (hornets). B and C's 16 step dials are its first step. |
 | 6 | The Liar | One stone in a row lies; find it with parity. |
 | 7 | First Words | Letters are numbers (ASCII); decode a piece of the orb's "Binary Drool" message. |
 | 8 | Ring Lock | Read the ring's byte off the Gate (L). |
 
-### Ring 2: Arithmetic, spells O
+#### Arithmetic: lessons 9 to 16
 
 | # | Name | What it teaches |
 | --- | --- | --- |
@@ -200,11 +294,11 @@ Pulley) waits as Overflow.
 | 11 | The Multiplier | Multiply with shift and add. |
 | 12 | The Dark Ring | Negative numbers (two's complement). |
 | 13 | Take Away | Subtract by adding a negative. |
-| 14 | Overflow | 8 bit overflow: past 255 wraps to 0; gems are weights. (Run 7: the name The Pulley moved to Act 1's A.) |
+| 14 | Overflow | 8 bit overflow: past 255 wraps to 0; gems are weights. |
 | 15 | The Vault | A wall of equations; solve for x in binary. |
 | 16 | Ring Lock | O. |
 
-### Ring 3: Logic and Light, spells V
+#### Logic and Light: lessons 17 to 24
 
 | # | Name | What it teaches |
 | --- | --- | --- |
@@ -217,7 +311,7 @@ Pulley) waits as Overflow.
 | 23 | The Cipher | XOR decode a message using a key from Ring 1. |
 | 24 | Ring Lock | V. |
 
-### Ring 4: The Machine, spells E
+#### The Machine: lessons 25 to 32
 
 | # | Name | What it teaches |
 | --- | --- | --- |
@@ -237,7 +331,7 @@ light through the mirror network, up the pulley mirror, into the cube. The
 cube stops spinning and opens; a jar sinks through the water and lands at the
 Gate. The note inside says **"you won ♥"** in a handwriting style font.
 
-### Level 1 in detail: the Switchboard (Run 7: one play)
+### Lesson 1 in detail: the Switchboard (its first play; its second byte below)
 
 - **Scene**: a tall dark stone and brass machine rising out of the
   sector's sand pad, like an old relay panel from a sunken power station:
@@ -265,9 +359,10 @@ Gate. The note inside says **"you won ♥"** in a handwriting style font.
   over, a small rebound) and lands with a heavy clack (made in code).
 - **One lamp** at the top of the face: dark glass until solved, then
   steady green.
-- **The laser emitter**: one small round dark glass eye in the middle of
-  the face, under the lamp. Dark for now; it fires in a later run (the dev
-  panel can fire it already).
+- **The laser emitter** (the center light): one small round dark glass eye
+  in the middle of the face, under the lamp. It fires after the second
+  byte (Act 1 below), glows red while the laser fires, brighter while the
+  beam comes home into it.
 - **No picture sign**: the light on top is enough.
 - **The close view**: looking at the panel shows the usable glow on its
   brass frame. E or a click glides the camera in close: the orb at the top,
@@ -296,18 +391,67 @@ Gate. The note inside says **"you won ♥"** in a handwriting style font.
   the pieces sit on the sand within 2 cm, and that the frame update makes
   no garbage.
 
+### The rest of Act 1 in detail (Run 8)
+
+All in the Switchboard's dark stone and brass, each on its sand pad facing
+the Gate, each with a close view (E or a click glides in, the mouse is
+freed, a note says what to click; Esc, E or a step backs out). Rules in
+plain JS with Node solver tests (`src/levels/pulley.js`, `dial.js`,
+`act1.js`; where pieces stand: `layout.js`; shapes: `src/world/act1Parts.js`;
+scenes: `PulleyScene.jsx`, `TurntableScene.jsx`).
+
+- **A, the Pulley**: a tall brass frame (two posts and a top beam with a
+  wheel) on a stone plinth; a polished mirror cube hangs on a chain
+  between the posts. **16 notch marks** (0 to 15, every 5th longer) run up
+  the left post's outside. On the right a brass bar holds **4 hooks**:
+  weights **8, 4, 2, 1**, left to right, each a stack of that many brass
+  discs (count them). A click hangs a weight on its hook or lifts it onto
+  the stone shelf below; the cube rides (4 notches a second) to the notch
+  the hung weights add up to. A stone in front, leaning back, has **11**
+  carved in it, glowing faintly: hang 8, 2 and 1 and it completes (a
+  chime, the Codex: "You just weighed a number in binary ..."; surges run
+  along the sand to B and C, whose holograms rise where they land). A 4
+  lever dial on a small pedestal at the left turns the cube (it matters
+  only once the laser fires). Behind the frame a backstop stone catches the
+  beam while the cube is out of it.
+- **B and C, the mirrors**: a stone drum with a brass rim and a glass
+  receiver band, 16 turn marks round its top (step 0's longer and
+  glowing), a brass spindle, and the polished mirror cube on top at the
+  laser's height. A **carved arrow** in the sand points out from the drum.
+  A 4 lever dial (up = 1, left = 8) on a pedestal at the front left turns
+  the cube: the number is the turn. Set it so the mirror faces along the
+  arrow: **B 3 (0011), C 10 (1010)**. Each completes by itself (a chime,
+  its Codex entry); the second one of the two sends a surge to the
+  Switchboard, which wakes when it lands.
+- **The Switchboard's second byte**: its levers drop with a clatter, the
+  lamp goes dark, and the orb shows **01001100** (L) at 1 beat a slot after
+  the green start. Matching it: the chime, the lamp green, the laser fires
+  from the center light (the Codex: "A faster byte ...").
+- **Aiming and the loop**: see section 4 (A: weights 6 and dial 5; B: 9;
+  C: 14; held 9 s it locks red, 1 gem, Honeycomb opens). While locked the
+  machines no longer move (a click only ticks).
+- **Mirror cubes** look like polished mirror metal: a cheap fake
+  reflection (the reflected view picks the water's own gradient, a gold
+  streak where it would see the Gate's column, the lantern's glint, a slow
+  shimmer; no real reflection pass). The front face is the mirror, its
+  middle band (the window) clearest between two thin brass lines; a red
+  spot burns there while the beam bounces off it.
+- **Saving**: the save (version 3) keeps the laser fired, the loop locked,
+  A's weights and the three dials' turns, so a visit comes back to them.
+
 ## 7. The beam, mirrors and gems
 
 - **The beam engine** (`src/beam/beam.js`, plain JS; the Node tests trace
   it): a laser starts at a point with a direction and a height and keeps
   that height, running in straight lines until it hits something or leaves
   the disc.
-  - **Mirror cubes**: a stone cube with a mirror window on its front face.
-    Each has a position, a **height in pulley steps** (0 to 15) and a **turn
-    of 16 steps** (22.5° each). The beam bounces off the window only if the
-    window spans the beam's height there (one step's worth, so exactly one
-    pulley step works); any other part of the cube absorbs it; above or
-    below the cube the beam passes.
+  - **Mirror cubes** (0.5 m): a mirror window on the front face. Each has a
+    position, a **height in notches** (0 to 15, 0.18 m each; notch 0's
+    bottom is 0.59 m up) and a **turn of 16 steps** (22.5° each). The beam
+    bounces off the window only if the window (one notch tall) spans the
+    beam's height there, so exactly one notch works: for the laser at
+    1.92 m that is **notch 6**. Any other part of the cube absorbs it;
+    above or below the cube the beam passes.
   - **Blockers** (pillars, rocks, posts) stop it if they are tall enough
     there. **The Gate column lets it pass.**
   - **Targets** (receivers) report a hit. **The Switchboard itself is a
@@ -378,12 +522,12 @@ Gate. The note inside says **"you won ♥"** in a handwriting style font.
 
 | Input | Action |
 | --- | --- |
-| Click | Lock the mouse and look (or start the opening glide early); "click to look around" shows until you do |
+| Click | Lock the mouse and look; "click to look around" shows until you do (a click during the fade in is fine) |
 | Mouse | Look around (first person) |
 | Esc | Free the mouse, close the map, or back out of a close view |
 | W A S D or arrow keys | Walk (relative to where you look); a step also backs out of a close view |
 | Shift | A light jog (with the Run power up: run) |
-| E or click | Use what's under the center dot (within 3.2 m of your eyes); in the Switchboard's close view a click flips the lever under the mouse, E backs out |
+| E or click | Use what's under the center dot (within 3.2 m of your eyes); in a machine's close view a click works the part under the mouse (a lever, a weight), E backs out |
 | M | Open or close the full map (with the Fly power up: click an unlocked sector to fly there) |
 | F | Show or hide the frame rate meter (on by default when run locally) |
 | Run power up | Shift runs (later: after more Ring 1 levels) |
@@ -391,31 +535,23 @@ Gate. The note inside says **"you won ♥"** in a handwriting style font.
 
 ### You: first person
 
-- **You are the man's eyes**, about 1.7 m up (`player.eyeHeight`), like
-  Runs 1 to 3. The mouse looks around; the Gate column, the Switchboard's
-  posts and an invisible wall at the disc's edge stop you.
-- **The man** (Quaternius's CC0 "Animated Human", `public/models/man.glb`,
-  built by `tools/build-man.mjs`, dressed like the painting: dark hoodie
-  with a real closed hood, dark cargo pants, dark boots, the thin glowing
-  pentagon in a circle on his back) appears **only in the opening**: he
-  stands where the painted man stands and dissolves as the camera reaches
-  his eyes. After landing he is not drawn and his bones are not moved (no
-  cost). His files and build tool stay so he can come back later.
+- **Your eyes** are 1.7 m up (`player.eyeHeight`); no body is ever drawn
+  (Run 8 removed the man and his model; only `tools/build-man.mjs` stays,
+  never run by the game). The mouse looks around; the Gate column, the
+  machines (the Switchboard, the Pulley, the turntables) and an invisible
+  wall at the disc's edge stop you.
 
 ## 12. Opening
 
-The page starts **black**. Under the black, the live painted portal frame
-(the **same painting as binarydrool.com**) and the 3D world both load,
-build every shader and draw a few frames. No still picture ever shows.
-Once both are ready, the **live, moving painting fades in** (0.9 s), and
-about **0.6 s later the camera glides forward and up into the man's eyes**
-(first person, facing the Gate, as in Run 1) as the painting melts softly
-into the live 3D world. The 3D man stands exactly where the painted man
-stands during the melt, and dissolves as the camera reaches him
-(`opening.manFadeFrom` to `manFadeTo`). A click or any key during the fade
-starts the glide sooner. Browsers only lock the mouse after a click, so on
-landing a soft "click to look around" note (with the controls) shows until
-the first click.
+There is no painting and no glide (Run 8). The page starts **black**.
+Under the black the 3D world loads, builds and warms up every shader and
+draws a few hidden frames, with the camera already at the landing spot.
+Then the black **fades away (about 1 s, `start.fadeSeconds`)** and you are
+already in first person at the landing spot (10 m south of the Gate's
+middle), eyes 1.7 m up, **facing north at the Gate**. Browsers only lock
+the mouse after a click, so a soft "click to look around" note (with the
+controls) shows until the first click; a click or a key during the fade is
+fine.
 
 ## 13. Performance and testing
 
@@ -448,23 +584,22 @@ the first click.
   is under about 52 fps, or when it holds 2 or more stalls (a machine that
   can't keep up). A stall over 250 ms is left out of the numbers, and the
   second it falls in and the next never count as slow. Three slow seconds
-  in a row → one step down. **Nothing is judged before landing** (loading
-  and the opening, until 6 s after the glide: `performance.landSettleSeconds`)
+  in a row → one step down. **Nothing is judged at the start** (loading,
+  until 6 s after the black begins to fade: `performance.landSettleSeconds`)
   **or while the full map is open**, and after the tab comes back it waits
   3 s. A slow GPU is never mistaken for a slow screen: a slower refresh is
   only believed when its beat is as steady as a real screen's. It steps
   back up only after a long smooth stretch, on trial, with no flip flopping.
-- **No freeze on landing**: every shader (the whole world, the lantern,
-  holograms, the Switchboard) is compiled while the painting is still up
+- **No freeze at the start**: every shader (the whole world, the lantern,
+  holograms, the Switchboard, Act 1's mirror cubes) is compiled under the black
   (compileAsync; one hidden copy of each puzzle material, the
   Switchboard's panel, levers, orb, cables and surge too), and a few
-  hidden warm-up frames are drawn, before the auto
-  start may begin. Quality steps change only uniforms, never shader code, so
+  hidden warm-up frames are drawn, before the black fades. Act 1's
+  machines and surges are built at load too (shown only once their sectors
+  unlock). Quality steps change only uniforms, never shader code, so
   a step down doesn't recompile either: the glow keeps the softness it
   started with, and at "low" it is only switched off (strength 0, its blur
-  skipped), never rebuilt. The painting keeps the quality it opened with,
-  and its 3D canvas is let go only while the tab is hidden (never when the
-  map opens: tearing it down can take a moment).
+  skipped), never rebuilt.
 - Every moving thing runs on real elapsed time; the animation clock is
   wrapped back by whole loops so nothing loses precision in a long session.
 - Fog hides distance; only nearby sectors are fully loaded, and far things
@@ -492,12 +627,14 @@ the first click.
 - **One link** (`src/engine/env.js`): when the game runs on this computer
   (`npm run local`: localhost or 127.0.0.1), the dev tools and the full
   meter are **on by default**: clicking any sector on the corner map or the
-  full map drops you near its middle (9 m toward the Gate, so you don't land
-  inside its hologram), facing the Gate; clicking the Gate area drops you
-  at the landing spot; a small panel: reset progress, solve the sector you
-  stand in, unlock everything, fire the laser (from the emitter straight
-  through the Gate to Sector A), aim the mirrors (the solver's settings:
-  the beam loops back into the Switchboard and locks after 9 s);
+  full map drops you 9 m south of its middle, **always facing north** (so
+  its puzzle stands straight ahead); clicking the Gate area drops you at
+  the landing spot, facing north; a small panel: reset progress, solve the
+  sector you stand in, unlock everything, **skip to the laser** (Act 1
+  solved up to the laser firing), fire the laser (on or off, whatever the
+  progress says), aim the mirrors (the machines set to the solver's
+  answers: the beam loops back into the Switchboard and locks after 9 s;
+  again: back to where the first puzzles left them);
   `?states` previews still work. F hides or
   shows the meter. **`?play`** turns all of it off there (test as a
   player). On any other host (the public site) none of the dev tools exist
@@ -523,12 +660,12 @@ the first click.
 
 ## Milestone checklist
 
-- [x] **M1**: walk the Gate area (the painted opening, the glide, the Gate column).
+- [x] **M1**: walk the Gate area (the Gate column; the painted opening and the glide were removed in Run 8).
 - [x] **M2**: the full disc, the 33 sectors with their seams and state looks, the legend map and the full map.
 - [x] **M3**: the sector system (unlocking, states, saving), holograms, using things, `?dev`, the lantern lighthouse and Level 1 playable. (Run 3: built and Node-tested; Run 4: the floor fixed, the one link; Run 5: a real hood, sand pads; Run 6: the Switchboard.)
 - [x] **Run 7**: the speed fixed (no garbage per frame, no mid-game compiles, a cheap glowing orb), first person only, the Switchboard as one play (the byte I, one lamp, the emitter, no sign), the beam spine unlock graph (Switchboard → A → B and C), the surge straight through the Gate to A, placeholder holograms for A, B and C.
-- [ ] **M4** (partly built, Run 7): the beam engine in plain JS (laser, mirror cubes with 16 turns and pulley heights, blockers, targets, the Gate passing it, the 9 s loop), its solver and tests, and the thin laser renderer with the dev "fire the laser". **Still to build**: A's Pulley puzzle (weights 1, 2, 4, 8; Run 8), B and C's 4 switch dials (Run 9), the Switchboard's second byte that fires the laser, the solid red lock, its gem and what it opens.
-- [ ] **M5**: the rest of the Signal lessons along the beam path, then the Run Stone and Wing Stone power ups.
+- [x] **M4** (Runs 7 and 8): the beam engine, and **Act 1 playable start to finish** (Run 8): the Pulley, B and C with their 4 lever dials and arrows, the Switchboard's second byte firing the laser, live aiming with receivers, the 9 s red loop with its gem, Codex entry and the surge to Honeycomb; mirror metal cubes. Also Run 8: no man, no painting, a first person start; north facing dev jumps; the beam map (section 6).
+- [ ] **M5**: the rest of the Signal lessons along the beam path (Run 9: lessons 5 to 10, section 6's plan).
 - [ ] **M6**: Arithmetic (O).
 - [ ] **M7**: Logic and Light (V).
 - [ ] **M8**: The Machine (E).
@@ -549,7 +686,7 @@ the first click.
 - A puzzle gets a carved picture sign (no words) only if it needs one.
   Every puzzle stands on a flat sand pad, every piece on the sand's real
   height (tested).
-- No garbage per frame; nothing compiles after landing (tested where it
+- No garbage per frame; nothing compiles after the start (tested where it
   can be in Node: the frame updates' heap, every shader compiled).
 - `npm test` (plain Node) must pass; every puzzle gets a solver test there.
   Puzzle rules live in plain JavaScript (`src/levels/`, no three.js) so Node
@@ -569,7 +706,7 @@ the first click.
 - **Hex save code**: wanted at launch, or later?
 - **Power ups** (Run and Fly, section 8): they come after more Ring 1 levels
   are built (the Run Stone needs level 7, First Words, to be readable).
-- **After the loop**: which sector the locked loop opens, and where the
-  beam goes next (Act 2).
-- **The Switchboard's second byte** (the one that fires the laser): which
-  byte, and how much harder.
+- **How Act 2's beam leaves the locked loop** (section 6 says Honeycomb's
+  crystal splits the loop's light east; the exact mechanism is Run 9's to
+  design). (Answered in Run 8: the loop opens Honeycomb; the second byte is
+  L, 1 beat a slot.)

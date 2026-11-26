@@ -22,6 +22,14 @@ export const SWITCHES = 8
 export const BYTE = byteOf('I') // 01001001
 export const CODEX_ENTRY = 'lantern-byte'
 export const CODEX_TEXT = 'You just read a byte: 8 bits, each one on or off.'
+// THE SECOND BYTE (Run 8): once B and C are solved the Switchboard wakes
+// again: its levers drop, its lamp goes dark and the orb shows a second,
+// faster byte (switchboard.secondSlotBeats a slot, with the same green
+// start): 01001100, a capital L (never named; Ring 1's own letter).
+// Matching it fires the laser from the small center light.
+export const BYTE2 = byteOf('L') // 01001100
+export const CODEX_ENTRY2 = 'second-byte'
+export const CODEX_TEXT2 = 'A faster byte, and the machine answered with light: a signal is just bits in time.'
 
 const bitsOf = (switches) => switches.map((up) => (up ? '1' : '0')).join('')
 
@@ -31,22 +39,23 @@ export function matches(switches, byte = BYTE) {
 }
 
 // A fresh visit: all levers down, or (already solved) showing the byte.
-export function createSwitchboard(solved = false) {
-  return { switches: Array.from({ length: SWITCHES }, (_, i) => solved && BYTE[i] === '1'), solved }
+export function createSwitchboard(solved = false, byte = BYTE) {
+  return { switches: Array.from({ length: SWITCHES }, (_, i) => solved && byte[i] === '1'), solved }
 }
 
 // Flip lever i. Returns { state, events }: 'flip', and 'match' the moment
-// the levers spell the byte. Once solved the levers stay put.
-export function flip(state, i) {
+// the levers spell the byte (the first, or the second). Once solved the levers stay put.
+export function flip(state, i, byte = BYTE) {
   if (state.solved || !Number.isInteger(i) || i < 0 || i >= SWITCHES) return { state, events: [] }
   const switches = state.switches.slice()
   switches[i] = !switches[i]
-  if (!matches(switches)) return { state: { switches, solved: false }, events: ['flip'] }
+  if (!matches(switches, byte)) return { state: { switches, solved: false }, events: ['flip'] }
   return { state: { switches, solved: true }, events: ['flip', 'match'] }
 }
 
-// The timing in beats of the Gate (config passes its own).
+// The timing in beats of the Gate (config passes its own): the first byte, and the faster second one.
 export const TIMING = { slot: config.switchboard.slotBeats, pulse: config.switchboard.pulseShare }
+export const TIMING2 = { slot: config.switchboard.secondSlotBeats, pulse: config.switchboard.pulseShare }
 
 // What the orb plays: the green start blink, then one slot per bit, all the
 // same length, looping. `length` is one showing, in beats.

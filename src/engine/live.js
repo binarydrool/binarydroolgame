@@ -8,22 +8,19 @@ export const live = {
   mapOpen: false,
   lockMouse: null, // locks the mouse (set by Player.jsx; a click handler)
   near: null, // { full: [ids], cheap: [ids] }: the sectors near you (World → SectorLod, 4 times a second)
-  landing: { x: 0, z: 10 }, // where the glide set you down (Player.jsx), for ?dev's jump to the Gate
+  started: false, // the black has begun to fade: you are in the world (App.jsx); walking and using things wait for it
+  landing: { x: 0, z: 10 }, // where you start (Player.jsx), for ?dev's jump to the Gate
   teleport: null, // ?dev: { x, z, yaw } — Player.jsx moves you there on its next frame
-  // the man, for ManModel.jsx (only in the opening): where he stands (y =
-  // the sand), which way he faces (yaw), how fast he goes (m/s) and how much
-  // of him shows (fade: he dissolves as the glide reaches his eyes)
-  man: { x: 0, y: 0, z: 10, yaw: 0, speed: 0, fade: 1 },
   blockers: [], // upright posts you can't walk through: { x, z, r, h } (meters)
-  // the laser (world/Laser.jsx; fired from the dev panel for now): on, the
-  // mirrors aimed by the solver (aim), a version that changes with either,
-  // and what it does now (for ?perf): where it ends, how long the loop has
-  // been held (seconds) and whether it locked
-  laser: { on: false, aim: false, version: 0, end: '', held: 0, locked: false },
-  // a close view (set with setReading, eased in by Player.jsx): the
-  // Switchboard's close view. { x, y, z (camera), lookX, lookY,
-  // lookZ, seconds (the glide), free (the mouse is freed: click what you
-  // see), owner, since (performance.now() when it began) }
+  // the laser, for ?perf (world/Laser.jsx writes it from Act 1's machine,
+  // levels/act1.js): on, where it ends, how long the loop has been held
+  // (seconds) and whether it locked
+  laser: { on: false, end: '', held: 0, locked: false },
+  // a close view (set with setReading, eased in by Player.jsx): a puzzle
+  // machine's close view. { x, y, z (camera), lookX, lookY, lookZ, seconds
+  // (the glide), free (the mouse is freed: click what you see), owner,
+  // hint (what the note at the bottom says), since (performance.now() when
+  // it began) }
   reading: null,
 }
 

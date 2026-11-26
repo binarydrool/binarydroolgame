@@ -43,7 +43,7 @@ float padAt(vec2 xz) {
   return smoothstep(${num(config.world.sand.padRadius)}, ${num(config.world.sand.padRadius + config.world.sand.padEase)}, d);
 }
 // the slow rolling mounds, flat around the Gate (so the column stands cleanly
-// and the man lands on the painting's flat sand) and on the puzzle pads;
+// where you land) and on the puzzle pads;
 // the same as world/ground.js
 float duneAt(vec2 xz) {
   return (fbmN(xz * 0.045, 3) - 0.5) * 2.0 * uDunes * smoothstep(${config.world.sand.dunesFrom.toFixed(2)}, ${config.world.sand.dunesTo.toFixed(2)}, length(xz)) * padAt(xz);

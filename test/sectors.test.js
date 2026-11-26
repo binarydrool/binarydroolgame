@@ -50,7 +50,7 @@ test('there are exactly 33 sectors, ids 1..33, and the Gate is sector 33', () =>
   assert.equal(gate.ring, 0)
   assert.equal(gate.name, 'The Gate')
   for (const s of sectors.filter((x) => x.ring > 0)) {
-    assert.equal(s.level, s.id)
+    assert.ok(Number.isInteger(s.level) && s.level >= 1 && s.level <= 32, 'it holds one of the 32 lessons (the beam map)')
     assert.equal(s.id, (s.ring - 1) * 8 + s.slice)
     assert.ok(typeof s.name === 'string' && s.name.length > 0)
     assert.ok(['locked', 'new', 'open', 'solved'].includes(s.state))

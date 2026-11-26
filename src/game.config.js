@@ -5,13 +5,10 @@
 //   • Text after  //  is a note for humans. The computer ignores it.
 //   • Change the number or word after a colon, save, run  npm run local.
 //   • Distances in the 3D world are in METERS. The player's eyes are 1.7 m up.
-//   • Positions in the painting are PERCENTAGES OF THE PICTURE, measured from
-//     its top-left corner: x 0 = left edge, x 100 = right edge, y 0 = top.
 //   • Speeds: 1 = normal, 2 = twice as fast, 0.5 = half speed, 0 = frozen.
 //   • Colors are hex codes like '#ffcc66'. Keep the quote marks.
 //   • true = on, false = off.
-//  The design itself: GAME_DESIGN.md. The portal's own guide (for the
-//  painted frame's knobs below): artifacts/PORTAL_GUIDE.md.
+//  The design itself: GAME_DESIGN.md.
 // ═══════════════════════════════════════════════════════════════════════
 
 // The underwater palette, shared by the world (same as the portal's colors).
@@ -20,84 +17,28 @@ const SEA_FOG = '#06303d' // the fog color: what distance fades into
 const GOLD = '#ffd27a' // the gate's warm gold
 
 const config = {
-  // ── THE OPENING: black, the live painting fades in, then the glide ────
-  // The page starts black while every shader is built under it. Once the
-  // painting and the 3D world are both ready, the live painting fades in;
-  // a moment later the camera glides forward and up into the man's eyes
-  // (first person) as the painting melts into the 3D world. The 3D man
-  // stands where the painted man stands and dissolves as the camera reaches him.
-  opening: {
-    fadeInSeconds: 0.9, // the live painting fades in from black over this long
-    autoStartDelay: 0.6, // seconds after the fade in, the glide starts on its own (a click or any key starts it sooner)
-    glideSeconds: 2.8, // how long the glide into his eyes takes
-    glideCurve: 2.2, // how it eases: 1 = steady, 2 = gentle start and landing, 3 = slower start and longer landing
-    endPitch: 4, // where you look when the glide ends (degrees; + = a little up toward the Gate)
-    manFadeFrom: 0.55, // the 3D man starts to dissolve at this share of the glide...
-    manFadeTo: 0.85, // ...and is gone by here (the camera is in his eyes at 1)
-    endFov: 68, // the camera's field of view in the world (degrees, up and down)
-    // The melt: the painting opens from the man outward (a very soft round
-    // hole) and fades, showing the live world behind it. Shares of the glide (0 to 1).
-    melt: {
-      center: { x: 49.6, y: 74 }, // where the hole starts (percent of the picture): on the man
-      start: 0.05, // when the hole starts opening
-      end: 0.9, // when it has opened past every corner
-      feather: 0.45, // how soft its edge is (share of the screen's diagonal; bigger = a softer, gentler change)
-      fadeFrom: 0.15, // the whole painting also fades out from here...
-      fadeTo: 0.95, // ...to here
-    },
-    // Where things are in the painting, so the 3D world lines up with it
-    // when the glide starts (measured on the 1254 px painting).
-    paint: {
-      gateLeft: 36.9, // where the gate's light ends, left (percent of width)
-      gateRight: 61.7, // ...and right
-      gateFoot: 83, // where the gate meets the sand (percent of height)
-      soles: 86.9, // where his soles meet the sand
-      eyes: { x: 49.6, y: 62.6 }, // the middle of his head (his eyes, seen from behind)
-    },
+  // ── THE START: black, then straight into first person ───────────────
+  // The page starts black while every shader is built and warmed up under
+  // it. Then the black fades away and you are already standing at the
+  // landing spot in first person (eyes player.eyeHeight up), facing north
+  // at the Gate. "click to look around" shows until the first click (a
+  // click or a key during the fade is fine).
+  start: {
+    fadeSeconds: 1, // how long the black takes to fade away (seconds)
   },
 
   // ── THE PLAYER ───────────────────────────────────────────────────────
   player: {
     eyeHeight: 1.7, // meters
-    startDistance: 10, // how far from the gate's center you start (meters); the glide ends here
+    startDistance: 10, // how far south of the gate's center you start (meters), facing north at it
+    fov: 68, // the camera's field of view (degrees, up and down)
     walkSpeed: 3.2, // meters per second
     jogSpeed: 4.8, // with Shift held: a light jog (a faster Run is a power up, from Run 5)
     acceleration: 10, // how quickly you get up to speed and stop (bigger = snappier)
     mouseSensitivity: 0.0022, // radians of turn per pixel of mouse movement
     maxPitch: 80, // how far up or down you can look (degrees)
-    startPitch: 4, // where you look when you land or jump (degrees; + = a little up)
+    startPitch: 4, // where you look when you start or jump (degrees; + = a little up toward the Gate)
     gateClearance: 0.7, // how close you can get to the gate column's surface (meters)
-  },
-
-  // ── YOUR MAN (only in the opening) ──────────────────────────────────
-  // Quaternius's CC0 "Animated Human" (public/models/man.glb, made by
-  // tools/build-man.mjs), dressed like the painting. Colors are his clothes.
-  // The game is first person: he stands where the painted man stands and
-  // dissolves as the glide reaches his eyes; after landing he is not drawn
-  // and his bones are not moved (kept so he can come back later).
-  man: {
-    model: 'models/man.glb', // the file in public/
-    hoodie: '#2a2b2e', // dark hoodie
-    hood: '#26272a', // its hood, up: soft dark fabric framing his face, draping onto his shoulders and upper back
-    hoodInside: '#0c0c0d', // inside the hood (seen around his face): dark
-    hoodRim: 0.4, // how much of the Gate's rim light the hood's outer edge gets (0 to 1; never the inside or the face opening)
-    pants: '#3b3a33', // dark cargo pants
-    boots: '#211d18', // dark boots (the feet and the bottom of the shins)
-    skin: '#8c6c58', // face and hands
-    light: 1.1, // how much of the water's light from above he catches (0 = black)
-    gateLight: 1.6, // the Gate's gold light on him...
-    gateReach: 22, // ...fading over this many meters from the column...
-    gateFar: 0.12, // ...to this much, anywhere on the disc
-    rim: 1.3, // the Gate's light wrapping his edges (the painting's rim light)
-    rimColor: '#ffd98a',
-    badgeColor: '#e6eef0', // the thin glowing pentagon in a circle on his back
-    badgeGlow: 1.5, // how bright it glows
-    badgeHeight: 1.33, // its middle, this high above his soles (meters)
-    badgeRadius: 0.075, // the circle's radius (meters)
-    badgeLine: 0.006, // its lines' width (meters)
-    walkStride: 1.79, // the Walk clip's speed at 1x (meters per second; measured by tools/build-man.mjs, so feet don't slide)
-    runStride: 6.15, // the Run clip's speed at 1x
-    blendSpeed: 8, // how quickly idle, walk and run blend into each other
   },
 
   // ── THE WORLD: the whole disc ────────────────────────────────────────
@@ -170,7 +111,7 @@ const config = {
       rippleHeight: 0.07, // how tall the ripples are (meters)
       rippleSize: 1.6, // meters between ripples
       dunes: 0.35, // the slow rolling mounds (meters tall)
-      dunesFrom: 13, // the sand is flat out to this far from the Gate's center (meters; where you land it matches the painting)...
+      dunesFrom: 13, // the sand is flat out to this far from the Gate's center (meters; flat where you land)...
       dunesTo: 26, // ...and the mounds are full height from here
       padRadius: 8.5, // every puzzle site (a sector's middle) sits on a flat sand pad this wide (meters, from its middle)...
       padEase: 7, // ...and the mounds ease back to full height over this many meters around it
@@ -408,6 +349,7 @@ const config = {
     // ── the light's timing (plain numbers; the tests read these too)
     beatSeconds: 0.75, // one heartbeat of the Gate (8 beats = one breath of the Gate's 6 s pulse)
     slotBeats: 1.5, // each slot (and the green start blink) lasts this many beats
+    secondSlotBeats: 1, // the second byte (once B and C wake it again) is faster: this many beats a slot
     pulseShare: 0.78, // each slot is lit for this share of it, then a short dark gap (so two of a color read as two)
     edgeSeconds: 0.06, // how fast the light turns on and off between slots (seconds; short, so a slot is one steady light)
     // ── the light's colors
@@ -465,6 +407,7 @@ const config = {
       outline: '#e6eef0', // the thin pale outline on the lever under the mouse
       outlineStrength: 0.55,
       clackVolume: 0.5, // the heavy clack when one lands (0 = silent)
+      wakeStagger: 0.07, // when it wakes for the second byte, the up levers drop one after another this far apart (seconds)
     },
     // ── the one lamp at the top of the panel: dark until solved, then steady green
     lamp: {
@@ -531,35 +474,110 @@ const config = {
     fogLeft: 0.2, // it sees the fog this much thinner (share of its density), so you can follow it far
     holdSeconds: 9, // the loop: the beam held back into the Switchboard this long reports "locked"
     maxBounces: 8, // the most straight pieces one beam is drawn as (each mirror adds one)
-    // the mirror cubes: a stone cube with one mirror window on its front, on a pulley
+    // the mirror cubes: polished mirror metal; only the middle band of the
+    // front face (the window) bounces the beam. A's cube hangs on the
+    // Pulley's chain (notches 0 to 15); B's and C's sit on turntables at the
+    // laser's height. With these numbers the laser (switchboard.emitter.height,
+    // 1.92 m) sits in the middle of notch 6's window: not the Pulley's 11.
     cube: {
       size: 0.5, // the cube (meters)
-      mirror: 0.15, // the mirror window's height on its front face (meters; = one pulley step, so exactly one step puts it in the beam)
-      step: 0.15, // one pulley step raises the cube this much (meters; heights 0 to 15)
-      base: 0.05, // the cube's bottom at step 0, above the sand (meters)
-      turnSteps: 16, // one turn of the dial is this many steps (22.5 degrees each)
+      mirror: 0.18, // the mirror window's height on its front face (meters; = one notch, so exactly one notch puts it in the beam)
+      step: 0.18, // one notch raises the cube this much (meters; notches 0 to 15)
+      base: 0.59, // the cube's bottom at notch 0, above the sand (meters)
+      turnSteps: 16, // one turn of a dial is this many steps (22.5 degrees each)
     },
-    // Sector A, the Pulley: the cube hangs in a frame of two posts and a beam on top
-    pulley: {
-      spread: 0.9, // each post stands this far to the side of the cube (meters)
-      post: 0.09, // the posts' radius (meters)
-      height: 3.4, // the frame's top (meters above the sand)
-    },
-    stand: 0.16, // Sectors B and C: the cube sits on a stone stand this wide (radius, meters)
-    receiverSize: 0.7, // Sector A's receiver stone (meters across), behind its cube: the dev laser ends there...
+    receiverSize: 0.7, // Sector A's backstop stone (meters across), behind its cube: the beam ends there while the cube is out of it...
     receiverBack: 1.4, // ...this far behind the cube (meters, away from the Gate)
     receiverHeight: 2.6, // ...and this tall (meters)
+    receiverGlow: 2.4, // how bright a receiver (B's and C's rings, the Switchboard's center light) shines while the beam is in it
+    ringVolume: 0.16, // the soft ring when the beam first reaches a receiver (0 = silent)
   },
+
+  // ── ACT 1: THE PULLEY (A), THE TWO MIRRORS (B, C) AND THE LOOP ────────
+  // Each machine stands on its sector's sand pad, faces the Gate (local +z
+  // points at it; x runs left to right as you face it) and is made of the
+  // Switchboard's dark stone and brass. Meters unless said. Rules:
+  // src/levels/pulley.js, dial.js, act1.js; where pieces stand: layout.js.
+  pulley: {
+    plinth: { width: 1.3, height: 0.3, depth: 0.9 }, // the stone block the frame stands on
+    postX: 0.38, // the two brass posts stand this far either side of the cube
+    post: 0.05, // their radius
+    height: 4.5, // the frame's top beam above the sand
+    wheel: 0.2, // the pulley wheel's radius under the top beam
+    chain: 0.022, // the chain's width
+    tick: 0.08, // the notch marks on the left post stick out this far...
+    tickLong: 0.17, // ...and every 5th (0, 5, 10, 15) this far
+    barHeight: 2.2, // the brass weight bar, from the right post out to the right, this high
+    barTo: 2.05, // ...ending this far right of the middle
+    hooks: [0.75, 1.1, 1.45, 1.8], // where its 4 hooks hang (x): weights 8, 4, 2, 1, left to right
+    hookDrop: 0.14, // a hung weight's ring hangs this far under the bar
+    disc: 0.055, // each weight is a stack of brass discs (8, 4, 2 or 1) this thick...
+    discRadius: 0.1, // ...and this wide (radius)
+    shelf: 0.85, // a lifted weight rests on a stone shelf this high
+    shelfDepth: 0.4,
+    moveSeconds: 0.45, // a weight moving between its hook and the shelf
+    riseSpeed: 4, // the cube rides to its notch at this many notches a second
+    clackVolume: 0.4, // the knock of a weight landing on its hook or the shelf (0 = silent)
+    stepBack: 1.9, // after the solve, the close view glides back out after this long (seconds) so you see the surges
+    stone: { z: 1.35, width: 0.95, height: 0.55, depth: 0.45, tilt: 32 }, // the carved number stone in front (tilt: degrees, leaning back)
+    digit: { height: 0.3, stroke: 0.05, gap: 0.08 }, // its carved digits (the goal, in decimal)
+    view: { x: 0.25, distance: 3.7, height: 1.95, lookHeight: 1.75, seconds: 0.7 }, // the close view: E or a click on the frame
+  },
+  turntable: {
+    drum: 0.5, // the stone drum's radius (Sectors B and C)...
+    drumHeight: 0.9, // ...and height
+    spindle: 0.06, // the brass spindle up to the cube (radius)
+    tick: 0.1, // the 16 turn marks round the drum's top (one per step) are this long...
+    tickZero: 0.2, // ...and step 0's this long
+    band: 0.035, // the receiver: a glass band round the drum, this tall, just under its top
+    turnSeconds: 0.5, // the cube takes about this long to turn to a new setting
+    stepBack: 1.7, // after the solve, the close view glides back out after this long (seconds)
+    arrow: { from: 0.95, length: 1.9, width: 0.28, head: 0.75, headLength: 0.55 }, // the carved arrow in the sand: it starts this far out from the middle
+    view: { x: -0.45, distance: 3.3, height: 2.55, lookHeight: 1.0, seconds: 0.7 }, // the close view
+  },
+  // the 4 lever turn dials (A, B and C): a small stone pedestal with 4 brass
+  // levers, up = 1, left = the highest bit (8); the number is the turn
+  dial: {
+    x: -1.3, // where its pedestal stands (local x and z at its machine)
+    z: 0.6,
+    width: 0.78,
+    height: 1.0,
+    depth: 0.42,
+    lever: 0.78, // the levers' pivots above the sand
+    spacing: 0.16,
+    length: 0.2,
+    knob: 0.036,
+    slotWide: 0.07,
+    slotTall: 0.36,
+    clackVolume: 0.28, // a dial lever landing (lighter than the Switchboard's)
+  },
+  // the loop: while the beam feeds back into the Switchboard the whole
+  // machine slowly turns red; held beam.holdSeconds it locks solid red
+  loop: {
+    red: '#ff2a1a', // the red it turns
+    redShare: 0.8, // how far stone and brass turn to red (0 to 1)
+    redFade: 1.5, // breaking the beam fades the red back over this long (seconds)
+    toneVolume: 0.45, // the deep tone when it locks
+    toneSeconds: 4.5, // ...and how long it rings
+    lockedClick: 0.12, // once it holds, the machines no longer move: a click only makes a dull tick this loud
+  },
+  // the mirror cubes' polished metal (a cheap fake reflection, no real one)
+  mirror: {
+    water: 1.35, // how bright the water it reflects is (1 = as the water itself)
+    gateGlow: 1.6, // how bright the Gate's column shows in it
+  },
+  carve: '#ffcf7a', // carved numbers and arrows glow faintly in this warm color...
+  carveGlow: 0.55, // ...this bright
 
   // ── ?dev: testing helpers (only with ?dev in the address) ─────────────
   dev: {
-    dropOffset: 9, // a map jump lands you this far from a sector's middle, toward the Gate (its hologram or puzzle stands in the middle), facing the Gate
+    dropOffset: 9, // a map jump lands you this far south of a sector's middle (its puzzle stands there), always facing north
   },
 
   // ── SAVING ──────────────────────────────────────────────────────────
   save: {
     key: 'binarydroolgame.save', // the browser storage key (localStorage)
-    version: 2, // bump when the save's shape changes: an old save then starts a fresh game (2 = Run 7's beam spine unlock graph)
+    version: 3, // bump when the save's shape changes: an old save then starts a fresh game (3 = Run 8's Act 1 settings and the loop)
   },
 
   // ── THE MAPS ─────────────────────────────────────────────────────────
@@ -572,152 +590,6 @@ const config = {
     fullMaxSize: 760, // ...but never more than this (pixels)
     key: 'm', // opens and closes the full map (Esc closes it too)
     gems: 7, // gems needed to lift the pulley (shown as 0 / 7 for now)
-  },
-
-  // ── THE PAINTED FRAME (the portal's finished look) ────────────────────
-  // These are the portal's own knobs, copied from artifacts/src/portal/
-  // portal.config.js (the opening and the orb's words are left out: the
-  // game's frame starts finished). Full notes: artifacts/PORTAL_GUIDE.md.
-  frame: {
-    imageAspect: 1, // the painting is square (1254 × 1254)
-    layout: {
-      focus: { x: 50, y: 60 }, // the spot that stays in view when the screen crops the picture
-      gate: { left: 36.2, top: 17.8, right: 62.9, bottom: 83 }, // the glowing doorway
-      gateLight: { left: 36.9, right: 61.7 }, // where the gate's light really ends
-      orb: { x: 49.6, y: 49 }, // the orb's center
-      binaryLeft: { left: 26.5, top: -6, right: 36.4, bottom: 84 }, // the strips of falling 0s and 1s
-      binaryRight: { left: 62.6, top: -6, right: 72.6, bottom: 84 },
-      figure: { left: 44, top: 60, right: 55, bottom: 87.5 }, // a box around the man
-      seafloorTop: 80, // where the sand starts
-    },
-    scene: {
-      on: true,
-      raysDepth: 0.35, // the light rays slide with the mouse by this much
-      rays: true,
-      raysStrength: 0.35,
-      raysSpeed: 1,
-      raysColor: '#7fd6e0',
-      caustics: true,
-      causticsStrength: 0.45,
-      causticsSpeed: 1,
-      causticsColor: '#ffe2a0',
-    },
-    gateSky: {
-      on: true,
-      depth: 0.35, // the fresh clouds drift with the mouse by this much
-      top: -4, // the live gate runs up past the top of the picture
-      speed: 1,
-      bigSpeed: 1,
-      midSpeed: 1,
-      wispSpeed: 1,
-      swirl: 1,
-      stir: 1, // how far the painted clouds get pushed around
-      opacity: 0.85,
-      colorBright: '#fff1c4',
-      colorGold: '#f2b84b',
-      colorDeep: '#3d4a5c',
-      glow: 1,
-      pulseSeconds: 6,
-      pulseAmount: 0.18,
-      edgeSoftness: 16,
-    },
-    gateEdges: {
-      on: true,
-      depth: 0.1,
-      color: '#ffc861',
-      hotColor: '#fff6d8',
-      binaryCount: 16,
-      binaryBand: 1.8,
-      binaryInside: 0.5,
-      digitMin: 0.45,
-      digitMax: 1.1,
-      binarySpeed: 1.3,
-      binaryBrightness: 1.1,
-      binaryDensity: 0.8,
-      binaryHeads: 4,
-      drips: 12,
-      dripSpeed: 1,
-      dripLength: 8,
-      sparks: 10,
-      sparkSpeed: 1,
-      glow: 1,
-      waterGlow: 0.6,
-      innerEdge: 0.9,
-      innerEdgeWidth: 0.12,
-      innerEdgeInset: 0.2,
-      innerEdgeDensity: 0.5,
-      innerEdgeDripSpeed: 1,
-      innerEdgeDrips: 1,
-      innerEdgeDripBrightness: 1.4,
-      innerEdgeFlicker: 0.4,
-    },
-    binaryColumns: {
-      on: true,
-      speed: 1,
-      speedVariety: 1,
-      density: 0.75,
-      color: '#ffc861',
-      headColor: '#fff6d8',
-      glow: 1.3,
-      flicker: 0.35,
-      opacity: 0.9,
-      bottomFade: 10,
-      trailLength: 3,
-      restBrightness: 0,
-      heads: 3,
-      cluster: 0.45,
-      pops: { on: true, count: 70, sizeMin: 0.7, sizeMax: 1.8, brightnessMin: 0.25, brightnessMax: 1.3, lifetime: 1.8, rise: 1.2, falloff: 5 },
-      rows: {
-        back: { count: 24, digitSize: 0.8, brightness: 0.42, blur: 1.2, depth: 0.1, speed: 0.65, reach: 7, lift: 5 },
-        middle: { count: 13, digitSize: 1.3, brightness: 0.8, blur: 0.4, depth: 0.25, speed: 0.85, reach: 3, lift: 2.5 },
-        front: { count: 5, digitSize: 2.5, brightness: 1.5, blur: 0, depth: 0.45, speed: 1.1, reach: 0, lift: 0 },
-      },
-    },
-    orb: {
-      on: true,
-      smallSize: 5, // the orb's width (percent of the picture width)
-      color: GOLD,
-      coreColor: '#fffaf0',
-      glow: 1,
-      floatAmount: 0.6,
-      floatSeconds: 5,
-    },
-    figure: {
-      on: true,
-      rimColor: '#ffd98a', // the gate light on his edges
-      rimStrength: 1.1,
-      rimWidth: 2.5,
-      pulse: true,
-      shadow: 0.5,
-    },
-    sparkles: {
-      on: true,
-      depth: 0.65,
-      goldCount: 220,
-      speckCount: 420,
-      farCount: 60,
-      speed: 1,
-      size: 1,
-      goldColor: GOLD,
-      speckColor: '#9fd8e6',
-      brightness: 1,
-    },
-    finish: {
-      on: true,
-      bloom: 0.7,
-      bloomThreshold: 0.7,
-      bloomSoftness: 0.3,
-      haze: 0.22,
-      hazeColor: '#0b3a48',
-      vignette: 0.55,
-      grain: 0.035,
-    },
-    parallax: {
-      on: true,
-      amount: 1.6, // how far layers slide with the mouse (percent of the picture). The painting and the man never move
-      vertical: 0.35,
-      smoothing: 0.06,
-    },
   },
 }
 

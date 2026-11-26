@@ -19,11 +19,15 @@ const subs = new Set()
 
 export const getProgress = () => current
 
-export function updateProgress(fn) {
+// quiet: saved, but React isn't told (a machine's own settings: the
+// machine already shows them, and a redraw of the whole tree per lever
+// click is waste)
+export function updateProgress(fn, quiet = false) {
   const next = fn(current)
   if (!next || next === current) return
   current = next
   track('saving progress', () => saveProgress(storage, current)) // (only on a change, never every frame)
+  if (quiet) return
   note('progress changed') // React redraws the maps and the scene next
   for (const f of subs) f()
 }
@@ -43,9 +47,11 @@ export function useProgress() {
 
 // THE VEIL: sectors just unlocked can be kept looking locked for a moment
 // (on the maps, the sand and their holograms) while the surge of light runs
-// to them (SwitchboardScene.jsx); unveil() then lets their holograms rise and
-// their map wedges pulse. Only for this visit: never saved. `veiled` is a
-// list of ids (a new list on every change, so React sees it).
+// to them; unveil(ids) then lets their holograms rise and their map wedges
+// pulse. Besides sector ids it holds 'wake' (the Switchboard waits for the
+// surge from B or C before it wakes for its second byte). Only for this
+// visit: never saved. `veiled` is a list (a new list on every change, so
+// React sees it).
 const NONE = []
 let veiled = NONE
 const veilSubs = new Set()
@@ -54,12 +60,17 @@ const tellVeil = () => {
 }
 export const getVeiled = () => veiled
 export function veil(ids) {
-  veiled = ids.length ? [...ids] : NONE
+  const next = [...new Set([...veiled, ...ids])]
+  if (next.length === veiled.length) return
+  veiled = next
   tellVeil()
 }
-export function unveil() {
+// unveil(ids) lifts those; unveil() lifts every one.
+export function unveil(ids) {
   if (veiled === NONE) return
-  veiled = NONE
+  const next = ids ? veiled.filter((v) => !ids.includes(v)) : NONE
+  if (next.length === veiled.length) return
+  veiled = next.length ? next : NONE
   tellVeil()
 }
 const subscribeVeil = (f) => {

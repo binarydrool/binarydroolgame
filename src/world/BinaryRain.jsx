@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { AdditiveBlending, Color, InstancedBufferAttribute, InstancedBufferGeometry, PlaneGeometry } from 'three'
 import config from '../game.config.js'
-import { makeDigitAtlas, clusterShare } from '../frame/layers/BinaryColumns.jsx'
+import { makeDigitAtlas, clusterShare } from './digits.js'
 import { NOISE, WATER, nearGate, rand, useMaterial } from './shaders.js'
 
 // THE BINARY near the Gate: columns of falling 0s and 1s standing in a ring

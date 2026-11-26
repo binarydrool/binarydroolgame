@@ -207,3 +207,49 @@ export function clack(volume = 0.4, delay = 0, count = 1) {
     }
   }
 }
+
+// A soft ring (the beam reaching a receiver): one clear high bell with a
+// quiet fifth over it, ringing out.
+export function ring(volume = 0.15) {
+  if (volume <= 0) return
+  const c = audio()
+  if (!c) return
+  const t = c.currentTime + 0.01
+  const out = c.createGain()
+  out.gain.value = volume
+  out.connect(c.destination)
+  release(out, bell(c, out, t, 1567.98, 0.5, 1.6))
+  bell(c, out, t, 2349.3, 0.18, 1.1)
+}
+
+// The deep tone of the loop locking: a low root and its octave and fifth,
+// swelling in slowly and dying away over `seconds`.
+export function deepTone(volume = 0.4, seconds = 4.5) {
+  if (volume <= 0) return
+  const c = audio()
+  if (!c) return
+  const t = c.currentTime + 0.02
+  const out = c.createGain()
+  out.gain.value = volume
+  out.connect(c.destination)
+  let last = null
+  for (const [freq, level] of [
+    [55, 0.55],
+    [110, 0.35],
+    [164.8, 0.16],
+  ]) {
+    const osc = c.createOscillator()
+    const g = c.createGain()
+    osc.type = 'sine'
+    osc.frequency.value = freq
+    g.gain.setValueAtTime(0.0001, t)
+    g.gain.linearRampToValueAtTime(level, t + 0.6)
+    g.gain.exponentialRampToValueAtTime(0.0001, t + seconds)
+    osc.connect(g)
+    g.connect(out)
+    osc.start(t)
+    osc.stop(t + seconds + 0.05)
+    last = osc
+  }
+  release(out, last)
+}

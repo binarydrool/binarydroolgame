@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Raycaster, Vector2 } from 'three'
 import config from '../game.config.js'
-import { glide } from '../opening/align.js'
 import { live, setReading } from '../engine/live.js'
 import { usables } from './usables.js'
 
@@ -24,7 +23,7 @@ export default function Interact() {
     if (t < next.current && next.current - t < 1) return
     next.current = t + 1 / Math.max(1, I.hz)
     let best = null
-    if (glide.phase === 'world' && !live.mapOpen && !live.reading?.free && usables.length) {
+    if (live.started && !live.mapOpen && !live.reading?.free && usables.length) {
       ray.setFromCamera(center, state.camera)
       ray.far = I.reach // from your eyes
       let bestD = Infinity
@@ -61,7 +60,7 @@ export default function Interact() {
       if (u && u.enabled()) u.use()
     }
     const onKey = (e) => {
-      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || live.mapOpen || glide.phase !== 'world') return
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || live.mapOpen || !live.started) return
       if (e.key.toLowerCase() === (I.key || 'e').toLowerCase()) use()
     }
     // a click uses things only while you're already looking around (the

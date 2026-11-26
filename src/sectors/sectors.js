@@ -10,21 +10,23 @@ import { DISC, GATE_ID, pointAt, ringBounds, sliceBounds } from './geometry.js'
 export const WORD = 'LOVE'
 export const STATES = ['locked', 'new', 'open', 'solved']
 
-// Sector names (an open question: for now the level names from
-// GAME_DESIGN.md). Run 7: the 32 lessons are being re-placed along the beam
-// path, so the beam spine's sectors carry their new names (Ring 4 slice 5:
-// The Pulley; Ring 3 slices 8 and 2: the two mirror dials) and the old
-// slots wait for their new lessons.
-export const LEVEL_NAMES = [
-  // Ring 1: Signal (L)
-  'The Switchboard', 'The Scale', 'The Pulse', 'Carved Numbers', 'Honeycomb', 'The Liar', 'First Words', 'Ring Lock',
-  // Ring 2: Arithmetic (O)
-  'The Abacus', 'Mirror Rails', 'The Multiplier', 'The Dark Ring', 'Take Away', 'Overflow', 'The Vault', 'Ring Lock',
-  // Ring 3: Logic and Light (V)
-  'Doors', 'The East Mirror', 'Truth Stones', 'One Crystal', 'Half Adder', 'Full Adder', 'The Cipher', 'The West Mirror',
-  // Ring 4: The Machine (E)
-  'The Clock', 'Light Jars', 'Addresses', 'Instructions', 'The Pulley', 'Choices', 'The Broken Program', 'Ring Lock',
+// THE BEAM MAP (Run 8, GAME_DESIGN.md section 6): which lesson each sector
+// holds. The 32 lessons still build in order (1 to 32: Signal, then
+// Arithmetic, Logic and Light, the Machine), but they sit along the beam's
+// path, not ring by ring; each Ring Lock stays in its own ring. Sector
+// names are the lessons' names for now, except Act 1's machines.
+// PLAN[sector id − 1] = [the sector's name, its lesson (1..32)]
+export const PLAN = [
+  // Ring 1 (L), slices 1..8
+  ['The Switchboard', 1], ['Honeycomb', 5], ['The Liar', 6], ['First Words', 7], ['Ring Lock', 8], ['Full Adder', 22], ['The Cipher', 23], ['The Broken Program', 31],
+  // Ring 2 (O)
+  ['Take Away', 13], ['Overflow', 14], ['The Vault', 15], ['Ring Lock', 16], ['The Abacus', 9], ['Mirror Rails', 10], ['The Multiplier', 11], ['The Dark Ring', 12],
+  // Ring 3 (V)
+  ['Ring Lock', 24], ['The East Mirror', 4], ['Doors', 17], ['Poppy Field', 18], ['Truth Stones', 19], ['One Crystal', 20], ['Half Adder', 21], ['The West Mirror', 3],
+  // Ring 4 (E)
+  ['The Clock', 25], ['Light Jars', 26], ['Addresses', 27], ['Instructions', 28], ['The Pulley', 2], ['Loops', 29], ['Choices', 30], ['Ring Lock', 32],
 ]
+export const LEVEL_NAMES = PLAN.map((p) => p[0])
 export const GATE_NAME = 'The Gate'
 
 // A letter's 8 bits, highest first ('L' → '01001100').
@@ -49,7 +51,7 @@ export function makeSectors() {
         slice,
         letter,
         bit: Number(byte[slice - 1]),
-        level: id,
+        level: PLAN[id - 1][1], // the lesson it holds (1..32)
         name: LEVEL_NAMES[id - 1],
         center: { x: c.x, z: c.z },
         bounds: { inner: rb.inner, outer: rb.outer, from: sb.from, to: sb.to },

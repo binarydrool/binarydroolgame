@@ -17,9 +17,9 @@ import { groundAt } from './ground.js'
 //  surge   the ribbon of light along the surge's path (world space)
 // Panel space: x along the panel, y up from the sand, z out of its face.
 
-const PART = { stone: 0, frame: 1, slot: 2, lamp: 3, emitter: 4, brass: 7, lever: 8 }
+export const PART = { stone: 0, frame: 1, slot: 2, lamp: 3, emitter: 4, carve: 5, brass: 7, lever: 8 }
 
-function tag(g, part, extra = {}) {
+export function tag(g, part, extra = {}) {
   const n = g.attributes.position.count
   g.setAttribute('aPart', new BufferAttribute(new Float32Array(n).fill(part), 1))
   for (const [name, [size, value]] of Object.entries(extra)) {
@@ -29,11 +29,11 @@ function tag(g, part, extra = {}) {
   }
   return g
 }
-const box = (w, h, d, x, y, z, part) => tag(new BoxGeometry(w, h, d).translate(x, y, z), part)
+export const box = (w, h, d, x, y, z, part) => tag(new BoxGeometry(w, h, d).translate(x, y, z), part)
 // a cylinder whose axis points out of the face (z)
-const disc = (r, depth, x, y, z, part, seg = 20) => tag(new CylinderGeometry(r, r, depth, seg).rotateX(Math.PI / 2).translate(x, y, z), part)
-const ring = (r, tube, x, y, z, part) => tag(new TorusGeometry(r, tube, 8, 28).translate(x, y, z), part)
-const dome = (r, flat, x, y, z, part) => tag(new SphereGeometry(r, 18, 12).scale(1, 1, flat).translate(x, y, z), part)
+export const disc = (r, depth, x, y, z, part, seg = 20) => tag(new CylinderGeometry(r, r, depth, seg).rotateX(Math.PI / 2).translate(x, y, z), part)
+export const ring = (r, tube, x, y, z, part) => tag(new TorusGeometry(r, tube, 8, 28).translate(x, y, z), part)
+export const dome = (r, flat, x, y, z, part) => tag(new SphereGeometry(r, 18, 12).scale(1, 1, flat).translate(x, y, z), part)
 
 export function buildPanel(lay) {
   const B = config.switchboard

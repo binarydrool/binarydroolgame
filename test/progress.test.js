@@ -38,7 +38,7 @@ test('the unlock graph: the Switchboard opens A; A opens B and C (the beam spine
   assert.deepEqual(place(SPINE.C), [3, 2], 'C: Ring 3 slice 2 (upper right)')
   assert.deepEqual(opensOf(START_ID), [SPINE.A])
   assert.deepEqual([...opensOf(SPINE.A)].sort(), [SPINE.B, SPINE.C].sort(), 'A opens more than one sector')
-  assert.deepEqual(opensOf(SPINE.B), [], 'after the loop: left open for now')
+  assert.deepEqual(opensOf(SPINE.B), [], 'B and C open no sector (both solved wake the Switchboard)')
   assert.deepEqual(opensOf(SPINE.C), [])
   for (const [from, list] of Object.entries(UNLOCK_GRAPH)) for (const id of list) assert.ok(ALL_IDS.includes(id) && id !== Number(from), `${from} → ${id}`)
   // the Switchboard is near where you land? A is: just south of the Gate
@@ -147,6 +147,10 @@ test('a broken, old or odd save falls back to a fresh game', () => {
     JSON.stringify({ ...good, sectors: { ...good.sectors, 5: { state: 'shiny', solid: false, layers: {} } } }),
     JSON.stringify({ ...good, sectors: { ...good.sectors, 7: undefined } }),
     JSON.stringify({ ...good, sectors: Object.fromEntries(Object.keys(good.sectors).map((k) => [k, { state: 'locked', solid: false, layers: {} }])) }),
+    JSON.stringify({ ...good, act1: undefined }), // a Run 7 shape (no Act 1 state)
+    JSON.stringify({ ...good, act1: { ...good.act1, weights: 16 } }),
+    JSON.stringify({ ...good, act1: { ...good.act1, turnB: -1 } }),
+    JSON.stringify({ ...good, act1: { ...good.act1, loop: 'yes' } }),
   ]
   for (const text of bad) assert.deepEqual(loadProgress(memoryStorage({ [key]: text })), fresh, text.slice(0, 40))
   assert.deepEqual(loadProgress(memoryStorage()), fresh, 'no save: a fresh game')

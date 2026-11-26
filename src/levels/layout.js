@@ -83,3 +83,108 @@ export function switchboardLayout(center) {
     blockers,
   }
 }
+
+// A placer for a scene: local (lx, lz) → { lx, lz, x, z, y (the sand there) }.
+function placer(f) {
+  return (lx, lz) => {
+    const w = f.toWorld(lx, lz)
+    return { lx, lz, x: w.x, z: w.z, y: groundAt(w.x, w.z) }
+  }
+}
+// The corners and edge points of a footprint (half sizes hx, hz around lx, lz): it must sit on the sand all round.
+function footprint(place, lx, lz, hx, hz) {
+  const out = []
+  for (let i = 0; i <= 4; i++) {
+    const u = -1 + i / 2
+    out.push(place(lx + u * hx, lz - hz), place(lx + u * hx, lz + hz), place(lx - hx, lz + u * hz), place(lx + hx, lz + u * hz))
+  }
+  return out
+}
+
+// THE 4 LEVER TURN DIAL (A, B and C): its pedestal and its levers' pivots
+// (left = the highest bit). Local to its machine.
+export function dialLayout(place) {
+  const D = config.dial
+  const face = D.depth / 2
+  return {
+    pedestal: { ...place(D.x, D.z), hx: D.width / 2, hz: D.depth / 2, foot: footprint(place, D.x, D.z, D.width / 2, D.depth / 2) },
+    levers: Array.from({ length: 4 }, (_, k) => ({ ...place(D.x + (k - 1.5) * D.spacing, D.z + face + 0.02), ly: D.lever })),
+    face: D.z + face,
+  }
+}
+
+// SECTOR A, THE PULLEY: the plinth and the frame round the hanging cube
+// (its middle is the sector's middle), the weight bar with its 4 hooks
+// (weights 8, 4, 2, 1, left to right), the shelf the lifted weights rest
+// on, the carved number stone in front, the backstop stone behind, the turn
+// dial, and the circles you can't walk through.
+export function pulleyLayout(center) {
+  const U = config.pulley
+  const Bm = config.beam
+  const f = sceneFrame(center)
+  const place = placer(f)
+  const P = U.plinth
+  const shelfX0 = U.hooks[0] - 0.22
+  const shelfX1 = U.hooks[U.hooks.length - 1] + 0.22
+  const S = U.stone
+  const dial = dialLayout(place)
+  return {
+    turn: f.turn,
+    toWorld: f.toWorld,
+    center: place(0, 0),
+    plinth: { ...place(0, 0), hx: P.width / 2, hz: P.depth / 2, foot: footprint(place, 0, 0, P.width / 2, P.depth / 2) },
+    posts: [-1, 1].map((sx) => place(sx * U.postX, 0)),
+    hooks: U.hooks.map((hx, k) => ({ ...place(hx, 0), weight: 8 >> k })),
+    shelf: { ...place((shelfX0 + shelfX1) / 2, 0), x0: shelfX0, x1: shelfX1, foot: footprint(place, (shelfX0 + shelfX1) / 2, 0, (shelfX1 - shelfX0) / 2, U.shelfDepth / 2) },
+    stone: { ...place(0, S.z), foot: footprint(place, 0, S.z, S.width / 2, S.depth / 2) },
+    back: { ...place(0, -Bm.receiverBack), foot: footprint(place, 0, -Bm.receiverBack, Bm.receiverSize / 2, 0.15) },
+    dial,
+    // you walk round the frame, the shelf, the stones and the dial
+    blockers: [
+      { ...place(0, 0), r: 0.75 },
+      { ...place((shelfX0 + shelfX1) / 2 - 0.35, 0), r: 0.45 },
+      { ...place((shelfX0 + shelfX1) / 2 + 0.35, 0), r: 0.45 },
+      { ...place(0, -Bm.receiverBack), r: 0.45 },
+      { ...place(0, S.z), r: 0.5 },
+      { ...place(config.dial.x, config.dial.z), r: 0.5 },
+    ],
+  }
+}
+
+// SECTORS B AND C, THE MIRRORS: the stone drum with its 16 turn marks
+// (step 0's longer, at the cube's turn 0: `angle0`, world radians, as the
+// beam engine has it), the spindle and the cube on top, the carved arrow in
+// the sand pointing where the mirror must face (`arrowAngle`, world
+// radians: the bearing (sin a, cos a) like three.js rotation.y), the turn
+// dial, and the circles you can't walk through.
+export function turntableLayout(center, angle0 = 0, arrowAngle = 0) {
+  const T = config.turntable
+  const f = sceneFrame(center)
+  const place = placer(f)
+  const A = T.arrow
+  // world angle → the scene's local angle (the scene group is turned by f.turn)
+  const local = (a) => a - f.turn
+  const la = local(arrowAngle)
+  const along = (r) => place(Math.sin(la) * r, Math.cos(la) * r)
+  const arrow = { angle: la, tail: along(A.from), tip: along(A.from + A.length), points: [] }
+  for (let i = 0; i <= 8; i++) {
+    const r = A.from + (A.length * i) / 8
+    for (const side of [-1, 1]) {
+      const w = (i === 8 ? 0 : r > A.from + A.length - A.headLength ? A.head / 2 : A.width / 2) * side
+      arrow.points.push(place(Math.sin(la) * r + Math.cos(la) * w, Math.cos(la) * r - Math.sin(la) * w))
+    }
+  }
+  return {
+    turn: f.turn,
+    toWorld: f.toWorld,
+    center: place(0, 0),
+    drum: { ...place(0, 0), foot: Array.from({ length: 16 }, (_, k) => place(Math.sin((k / 16) * Math.PI * 2) * T.drum, Math.cos((k / 16) * Math.PI * 2) * T.drum)) },
+    angle0: local(angle0), // the cube's turn 0 in the scene's own angle
+    arrow,
+    dial: dialLayout(place),
+    blockers: [
+      { ...place(0, 0), r: T.drum + 0.35 },
+      { ...place(config.dial.x, config.dial.z), r: 0.5 },
+    ],
+  }
+}

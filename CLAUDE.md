@@ -16,7 +16,7 @@ It runs on the web, on desktops only (Chrome, Safari, Firefox), with mouse and k
 Vite 8, React 19, three.js 0.187, React Three Fiber 9, postprocessing. Plain
 JavaScript (no TypeScript). Tests: `node --test` (built in). Dev-only
 packages: `glslang-validator-prebuilt-predownloaded` (the shader check) and
-`gltfpack` (compresses the man's model in `tools/build-man.mjs`).
+`gltfpack` (only for `tools/build-man.mjs`, which the game no longer uses).
 
 - `npm run build` builds into `dist/`.
 - `npm test` runs `test/*.test.js` in plain Node, including the shader
@@ -29,18 +29,15 @@ packages: `glslang-validator-prebuilt-predownloaded` (the shader check) and
 ## Folder map
 
 - `src/game.config.js`: every look and feel number (see Config below).
-- `src/App.jsx`: the phases (painted frame → glide → world), the map key, the hints.
-- `src/opening/`: lining up the 3D world with the painting (`align.js`).
-- `src/frame/`: the painted portal frame (copied from the portal; its layers in `layers/`).
+- `src/App.jsx`: the phases (black while the world builds → the black
+  fades, you stand at the landing spot facing north), the map key, the hints.
 - `src/world/`: the 3D world (sand with the sector seams, the Gate column,
-  orb, binary, rays, bits, water and dome, the player in first person and
-  the close views (`Player.jsx`), the man (`ManModel.jsx`: only in the
-  opening glide, never drawn after landing), the laser (`Laser.jsx`), the
-  sand's height in plain JS (`ground.js`), post effects).
-- `public/models/`: `man.glb` (CC0, Quaternius) and its license.
-- `tools/build-man.mjs`: rebuilds `man.glb` (with its closed hood and
-  boots) from the original FBX, kept in `.cache/man-source/` (git ignores
-  it). Run by hand, never by the game or the build.
+  orb, binary, rays, bits (`digits.js`), water and dome, the player in
+  first person and the close views (`Player.jsx`, `closeView.js`), the
+  laser (`Laser.jsx`), the surges (`Surges.jsx`), the sand's height in
+  plain JS (`ground.js`), post effects).
+- `tools/build-man.mjs`: Run 7's man model builder. Run 8 removed the man
+  from the game (no model, no code); the tool stays, run by hand only.
 - `src/sectors/`: the 33 sectors (`sectors.js`), the disc's math (`geometry.js`,
   shared by the world, the maps and the tests), what's near (`nearby.js`),
   the surge's straight path to the sector it opens (`surge.js`).
@@ -50,13 +47,19 @@ packages: `glslang-validator-prebuilt-predownloaded` (the shader check) and
   sectors looking locked until the surge reaches them).
 - `src/beam/`: the beam engine in plain JS (`beam.js`: the laser, mirror
   cubes, blockers, targets, the Gate letting it pass, the 9 s loop) and
-  Act 1's beam spine with its solver (`spine.js`).
-- `src/levels/`: each level's rules in plain JS (Level 1, the Switchboard:
-  `switchboard.js`, with its per-frame look), where each puzzle's pieces stand on the sand
-  (`layout.js`) and the placeholder hologram shapes (`shapes.js`). The 3D
-  side is in `src/world/` (`SwitchboardScene.jsx` with its shapes
-  `switchboardParts.js` and shaders `switchboardMaterials.js`;
-  `Holograms.jsx`, `Interact.jsx`, `materials.js`, `Laser.jsx`).
+  Act 1's beam spine with its solver and answers (`spine.js`).
+- `src/levels/`: each puzzle's rules in plain JS: the Switchboard
+  (`switchboard.js`, both bytes), the Pulley (`pulley.js`), the 4 lever
+  dials and turntables (`dial.js`, `levers.js`), Act 1 as one live machine
+  (`act1.js`: settings, the beam, receivers, the red loop, the Codex
+  texts); where each puzzle's pieces stand on the sand (`layout.js`) and
+  the placeholder hologram shapes, one per lesson (`shapes.js`). The 3D
+  side is in `src/world/` (`SwitchboardScene.jsx`, `PulleyScene.jsx`,
+  `TurntableScene.jsx`; shapes `switchboardParts.js`, `act1Parts.js`;
+  shaders `switchboardMaterials.js`, `mirrorMaterial.js`; `Holograms.jsx`,
+  `Interact.jsx`, `materials.js`, `Laser.jsx`).
+- `src/sectors/sectors.js` also holds the beam map's PLAN (which lesson
+  each sector holds; GAME_DESIGN.md section 6).
 - `src/map/`: the legend map and the full map (SVG).
 - `src/engine/`: the frame loop (`loop.js`), the quality ladder and GPU kinds
   (`ladder.js`, plain JS), the GPU check (`gpu.js`), the canvas hook
@@ -64,8 +67,10 @@ packages: `glslang-validator-prebuilt-predownloaded` (the shader check) and
   the one link (`env.js`: dev tools on locally), sound (`sound.js`), what
   made a frame late for `?perf` (`busy.js`).
 - `test/`: Node tests: sectors, the ladder (with replays of real frame
-  timings), progress and saving, the puzzle solvers, the man's model and
-  the sand height, and every shader compiled.
+  timings), progress and saving, the puzzle solvers (`act1.test.js`: the
+  Pulley, B, C, the second byte, the full aim, the loop, the beam map), the
+  sand height and the one link (`world.test.js`), the frame garbage, and
+  every shader compiled.
 - `artifacts/`: a reference shelf (the portal's code and art). **The game
   never imports from it.**
 
@@ -88,7 +93,7 @@ numbers in components. Code reads `config.*` directly.
   900 × 600 window. Far things are culled (fog hides them anyway).
 - Resolution first on the ladder (`performance.renderScales`), then effects,
   30 fps last. The GPU picks the start (`performance.gpuStart`).
-- Every shader is compiled under the painting (World.jsx warm-up). Quality
+- Every shader is compiled under the black (World.jsx warm-up). Quality
   steps change uniforms, not shader code (no recompiles mid-game).
 - Keep `?perf` (target fps, real fps, pacing, missed beats, quality, GPU,
   pixel ratio, draw scale and size, the last step down and why, long task
@@ -111,8 +116,9 @@ numbers in components. Code reads `config.*` directly.
 
 - **Locally** (`npm run local` → localhost or 127.0.0.1) the dev tools and
   the full `?perf` meter are on by default: click a sector on either map to
-  jump there, the dev panel (reset progress, solve this sector, unlock
-  everything, fire the laser, aim the mirrors), and `?states` /
+  jump there (always facing north), the dev panel (reset progress, solve
+  this sector, unlock everything, skip to the laser, fire the laser, aim
+  the mirrors), and `?states` /
   `?states=all` previews. F hides or shows
   the meter. `?play` turns all of that off (test as a player).
 - **Any other host** (the public site): no dev tools at all (`?dev` does

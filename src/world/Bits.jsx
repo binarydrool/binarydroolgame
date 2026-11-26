@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color } from 'three'
 import config from '../game.config.js'
-import { makeDigitAtlas } from '../frame/layers/BinaryColumns.jsx'
+import { makeDigitAtlas } from './digits.js'
 import { WATER, rand, useMaterial } from './shaders.js'
 
 // FLOATING BITS: gold motes and faint specks drifting slowly in the water,

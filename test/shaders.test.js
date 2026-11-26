@@ -23,7 +23,7 @@ import { pathToFileURL } from 'node:url'
 const ROOT = path.resolve(import.meta.dirname, '..')
 const SRC = path.join(ROOT, 'src')
 // files that only hold shared GLSL pieces (no whole program of their own)
-const CHUNK_ONLY = new Set(['frame/glsl.js', 'world/shaders.js'])
+const CHUNK_ONLY = new Set(['world/shaders.js'])
 
 const walk = (dir) =>
   fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : /\.jsx?$/.test(e.name) ? [path.join(dir, e.name)] : []))
@@ -142,7 +142,7 @@ async function loadShaderModules() {
 }
 
 test('every file with GLSL in it lists its shader programs (SHADERS)', () => {
-  assert.ok(programFiles.length >= 15, `found ${programFiles.length} files with shaders`)
+  assert.ok(programFiles.length >= 11, `found ${programFiles.length} files with shaders`)
   for (const f of programFiles) assert.match(fs.readFileSync(f, 'utf8'), /export const SHADERS\b/, `${rel(f)} has GLSL but no SHADERS list`)
 })
 
@@ -205,7 +205,7 @@ test('every shader compiles and links (three.js WebGL 2 build, checked by glslan
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true })
   }
-  assert.ok(count >= 25, `checked ${count} programs`)
+  assert.ok(count >= 17, `checked ${count} programs`)
   assert.deepEqual(failures, [], `shaders that do not compile:\n${failures.join('\n')}`)
 })
 

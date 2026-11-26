@@ -7,12 +7,17 @@ import { STATES } from '../sectors/sectors.js'
 // no three.js), so the Node tests check it. Progress objects are never
 // changed in place: every change returns a new one (React sees it change).
 //
-// THE UNLOCK GRAPH (Run 7, the beam spine): sectors open along the beam's
-// path, not ring by ring. Solving a sector makes every sector it opens new
-// (one or more). A new game starts with only the Switchboard (level 1) new.
-//  Switchboard (Ring 1 slice 1) → A, the Pulley (Ring 4 slice 5, just south
-//  of the Gate) → B (Ring 3 slice 8, upper left) and C (Ring 3 slice 2,
-//  upper right). What opens after the loop is left open for now.
+// THE UNLOCK GRAPH (the beam map, GAME_DESIGN.md section 6): sectors open
+// along the beam's path, not ring by ring. Solving a sector makes every
+// sector it opens new (one or more). A new game starts with only the
+// Switchboard (lesson 1) new.
+//  Act 1: Switchboard (Ring 1 slice 1) → A, the Pulley (Ring 4 slice 5,
+//  just south of the Gate) → B (Ring 3 slice 8, upper left) and C (Ring 3
+//  slice 2, upper right). B and C both solved wake the Switchboard for its
+//  second byte, which fires the laser; aimed A → B → C → back into the
+//  Switchboard and held 9 s, the loop locks: a gem, and it opens the next
+//  sector (LOOP_OPENS: Honeycomb, Ring 1 slice 2). The rest of the chain
+//  follows the plan, one act after another, to the Gate.
 // Each sector's floor still shows its own bit once solved (the floor reads
 // LOVE whatever order they're solved in).
 //
@@ -31,13 +36,48 @@ export const SPINE = { switchboard: START_ID, A, B, C }
 // Every sector id (1..32, then the Gate).
 export const ALL_IDS = [...Array.from({ length: LEVEL_COUNT }, (_, i) => i + 1), GATE_ID]
 
-// What solving each sector opens (sector ids). Sectors not listed open nothing yet.
+// What solving each sector opens (sector ids). B and C open nothing (both
+// solved wake the Switchboard); the Act 1 loop opens LOOP_OPENS.
 export const UNLOCK_GRAPH = {
   [START_ID]: [A],
   [A]: [B, C],
   [B]: [],
   [C]: [],
+  // Act 2, Signal: Honeycomb → The Liar → First Words → Ring Lock L
+  2: [3],
+  3: [4],
+  4: [5],
+  5: [13],
+  // Act 3, Arithmetic (Ring 2, from the south round to the south east)
+  13: [14],
+  14: [15],
+  15: [16],
+  16: [9],
+  9: [10],
+  10: [11],
+  11: [12],
+  12: [19],
+  // Act 4, Logic and Light
+  19: [20],
+  20: [21],
+  21: [22],
+  22: [23],
+  23: [6],
+  6: [7],
+  7: [17],
+  17: [25],
+  // Act 5, the Machine
+  25: [26],
+  26: [27],
+  27: [28],
+  28: [30],
+  30: [31],
+  31: [8],
+  8: [32],
+  32: [GATE_ID],
 }
+// What the Act 1 loop opens when it locks (Honeycomb, Ring 1 slice 2)
+export const LOOP_OPENS = [sectorIdOf(1, 2)]
 
 export function opensOf(id) {
   return UNLOCK_GRAPH[id] ?? []
@@ -47,10 +87,18 @@ export function freshProgress() {
   const sectors = {}
   for (const id of ALL_IDS) sectors[id] = { state: 'locked', solid: false, layers: {} }
   sectors[START_ID].state = 'new'
-  return { v: config.save.version, sectors, gems: 0, codex: [] }
+  return { v: config.save.version, sectors, gems: 0, codex: [], act1: freshAct1() }
 }
 
-const copy = (p) => ({ ...p, sectors: { ...p.sectors }, codex: [...p.codex] })
+// ACT 1's own state: the laser fired (the second byte), the loop locked,
+// and where the machines are set: A's weights (its notch, 0..15) and the
+// three dials' turns (0..15). Saved so a visit comes back to them.
+export function freshAct1() {
+  return { laser: false, loop: false, weights: 0, turnA: 0, turnB: 0, turnC: 0 }
+}
+export const SETTINGS = ['weights', 'turnA', 'turnB', 'turnC']
+
+const copy = (p) => ({ ...p, sectors: { ...p.sectors }, codex: [...p.codex], act1: { ...p.act1 } })
 const withSector = (p, id, change) => {
   const out = copy(p)
   out.sectors[id] = { ...p.sectors[id], ...change, layers: { ...p.sectors[id].layers, ...(change.layers ?? {}) } }
@@ -84,6 +132,42 @@ export function finishLayer(p, id, layer) {
   if (!has(p, id) || !LAYERS.includes(layer)) return p
   if (layer === 'prove') return solveSector(p, id)
   return withSector(p, id, { layers: { [layer]: true } })
+}
+
+// Act 1: change the machines' settings (any of SETTINGS, each 0..15).
+export function setAct1(p, change) {
+  const out = copy(p)
+  for (const k of SETTINGS) if (Number.isInteger(change[k]) && change[k] >= 0 && change[k] <= 15) out.act1[k] = change[k]
+  return out
+}
+// Act 1: the second byte fired the laser.
+export function fireLaser(p) {
+  if (p.act1.laser) return p
+  const out = copy(p)
+  out.act1.laser = true
+  return out
+}
+// Act 1: the loop held 9 s and locked: a gem, and the next sector opens.
+export function lockLoop(p) {
+  if (p.act1.loop) return p
+  let out = copy(p)
+  out.act1.loop = true
+  out.act1.laser = true
+  out.gems = p.gems + 1
+  for (const next of LOOP_OPENS) if (out.sectors[next].state === 'locked') out = withSector(out, next, { state: 'new' })
+  return out
+}
+// Where Act 1 stands: 'switchboard' (the first byte), 'pulley' (A),
+// 'mirrors' (B and C), 'wake' (the second byte), 'aim' (the laser fires:
+// aim it and hold the loop) or 'locked' (the loop holds).
+export function act1Stage(p) {
+  const solved = (id) => p.sectors[id]?.state === 'solved'
+  if (p.act1.loop) return 'locked'
+  if (p.act1.laser) return 'aim'
+  if (!solved(START_ID)) return 'switchboard'
+  if (!solved(A)) return 'pulley'
+  if (!solved(B) || !solved(C)) return 'mirrors'
+  return 'wake'
 }
 
 export function addGems(p, n = 1) {
@@ -138,6 +222,10 @@ export function parseSave(text) {
     for (const k of LAYERS) if (s.layers[k] === true) layers[k] = true
     out.sectors[id] = { state: s.state, solid: s.solid, layers }
   }
+  const a = d.act1
+  if (!a || typeof a !== 'object' || typeof a.laser !== 'boolean' || typeof a.loop !== 'boolean') return null
+  for (const k of SETTINGS) if (!Number.isInteger(a[k]) || a[k] < 0 || a[k] > 15) return null
+  out.act1 = { laser: a.laser, loop: a.loop, weights: a.weights, turnA: a.turnA, turnB: a.turnB, turnC: a.turnC }
   out.gems = d.gems
   out.codex = [...new Set(d.codex)]
   // something must be playable: at least one sector new, open or solved

@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { BoxGeometry, ConeGeometry, CylinderGeometry, SphereGeometry, TorusGeometry } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import config from '../game.config.js'
-import { SHAPES, SPINNING, shapeHeight } from '../levels/shapes.js'
+import { REAL, SHAPES, SPINNING, shapeHeight } from '../levels/shapes.js'
 import { holoMaterial, solidMaterial } from './materials.js'
 import { groundAt } from './ground.js'
 
@@ -11,8 +11,9 @@ import { groundAt } from './ground.js'
 // scene rising from the sand at its middle (levels/shapes.js), seen through
 // most of the fog. Walk into it and it turns solid (progress: solid). A
 // level whose puzzle isn't built yet then stays a plain, quiet stone shape.
-// Level 1's real scene is SwitchboardScene.jsx: its hologram fades as the
-// real panel turns solid out of it (no stone shape is left behind). A
+// Act 1's lessons have real machines (SwitchboardScene, PulleyScene,
+// TurntableScene): their holograms fade as the machine turns solid out of
+// them (no stone shape is left behind). A
 // sector held back by the veil (the surge is still running to it) shows
 // nothing yet; once unveiled its hologram rises out of the sand. The mirror
 // cubes' holograms (Sectors B and C) turn slowly.
@@ -55,7 +56,7 @@ export default function Holograms({ sectors, progress, near, veiled = [], water 
     return st.state === 'new' || near.has(s.id)
   })
   return show.map((s) => (
-    <Hologram key={s.id} sector={s} solid={progress.sectors[s.id].solid} isNew={progress.sectors[s.id].state === 'new'} rise={!atStart.current.has(s.id)} real={s.level === 1} water={water} />
+    <Hologram key={s.id} sector={s} solid={progress.sectors[s.id].solid} isNew={progress.sectors[s.id].state === 'new'} rise={!atStart.current.has(s.id)} real={REAL.has(s.level)} water={water} />
   ))
 }
 

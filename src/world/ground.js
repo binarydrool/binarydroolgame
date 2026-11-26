@@ -2,8 +2,8 @@ import config from '../game.config.js'
 import { DISC } from '../sectors/geometry.js'
 
 // THE SAND'S HEIGHT in plain JavaScript: the same slow mounds the sand's
-// vertex shader raises (Sand.jsx: duneAt, from frame/glsl.js's noise), so
-// the man's feet, the camera and the Switchboard stand on the sand you see.
+// vertex shader raises (Sand.jsx: duneAt, from shaders.js's noise), so
+// the camera and every puzzle piece stand on the sand you see.
 // Every puzzle site (each sector's middle) sits on a flat, soft pad: the
 // mounds ease down to flat around it (padAt), so nothing there sinks.
 // (The GPU works in 32-bit floats, this in 64-bit: they agree to well

@@ -43,38 +43,14 @@ body,
   -webkit-user-select: none;
 }
 
-/* ── the 3D world, under the painted frame ─────────────────────── */
+/* ── the 3D world ──────────────────────────────────────────────── */
 .world-canvas {
   position: absolute !important;
   inset: 0;
   z-index: 1;
 }
 
-/* ── the painted frame (it zooms and melts away during the glide) ── */
-.frame {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  overflow: hidden;
-  transform-origin: 0 0;
-  will-change: transform, opacity;
-  background: var(--sea-0);
-  outline: none;
-}
-.phase-glide .frame {
-  background: transparent; /* the hole in the painting shows the world */
-  pointer-events: none;
-}
-/* the live painting (no still picture: it shows only once ready, under the black) */
-.frame-canvas {
-  position: absolute !important;
-  inset: 0;
-  opacity: 0;
-}
-.frame-canvas.is-in {
-  opacity: 1;
-}
-/* the page starts black; it fades away once the painting and the world are ready */
+/* the page starts black; it fades away once the world is built and warmed up */
 .blackout {
   position: absolute;
   inset: 0;
