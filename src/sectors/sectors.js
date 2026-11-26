@@ -27,6 +27,17 @@ export const PLAN = [
   ['The Clock', 25], ['Light Jars', 26], ['Addresses', 27], ['Instructions', 28], ['The Pulley', 2], ['Loops', 29], ['Choices', 30], ['Ring Lock', 32],
 ]
 export const LEVEL_NAMES = PLAN.map((p) => p[0])
+
+// THE ACTS (Run 9, GAME_DESIGN.md "Art direction"): lessons 1–4 are Act 1
+// (a sunken power station, red crystals), 5–8 Act 2 Signal (a hive and
+// telegraph works, amber), 9–16 Act 3 Arithmetic (a clockwork counting
+// house, emerald), 17–24 Act 4 Logic and Light (a glass and optics
+// observatory, violet), 25–32 Act 5 The Machine (an organ and engine hall,
+// ice blue). The Gate (33) is its own: pale gold and white.
+export function actOf(lesson) {
+  if (lesson > 32) return 0
+  return lesson <= 4 ? 1 : lesson <= 8 ? 2 : lesson <= 16 ? 3 : lesson <= 24 ? 4 : 5
+}
 export const GATE_NAME = 'The Gate'
 
 // A letter's 8 bits, highest first ('L' → '01001100').

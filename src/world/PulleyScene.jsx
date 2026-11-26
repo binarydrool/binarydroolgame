@@ -15,7 +15,9 @@ import { addCodex, finishLayer, opensOf, setAct1 } from '../progress/progress.js
 import { updateProgress, veil } from '../progress/store.js'
 import { panelMaterial } from './switchboardMaterials.js'
 import { mirrorMaterial } from './mirrorMaterial.js'
-import { buildAim, buildChain, buildDialHit, buildDialLevers, buildPulleyBody, buildWeight, buildYoke, weightHeight } from './act1Parts.js'
+import { PULLEY_GEARS, PULLEY_STEAM, buildAim, buildChain, buildDialHit, buildDialLevers, buildPulleyBody, buildWeight, buildYoke, weightHeight } from './act1Parts.js'
+import { createMotion, driven, needle, setAngle, stepMotion } from './motion.js'
+import { KIND, addEmitters, makeEmitter, particleFx, setGroup } from './particles.js'
 import { addUsable } from './usables.js'
 import { bindPicking, enterView } from './closeView.js'
 import { startSurge } from './Surges.jsx'
@@ -88,7 +90,7 @@ export default function PulleyScene({ sector, progress, veiled, water }) {
     [layout, U, K],
   )
   const mats = useMemo(() => {
-    const m = { body: panelMaterial(water), levers: panelMaterial(water, true), weights: WEIGHTS.map(() => panelMaterial(water)), mirror: mirrorMaterial(water) }
+    const m = { body: panelMaterial(water), levers: panelMaterial(water, true), chain: panelMaterial(water), weights: WEIGHTS.map(() => panelMaterial(water)), mirror: mirrorMaterial(water) }
     // the plaque's engraved 11 glows softly; the backstop's plate is burnt where the beam strikes it
     m.body.uniforms.uEngrave.value.set(config.carve).multiplyScalar(U.plaque.glow)
     const hit = layout.toWorld(0, layout.backFace)
@@ -98,7 +100,7 @@ export default function PulleyScene({ sector, progress, veiled, water }) {
   useEffect(
     () => () => {
       for (const g of [geo.body, geo.levers, geo.chain, geo.yoke, geo.cube, geo.aim, geo.leverHit, ...geo.weights]) g.dispose()
-      for (const m of [mats.body, mats.levers, mats.mirror, ...mats.weights]) m.dispose()
+      for (const m of [mats.body, mats.levers, mats.chain, mats.mirror, ...mats.weights]) m.dispose()
     },
     [geo, mats],
   )
@@ -106,6 +108,24 @@ export default function PulleyScene({ sector, progress, veiled, water }) {
   // its two lanterns and the work lamp (lit while it shows)
   const lampExtra = useMemo(() => workLampLight(layout), [layout])
   const lights = useLanterns(layout, lampExtra)
+  // its living parts (motion.js): the wheel follows the chain, two gears mesh with it, the gauge reads the weights hung
+  const motion = useMemo(() => {
+    const m = createMotion()
+    setAngle(m, 0)
+    driven(m, 1, 0, -PULLEY_GEARS[0] / PULLEY_GEARS[1])
+    driven(m, 2, 0, -PULLEY_GEARS[0] / PULLEY_GEARS[2])
+    needle(m, 3, machine.s.weights / 15)
+    return m
+  }, [])
+  useEffect(() => {
+    mats.body.uniforms.uSpin.value = motion.spin
+  }, [mats, motion])
+  // its steam valve puffs while it shows (the particle pool, particles.js)
+  useEffect(() => {
+    const p = layout.toWorld(PULLEY_STEAM[0], PULLEY_STEAM[2])
+    const P = config.particles.steam
+    return addEmitters([makeEmitter({ kind: KIND.steam, x: p.x, y: layout.center.y + PULLEY_STEAM[1], z: p.z, dx: 0, dy: 1, dz: 0, spread: 0.45, color: P.color, group: OWNER, on: false })])
+  }, [layout])
 
   const root = useRef()
   const body = useRef()
@@ -115,7 +135,7 @@ export default function PulleyScene({ sector, progress, veiled, water }) {
   const yokeRef = useRef()
   const weightRefs = useRef([])
   const leverHits = useRef([])
-  const fx = useRef({ dissolve: solid ? 1 : 0, hover: false, hoverWeight: -1, hoverLever: -1, stepBackAt: -1, now: 0 })
+  const fx = useRef({ dissolve: solid ? 1 : 0, hover: false, hoverWeight: -1, hoverLever: -1, stepBackAt: -1, now: 0, shown: false })
 
   // the save changed from outside (?dev reset, solve or skip): start again from it
   useEffect(() => {
@@ -195,6 +215,10 @@ export default function PulleyScene({ sector, progress, veiled, water }) {
     f.dissolve = solid ? Math.min(1, f.dissolve + dt / Math.max(0.1, config.hologram.solidSeconds)) : 0
     root.current.visible = unlocked && f.dissolve > 0 && near < config.performance.cheapRange
     lightsOn(lights, root.current.visible)
+    if (root.current.visible !== f.shown) {
+      f.shown = root.current.visible
+      setGroup(particleFx, OWNER, f.shown) // its steam sleeps while it's hidden
+    }
     if (!root.current.visible) return
 
     // the settings changed from outside (?dev aim, skip or reset): follow them
@@ -221,6 +245,7 @@ export default function PulleyScene({ sector, progress, veiled, water }) {
     mats.body.uniforms.uDissolve.value = k
     mats.levers.uniforms.uDissolve.value = k
     mats.mirror.uniforms.uDissolve.value = k
+    mats.chain.uniforms.uDissolve.value = k
     const inView = live.reading?.owner === OWNER
     mats.body.uniforms.uHover.value = f.hover && !live.reading ? config.interact.hoverGlow : 0
     for (let i = 0; i < 4; i++) {
@@ -239,9 +264,16 @@ export default function PulleyScene({ sector, progress, veiled, water }) {
     cubeRef.current.rotation.y = cubeA.angle0 + lk.turn.shown * turnStep - layout.turn // (faceAngle, written out: no number handed over)
     const top = cy + K.size / 2
     yokeRef.current.position.y = top
+    // the chain rides with the cube; it is clipped where it winds onto the wheel
     const wheelY = U.height - 0.07 - U.wheel
-    chainRef.current.position.y = wheelY
-    chainRef.current.scale.y = Math.max(0.01, wheelY - top - 0.05)
+    chainRef.current.position.y = top
+    mats.chain.uniforms.uClipY.value = wheelY - top
+    // the wheel turns as the chain moves (its gears with it); the gauge reads the weights hung
+    motion.now = now
+    motion.dt = dt
+    motion.target[0] = -cy / U.wheel
+    motion.target[3] = lk.pulley.shown / 15
+    stepMotion(motion)
     mats.mirror.uniforms.uHit.value = machine.on && (machine.hits & HIT_A) !== 0 ? 1 : 0
 
     // after the solve, glide back out of the close view so you see the surges
@@ -262,7 +294,7 @@ export default function PulleyScene({ sector, progress, veiled, water }) {
       <group ref={body}>
         <mesh geometry={geo.body} material={mats.body} />
         <mesh geometry={geo.levers} material={mats.levers} />
-        <mesh ref={chainRef} geometry={geo.chain} material={mats.body} />
+        <mesh ref={chainRef} geometry={geo.chain} material={mats.chain} />
         <mesh ref={yokeRef} geometry={geo.yoke} material={mats.body} />
         <mesh ref={cubeRef} geometry={geo.cube} material={mats.mirror} />
         {WEIGHTS.map((w, i) => (

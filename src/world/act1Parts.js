@@ -1,8 +1,8 @@
 import { BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, LatheGeometry, SphereGeometry, TorusGeometry, Vector2, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import config from '../game.config.js'
-import { PART, box, disc, ring, tag } from './switchboardParts.js'
-import { ball, crest, cyl as ocyl, lantern, plaqueFrame, rivets, rod, scroll, stoneBase } from './ornate.js'
+import { PART, box, disc, ring, spin, tag } from './switchboardParts.js'
+import { ball, chain, crest, gauge, gear, lantern, organPipes, pipe, plaqueFrame, rivets, rod, scroll, stoneBase, valve } from './ornate.js'
 
 // ACT 1'S SHAPES (the Pulley at A, the turntables at B and C, their 4
 // lever dials), built once from plain boxes, cylinders and rings and merged
@@ -18,6 +18,42 @@ const merge = (parts) => {
   return geo
 }
 const cyl = (r0, r1, h, x, y, z, part, seg = 16) => tag(new CylinderGeometry(r0, r1, h, seg).translate(x, y, z), part)
+
+// A fluted column (radius r, h tall, `flutes` grooves round it), centered on y = 0.
+export function fluted(r, h, flutes = 12, seg = 36) {
+  const g = new CylinderGeometry(r, r, h, seg, 1)
+  const pos = g.attributes.position
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i)
+    const z = pos.getZ(i)
+    if (Math.hypot(x, z) < 1e-6) continue
+    const f = 1 - 0.12 * Math.max(0, Math.cos(Math.atan2(z, x) * flutes)) ** 2
+    pos.setXYZ(i, x * f, pos.getY(i), z * f)
+  }
+  g.computeVertexNormals()
+  return g
+}
+
+// A turntable's ring gear (meters, on the drum's top), and where its organ
+// pipes stand (the scene's own angle): away from its arrow, its dial and
+// the player's side (the front), whichever of two choices is further back.
+export const TURN_GEAR = 0.22
+export function turntableBack(lay) {
+  const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
+  const a1 = wrap(lay.arrow.angle + (2 * Math.PI) / 3)
+  const a2 = wrap(lay.arrow.angle - (2 * Math.PI) / 3)
+  return Math.abs(a1) > Math.abs(a2) ? a1 : a2
+}
+// Where a turntable's steam relief nozzle puffs (scene space, meters).
+export function turntableSteam(lay) {
+  const a = turntableBack(lay) + 1.0
+  return [Math.sin(a) * 0.86, 0.38, Math.cos(a) * 0.86]
+}
+
+// The Pulley's gear train radii (meters): the gear on the wheel's axle, and two meshing with it.
+export const PULLEY_GEARS = [0.13, 0.1, 0.085]
+// Where the Pulley's steam relief nozzle puffs (scene space, meters).
+export const PULLEY_STEAM = [1.0, 0.36, -0.45]
 
 // A box from (ax, ay) to (bx, by) in a plane, `w` wide and `d` deep (a stroke).
 function stroke(ax, ay, bx, by, w, d, part) {
@@ -112,21 +148,54 @@ export function buildPulleyBody(lay, goal) {
   const Bm = config.beam
   const parts = []
   const P = U.plinth
-  parts.push(box(P.width, P.height, P.depth, 0, P.height / 2, 0, PART.stone))
+  // a carved stone base (stepped, with a molding) and its brass trim
+  stoneBase(parts, 0, 0, P.width, P.depth, P.height)
   parts.push(box(P.width + 0.06, 0.05, P.depth + 0.06, 0, P.height + 0.025, 0, PART.brass))
-  // the frame (posts and top beam): the usable glow
+  rivets(parts, new Vector3(-P.width / 2, P.height + 0.03, P.depth / 2 + 0.03), new Vector3(P.width / 2, P.height + 0.03, P.depth / 2 + 0.03), 9, 0.009, new Vector3(0, 0, 1))
+  // the frame (posts and top beam): the usable glow. Fluted brass posts with a base and a capital
   for (const sx of [-1, 1]) {
-    parts.push(cyl(U.post, U.post, U.height - P.height, sx * U.postX, P.height + (U.height - P.height) / 2, 0, PART.frame, 14))
+    parts.push(tag(fluted(U.post, U.height - P.height, 12).translate(sx * U.postX, P.height + (U.height - P.height) / 2, 0), PART.frame))
     parts.push(cyl(U.post * 1.6, U.post * 1.9, 0.12, sx * U.postX, P.height + 0.11, 0, PART.brass, 14))
+    parts.push(tag(new TorusGeometry(U.post * 1.5, 0.012, 6, 16).rotateX(Math.PI / 2).translate(sx * U.postX, P.height + 0.2, 0), PART.polished))
+    parts.push(cyl(U.post * 1.9, U.post * 1.3, 0.1, sx * U.postX, U.height - 0.12, 0, PART.brass, 14))
   }
-  parts.push(box(2 * U.postX + 0.24, 0.14, 0.16, 0, U.height + 0.02, 0, PART.frame))
-  for (const sx of [-1, 1]) parts.push(tag(new SphereGeometry(0.07, 12, 8).translate(sx * (U.postX + 0.12), U.height + 0.02, 0), PART.brass))
-  // the wheel under the top beam, its axle and the chain's guide
-  parts.push(tag(new TorusGeometry(U.wheel, 0.028, 8, 28).translate(0, U.height - 0.07 - U.wheel, 0), PART.brass))
-  parts.push(disc(0.05, 0.12, 0, U.height - 0.07 - U.wheel, 0, PART.brass, 14))
+  // the top beam: a riveted iron girder with a brass face (the usable glow), brass end caps, a crest
+  const bw = 2 * U.postX + 0.24
+  parts.push(box(bw, 0.1, 0.05, 0, U.height + 0.02, 0, PART.iron))
+  parts.push(box(bw, 0.025, 0.16, 0, U.height + 0.08, 0, PART.iron))
+  parts.push(box(bw, 0.025, 0.16, 0, U.height - 0.04, 0, PART.iron))
+  parts.push(box(bw - 0.04, 0.06, 0.012, 0, U.height + 0.02, 0.08, PART.frame))
+  rivets(parts, new Vector3(-bw / 2 + 0.04, U.height + 0.08, 0.081), new Vector3(bw / 2 - 0.04, U.height + 0.08, 0.081), 8, 0.008, new Vector3(0, 1, 0))
+  for (const sx of [-1, 1]) parts.push(tag(new SphereGeometry(0.07, 12, 8).translate(sx * (U.postX + 0.12), U.height + 0.02, 0), PART.polished))
+  crest(parts, 0, U.height + 0.2, 0.0, 0.1, { tube: 0.01 })
+  // curled brass braces in the frame's top corners
+  for (const sx of [-1, 1]) scroll(parts, sx * (U.postX - 0.12), U.height - 0.17, 0.0, 0.07, { flip: -sx, tube: 0.008, rot: Math.PI * 0.25 })
+  // the wheel under the top beam (it turns as the chain moves: spin channel 0), its axle, and a gear train beside it
+  const wy = U.height - 0.07 - U.wheel
+  const wheel = [tag(new TorusGeometry(U.wheel, 0.028, 8, 28).translate(0, wy, 0), PART.brass), disc(0.05, 0.12, 0, wy, 0, PART.iron, 14)]
   for (let k = 0; k < 6; k++) {
     const a = (k / 6) * Math.PI
-    parts.push(stroke(-Math.cos(a) * U.wheel, U.height - 0.07 - U.wheel - Math.sin(a) * U.wheel, Math.cos(a) * U.wheel, U.height - 0.07 - U.wheel + Math.sin(a) * U.wheel, 0.016, 0.016, PART.brass))
+    wheel.push(stroke(-Math.cos(a) * U.wheel, wy - Math.sin(a) * U.wheel, Math.cos(a) * U.wheel, wy + Math.sin(a) * U.wheel, 0.016, 0.016, PART.brass))
+  }
+  for (const g of wheel) parts.push(spin(g, 0, 0, wy, 0, 0, 0, 1))
+  const G = PULLEY_GEARS
+  gear(parts, 0, wy, 0.1, G[0], 16, 0.025, 0, PART.polished)
+  gear(parts, 0.235, wy - 0.03, 0.1, G[1], 12, 0.025, 1, PART.brass)
+  gear(parts, -0.215, wy + 0.04, 0.1, G[2], 10, 0.025, 2, PART.patina)
+  // a pressure gauge on the right post (its needle: the weights hung, spin channel 3)
+  gauge(parts, U.postX, 1.3, 0.12, 0.085, 3)
+  // a steam valve behind the shelf (its relief nozzle puffs: PULLEY_STEAM)
+  pipe(parts, [[0.45, 0.2, -0.38], [0.95, 0.2, -0.45], [1.25, 0.12, -0.45], [1.3, -0.25, -0.45]], 0.045, PART.patina)
+  parts.push(rod(new Vector3(0.82, 0.2, -0.45), new Vector3(0.82, 0.33, -0.45), 0.014, PART.brass, 8))
+  valve(parts, 0.82, 0.35, -0.45, 0.085, new Vector3(0, 1, 0))
+  parts.push(cyl(0.022, 0.03, 0.12, PULLEY_STEAM[0], PULLEY_STEAM[1] - 0.06, PULLEY_STEAM[2], PART.brass, 10))
+  // a rank of small organ pipes on the left, under the plaque
+  parts.push(box(0.95, 0.08, 0.22, -1.45, 0.04, -0.32, PART.stone))
+  organPipes(parts, -1.85, -1.05, 0.08, -0.32, 5, 1.2, 0.042)
+  // iron rails from the plinth to the backstop (it is part of the Pulley)
+  for (const sx of [-1, 1]) {
+    parts.push(box(0.1, 0.07, Bm.receiverBack - 0.45, sx * 0.3, 0.035, -(Bm.receiverBack + 0.45) / 2 - 0.02, PART.iron))
+    rivets(parts, new Vector3(sx * 0.3, 0.071, -0.5), new Vector3(sx * 0.3, 0.071, -Bm.receiverBack + 0.2), 4, 0.01, new Vector3(0, 1, 0))
   }
   // the notch marks on the left post's outside: one per notch, at the cube's middle there
   for (let n = 0; n <= 15; n++) {
@@ -145,10 +214,10 @@ export function buildPulleyBody(lay, goal) {
     parts.push(cyl(0.008, 0.008, U.hookDrop - 0.03, hx, U.barHeight - (U.hookDrop - 0.03) / 2 - 0.03, 0, PART.brass, 8))
     parts.push(tag(new TorusGeometry(0.03, 0.007, 6, 14, Math.PI * 1.4).rotateZ(Math.PI * 0.8).translate(hx, U.barHeight - U.hookDrop + 0.01, 0), PART.brass))
   }
-  // the shelf the lifted weights rest on (stone on two stone legs)
+  // the shelf the lifted weights rest on (an old wooden plank on two stone legs)
   const sx0 = lay.shelf.x0
   const sx1 = lay.shelf.x1
-  parts.push(box(sx1 - sx0, 0.08, U.shelfDepth, (sx0 + sx1) / 2, U.shelf - 0.04, 0, PART.stone))
+  parts.push(box(sx1 - sx0, 0.08, U.shelfDepth, (sx0 + sx1) / 2, U.shelf - 0.04, 0, PART.wood)) // (Run 9: an old oak plank)
   for (const lx of [sx0 + 0.12, sx1 - 0.12]) parts.push(box(0.16, U.shelf - 0.08, U.shelfDepth - 0.1, lx, (U.shelf - 0.08) / 2, 0, PART.stone))
   // the goal on an ornate brass plaque at eye level, on a bracket off the left post, facing you
   plaque(lay, goal, parts)
@@ -169,23 +238,24 @@ export function buildWeight(n) {
   for (let i = 0; i < n; i++) {
     parts.push(cyl(U.discRadius, U.discRadius, U.disc * 0.86, 0, U.disc * (i + 0.5), 0, PART.frame, 20))
     parts.push(cyl(U.discRadius * 0.9, U.discRadius * 0.9, U.disc * 0.16, 0, U.disc * (i + 1) - U.disc * 0.05, 0, PART.brass, 20))
+    parts.push(tag(new TorusGeometry(U.discRadius, 0.006, 4, 24).rotateX(Math.PI / 2).translate(0, U.disc * (i + 0.5), 0), PART.polished))
   }
-  parts.push(cyl(0.012, 0.012, 0.04, 0, n * U.disc + 0.02, 0, PART.brass, 8))
-  parts.push(tag(new TorusGeometry(0.03, 0.008, 6, 16).translate(0, n * U.disc + 0.065, 0), PART.brass))
+  parts.push(cyl(0.016, 0.016, n * U.disc + 0.04, 0, (n * U.disc + 0.04) / 2, 0, PART.iron, 8))
+  parts.push(tag(new TorusGeometry(0.03, 0.008, 6, 16).translate(0, n * U.disc + 0.065, 0), PART.polished))
   return merge(parts)
 }
 // The weight's height (meters), base to the top of its ring.
 export const weightHeight = (n) => n * config.pulley.disc + 0.095
 
-// The chain: a thin brass strip one meter long hanging down from y = 0
-// (scaled to length each frame), plus the cube's brass yoke at its foot.
+// THE CHAIN (Run 9: real links): from the cube's top (y = 0) up to the
+// longest it can be; the scene moves it with the cube and clips it where
+// it winds onto the wheel (uClipY), so its links ride up and down.
 export function buildChain() {
   const U = config.pulley
+  const K = config.beam.cube
+  const longest = U.height - 0.07 - U.wheel - (K.base + K.size) + 0.1
   const parts = []
-  for (let i = 0; i < 20; i++) {
-    const y = -(i + 0.5) / 20
-    parts.push(box(i % 2 ? U.chain * 0.4 : U.chain, 1 / 20 - 0.004, i % 2 ? U.chain : U.chain * 0.4, 0, y, 0, PART.brass))
-  }
+  chain(parts, new Vector3(0, 0.02, 0), new Vector3(0, longest, 0), U.chainLink, U.chain * 0.32, PART.iron)
   return merge(parts)
 }
 export function buildYoke() {
@@ -201,10 +271,23 @@ export function buildYoke() {
 export function buildTurntableBody(lay, cubeBottom) {
   const T = config.turntable
   const parts = []
+  // a round carved stone foot with a molding
+  parts.push(cyl(T.drum * 1.32, T.drum * 1.38, 0.12, 0, 0.06, 0, PART.stone, 40))
+  parts.push(tag(new TorusGeometry(T.drum * 1.3, 0.035, 8, 40).rotateX(Math.PI / 2).translate(0, 0.12, 0), PART.stone))
   parts.push(cyl(T.drum, T.drum * 1.08, T.drumHeight, 0, T.drumHeight / 2, 0, PART.stone, 32))
   parts.push(tag(new TorusGeometry(T.drum + 0.005, 0.03, 8, 40).rotateX(Math.PI / 2).translate(0, T.drumHeight, 0), PART.frame))
+  // brass bands round the drum, riveted
+  const rAt = (y) => T.drum * (1.08 - (0.08 * y) / T.drumHeight)
+  for (const y of [0.2, 0.55]) {
+    parts.push(tag(new TorusGeometry(rAt(y) + 0.008, 0.018, 6, 40).rotateX(Math.PI / 2).translate(0, y, 0), PART.brass))
+    for (let k = 0; k < 16; k++) {
+      const a = ((k + 0.5) / 16) * Math.PI * 2
+      parts.push(ball(0.011, Math.sin(a) * (rAt(y) + 0.024), y, Math.cos(a) * (rAt(y) + 0.024), PART.polished, 6))
+    }
+  }
   parts.push(cyl(T.drum + 0.012, T.drum + 0.012, T.band, 0, T.drumHeight - 0.09, 0, PART.emitter, 40))
-  parts.push(cyl(T.drum * 0.55, T.drum * 0.55, 0.02, 0, T.drumHeight + 0.01, 0, PART.brass, 28))
+  // the ring gear on top turns with the cube (spin channel 0); a collar on the spindle with it
+  gear(parts, 0, T.drumHeight + 0.02, 0, TURN_GEAR, 28, 0.03, 0, PART.polished, 'y')
   for (let k = 0; k < 16; k++) {
     const a = lay.angle0 + (k / 16) * Math.PI * 2
     const len = k === 0 ? T.tickZero : T.tick
@@ -213,7 +296,25 @@ export function buildTurntableBody(lay, cubeBottom) {
     parts.push(g.rotateY(a))
   }
   parts.push(cyl(T.spindle, T.spindle * 1.4, cubeBottom - T.drumHeight, 0, T.drumHeight + (cubeBottom - T.drumHeight) / 2, 0, PART.brass, 14))
+  for (const y of [T.drumHeight + 0.18, cubeBottom - 0.12]) parts.push(spin(tag(new TorusGeometry(T.spindle * 1.5, 0.012, 6, 16).rotateX(Math.PI / 2).translate(0, y, 0), PART.polished), 0, 0, 0, 0, 0, 1, 0))
   parts.push(cyl(0.12, 0.12, 0.03, 0, cubeBottom - 0.015, 0, PART.brass, 18))
+  // a gauge on the drum's front: how much light reaches the cube (spin channel 2)
+  gauge(parts, 0, 0.42, rAt(0.42) + 0.035, 0.075, 2)
+  // small organ pipes hugging the drum, and a steam valve beside them, both away from the arrow and the dial
+  const back = turntableBack(lay)
+  for (let i = 0; i < 4; i++) {
+    const a = back + (i - 1.5) * 0.3
+    const list = []
+    organPipes(list, 0, 0, 0.1, 0, 1, 0.75 + 0.35 * Math.sin(((i + 0.5) / 4) * Math.PI), 0.04)
+    for (const g of list) parts.push(g.rotateY(a).translate(Math.sin(a) * 0.78, 0, Math.cos(a) * 0.78))
+    parts.push(cyl(0.07, 0.08, 0.1, Math.sin(a) * 0.78, 0.05, Math.cos(a) * 0.78, PART.stone, 10))
+  }
+  const st = turntableSteam(lay)
+  const va = back + 1.0
+  pipe(parts, [[Math.sin(va) * 0.5, 0.3, Math.cos(va) * 0.5], [Math.sin(va) * 0.8, 0.3, Math.cos(va) * 0.8], [Math.sin(va) * 0.95, 0.15, Math.cos(va) * 0.95], [Math.sin(va) * 1.0, -0.25, Math.cos(va) * 1.0]], 0.04, PART.patina)
+  valve(parts, Math.sin(va) * 0.68, 0.42, Math.cos(va) * 0.68, 0.07, new Vector3(0, 1, 0))
+  parts.push(rod(new Vector3(Math.sin(va) * 0.68, 0.3, Math.cos(va) * 0.68), new Vector3(Math.sin(va) * 0.68, 0.4, Math.cos(va) * 0.68), 0.012, PART.brass, 8))
+  parts.push(cyl(0.02, 0.028, 0.12, st[0], st[1] - 0.06, st[2], PART.brass, 10))
   // the arrow carved in the sand, pointing out from the drum: an engraved
   // groove that glows (Run 9: brighter, config.turntable.arrow.glow) with a
   // brass inlay round its edge, so it reads from a distance

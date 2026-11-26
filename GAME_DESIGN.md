@@ -30,6 +30,65 @@ disagree, this file wins (or gets updated on purpose).
   top of the dome.
 - No cutscenes, no long backstory. The world tells the story.
 
+## 2b. Art direction and the acts' themes (Run 9)
+
+- **As real as possible. Elegant old world: steampunk meets Mozart meets
+  industrial**, sunk in the sea: ornate brass, curled filigree, rivets and
+  bolts, pressure gauges with live needles, gears that turn, small organ
+  pipes, steam valves and pipes, chains with real links, carved stone
+  bases, old gnarly machinery. Everything is lit by the water from above,
+  warm lanterns and the laser's red.
+- **Real materials**: free CC0 PBR textures (Poly Haven, ambientCG):
+  polished brass, aged brass with patina, dark iron, rusty iron, carved
+  stone, old wood, sea rock and the sand (`public/assets/`, listed with
+  their sources in `public/assets/LICENSES.md`, made by
+  `tools/fetch-assets.mjs`). One small CC0 HDR (Poly Haven,
+  `industrial_pipe_and_valve_01`) is prefiltered once under the black and
+  tinted by the water, so brass and glass reflect a sea world. Glass, the
+  flames, the glowing engravings and the gauge faces are drawn by the shader.
+- **One shared machine material family** (`world/switchboardMaterials.js`):
+  every machine piece says what it is made of; it keeps the dissolve (the
+  hologram turning solid), the loop's red, the orb's light and the fog.
+- **Each act has a theme and a crystal color.** Thin obelisk crystals
+  (tall, narrow, faceted, glowing softly inside, a slow pulse) grow out of
+  the sand in same colored clusters round each sector's pad in its act's
+  color. Every new level (Run 10 on) is built in its act's look: its theme,
+  its crystals, the shared materials and its life (steam, gears, gauges,
+  lanterns).
+
+| Act | Lessons | Theme | Crystals |
+| --- | --- | --- | --- |
+| 1 | 1–4 | a sunken power station | red |
+| 2 Signal | 5–8 | a hive and telegraph works | amber |
+| 3 Arithmetic | 9–16 | a clockwork counting house | emerald |
+| 4 Logic and Light | 17–24 | a glass and optics observatory | violet |
+| 5 The Machine | 25–32 | an organ and engine hall | ice blue |
+| The Gate | 33 | the heart: a column of light and water | pale gold and white |
+
+- **Life in every sector**: one pooled particle system (one draw, one
+  shader, a fixed pool) for steam puffs from valves, low drifting fog
+  wisps, sparks where the laser hits, rising bubbles and glowing motes over
+  the crystal clusters; flickering lanterns; turning gears. Every built
+  machine has it; every unbuilt sector has ambient life on its pad (wisps,
+  a few bubbles, its crystals glowing). Only the nearest emitters wake (the
+  nearby sectors range), so far sectors cost nothing.
+- **Lanterns**: ornate brass and glass lanterns stand on the sand at every
+  machine (two each; the Pulley also has a brass work lamp under its top
+  beam). Their warm, flickering light lights the machine and the sand. A
+  fixed number of light slots reaches the shaders (the nearest lanterns):
+  the light count never changes.
+- **The Gate**: a little see-through, a real column of light and water;
+  besides the drips on its edges, random drips of light run down its whole
+  surface (many thin lanes, timed by a seeded hash: they look random, cost
+  nothing and repeat on the clock's 300 s loop).
+- **Round the Gate**: sea grass that sways, noise shaped rocks, the Gate's
+  own pale crystal clusters, and sunken old world pieces: broken carved
+  columns, fallen column drums, half buried brass pipes (bubbles rise out
+  of them) and gears, an old valve wheel. Never in the beam's path, never
+  blocking the landing spot's view north (tested). A thinner scatter of
+  rocks and sea grass across the whole disc travels with you like the sand
+  (small enough to stay under the beam, never on a puzzle pad).
+
 ## 3. The map
 
 - A flat disc shaped like the **UN emblem map**: the Gate in the center plus
@@ -113,8 +172,8 @@ disagree, this file wins (or gets updated on purpose).
      the orb shows a second, faster byte, **01001100** (L, never named; 1
      beat a slot, the same green start). Matching it **fires the laser**
      from the small center light: straight through the Gate to A, at 1.92 m,
-     which is A's **notch 6**, not 11 (so it passes under A's cube into its
-     backstop stone).
+     which is A's **notch 6**, not 11 (so it passes under A's cube, beside
+     the notch post, into its brass and iron backstop).
   5. **Aim it** (live: the beam moves as you change things): A's weights to
      **6** (4 + 2) and A's own 4 lever dial to **5** send it to B; B's dial
      to **9** sends it to C; C's dial to **14** sends it home into the
@@ -259,16 +318,18 @@ clockwise from the dome: S3 east, S5 south, S7 west).
   loop's light; later acts add mirrors, blockers and receivers to it), so
   the light the player first held keeps feeding the machine.
 
-**The next runs**
+**The next runs** (every new level from Run 10 on is built in Run 9's
+look: its act's theme, crystals, materials and life; section 2b)
 
 | Run | What |
 | --- | --- |
-| 9 | Lessons 5 to 10: Honeycomb, The Liar, First Words, Ring Lock L, The Abacus, Mirror Rails (the loop's light split east) |
-| 10 | Lessons 11 to 16: The Multiplier, The Dark Ring, Take Away, Overflow, The Vault, Ring Lock O |
-| 11 | Lessons 17 to 22: Doors, Poppy Field, Truth Stones, One Crystal, Half Adder, Full Adder |
-| 12 | Lessons 23 to 27: The Cipher, Ring Lock V, The Clock, Light Jars, Addresses |
-| 13 | Lessons 28 to 32: Instructions, Loops, Choices, The Broken Program, Ring Lock E |
-| then | The Gate finale (the pulley mirror, the cube, the jar); then the Codex (and its cheat sheet), the Workbench, the power ups (Run Stone, Wing Stone) and polish |
+| 10 | Lessons 5 to 10: Honeycomb, The Liar, First Words, Ring Lock L, The Abacus, Mirror Rails, including how Act 2's beam leaves the locked loop |
+| 11 | Lessons 11 to 16: The Multiplier, The Dark Ring, Take Away, Overflow, The Vault, Ring Lock O |
+| 12 | Lessons 17 to 22: Doors, Poppy Field, Truth Stones, One Crystal, Half Adder, Full Adder |
+| 13 | Lessons 23 to 27: The Cipher, Ring Lock V, The Clock, Light Jars, Addresses |
+| 14 | Lessons 28 to 32: Instructions, Loops, Choices, The Broken Program, Ring Lock E |
+| 15 | The Gate finale: the pulley mirror, the cube, the jar, "you won ♥" |
+| 16 | The Codex and its cheat sheet, the Workbench, the power ups (Run Stone, Wing Stone), polish, and a full step by step test guide (`TEST_GUIDE.md`) for playing the whole game start to finish |
 
 ### The lessons, by what they teach
 
@@ -407,17 +468,29 @@ scenes: `PulleyScene.jsx`, `TurntableScene.jsx`).
   weights **8, 4, 2, 1**, left to right, each a stack of that many brass
   discs (count them). A click hangs a weight on its hook or lifts it onto
   the stone shelf below; the cube rides (4 notches a second) to the notch
-  the hung weights add up to. A stone in front, leaning back, has **11**
-  carved in it, glowing faintly: hang 8, 2 and 1 and it completes (a
-  chime, the Codex: "You just weighed a number in binary ..."; surges run
-  along the sand to B and C, whose holograms rise where they land). A 4
-  lever dial on a small pedestal at the left turns the cube (it matters
-  only once the laser fires). Behind the frame a backstop stone catches the
-  beam while the cube is out of it.
+  the hung weights add up to. **The goal, 11, is on an ornate brass plaque
+  at eye level (1.6 m)** on a bracket off the frame's left post, facing
+  you, engraved big and glowing softly (Run 9: the low carved stone is
+  gone): hang 8, 2 and 1 and it completes (a chime, the Codex: "You just
+  weighed a number in binary ..."; surges run along the sand to B and C,
+  whose holograms rise where they land). A 4 lever dial on a small
+  pedestal at the left turns the cube (it matters only once the laser
+  fires). Behind the frame **the backstop** (brass and iron, part of the
+  Pulley: an iron plate in a riveted brass frame with a target ring,
+  scorched where the beam burns it, sparking) catches the beam while the
+  cube is out of it. Run 9 also gives it a carved stone base, fluted brass
+  posts, a riveted iron top beam with a crest, a spoked wheel and a gear
+  train that turn as the cube rides, real chain links, a pressure gauge
+  whose needle reads the weights hung, a steam valve, small organ pipes,
+  two lanterns and a work lamp.
 - **B and C, the mirrors**: a stone drum with a brass rim and a glass
   receiver band, 16 turn marks round its top (step 0's longer and
   glowing), a brass spindle, and the polished mirror cube on top at the
-  laser's height. A **carved arrow** in the sand points out from the drum.
+  laser's height. A **carved arrow** in the sand points out from the drum
+  (Run 9: brighter, with a brass inlay round its edge, easy to read). Run
+  9 adds a carved round base, riveted brass bands, a ring gear that turns
+  with the cube, a gauge that swings up when light reaches the cube, small
+  organ pipes, a steam valve and two lanterns.
   A 4 lever dial (up = 1, left = 8) on a pedestal at the front left turns
   the cube: the number is the turn. Set it so the mirror faces along the
   arrow: **B 3 (0011), C 10 (1010)**. Each completes by itself (a chime,
@@ -430,12 +503,15 @@ scenes: `PulleyScene.jsx`, `TurntableScene.jsx`).
 - **Aiming and the loop**: see section 4 (A: weights 6 and dial 5; B: 9;
   C: 14; held 9 s it locks red, 1 gem, Honeycomb opens). While locked the
   machines no longer move (a click only ticks).
-- **Mirror cubes** look like polished mirror metal: a cheap fake
-  reflection (the reflected view picks the water's own gradient, a gold
-  streak where it would see the Gate's column, the lantern's glint, a slow
-  shimmer; no real reflection pass). The front face is the mirror, its
-  middle band (the window) clearest between two thin brass lines; a red
-  spot burns there while the beam bounces off it.
+- **Mirror cubes** (Run 9: **the lens side**): only the front face is a
+  mirror (the lens), set in a thick brass bezel with rivets and a glowing
+  rim; the other five faces are dark iron casing. The lens is polished
+  mirror metal: a cheap fake reflection (the reflected view picks the
+  water's own gradient, a gold streak where it would see the Gate's
+  column, the lantern's glint, a slow shimmer; no real reflection pass).
+  Its middle band (the window) is clearest between two thin brass lines;
+  when the beam reaches it the lens catches it: a red spot burns there and
+  the lens and its rim glow red. The beam engine's rules are unchanged.
 - **Saving**: the save (version 3) keeps the laser fired, the loop locked,
   A's weights and the three dials' turns, so a visit comes back to them.
 
@@ -458,9 +534,17 @@ scenes: `PulleyScene.jsx`, `TurntableScene.jsx`).
     target.**
   - **The loop**: while the beam returns into the Switchboard a hold timer
     runs; held 9 s it reports "locked". Breaking the beam resets it.
-- **Drawn** (`src/world/Laser.jsx`) as a few thin straight pieces (one per
-  bounce), one mesh, one shared material: a bright core with a soft glow,
-  never thinner than a couple of pixels, seeing only part of the fog.
+- **Drawn** (`src/world/Laser.jsx`, Run 9) as a few straight pieces (one
+  per bounce), one mesh, one shared material: **a thick glowing red beam
+  you can see across the whole disc**: a bright core about 4 cm wide with
+  a soft red glow round it (about 40 cm), never thinner than a few pixels
+  (the core 3, the glow 16), seeing very little of the fog, so it shows
+  from anywhere along its length and from the Gate.
+- **Its light**: red light falls on the sand under it (a soft glow by
+  distance to each piece) and on the machines it passes (the Pulley's
+  posts at its height). Where it hits anything: a red spot, a small hot
+  glow, and sparks (a burst from the particle pool). The Pulley's backstop
+  is brass and iron, scorched where the beam burns it.
 - **Gems**: **7 gems lift the pulley** at the finale. Gems come from the
   loop locking (Act 1 pays one) and from optional Master layers. Hints cost
   gems.
@@ -614,6 +698,13 @@ fine.
   by a quality step (its strength is set on the effect; changing its props
   rebuilt it and compiled 4 shaders, about 1 s), and every new material
   (the orb, the laser) is in the warm-up under the black.
+- **Run 9**: every texture and the HDR are loaded, decoded and uploaded to
+  the GPU under the black, before the warm-up compiles every shader. No
+  three.js lights at all: a **fixed number of light slots** (uniforms) and
+  the beam's light; lanterns flicker by value, never by adding or removing
+  lights. The quality ladder also steps the grass, rocks, crystals and
+  particles (instance counts) and the texture detail (a mip bias: a
+  uniform), never shader code.
 - A hidden `?perf` meter: target and real fps, frame pacing, missed beats,
   stalls, the quality step and draw scale (and whether the ladder is held),
   the typical frame rate it judges by, **the last step down with its reason
@@ -626,10 +717,12 @@ fine.
   `?states` shows a sample mix of sector states.
 - **One link** (`src/engine/env.js`): when the game runs on this computer
   (`npm run local`: localhost or 127.0.0.1), the dev tools and the full
-  meter are **on by default**: clicking any sector on the corner map or the
-  full map drops you 9 m south of its middle, **always facing north** (so
-  its puzzle stands straight ahead); clicking the Gate area drops you at
-  the landing spot, facing north; a small panel: reset progress, solve the
+  meter are **on by default**: clicking the corner map or the full map
+  drops you on **the exact spot of the sand under the click**, **always
+  facing north**; if that spot is inside the Gate column, a machine (or the
+  Gate's furniture) or past the wall, you are pushed to the nearest free
+  spot (`src/sectors/jump.js`, Node tested: map point → world point and
+  back); a small panel: reset progress, solve the
   sector you stand in, unlock everything, **skip to the laser** (Act 1
   solved up to the laser firing), fire the laser (on or off, whatever the
   progress says), aim the mirrors (the machines set to the solver's
@@ -665,7 +758,8 @@ fine.
 - [x] **M3**: the sector system (unlocking, states, saving), holograms, using things, `?dev`, the lantern lighthouse and Level 1 playable. (Run 3: built and Node-tested; Run 4: the floor fixed, the one link; Run 5: a real hood, sand pads; Run 6: the Switchboard.)
 - [x] **Run 7**: the speed fixed (no garbage per frame, no mid-game compiles, a cheap glowing orb), first person only, the Switchboard as one play (the byte I, one lamp, the emitter, no sign), the beam spine unlock graph (Switchboard → A → B and C), the surge straight through the Gate to A, placeholder holograms for A, B and C.
 - [x] **M4** (Runs 7 and 8): the beam engine, and **Act 1 playable start to finish** (Run 8): the Pulley, B and C with their 4 lever dials and arrows, the Switchboard's second byte firing the laser, live aiming with receivers, the 9 s red loop with its gem, Codex entry and the surge to Honeycomb; mirror metal cubes. Also Run 8: no man, no painting, a first person start; north facing dev jumps; the beam map (section 6).
-- [ ] **M5**: the rest of the Signal lessons along the beam path (Run 9: lessons 5 to 10, section 6's plan).
+- [x] **Run 9**: the Run 8 fixes (a visible laser with red light and sparks, the 11 plaque, the lens side, lanterns at every machine, exact map jumps) and the graphics upgrade (CC0 materials and an HDR, richer machines, the act themes and crystals, life in every sector, a clearer Gate with light drips, furniture round the Gate; section 2b).
+- [ ] **M5**: the rest of the Signal lessons along the beam path (Run 10: lessons 5 to 10, section 6's plan).
 - [ ] **M6**: Arithmetic (O).
 - [ ] **M7**: Logic and Light (V).
 - [ ] **M8**: The Machine (E).
@@ -707,6 +801,6 @@ fine.
 - **Power ups** (Run and Fly, section 8): they come after more Ring 1 levels
   are built (the Run Stone needs level 7, First Words, to be readable).
 - **How Act 2's beam leaves the locked loop** (section 6 says Honeycomb's
-  crystal splits the loop's light east; the exact mechanism is Run 9's to
+  crystal splits the loop's light east; the exact mechanism is Run 10's to
   design). (Answered in Run 8: the loop opens Honeycomb; the second byte is
   L, 1 beat a slot.)

@@ -2,7 +2,7 @@ import { BoxGeometry, BufferAttribute, BufferGeometry, CatmullRomCurve3, Cylinde
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import config from '../game.config.js'
 import { groundAt } from './ground.js'
-import { lantern } from './ornate.js'
+import { crest, cyl, gauge, gear, lantern, organPipes, pipe, rivets, scroll, valve } from './ornate.js'
 
 // THE SWITCHBOARD'S SHAPES, built once from plain boxes, cylinders, balls
 // and rings and merged, so the whole machine is a handful of draws:
@@ -134,6 +134,7 @@ export function buildPanel(lay) {
   for (const c of lay.cables) add(disc(B.cables.radius * 1.45, 0.06, c[0].lx, c[0].y - lay.panel.y + c[0].ly, c[0].lz - 0.01, PART.brass, 16))
   // two ornate lanterns on the sand either side (Run 9: warm light on the machine)
   for (const l of lay.lanterns) lantern(parts, l.lx, l.y - lay.panel.y, l.lz)
+  switchboardDetail(parts)
   const geo = mergeGeometries(parts)
   for (const p of parts) p.dispose()
   return geo
@@ -225,4 +226,59 @@ export function buildSmall() {
     orb: new SphereGeometry(B.orb.radius, 32, 22),
     plane: new PlaneGeometry(1, 1),
   }
+}
+
+// THE SWITCHBOARD'S ORNATE DETAIL (Run 9): moldings round its plinth,
+// rivets along its brass frame, curled filigree in the frame's corners and
+// a crest on the cornice, a pressure gauge on each pillar (left: the orb's
+// light, right: the loop: spin channels 0 and 1), a clockwork of three
+// gears on the left pillar's side (channels 2, 3, 4), two ranks of small
+// organ pipes behind the cornice, and a steam valve on the right
+// (SWITCHBOARD_STEAM puffs).
+export const SWITCHBOARD_GEARS = [0.16, 0.1, 0.1]
+export function switchboardSteam() {
+  const P = config.switchboard.panel
+  return [P.width / 2 + 0.3, 1.12, -0.2]
+}
+function switchboardDetail(parts) {
+  const B = config.switchboard
+  const P = B.panel
+  const W = P.width
+  const D = P.depth
+  const H = P.height
+  const f = D / 2
+  // moldings along the plinth's top edge
+  for (const sz of [-1, 1]) parts.push(tag(new CylinderGeometry(0.035, 0.035, W + 2 * P.plinthOut - 0.04, 8).rotateZ(Math.PI / 2).translate(0, P.plinth, sz * (D / 2 + P.plinthOut - 0.03)), PART.stone))
+  for (const sx of [-1, 1]) parts.push(tag(new CylinderGeometry(0.035, 0.035, D + 2 * P.plinthOut - 0.04, 8).rotateX(Math.PI / 2).translate(sx * (W / 2 + P.plinthOut - 0.03), P.plinth, 0), PART.stone))
+  // rivets along the frame's top and bottom bars
+  const ix = W / 2 - P.pillar
+  const fz = f + 0.04
+  rivets(parts, new Vector3(-ix + 0.08, H - P.frame / 2 - 0.05, fz), new Vector3(ix - 0.08, H - P.frame / 2 - 0.05, fz), 14, 0.011, new Vector3(0, 0, 1))
+  rivets(parts, new Vector3(-ix + 0.08, P.plinth + P.frame / 2 + 0.06, fz), new Vector3(ix - 0.08, P.plinth + P.frame / 2 + 0.06, fz), 14, 0.011, new Vector3(0, 0, 1))
+  // curled filigree in the frame's four inner corners
+  for (const sx of [-1, 1])
+    for (const sy of [-1, 1]) {
+      const y = sy > 0 ? H - 0.24 : P.plinth + 0.26
+      scroll(parts, sx * (ix - 0.2), y, f + 0.025, 0.07, { flip: -sx, rot: sy > 0 ? Math.PI * 0.75 : -Math.PI * 0.25, tube: 0.009 })
+    }
+  // a crest on the cornice's front, either side of the orb's crown
+  for (const sx of [-1, 1]) crest(parts, sx * 0.75, H + 0.06, f + 0.08, 0.08, { tube: 0.01 })
+  // a gauge on each pillar (left: the orb's light; right: the loop)
+  for (const [k, sx] of [[0, -1], [1, 1]]) gauge(parts, sx * (W / 2 - P.pillar / 2), 1.98, (D + 0.1) / 2 + 0.025, 0.1, k)
+  // a clockwork of three gears on the left pillar's side
+  const gx = -W / 2 - 0.035
+  const G = SWITCHBOARD_GEARS
+  gear(parts, gx, 1.3, -0.08, G[0], 18, 0.03, 2, PART.polished, 'x')
+  gear(parts, gx, 1.5, 0.09, G[1], 12, 0.03, 3, PART.brass, 'x')
+  gear(parts, gx, 1.1, 0.09, G[2], 12, 0.03, 4, PART.patina, 'x')
+  parts.push(box(0.03, 0.62, 0.5, -W / 2 - 0.012, 1.3, 0.0, PART.iron))
+  rivets(parts, new Vector3(-W / 2 - 0.03, 1.0, -0.22), new Vector3(-W / 2 - 0.03, 1.6, -0.22), 4, 0.01, new Vector3(-1, 0, 0))
+  // two ranks of small organ pipes behind the cornice
+  organPipes(parts, -1.5, -0.62, H + 0.12, -0.12, 5, 0.95, 0.05)
+  organPipes(parts, 0.62, 1.5, H + 0.12, -0.12, 5, 0.95, 0.05)
+  // a steam valve on the right: a pipe out of the pillar, down into the sand, its wheel and relief nozzle
+  const st = switchboardSteam()
+  pipe(parts, [[W / 2 - 0.02, 0.95, -0.2], [W / 2 + 0.3, 0.95, -0.2], [W / 2 + 0.45, 0.7, -0.2], [W / 2 + 0.5, -0.3, -0.2]], 0.05, PART.patina)
+  valve(parts, W / 2 + 0.16, 0.95, -0.2 + 0.09, 0.1, new Vector3(0, 0, 1))
+  parts.push(cyl(0.025, 0.032, 0.14, st[0], st[1] - 0.08, st[2], PART.brass, 10))
 }

@@ -19,6 +19,7 @@ import { createTurnFx, stepTurn } from '../src/levels/dial.js'
 import { AIMED, createMachine, setLaser, setSettings, stepMachine } from '../src/levels/act1.js'
 import { addLights, lanterns, makeLight, stepLights, writeBeam } from '../src/world/lights.js'
 import { KIND, addEmitters, makeEmitter, particleFx, setGroup, stepEmitters } from '../src/world/particles.js'
+import { createMotion, driven, gearAt, needle, setAngle, stepMotion } from '../src/world/motion.js'
 
 v8.setFlagsFromString('--expose-gc')
 const gc = vm.runInNewContext('gc')
@@ -126,7 +127,7 @@ test("Act 1's frame updates make no garbage: the Pulley, the dials, the turntabl
   assert.ok(m.red >= 0 && m.red <= 1)
 })
 
-test("Run 9's frame updates make no garbage: the lantern lights, the particle emitters, the beam's light (10,000 frames)", (t) => {
+test("Run 9's frame updates make no garbage: the lantern lights, the particle emitters and sparks, the beam's light, the gears and gauges (10,000 frames)", (t) => {
   // a few machines' lanterns and a disc's worth of emitters, you walking about
   const off = addLights(Array.from({ length: 9 }, (_, i) => makeLight({ x: Math.cos(i) * 40, y: 0.4, z: Math.sin(i) * 40, phase: i, on: i % 3 !== 0 })))
   const ems = []
@@ -138,7 +139,19 @@ test("Run 9's frame updates make no garbage: the lantern lights, the particle em
   m.dt = 1 / 60
   stepMachine(m)
   const dt = 1 / 60
+  // a machine's living parts: needles, a free gear, a set wheel and gears driven by it
+  const mo = createMotion()
+  needle(mo, 0, 0.2)
+  gearAt(mo, 1, 20)
+  setAngle(mo, 2)
+  driven(mo, 3, 2, -1.3)
+  driven(mo, 4, 1, -1.6)
   const r = measure((i) => {
+    mo.now += dt
+    mo.dt = dt
+    mo.target[0] = (i % 300) / 300
+    mo.target[2] = i * 0.01
+    stepMotion(mo)
     lanterns.now += dt
     lanterns.camX = Math.cos(i * 0.001) * 60
     lanterns.camZ = Math.sin(i * 0.001) * 60
@@ -155,8 +168,9 @@ test("Run 9's frame updates make no garbage: the lantern lights, the particle em
   offE()
   assert.ok(r.alloc < ALLOC_LIMIT, `allocated ${kb(r.alloc)} in ${FRAMES} frames (limit ${kb(ALLOC_LIMIT)})`)
   assert.ok(r.kept < KEEP_LIMIT, `kept ${kb(r.kept)} after a collection (limit ${kb(KEEP_LIMIT)})`)
-  t.diagnostic(`run 9 (lights, particles, beam light): ${kb(r.alloc)} allocated in ${FRAMES} frames, ${kb(r.kept)} kept`)
+  t.diagnostic(`run 9 (lights, particles, sparks, beam light on the sand, gears, gauges): ${kb(r.alloc)} allocated in ${FRAMES} frames, ${kb(r.kept)} kept`)
   assert.equal(KIND.wisp, 4)
+  assert.ok(Number.isFinite(mo.spin[0]) && Number.isFinite(mo.spin[4]))
 })
 
 test('the garbage check really catches a frame that makes an object', (t) => {

@@ -157,6 +157,9 @@ const config = {
       dripLanes: 40, // how many drip lanes go around the column
       dripSpeed: 0.45, // how fast they slide down
       topFade: 45, // the column fades into the water this far up (meters)
+      opacity: [0.62, 0.9], // how solid it is: its thin pockets, its thick clouds (0..1; Run 8 was 0.86 to 1). A column of light and water
+      // random drips of light running down its whole surface (many thin lanes, seeded: they look random but cost nothing and repeat on the clock's 300 s loop)
+      rain: { lanes: 150, share: 0.3, runsMin: 18, runsMax: 60, top: 30, tail: 1.8, strength: 1.5, width: 0.16 }, // lanes round it; share lit at once; fewest and most runs per 300 s; where they start (m up); their tail (m); brightness; how thin (share of a lane)
     },
 
     orb: {
@@ -294,10 +297,12 @@ const config = {
   //  detail: shader detail (2 = full, 1 = lighter, 0 = lightest).
   //  binary, bits, particles, columns, edges: share of those counts.
   //  sand: how finely the sand is cut into triangles (its ripples).
+  //  Run 9: particles, crystals, grass, scatter: share of those instance
+  //  counts; texBias: texture detail (a mip bias: 0 = full, 1 = half, 2 = a quarter).
   qualityLevels: {
-    high: { bloom: true, bloomLevels: 5, detail: 2, binary: 1, bits: 1, sand: 200, particles: 1, columns: 1, edges: 1 },
-    medium: { bloom: true, bloomLevels: 4, detail: 1, binary: 0.65, bits: 0.55, sand: 140, particles: 0.5, columns: 0.65, edges: 0.6 },
-    low: { bloom: false, bloomLevels: 3, detail: 0, binary: 0.4, bits: 0.3, sand: 90, particles: 0.2, columns: 0.4, edges: 0.35 },
+    high: { bloom: true, bloomLevels: 5, detail: 2, binary: 1, bits: 1, sand: 200, particles: 1, columns: 1, edges: 1, crystals: 1, grass: 1, scatter: 1, texBias: 0 },
+    medium: { bloom: true, bloomLevels: 4, detail: 1, binary: 0.65, bits: 0.55, sand: 140, particles: 0.5, columns: 0.65, edges: 0.6, crystals: 0.75, grass: 0.6, scatter: 0.6, texBias: 0.6 },
+    low: { bloom: false, bloomLevels: 3, detail: 0, binary: 0.4, bits: 0.3, sand: 90, particles: 0.25, columns: 0.4, edges: 0.35, crystals: 0.5, grass: 0.3, scatter: 0.35, texBias: 1.4 },
   },
 
   // ── FINDING YOUR WAY: the lantern lighthouse ─────────────────────────
@@ -519,7 +524,8 @@ const config = {
     post: 0.05, // their radius
     height: 4.5, // the frame's top beam above the sand
     wheel: 0.2, // the pulley wheel's radius under the top beam
-    chain: 0.022, // the chain's width
+    chain: 0.022, // the chain's width (its links' wire is a third of it)
+    chainLink: 0.055, // one chain link's length (meters; real links, alternating)
     tick: 0.08, // the notch marks on the left post stick out this far...
     tickLong: 0.17, // ...and every 5th (0, 5, 10, 15) this far
     barHeight: 2.2, // the brass weight bar, from the right post out to the right, this high
@@ -593,9 +599,35 @@ const config = {
   carve: '#ffcf7a', // carved numbers and arrows glow faintly in this warm color...
   carveGlow: 0.55, // ...this bright
 
+  // ── MATERIALS: the CC0 textures and the HDR (Run 9, world/assets.js) ──
+  // public/assets/: brass, patina, dark iron, rusty iron, stone, wood and
+  // rock (one 2D array texture each for albedo, normal and AO/rough/metal),
+  // the sand set, and the HDR (sized down, tinted by the water and
+  // prefiltered once under the black) that brass and glass reflect.
+  materials: {
+    anisotropy: 4, // texture sharpness at grazing angles on the machines (1 = off; costs GPU time)
+    sandAnisotropy: 8, // ...and on the sand (seen at grazing angles everywhere)
+    envSize: 256, // the prefiltered environment's width (pixels; its height is half)
+    envMax: 6, // the brightest value the environment keeps (HDR units)
+    envTint: '#2e8a96', // the reflections are tinted toward this sea color...
+    envTintShare: 0.6, // ...by this share (0 = the room the HDR was shot in, 1 = all sea)
+    envStrength: 0.9, // how strong the reflections are
+    normalStrength: 1, // how strongly the normal maps bump the surfaces (0 = flat)
+    // per layer: [meters a texture tile covers, its tint (multiplied into the
+    // albedo; brass a little warmer)]
+    scale: { brass: 0.55, patina: 0.7, iron: 0.8, rust: 0.9, stone: 1.4, wood: 1.2, rock: 1.6 },
+    stoneTint: '#5a564e', // the carved stone is tinted dark (the texture is a pale weathered rock)
+    brassTint: '#ffd28a', // polished brass: the gold texture warmed toward brass
+    patinaTint: '#e6c898', // aged brass with patina
+    woodTint: '#a08770', // old wood, darkened by the sea
+    rockTint: '#6b6a66', // rocks
+    sand: { tile: 2.6, detailTile: 0.7, strength: 0.55, normal: 0.8, reach: 32 }, // the sand's texture: meters a tile covers (big and fine), how much it shows over the painted sand (0..1), its bumps, and how far out it fades (meters)
+  },
+
   // ── THE MACHINES' SHARED LOOK (world/switchboardMaterials.js) ─────────
   machine: {
-    iron: '#3a3836', // dark iron (casings, the backstop's plate)
+    iron: '#3a3836', // dark iron (the mirror cubes' casing; the textured iron is tinted by ironTint)
+    ironTint: 1.0, // the dark iron texture's tint (1 = as it is)
     ambient: '#9cc4c8', // the water's soft light from above on the machines...
     ambientStrength: 0.42, // ...how strong (the lanterns add warm light on top)
     engraveGlow: 1.25, // the engraved 11 on the Pulley's plaque (and B's and C's arrows) glow this bright (carveGlow is the faint groove)
@@ -622,6 +654,76 @@ const config = {
     sandLight: 0.9, // how much of its light falls on the sand
   },
 
+  // ── THE ACTS' THEMES (Run 9, GAME_DESIGN.md "Art direction") ─────────
+  // Each act has a theme and a crystal color; thin obelisk crystals grow in
+  // clusters round each sector's pad in its act's color (world/Crystals.jsx).
+  themes: {
+    act1: { theme: 'a sunken power station', crystal: '#ff3b2f' }, // red
+    act2: { theme: 'a hive and telegraph works', crystal: '#ffb238' }, // amber (Signal)
+    act3: { theme: 'a clockwork counting house', crystal: '#2fdc8c' }, // emerald (Arithmetic)
+    act4: { theme: 'a glass and optics observatory', crystal: '#a46bff' }, // violet (Logic and Light)
+    act5: { theme: 'an organ and engine hall', crystal: '#90dcff' }, // ice blue (The Machine)
+    gate: { theme: 'the Gate', crystal: '#fff1cc' }, // pale gold and white
+  },
+  crystals: {
+    clusters: 3, // clusters round each sector's pad
+    perCluster: [4, 7], // crystals in a cluster (fewest, most)
+    height: [0.55, 2.3], // how tall (meters: shortest, tallest)
+    radius: [0.05, 0.15], // how thick (meters)
+    ring: [9.8, 13.5], // how far from the sector's middle the clusters grow (meters; the pad is 8.5)
+    spread: 0.9, // a cluster's crystals spread this far (meters)
+    tilt: 14, // they lean up to this much (degrees)
+    clearToGate: 40, // no clusters within this many degrees of the line from the sector to the Gate (your way in, the surges)
+    beamClear: 1.5, // they stay this far from the beam's legs (meters)
+    sink: 0.07, // their feet sink this far into the sand (so no edge floats)
+    gateClusters: 9, // the Gate's own clusters (pale gold and white)...
+    gateRing: [11, 32], // ...this far from its middle (meters)
+    glow: 1.15, // how brightly they glow inside
+    pulseSeconds: 6, // their slow inner pulse (seconds; rounded to whole loops per 300 s)
+    fogLeft: 0.55, // they see the fog this much thinner (their glow shows a little further)
+  },
+
+  // ── THE GATE'S FURNITURE AND THE SCATTER (Run 9, world/furniture.js) ──
+  // Sea grass, rocks, the Gate's crystal clusters and sunken old world
+  // pieces round the Gate; a thinner scatter of rocks and sea grass across
+  // the disc that travels with you like the sand. Never in the beam's legs,
+  // never blocking the landing spot's view north.
+  furniture: {
+    viewHalfWidth: 6, // the landing spot's view north stays clear this far either side (meters), from the landing spot to the Gate's area edge
+    landingClear: 4.5, // nothing within this of the landing spot (meters)
+    beamClear: 1.6, // furniture stays this far from the beam's legs (meters)
+    grass: {
+      gateBlades: 2600, // blades round the Gate (in clumps)
+      gateClumps: 120, // ...in this many clumps
+      gateRing: [6, 36], // ...this far from the Gate's middle (meters)
+      scatterBlades: 2400, // blades in the travelling scatter (in clumps)
+      scatterRange: 64, // the scatter fills a square this big round you (meters) and wraps
+      height: [0.3, 1.05], // a blade's height (meters)
+      width: 0.045, // its width at the foot (meters)
+      root: '#173c33', // its color at the foot...
+      tip: '#5e9a7a', // ...and at the tip
+      sway: 0.16, // how far a tip sways in the current (meters)
+      swaySeconds: 5, // one sway (seconds; rounded to whole loops per 300 s)
+    },
+    rocks: {
+      gate: 46, // rocks round the Gate
+      gateRing: [7, 38], // ...this far from its middle (meters)
+      gateSize: [0.25, 1.5], // ...how big (meters across)
+      scatter: 220, // rocks in the travelling scatter
+      scatterRange: 90, // ...in a square this big round you (meters)
+      scatterSize: [0.12, 0.55], // ...how big (meters across: small, under the beam)
+      block: 0.8, // a Gate rock this big or bigger is walked round (and map jumps avoid it)
+    },
+    // the sunken old world pieces round the Gate: [bearing (degrees clockwise from north), meters from the Gate's middle, size]
+    ruins: {
+      columns: [[58, 15, 2.3], [302, 18, 1.5], [205, 24, 0.9]], // broken carved columns (standing stumps, their height in meters)
+      fallen: [[300, 21.5, 3.6], [218, 26, 3.0]], // fallen column drums lying on the sand (length, meters)
+      pipes: [[118, 19, 1.3], [275, 30, 1.0]], // half buried brass pipes arching out of the sand (arch radius, meters)
+      gears: [[156, 13.5, 1.15], [28, 25, 0.9]], // half buried gears standing up (radius, meters)
+      valve: [252, 11, 0.38], // an old valve wheel on a pipe stub (wheel radius, meters)
+    },
+  },
+
   // ── PARTICLES: one pooled system for sparks, steam, bubbles, wisps ──
   // One draw, one shader, a fixed pool: each particle loops on its own
   // seeded timing (whole loops per 300 s, so the clock's wrap never shows)
@@ -630,7 +732,7 @@ const config = {
   particles: {
     pool: 1536, // particles in the pool (the quality ladder draws a share: qualityLevels.particles)
     slots: 48, // emitter slots (slot 0: the laser's sparks)
-    range: 70, // emitters further than this from you sleep (meters)
+    range: 70, // emitters further than this from you sleep (meters; the nearby sectors range, performance.cheapRange): far sectors cost nothing
     spark: { color: '#ffb36b', size: 0.028, speed: 2.6, seconds: 0.6, length: 0.12, strength: 2.4 }, // the laser's sparks (seconds: one burst)
     steam: { color: '#cfe4e8', size: 0.32, speed: 0.55, seconds: 2.5, strength: 0.16 }, // steam puffs from valves
     bubble: { color: '#bfeaf2', size: 0.035, speed: 0.55, seconds: 6, strength: 0.55 }, // rising bubbles

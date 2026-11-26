@@ -2,6 +2,298 @@
 
 ---
 
+## Run 9: fixes and the graphics upgrade
+
+**Model:** Claude Opus 5.5 (`claude-opus-5-5`).
+
+**Read this first:** I still can't run the game (no browser allowed), so
+**none of the new look has been seen by me**. Every placement, path and
+rule below is proven by Node tests; every new shader compiles and links
+with the real GLSL compiler; the build is clean. But how bright, how
+brassy and how fast it is on your MacBook Pro needs your eyes. The knobs
+are listed below.
+
+### Part 1: the fixes (committed on their own first)
+
+How to see each one locally (`npm run local`, the dev panel):
+
+1. **The laser is visible.** It is now a thick glowing red beam: a bright
+   core about 4 cm wide, a soft red glow about 40 cm wide, never thinner
+   than 3 px (core) and 16 px (glow). It sees very little of the fog
+   (`beam.fogLeft` 0.05), so it shows across the whole disc and from the
+   Gate.
+   - **Red light on the sand** under it: the sand shader gets the beam's
+     pieces as uniforms, a fixed 8, and glows red by distance to each.
+   - **Red light on the machines it passes**: the Pulley's posts at its
+     height (Node checks the post is inside the beam's light).
+   - **Where it hits**: a red spot, a small hot glow, and sparks from the
+     new pooled particle system (one draw, one shader, no allocation).
+   - **The backstop** is now clearly part of the Pulley: an iron plate in
+     a riveted brass frame on iron posts, a carved stone footing, a brass
+     target ring, iron rails back to the plinth, scorched where the beam
+     burns it.
+   - *See it:* **skip to the laser**, then click the map just south of
+     the Gate (sector A). The beam runs from the Switchboard through the
+     Gate, under A's cube (at notch 6's height, beside the notch post) into
+     the backstop. **Fire the laser** on a fresh game reaches it too (A's
+     cube at 0 is under the beam). Node proves both end on `A backstop`.
+2. **The 11 plaque.** An ornate brass plaque at eye level (1.6 m) on two
+   brackets off the left post, facing you: the 11 engraved big and
+   glowing softly, with a polished border, rosettes, rivets and filigree
+   crests. The low stone is gone.
+   - I put it beside the frame, not across its middle, so it never hides
+     the cube or sits near the beam (tested clear of every leg).
+   - B's and C's arrows stay in the sand but glow brighter
+     (`turntable.arrow.glow`), are a little bigger and have a brass inlay
+     round their edge.
+   - *See it:* skip to the laser, jump to A, B or C.
+3. **The lens side.** Every mirror cube's front is the lens: the mirror in
+   a thick brass bezel (6 cm) with rivets and a glowing rim. The other
+   five faces are dark iron casing, riveted at the corners.
+   - When the beam reaches a lens, it catches it: a red spot, a red tint,
+     and the rim turns red.
+   - The beam engine's rules are unchanged (all solver tests pass as
+     before).
+   - *See it:* skip to the laser, then **aim the mirrors**.
+4. **Light at the machines.**
+   - Two ornate brass and glass lanterns on the sand by every machine
+     (Switchboard, Pulley, B, C), with flickering warm light. The Pulley
+     also has a brass work lamp under its top beam.
+   - No three.js lights at all: a fixed 4 light slots (uniforms) take
+     the nearest lit lanterns each frame (`world/lights.js`), and the
+     machines and the sand read them. Lanterns flicker by value only;
+     the light count never changes.
+   - The machines' ambient light is also raised (`machine.ambientStrength`).
+5. **Exact map jumps.** A click on the corner map or the full map drops
+   you on the exact spot of the sand under the click, always facing north.
+   - If that spot is inside the Gate column, a machine, the Gate's big
+     furniture or past the wall, you are pushed to the nearest free spot
+     (`src/sectors/jump.js`).
+   - Node tests map point → world point → back, and the push outs.
+
+### Part 2: the graphics upgrade
+
+- **Materials.** CC0 textures packed into three 2D array textures
+  (albedo, normal, and AO/roughness/metal in one map), one layer each:
+  polished brass, aged brass with patina, dark iron, rusty iron, carved
+  stone, old wood and sea rock. The sand has its own set.
+  - One HDR, sized down, tinted toward the sea and prefiltered once on the
+    CPU under the black into a small mipmapped picture (rougher metal
+    reads blurrier mips).
+  - Everything loads, decodes and uploads to the GPU before the warm-up
+    (`world/assets.js`; the scene suspends on it; `uploadAssets` runs
+    before `compileAsync`). If loading fails, plain stand-ins keep the
+    game running.
+  - **One shared machine material family** (`PART_FRAG`): biplanar
+    texturing in each piece's own space (moving parts keep their texture),
+    normal maps, AO, roughness, metalness, HDR reflections, the lantern
+    slots, the orb's light and the beam's light. It keeps the dissolve,
+    the hologram to solid turn, the loop's red, the usable glow and the
+    fog.
+  - Glass, flames, engravings and gauge faces are drawn by the shader (no
+    glass texture).
+  - The sand is textured near you (two tile sizes, normal, AO), fading
+    back to the painted sand by 32 m.
+  - Format: WebP via sharp. I did not try KTX2/Basis: it needs a WASM
+    transcoder at load, and WebP is well under the budget.
+- **The machines, richer** (all still a few draws each; gameplay pieces
+  exactly where they were):
+  - **Pulley:**
+    - a carved stepped stone base with mouldings and rivets
+    - fluted brass posts with bases and capitals
+    - a riveted iron girder top beam with a brass face and a filigree
+      crest, and curled corner braces
+    - a spoked wheel that turns as the cube rides, plus a gear train of
+      three gears meshing with it
+    - **real chain links** that ride with the cube and wind out of sight
+      at the wheel (a clip in the shader)
+    - a pressure gauge whose needle reads the weights hung
+    - a steam valve with a wheel and a puffing nozzle
+    - five small organ pipes under the plaque
+    - weights with iron cores and polished rims
+    - an old oak plank shelf
+    - the lanterns, the work lamp, the backstop and the plaque
+  - **B and C:**
+    - a carved round stone foot
+    - riveted brass bands
+    - a ring gear on the drum that turns with the cube, and spindle
+      collars that turn too
+    - a gauge that swings up when light reaches the cube
+    - four organ pipes and a steam valve, placed away from each arrow, the
+      dial and the lanterns (tested)
+    - two lanterns
+  - **Switchboard:**
+    - plinth mouldings and rivets along the brass frame
+    - filigree in the frame's four corners and two crests on the cornice
+    - a gauge on each pillar (left: the orb's light; right: the loop)
+    - a clockwork of three gears on the left pillar
+    - two ranks of organ pipes behind the cornice
+    - a steam valve on the right, and two lanterns
+  - Gears and needles turn in the vertex shader by spin channels (`uSpin`,
+    driven by the plain-JS `world/motion.js`): no per-frame geometry.
+- **Life in every sector:** one particle pool (1,536 particles, 48 emitter
+  slots, one draw) for sparks, steam puffs, bubbles, fog wisps and glowing
+  motes. Each particle loops on seeded timing (whole loops per 300 s).
+  - Every sector pad has wisps and bubbles, and every crystal cluster has
+    motes in its act's colour. Bubbles rise round the Gate and out of the
+    sunken pipes. Each machine's steam wakes only while it shows.
+  - Only the nearest 47 emitters within 70 m (the nearby-sectors range)
+    wake, so far sectors cost nothing.
+- **Themes and crystals** (GAME_DESIGN.md section 2b): Act 1 a sunken
+  power station (red), Act 2 Signal a hive and telegraph works (amber),
+  Act 3 Arithmetic a clockwork counting house (emerald), Act 4 Logic and
+  Light a glass and optics observatory (violet), Act 5 The Machine an
+  organ and engine hall (ice blue), the Gate pale gold and white.
+  - 574 thin six-sided obelisk crystals in 105 clusters (three round
+    every pad, nine round the Gate): one instanced draw, per instance
+    colour and size, a slow inner pulse.
+  - Each sits on the sand's real height, sunk 7 cm (tested), is never in
+    the beam's legs and never on your way in from the Gate.
+- **The Gate:** a little see-through (opacity 0.62 to 0.9, was 0.86 to 1).
+  Random drips of light now run down its whole surface: 150 thin lanes,
+  each with a seeded speed (whole runs per 300 s) and a seeded on/off per
+  run. That costs a few hashes per pixel, and the edge drips stay.
+- **Round the Gate:**
+  - 2,640 swaying sea grass blades in clumps, and 46 noise-shaped rocks
+    (the big ones are walked round)
+  - the Gate's crystal clusters
+  - two broken fluted columns plus a smaller stump, two fallen column
+    drums (with two sunken oak planks), two half-buried brass pipes
+    (bubbles rise out of them), two half-buried rusty gears and an old
+    valve wheel
+  - a travelling scatter of about 2,400 grass blades and 220 small rocks
+    across the disc, placed on the GPU round you, standing on the sand's
+    real height, never on a pad
+  - Everything is placed in plain JS: on the sand, out of the beam's legs
+    and the landing spot's view north (tested). The scatter is too low to
+    ever block the beam.
+- **The ladder** (instance counts and uniforms only):
+  - crystals: 100% / 75% / 50%
+  - grass: 100% / 60% / 30%
+  - rocks: 100% / 60% / 35%
+  - particles: 100% / 50% / 25%
+  - texture detail (`uTexBias`, a mip bias): 0 / 0.6 / 1.4
+
+### Assets downloaded (all CC0; sources in `public/assets/LICENSES.md`)
+
+| File | From | Size |
+| --- | --- | --- |
+| `machine_color.webp` (7 layers × 512 px) | ambientCG Metal048B, Metal058B, Metal063; Poly Haven rusty_metal_02, rock_pitted_mossy, dark_wooden_planks, dark_rock | 212 kB |
+| `machine_normal.webp` | the same | 226 kB |
+| `machine_orm.webp` | the same | 157 kB |
+| `sand_color.webp` (1024 px) | Poly Haven coast_sand_01 | 260 kB |
+| `sand_normal.webp` | the same | 404 kB |
+| `sand_orm.webp` | the same | 71 kB |
+| `env.hdr` (1k) | Poly Haven industrial_pipe_and_valve_01 | 1,665 kB |
+| **Total** | | **2.93 MB** (budget 12 MB) |
+
+GPU texture memory: about 46 MB with mips (the three machine arrays
+about 29 MB, the sand about 17 MB, the environment under 1 MB). The
+downloads are cached in `.cache/asset-src/` (ignored by git); rerun with
+`node tools/fetch-assets.mjs`.
+
+### Expected draw calls (scene draws; the glow and finish passes, about 11, are unchanged)
+
+- **Landing spot** (fresh game, facing north): about **16** (Run 8 about
+  11).
+  - 7 world: backdrop, sand, Gate orb, Gate column, binary, rays, bits
+  - 4 for the Switchboard: its orb, halo, lighthouse beam and hologram
+  - 5 new: crystals, grass, rocks, ruins, particles
+- **At the Pulley** with the laser firing: about **26**.
+  - 7 world
+  - 9 Pulley: body, dial levers, chain, yoke, cube, 4 weights
+  - 2 laser: the beam and the hit glow
+  - 3 for the Switchboard's far orb, halo and beam
+  - the 5 new
+- **At the Switchboard:** about **15 to 17**.
+  - 4 world (the Gate column, orb and binary are fogged out)
+  - 6 for the panel, levers, cables, orb, halo and beam
+  - 4 or 5 new (the ruins are culled when behind you)
+  - plus the laser's 2 when it fires
+
+### The config knobs that matter most
+
+- **The laser:** `beam.coreWidth`, `width`, `coreMinPixels`, `minPixels`,
+  `strength`, `glowStrength`, `fogLeft`, `lightStrength`, `sandGlow`,
+  `spotStrength`, `hitGlow`.
+- **Light:** `lantern.strength`, `reach`, `flicker` (`lantern.slots` is
+  fixed: changing it recompiles); `machine.ambientStrength`.
+- **Materials:** `materials.envStrength`, `envTintShare`,
+  `normalStrength`, `scale`, the tints (`brassTint`, `stoneTint` ...),
+  `anisotropy`, `sand.strength`, `sand.reach`.
+- **Crystals:** `crystals.glow`, `clusters`, `perCluster`, `height`.
+- **Furniture:** `furniture.grass.*`, `furniture.rocks.*`,
+  `furniture.ruins` (bearing, distance, size).
+- **Particles:** `particles.pool` and each kind's `strength` and `size`.
+- **The Gate:** `world.gate.opacity`, `world.gate.rain`.
+- **The plaque and lenses:** `pulley.plaque` (where it hangs, its glow);
+  `mirror.bezel`, `mirror.rimGlow`.
+- **The ladder:** `qualityLevels.*.crystals`, `grass`, `scatter`,
+  `particles`, `texBias`.
+
+### Tests and sizes
+
+- `npm run build`: passes, no warnings. `npm test`: **66 pass, 0 fail**
+  (Run 8: 57).
+- **New tests** (`test/run9.test.js`, 8): the laser ends on the Pulley's
+  backstop after "skip to the laser" and after "fire the laser" on a fresh
+  game; its light uniforms; map point to world point and back with the
+  push outs; the act themes; the crystals, the Gate's furniture and the
+  scatter (on the sand, out of the beam's legs and the landing view); the
+  lanterns and the plaque; the turntables' new pieces clear of their
+  arrows; the environment's prefilter.
+  - The sand-pad test now covers the lanterns' feet and the Switchboard.
+- **Heap check**: a new test runs the lantern lights, the particle
+  emitters and sparks, the beam's light uniforms (the sand glow) and the
+  gears and gauges 10,000 times: 6.6 kB allocated, nothing kept.
+- **Shader check**: every new program compiles and links: the textured
+  machine family, the rocks, crystals, grass, particles, the new laser,
+  mirror, sand and Gate.
+- **Sizes:**
+
+  | | Before | After |
+  | --- | --- | --- |
+  | first chunk (`index`) | 1,387.5 kB (gzip 389.6) | 1,463.7 kB (gzip 417.5) |
+  | assets in `dist/` (pictures, textures, HDR) | 443 kB | 3,459 kB (443 + 2,930 + the license list) |
+  | `dist/` in all | 1.9 MB | 5.6 MB |
+
+### Weak or unseen
+
+- **All of it is unseen.** I lit the textured materials in the same
+  display-space way as Run 8, so brass, stone and the HDR's reflections
+  may come out too dark or too bright. Start with
+  `machine.ambientStrength`, `materials.envStrength` and the tints.
+- **Speed on the Intel UHD 630 is unmeasured.** The machine shader now
+  makes 6 array-texture fetches plus one environment fetch per pixel. The
+  sand adds 4 fetches within 32 m, and there are about 5,000 grass
+  blades. The ladder thins all of it; `?perf` notes "world: lights" and
+  "world: particles" for long frames.
+- **Normal maps are approximate** (blended in each piece's own space), and
+  a turning gear's bumps don't turn with it.
+- **The plaque hangs beside the frame**, not across its middle (my call,
+  to keep the cube and the beam clear).
+- **The steam is additive light**, so it may read more as glow than
+  vapour.
+- **Ambient emitters wake by distance** (70 m, the nearby-sectors range),
+  not by the map's near-sector sets themselves.
+- **At the landing spot the beam passes 22 cm over your eyes**: it runs
+  through the Gate's middle to A behind you.
+
+### Checks
+
+- **Committed** locally twice with the existing identity: Part 1, then
+  the end. **No push. No remote** (`.git/config` has no `[remote]`).
+- **No keychain or password prompts.**
+- **Internet** was used only for npm installs (sharp, fflate, as dev
+  dependencies) and the CC0 downloads from Poly Haven and ambientCG, by
+  `tools/fetch-assets.mjs` (node, no curl).
+- **Nothing outside this folder changed**, apart from throwaway preview
+  pictures and one check script in my session scratchpad (under
+  `/private/tmp`). I deleted them.
+- **Nothing left running.**
+
+---
+
 ## Run 8: first person start, Act 1, the beam map
 
 **Model:** Claude Opus 5.5 (`claude-opus-5-5`).

@@ -3,6 +3,7 @@ import config from '../game.config.js'
 import { NOISE, WATER } from './shaders.js'
 import { act1Red, shared } from './materials.js'
 import { LIGHTS, LIGHT_UNIFORMS } from './lights.js'
+import { ASSET_UNIFORMS } from './assets.js'
 
 // THE MIRROR CUBES (Act 1: A, B and C). Run 9: each cube has one obvious
 // LENS SIDE (its front, local +z): the mirror sits in a thick brass bezel
@@ -51,6 +52,9 @@ uniform vec3 uRedColor;
 uniform float uRedShare;
 uniform float uDissolve;
 uniform float uTime;
+uniform highp sampler2DArray uMatColor;
+uniform float uTexBias;
+uniform vec3 uBrassTint;
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec3 vLocal;
@@ -60,6 +64,13 @@ ${WATER}
 ${LIGHTS}
 void main() {
   if (uDissolve < 1.0 && vnoise(vWorld.xz * 4.1 + vWorld.y * 3.3) > uDissolve) discard;
+  // each face's own texture coordinates (the CC0 brass and dark iron, assets.js), explicit gradients
+  float tb = exp2(uTexBias);
+  vec3 dlx = dFdx(vLocal) * tb;
+  vec3 dly = dFdy(vLocal) * tb;
+  vec2 fuv = abs(vLocalN.x) > 0.5 ? vLocal.zy : abs(vLocalN.y) > 0.5 ? vLocal.xz : vLocal.xy;
+  vec2 fgx = abs(vLocalN.x) > 0.5 ? dlx.zy : abs(vLocalN.y) > 0.5 ? dlx.xz : dlx.xy;
+  vec2 fgy = abs(vLocalN.x) > 0.5 ? dly.zy : abs(vLocalN.y) > 0.5 ? dly.xz : dly.xy;
   vec3 N = normalize(vNormal);
   vec3 V = normalize(cameraPosition - vWorld);
   vec3 R = reflect(-V, N);
@@ -99,7 +110,7 @@ void main() {
       float rr = uBezel * 0.2;
       float rv = 1.0 - smoothstep(rr * 0.8, rr, length(dq));
       float bevel = smoothstep(uHalf - 0.008, uHalf, edge) + smoothstep(inner + 0.008, inner, edge);
-      vec3 base = uBrass * (0.82 + 0.18 * vnoise(q * 60.0)) * (1.0 + 0.35 * rv);
+      vec3 base = textureGrad(uMatColor, vec3(fuv * 2.2, 0.0), fgx * 2.2, fgy * 2.2).rgb * uBrassTint * (1.0 + 0.35 * rv);
       col = base * (0.1 + lit * 0.5) + base * env * 1.4 * fres + spec * base * 2.0 + base * env * bevel * 0.8;
       col += base * rv * 0.15 * (0.5 + 0.5 * dot(normalize(dq + 1e-5), vec2(0.6, 0.8)));
       // the glowing rim just inside the bezel (red while the beam is in it)
@@ -122,7 +133,7 @@ void main() {
     vec3 a = abs(vLocal) / uHalf;
     vec2 fq = abs(vLocalN.x) > 0.5 ? vLocal.zy : abs(vLocalN.y) > 0.5 ? vLocal.xz : vLocal.xy;
     float brush = 0.85 + 0.15 * vnoise(vec2((fq.x) * 3.0, fq.y * 160.0));
-    vec3 base = uIron * brush * (0.85 + 0.15 * vnoise(fq * 23.0));
+    vec3 base = textureGrad(uMatColor, vec3(fuv * 1.6, 2.0), fgx * 1.6, fgy * 1.6).rgb * brush * 0.9;
     vec2 cq = abs(fq) - vec2(uHalf - 0.04);
     float rv = 1.0 - smoothstep(0.009, 0.012, length(cq));
     col = base * (0.08 + lit * 0.7) + base * env * 0.45 * fres * brush + spec * 0.25;
@@ -150,6 +161,8 @@ export function mirrorMaterial(water) {
       uWaterK: { value: config.mirror.water },
       uGateR: { value: config.world.gate.radius },
       ...LIGHT_UNIFORMS,
+      ...ASSET_UNIFORMS,
+      uBrassTint: { value: new Color(config.materials.brassTint) },
       uBezel: { value: config.mirror.bezel },
       uBrass: { value: new Color(config.switchboard.panel.brass) },
       uIron: { value: new Color(config.machine.iron) },

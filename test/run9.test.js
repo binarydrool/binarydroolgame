@@ -1,5 +1,8 @@
 // RUN 9: the laser reaches the Pulley after it fires, exact map jumps,
-// the lanterns and the plaque (on the sand, out of the beam's legs).
+// the lanterns and the plaque (on the sand, out of the beam's legs); the
+// crystals, the Gate's furniture and the scatter (on the sand, out of the
+// beam's legs and the landing spot's view north); the act themes; the
+// environment's prefilter; the turntables' new pieces clear of their arrows.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import config from '../src/game.config.js'
@@ -16,33 +19,7 @@ import { LIGHT_UNIFORMS, writeBeam } from '../src/world/lights.js'
 const sectors = makeSectors()
 const at = (id) => sectors.find((s) => s.id === id)
 
-// the beam's legs (x, z pieces) with everything aimed, and as the first puzzles leave it
-export function beamLegs() {
-  const m = createMachine()
-  m.dt = 1 / 60
-  syncMachine(m, skipToLaser(freshProgress()))
-  stepMachine(m)
-  const legs = []
-  const add = () => {
-    for (let i = 0; i < m.trace.n; i++) legs.push({ ...m.trace.segs[i], y: m.trace.y })
-  }
-  add()
-  setSettings(m, AIMED)
-  stepMachine(m)
-  add()
-  return legs
-}
-// meters from (x, z) to the nearest leg
-export function legDistance(legs, x, z) {
-  let best = Infinity
-  for (const s of legs) {
-    const vx = s.bx - s.ax
-    const vz = s.bz - s.az
-    const t = Math.max(0, Math.min(1, ((x - s.ax) * vx + (z - s.az) * vz) / (vx * vx + vz * vz || 1)))
-    best = Math.min(best, Math.hypot(x - (s.ax + vx * t), z - (s.az + vz * t)))
-  }
-  return best
-}
+import { beamLegs, legDistance } from '../src/beam/legs.js'
 
 test('the laser: after "skip to the laser" it fires through the Gate and ends on the Pulley\'s backstop', () => {
   const p = skipToLaser(freshProgress())
@@ -79,6 +56,14 @@ test('the laser: after "skip to the laser" it fires through the Gate and ends on
   assert.ok(legDistance([seg], post.x, post.z) < config.beam.lightReach, 'the post is within the beam\'s light')
   writeBeam(tr, false)
   assert.equal(u.uBeamInfo.value[0], 0)
+  // "fire the laser" (the dev panel) on a fresh game: A's cube at notch 0, under the beam: it reaches the backstop too
+  const fresh = createMachine()
+  fresh.dt = 1 / 60
+  fresh.devFire = true
+  syncMachine(fresh, freshProgress())
+  stepMachine(fresh)
+  assert.equal(fresh.on, true)
+  assert.equal(fresh.end, 'A backstop')
 })
 
 test('map jumps: a map point is the exact world point (and back), pushed out of the Gate, machines and the wall', () => {
@@ -140,4 +125,109 @@ test('the lanterns and the plaque: on the sand, out of the beam\'s legs', () => 
   const Q = config.pulley.plaque
   assert.ok(Math.abs(Q.y - 1.6) < 0.05)
   assert.ok(legDistance(legs, pa.plaque.x, pa.plaque.z) > Q.width / 2 + 0.2, 'the plaque is clear of the beam')
+})
+
+import { crystalPlan, inLandingView, actColor } from '../src/world/crystals.js'
+import { furniturePlan } from '../src/world/furniture.js'
+import { actOf, PLAN } from '../src/sectors/sectors.js'
+import { prefilterEnv } from '../src/world/envPrefilter.js'
+import { faceAngle, ARROW_TURNS, makeSpine } from '../src/beam/spine.js'
+import { turntableBack, turntableSteam } from '../src/world/act1Parts.js'
+
+test('the acts: five themes and a Gate, each with its own crystal color, every lesson in an act', () => {
+  const T = config.themes
+  const colors = new Set(['act1', 'act2', 'act3', 'act4', 'act5', 'gate'].map((k) => T[k].crystal))
+  assert.equal(colors.size, 6)
+  assert.match(T.act1.theme, /power station/)
+  assert.match(T.act5.theme, /organ/)
+  const acts = PLAN.map(([, lesson]) => actOf(lesson))
+  assert.deepEqual([1, 2, 3, 4, 5].map((a) => acts.filter((x) => x === a).length), [4, 4, 8, 8, 8])
+  assert.equal(actOf(33), 0)
+})
+
+test('the crystals: clusters round every pad in its act\'s color, on the sand, out of the beam and the landing view', () => {
+  const legs = beamLegs()
+  const C = config.crystals
+  const { crystals, clusters } = crystalPlan(sectors, legs)
+  assert.ok(crystals.length > 300, `${crystals.length} crystals`)
+  for (const c of crystals) {
+    assert.ok(Math.abs(c.y + C.sink - groundAt(c.x, c.z)) < 0.02, 'its foot on the sand (2 cm), sunk a little')
+    assert.ok(legDistance(legs, c.x, c.z) >= C.beamClear + c.r - 1e-9, 'never in the beam\'s legs')
+    assert.ok(!inLandingView(c.x, c.z), 'never in the landing spot\'s view north')
+    assert.ok(c.h <= C.height[1] + 1e-9 && c.r <= C.radius[1] + 1e-9)
+  }
+  // every sector (ring 1..4) has clusters, in its own act's color
+  for (const s of sectors.filter((x) => x.ring > 0)) {
+    const near = clusters.filter((c) => Math.hypot(c.x - s.center.x, c.z - s.center.z) <= C.ring[1] + 0.01)
+    assert.ok(near.length >= 1, `sector ${s.id} has crystals`)
+    for (const c of near) if (c.act) assert.deepEqual(c.color, actColor(actOf(s.level)))
+  }
+  assert.ok(clusters.filter((c) => c.act === 0).length >= 3, 'the Gate has its own pale clusters')
+})
+
+test("the Gate's furniture and the scatter: on the sand, out of the beam's legs and the landing view", () => {
+  const legs = beamLegs()
+  const F = config.furniture
+  const plan = furniturePlan(legs)
+  const P = config.player
+  assert.ok(plan.rocks.length >= F.rocks.gate * 0.8 && plan.grass.length > 1000)
+  for (const k of plan.rocks) {
+    assert.ok(Math.abs(k.y - groundAt(k.x, k.z)) < 1e-9, 'a rock stands on the sand')
+    // its foot is sunk below the sand all round it (the sand there is never lower than its sunk foot)
+    const sink = Math.max(k.sy * 0.35, 0.05)
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2
+      assert.ok(groundAt(k.x + Math.cos(a) * k.sx, k.z + Math.sin(a) * k.sx) > k.y - sink - 0.45 * k.sy, 'no edge floats')
+    }
+    assert.ok(legDistance(legs, k.x, k.z) > F.beamClear + k.size - 1e-9, 'not in the beam')
+    assert.ok(!inLandingView(k.x, k.z))
+  }
+  for (const g of plan.grass) {
+    assert.ok(Math.abs(g.y - groundAt(g.x, g.z)) < 1e-9)
+    assert.ok(legDistance(legs, g.x, g.z) > F.beamClear - 1e-9 && !inLandingView(g.x, g.z))
+  }
+  const R = plan.ruins
+  const pieces = [...R.columns.map((p) => [p, 1.0]), ...R.fallen.map((p) => [p, p.len / 2 + 0.5]), ...R.pipes.map((p) => [p, p.rad + 0.2]), ...R.gears.map((p) => [p, p.rad]), [R.valve, R.valve.rad]]
+  for (const [p, size] of pieces) {
+    assert.ok(Math.abs(p.y - groundAt(p.x, p.z)) < 1e-9, 'on the sand')
+    assert.ok(legDistance(legs, p.x, p.z) > F.beamClear + size, `a sunken piece at (${p.x.toFixed(1)}, ${p.z.toFixed(1)}) is out of the beam`)
+    assert.ok(!inLandingView(p.x, p.z), 'out of the landing view')
+  }
+  // the landing spot itself, and the view north from it to the Gate, stay clear
+  for (const b of plan.blockers) assert.ok(Math.hypot(b.x, b.z - P.startDistance) > F.landingClear + b.r - 1e-9)
+  // the travelling scatter stays under the beam (it can never block it)
+  const beamY = legs[0].y
+  assert.ok(F.grass.height[1] + F.grass.sway < beamY - 0.5)
+  assert.ok(F.rocks.scatterSize[1] < beamY - 0.5)
+})
+
+test("the turntables' new pieces (organ pipes, steam valve, gauge) keep clear of their carved arrows and dials", () => {
+  const sp = makeSpine()
+  for (const key of ['B', 'C']) {
+    const c = sp.cubes[key]
+    const tl = turntableLayout({ x: c.x, z: c.z }, c.angle0, faceAngle(c, ARROW_TURNS[key]))
+    const wrap = (a) => Math.abs(Math.atan2(Math.sin(a), Math.cos(a)))
+    const back = turntableBack(tl)
+    assert.ok(wrap(back - tl.arrow.angle) > 1.5 && wrap(back + 1.0 - tl.arrow.angle) > 0.6, `${key}: the pipes and valve are away from the arrow`)
+    assert.ok(wrap(back) > 1.0, `${key}: the pipes are behind, not in front`)
+    const st = turntableSteam(tl)
+    const ground = groundAt(...Object.values(tl.toWorld(st[0], st[2])))
+    assert.ok(Math.abs(ground - tl.center.y) < 0.02, 'its steam valve stands on the flat pad')
+  }
+})
+
+test("the environment's prefilter: sized down, row 0 looks down, tinted toward the sea, stored as sqrt", () => {
+  const w = 16
+  const h = 8
+  const src = new Float32Array(w * h * 4)
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) src.set(y < h / 2 ? [2, 2, 2, 1] : [0.1, 0.05, 0.02, 1], (y * w + x) * 4) // bright sky on top
+  const out = prefilterEnv(src, w, h, 8, 4, '#2e8a96', 0.6, 6)
+  assert.equal(out.width, 8)
+  assert.equal(out.height, 4)
+  assert.equal(out.data.length, 8 * 4 * 4)
+  const px = (i, j) => [...out.data.slice((j * 8 + i) * 4, (j * 8 + i) * 4 + 3)]
+  assert.ok(px(0, 3)[1] > px(0, 0)[1], 'the top row (looking up) is the bright sky')
+  const top = px(3, 3)
+  assert.ok(top[2] > top[0], 'tinted toward the sea (more blue than red)')
+  assert.ok(top.every((v) => v > 0 && v < 255), 'stored in range (sqrt of value / max)')
 })

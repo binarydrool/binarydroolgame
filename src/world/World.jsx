@@ -28,6 +28,13 @@ import { SPINE_IDS } from '../beam/spine.js'
 import { machine, syncMachine } from '../levels/act1.js'
 import Interact from './Interact.jsx'
 import Particles from './Particles.jsx'
+import Crystals from './Crystals.jsx'
+import Furniture from './Furniture.jsx'
+import { crystalPlan } from './crystals.js'
+import { FURNITURE } from './furniture.js'
+import { ambientEmitters } from './ambient.js'
+import { addEmitters } from './particles.js'
+import { beamLegs } from '../beam/legs.js'
 import { lanterns, stepLights } from './lights.js'
 import { note } from '../engine/busy.js'
 import { beamMaterial, holoMaterial, shared, solidMaterial } from './materials.js'
@@ -37,6 +44,7 @@ import { sectorIdAt } from '../sectors/geometry.js'
 import { makeSolid, visit } from '../progress/progress.js'
 import { getProgress, updateProgress } from '../progress/store.js'
 import { live } from '../engine/live.js'
+import { setTextureDetail, uploadAssets, useAssets } from './assets.js'
 
 // THE 3D WORLD: the whole disc (the Gate area and the 4 rings of sectors).
 // The page is black while it loads. Before anything is drawn every shader
@@ -77,6 +85,7 @@ export default function World({ quality, scale, sectors, progress, veiled, runni
 
 function Scene({ quality, sectors, progress, veiled, compiled, onCompiled, onReady, onLock }) {
   const image = useLoader(TextureLoader, cleanUrl)
+  useAssets() // the CC0 textures and the HDR (assets.js): the scene waits for them, under the black
   // Act 1's machine takes the saved settings before its scenes first draw
   useState(() => syncMachine(machine, progress))
   const water = useMemo(() => makeWaterUniforms(), [])
@@ -88,6 +97,14 @@ function Scene({ quality, sectors, progress, veiled, compiled, onCompiled, onRea
     if (compiled && ++frames.current === 3) onReady?.()
   })
   const byId = (id) => sectors.find((s) => s.id === id)
+  // the crystals' places (and the clusters the motes rise over), once: the sectors never move
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const plan = useMemo(() => crystalPlan(sectors, beamLegs()), [])
+  // every sector's ambient life (wisps, bubbles, motes), registered once
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => addEmitters(ambientEmitters(sectors, plan.clusters, FURNITURE.ruins)), [])
+  // the quality ladder's texture detail (a uniform: no recompile)
+  useEffect(() => setTextureDetail(quality.texBias ?? 0), [quality.texBias])
   return (
     <>
       <Player onLock={onLock} />
@@ -98,6 +115,8 @@ function Scene({ quality, sectors, progress, veiled, compiled, onCompiled, onRea
       <BinaryRain quality={quality} water={water} />
       <Rays water={water} />
       <Bits quality={quality} water={water} />
+      <Crystals quality={quality} water={water} plan={plan} />
+      <Furniture quality={quality} water={water} />
       <SwitchboardScene sector={byId(SPINE_IDS.switchboard)} sectors={sectors} progress={progress} veiled={veiled} water={water} />
       <PulleyScene sector={byId(SPINE_IDS.A)} progress={progress} veiled={veiled} water={water} />
       <TurntableScene sector={byId(SPINE_IDS.B)} which="B" progress={progress} veiled={veiled} water={water} />
@@ -167,6 +186,7 @@ function WarmUp({ water, compiled, onCompiled }) {
       if (!gone) onCompiled()
     }
     try {
+      uploadAssets(gl) // every texture to the GPU now, before anything is drawn
       const p = gl.compileAsync ? gl.compileAsync(scene, camera) : (gl.compile(scene, camera), Promise.resolve())
       p.then(finish, finish)
     } catch {

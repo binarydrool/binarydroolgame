@@ -16,7 +16,9 @@ import { addCodex, finishLayer, setAct1 } from '../progress/progress.js'
 import { getProgress, updateProgress, veil } from '../progress/store.js'
 import { panelMaterial } from './switchboardMaterials.js'
 import { mirrorMaterial } from './mirrorMaterial.js'
-import { buildAim, buildDialHit, buildDialLevers, buildTurntableBody } from './act1Parts.js'
+import { buildAim, buildDialHit, buildDialLevers, buildTurntableBody, turntableSteam } from './act1Parts.js'
+import { createMotion, needle, setAngle, stepMotion } from './motion.js'
+import { KIND, addEmitters, makeEmitter, particleFx, setGroup } from './particles.js'
 import { addUsable } from './usables.js'
 import { bindPicking, enterView } from './closeView.js'
 import { startSurge } from './Surges.jsx'
@@ -94,12 +96,28 @@ export default function TurntableScene({ sector, which, progress, veiled, water 
   )
   useBlockers(layout.blockers, bottom + K.size, unlocked)
   const lights = useLanterns(layout)
+  // its living parts (motion.js): the ring gear turns with the cube; the gauge reads the light reaching it
+  const motion = useMemo(() => {
+    const m = createMotion()
+    setAngle(m, 0)
+    needle(m, 2, 0.05)
+    return m
+  }, [])
+  useEffect(() => {
+    mats.body.uniforms.uSpin.value = motion.spin
+  }, [mats, motion])
+  // its steam valve puffs while it shows
+  useEffect(() => {
+    const st = turntableSteam(layout)
+    const p = layout.toWorld(st[0], st[2])
+    return addEmitters([makeEmitter({ kind: KIND.steam, x: p.x, y: layout.center.y + st[1], z: p.z, dy: 1, spread: 0.45, color: config.particles.steam.color, group: owner, on: false })])
+  }, [layout, owner])
 
   const root = useRef()
   const aimRef = useRef()
   const cubeRef = useRef()
   const leverHits = useRef([])
-  const fx = useRef({ dissolve: solid ? 1 : 0, hover: false, hoverLever: -1, stepBackAt: -1, now: 0 })
+  const fx = useRef({ dissolve: solid ? 1 : 0, hover: false, hoverLever: -1, stepBackAt: -1, now: 0, shown: false })
 
   // the save changed from outside (?dev reset, solve or skip): start again from it
   useEffect(() => {
@@ -167,6 +185,10 @@ export default function TurntableScene({ sector, which, progress, veiled, water 
     f.dissolve = solid ? Math.min(1, f.dissolve + dt / Math.max(0.1, config.hologram.solidSeconds)) : 0
     root.current.visible = unlocked && f.dissolve > 0 && near < config.performance.cheapRange
     lightsOn(lights, root.current.visible)
+    if (root.current.visible !== f.shown) {
+      f.shown = root.current.visible
+      setGroup(particleFx, owner, f.shown)
+    }
     if (!root.current.visible) return
 
     // the setting changed from outside (?dev aim, skip or reset): follow it
@@ -191,10 +213,15 @@ export default function TurntableScene({ sector, which, progress, veiled, water 
     for (let i = 0; i < 4; i++) angles[i] = lk.levers.ang[i]
     mats.levers.uniforms.uHoverLever.value = inView ? f.hoverLever : -1
     cubeRef.current.rotation.y = cube.angle0 + lk.turn.shown * turnStep - layout.turn // (faceAngle, written out: no number handed over)
+    motion.now = now
+    motion.dt = dt
+    motion.target[0] = cubeRef.current.rotation.y
     // the receiver: the glass band glows red while the beam reaches the cube
     const hit = machine.on && (machine.hits & hitBit) !== 0
     mats.body.uniforms.uEmitter.value.copy(hit ? beamColor : black).multiplyScalar(config.beam.receiverGlow)
     mats.mirror.uniforms.uHit.value = hit && machine.trace.nBounced > (which === 'B' ? 1 : 2) ? 1 : hit ? 0.5 : 0
+    motion.target[2] = hit ? 0.86 : 0.05
+    stepMotion(motion)
 
     if (f.stepBackAt >= 0 && now >= f.stepBackAt) {
       f.stepBackAt = -1

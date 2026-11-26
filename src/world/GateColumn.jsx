@@ -11,7 +11,9 @@ import { CLOUDS, NOISE, WATER, WORLD_VERT, gatePulse, nearGate, useMaterial } fr
 // column's edges, where it turns away from you, glow brighter with broken
 // light drips running down, like the portal's inner edge. Where the orb sits
 // inside, the clouds thin so its glow shows through. It fades into the water
-// far above. Settings: config.world.gate (and config.world.orb)
+// far above. Run 9: a little more see-through (a column of light and
+// water), with random drips of light running down its whole surface on top
+// of the edge drips. Settings: config.world.gate (and config.world.orb)
 
 // The part of the painted gate used on the column (0..1, y up): only the
 // cloud body (config.world.gate.paintCrop), never the gate's bright edges,
@@ -43,6 +45,10 @@ uniform vec4 uOrb;        // the orb: center xyz, radius
 uniform float uThrough;
 uniform float uThroughSoft;
 uniform vec3 uOct;        // cloud layers (octaves) for the three noise layers (by quality)
+uniform vec2 uOpacity;    // how solid: its thin pockets, its thick clouds (Run 9: a little see-through)
+uniform vec4 uRain;       // random light drips: lanes round it, share lit at once, fewest and most runs per 300 s
+uniform vec4 uRain2;      // ...where they start (m up), their tail (m), how bright, how thin (share of a lane)
+uniform float uClock;     // seconds (wraps by whole 300 s loops)
 varying vec2 vUv;
 varying vec3 vWorld;
 varying vec3 vNormal;
@@ -122,9 +128,30 @@ void main() {
   // a bright glowing foot where it meets the sand
   col += lc * exp(-y * 1.2) * 0.6 * uPulse;
 
+  // RANDOM DRIPS OF LIGHT running down its whole surface (Run 9): many thin
+  // lanes; each lane's speed and start come from a seeded hash (a whole
+  // number of runs per 300 s, so it repeats exactly on the clock's loop),
+  // and each run is lit or dark by another hash: they look random, cost a
+  // few hashes, and nothing is stored.
+  float rl = vUv.x * uRain.x;
+  float ri = floor(rl);
+  float rh1 = hash12(vec2(ri, 11.3));
+  float rh2 = hash12(vec2(ri, 27.1));
+  float runs = floor(mix(uRain.z, uRain.w, rh1));
+  float rrun = uClock * runs / 300.0 + rh2;
+  float rp = fract(rrun);
+  float rlit = step(hash12(vec2(ri, floor(rrun) + 3.7)), uRain.y);
+  float headY = uRain2.x * (1.0 - rp);
+  float above = y - headY;
+  float trail = above >= 0.0 ? exp(-above / uRain2.y) : exp(-above * above * 40.0);
+  float racross = (fract(rl) - 0.5) / max(uRain2.w, 0.01);
+  float rdrip = trail * exp(-racross * racross * 4.0) * rlit * smoothstep(0.0, 0.08, rp) * (1.0 - smoothstep(0.85, 1.0, rp));
+  col += mix(uGold, uBright, 0.85) * rdrip * uRain2.z * (0.85 + 0.15 * uPulse);
+
   // how solid it is: the dark pockets are thinner, and where the orb sits
   // inside, the clouds thin softly so its glow shows through
-  float a = mix(0.86, 1.0, smoothstep(0.25, 0.75, n));
+  float a = mix(uOpacity.x, uOpacity.y, smoothstep(0.25, 0.75, n));
+  a = max(a, min(1.0, rdrip * 0.8));
   vec3 ray = normalize(vWorld - cameraPosition);
   vec3 toOrb = uOrb.xyz - cameraPosition;
   float along = dot(toOrb, ray);
@@ -186,6 +213,10 @@ export default function GateColumn({ quality, water, image }) {
       uGold: { value: new Color(g.colorGold) },
       uDeep: { value: new Color(g.colorDeep) },
       uOrb: { value: [0, o.height, 0, o.size * 0.5] },
+      uOpacity: { value: g.opacity },
+      uRain: { value: [g.rain.lanes, g.rain.share, g.rain.runsMin, g.rain.runsMax] },
+      uRain2: { value: [g.rain.top, g.rain.tail, g.rain.strength, g.rain.width] },
+      uClock: { value: 0 },
       uThrough: { value: o.throughCloud },
     }),
     [water, image, paintH, g, o],
@@ -206,6 +237,7 @@ export default function GateColumn({ quality, water, image }) {
   useFrame((state) => {
     const t = state.clock.elapsedTime
     uniforms.uTime.value = t * g.speed
+    uniforms.uClock.value = t
     water.uPulse.value = gatePulse(t)
     // far out on the disc the fog hides it completely: skip it
     ref.current.visible = nearGate(state.camera, g.radius)

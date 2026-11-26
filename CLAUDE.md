@@ -15,8 +15,9 @@ It runs on the web, on desktops only (Chrome, Safari, Firefox), with mouse and k
 
 Vite 8, React 19, three.js 0.187, React Three Fiber 9, postprocessing. Plain
 JavaScript (no TypeScript). Tests: `node --test` (built in). Dev-only
-packages: `glslang-validator-prebuilt-predownloaded` (the shader check) and
-`gltfpack` (only for `tools/build-man.mjs`, which the game no longer uses).
+packages: `glslang-validator-prebuilt-predownloaded` (the shader check),
+`gltfpack` (only for `tools/build-man.mjs`, which the game no longer uses),
+`sharp` and `fflate` (only for `tools/fetch-assets.mjs`).
 
 - `npm run build` builds into `dist/`.
 - `npm test` runs `test/*.test.js` in plain Node, including the shader
@@ -38,6 +39,28 @@ packages: `glslang-validator-prebuilt-predownloaded` (the shader check) and
   plain JS (`ground.js`), post effects).
 - `tools/build-man.mjs`: Run 7's man model builder. Run 8 removed the man
   from the game (no model, no code); the tool stays, run by hand only.
+- `tools/fetch-assets.mjs` (Run 9): downloads the CC0 textures and the HDR
+  (Poly Haven, ambientCG only; with node, never curl) into `.cache/asset-src/`
+  and packs and compresses them with sharp into `public/assets/`. Run by
+  hand only.
+- `public/assets/` (Run 9): the CC0 texture strips (`machine_*.webp`: one
+  2D array layer each for brass, patina, dark iron, rusty iron, stone,
+  wood, rock; `sand_*.webp`), `env.hdr`, and `LICENSES.md` (every asset's
+  source page and its CC0 license). Keep it under 12 MB in all. A new
+  asset goes through the tool and gets a line in `LICENSES.md`.
+- The Run 9 look, in `src/world/`: `assets.js` (loads and uploads the
+  textures and the HDR under the black; `envPrefilter.js` sizes and tints
+  the HDR), the shared **machine material family**
+  (`switchboardMaterials.js` PART_FRAG: every machine piece, the ruins and
+  rocks; parts in `switchboardParts.js` PART, ornate pieces in
+  `ornate.js`), `lights.js` (the fixed lantern light slots and the beam's
+  light), `particles.js` and `Particles.jsx` (the particle pool),
+  `motion.js` (gears and gauge needles), `crystals.js` and `Crystals.jsx`,
+  `furniture.js` and `Furniture.jsx` (grass, rocks, ruins, the scatter),
+  `ambient.js` (every sector's ambient life), `useLanterns.js`.
+- `src/sectors/jump.js`: exact map jumps (map point → the sand, pushed to
+  the nearest free spot). `src/beam/legs.js`: the beam's legs (furniture,
+  crystals and tests keep out of them).
 - `src/sectors/`: the 33 sectors (`sectors.js`), the disc's math (`geometry.js`,
   shared by the world, the maps and the tests), what's near (`nearby.js`),
   the surge's straight path to the sector it opens (`surge.js`).
@@ -108,6 +131,25 @@ numbers in components. Code reads `config.*` directly.
   time for `?perf` (`note('world: ...', ms)` in busy.js).
 - Never change a postprocessing effect's props mid-game (it rebuilds the
   effect and compiles its shaders): set values on the effect object.
+- **Fixed lights (Run 9)**: no three.js lights at all. Light reaches the
+  shaders only through fixed uniform slots (`lights.js`: the nearest
+  `lantern.slots` lanterns, and the beam's pieces): never a changing light
+  count, never a define change. Fade or flicker a light by its value only.
+  A new light source registers once (`addLights`, `useLanterns`).
+- **Textures and the HDR (Run 9)**: every one is loaded and uploaded under
+  the black (`assets.js`: the scene suspends on it; the warm-up calls
+  `uploadAssets` before compiling). Materials read them through the shared
+  `ASSET_UNIFORMS`; the quality ladder changes only `uTexBias` (a mip bias).
+- **The machine material family (Run 9)**: every machine piece (and the
+  sunken ruins, the rocks) is drawn by `PART_FRAG`; a piece says what it is
+  made of by its part (`PART`) and turns by its spin channel (`uSpin`,
+  `motion.js`). New machines reuse it (one more part, never a new shader
+  per machine) and merge their pieces into a few draws.
+- **The particle pool (Run 9)**: one instanced draw, a fixed pool, a fixed
+  number of emitter slots (`particles.js`). Never spawn particles on the
+  CPU or grow the pool at runtime: register emitters once (`addEmitters`),
+  switch them with `setGroup`; the frame only fills the slots with the
+  nearest ones.
 - A puzzle gets a carved picture sign (no words) only if it needs one;
   every puzzle gets a flat sand pad and every piece sits on the sand's real
   height (`layout.js`, tested).
@@ -126,7 +168,12 @@ numbers in components. Code reads `config.*` directly.
 
 ## Tests
 
-- `npm test` must pass with no failures. Every file with GLSL in it
+- `npm test` must pass with no failures. Run 9's tests (`test/run9.test.js`):
+  the laser ends at the Pulley after it fires, map jumps, the act themes,
+  crystals, the Gate's furniture and the scatter (on the sand, out of the
+  beam's legs and the landing view), lanterns and the plaque, the
+  turntables' new pieces, the environment's prefilter.
+- Every file with GLSL in it
   exports `SHADERS` (each program it builds, with its defines); the
   shader check builds them exactly as three.js does for WebGL 2 and
   compiles and links them with glslangValidator. A new shader file must

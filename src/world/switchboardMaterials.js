@@ -3,6 +3,7 @@ import config from '../game.config.js'
 import { NOISE, WATER } from './shaders.js'
 import { act1Red, shared } from './materials.js'
 import { LIGHTS, LIGHT_UNIFORMS } from './lights.js'
+import { ASSET_UNIFORMS } from './assets.js'
 
 // THE SWITCHBOARD'S MATERIALS (Level 1, SwitchboardScene.jsx). Five programs,
 // all compiled under the black (World.jsx's warm-up holds one of each):
@@ -45,6 +46,8 @@ varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec3 vLocal;
 varying vec3 vLocalN;
+varying vec3 vSpinC;
+varying vec3 vAxis;
 varying float vPart;
 varying float vLever;
 ${SPIN}
@@ -61,6 +64,8 @@ void main() {
   vNormal = normalize(mat3(modelMatrix) * nn);
   vLocal = aSpin.w > -0.5 ? position : q; // a turning piece's texture turns with it
   vLocalN = normal;
+  vSpinC = aSpin.xyz;
+  vAxis = aAxis;
   vPart = aPart;
   vLever = -10.0;
   gl_Position = projectionMatrix * viewMatrix * wp;
@@ -76,6 +81,8 @@ varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec3 vLocal;
 varying vec3 vLocalN;
+varying vec3 vSpinC;
+varying vec3 vAxis;
 varying float vPart;
 varying float vLever;
 void main() {
@@ -90,25 +97,51 @@ void main() {
   vNormal = normalize(mat3(modelMatrix) * nn);
   vLocal = position;
   vLocalN = normal;
+  vSpinC = vec3(0.0);
+  vAxis = vec3(0.0, 0.0, 1.0);
   vPart = aPart;
   vLever = aLever;
   gl_Position = projectionMatrix * viewMatrix * wp;
 }
 `
 
+// THE MACHINE FAMILY'S LOOK (Run 9): one fragment shader for every
+// machine piece (the Switchboard, the Pulley, B and C, the Gate's sunken
+// furniture). Each vertex says what it is (aPart, switchboardParts.js
+// PART): stone, brass (the frame that shows the usable glow, levers,
+// polished brass), patina, dark iron, rusty iron, wood, rock: those read
+// the CC0 texture arrays (assets.js: albedo, normal, AO/roughness/metal)
+// by BIPLANAR mapping (the two strongest projections of the piece's own
+// position, so moving pieces keep their texture); glass, flames, glowing
+// engravings and gauge faces are drawn without textures.
+// Lit by the water's soft light from above, the lantern lights (lights.js:
+// a fixed number of slots), the Switchboard's orb, the laser's red light
+// and spot, and reflections of the HDR (prefiltered and tinted by the
+// water; rougher metal reads blurrier mips) plus the water's own gradient.
+// It keeps the dissolve (turning solid out of the hologram), the usable
+// glow, the lever outline, the loop's red, the fog. Quality steps change
+// only uniforms: uTexBias blurs the textures (cheaper), never the code.
 // parts: 0 stone, 1 brass frame (usable glow), 2 lever slot, 3 the lamp,
-// 4 the laser emitter (or a receiver's glass), 5 carved (a carved number
-// or arrow: a faint warm glow in the groove), 6 engraved and glowing (the
-// Pulley's 11, B's and C's arrows: brighter), 7 other brass, 8 a lever,
-// 9 a lantern's glass (lit by its own flame), 10 a lantern's flame,
-// 11 dark iron, 12 scorched iron (the backstop: burnt round uScorch).
-// Every part is lit the same way: the water's soft light from above, the
-// lantern lights (lights.js: a fixed number of slots), the Switchboard's
-// orb, the laser's red light and spot, and a cheap reflection of the water.
-// Act 1's machines all share uRed (the loop turning them red).
-const PART_FRAG = /* glsl */ `
-uniform vec3 uStone;
-uniform vec3 uBrass;
+// 4 the laser emitter (or a receiver's glass), 5 carved (a faint glow in
+// the groove), 6 engraved and glowing (the Pulley's 11, B's and C's
+// arrows), 7 brass, 8 a lever, 9 a lantern's glass, 10 a flame, 11 dark
+// iron, 12 scorched iron (the backstop, burnt round uScorch), 13 patina,
+// 14 rusty iron, 15 wood, 16 a gauge's face, 17 polished brass, 18 rock.
+export const PART_FRAG = /* glsl */ `
+uniform highp sampler2DArray uMatColor;
+uniform highp sampler2DArray uMatNormal;
+uniform highp sampler2DArray uMatOrm;
+uniform sampler2D uEnv;
+uniform vec4 uEnvInfo;    // top mip, stored range, strength
+uniform float uTexBias;   // texture detail (0 = full)
+uniform float uNormalK;
+uniform vec4 uScale0;     // 1 / meters a tile: brass, patina, iron, rust
+uniform vec4 uScale1;     // stone, wood, rock
+uniform vec3 uStone;      // the stone's tint
+uniform vec3 uBrass;      // polished brass's tint
+uniform vec3 uPatina;
+uniform vec3 uWood;
+uniform vec3 uRock;
 uniform vec3 uIron;
 uniform vec3 uSlot;
 uniform vec3 uGlass;
@@ -122,6 +155,7 @@ uniform vec3 uOutline;
 uniform float uOutlineK;
 uniform float uHoverLever; // the lever with the thin outline (−1: none)
 uniform float uDissolve;
+uniform float uClipY;     // nothing above this local height is drawn (the chain winding onto its wheel)
 uniform vec3 uCarve;      // a carved groove's faint glow
 uniform vec3 uEngrave;    // an engraved number's (or arrow's) brighter glow
 uniform vec4 uScorch;     // the backstop's burn: world x, y, z, radius
@@ -129,108 +163,185 @@ uniform vec3 uLanternGlass;
 uniform float uRed;       // the loop: how red the machine has turned (0..1)
 uniform vec3 uRedColor;
 uniform float uRedShare;
+uniform mat4 modelMatrix;
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec3 vLocal;
 varying vec3 vLocalN;
+varying vec3 vSpinC;
+varying vec3 vAxis;
 varying float vPart;
 varying float vLever;
 ${NOISE}
 ${WATER}
 ${LIGHTS}
+// the HDR's reflection along R (blurrier for rougher metal)
+vec3 envAt(vec3 R, float rough) {
+  float u = atan(R.z, R.x) * 0.15915494 + 0.5;
+  float v = asin(clamp(R.y, -1.0, 1.0)) * 0.31830989 + 0.5;
+  vec3 e = textureLod(uEnv, vec2(u, v), 1.0 + rough * (uEnvInfo.x - 2.0)).rgb;
+  return e * e * uEnvInfo.y;
+}
+// BIPLANAR texturing (after Inigo Quilez): the two strongest projections of
+// p (local, meters × the layer's scale), blended; explicit gradients, so
+// the quality's texture bias works and nothing needs uniform control flow.
+void biplanar(vec3 p, vec3 n, vec3 dpdx, vec3 dpdy, float layer, out vec3 alb, out vec3 nrm, out vec3 orm) {
+  vec3 an = abs(n);
+  ivec3 ma = (an.x > an.y && an.x > an.z) ? ivec3(0, 1, 2) : (an.y > an.z) ? ivec3(1, 2, 0) : ivec3(2, 0, 1);
+  ivec3 mi = (an.x < an.y && an.x < an.z) ? ivec3(0, 1, 2) : (an.y < an.z) ? ivec3(1, 2, 0) : ivec3(2, 0, 1);
+  ivec3 me = ivec3(3) - mi - ma;
+  float k = exp2(uTexBias);
+  vec3 uvA = vec3(p[ma.y], p[ma.z], layer);
+  vec3 uvB = vec3(p[me.y], p[me.z], layer);
+  vec2 gxA = vec2(dpdx[ma.y], dpdx[ma.z]) * k;
+  vec2 gyA = vec2(dpdy[ma.y], dpdy[ma.z]) * k;
+  vec2 gxB = vec2(dpdx[me.y], dpdx[me.z]) * k;
+  vec2 gyB = vec2(dpdy[me.y], dpdy[me.z]) * k;
+  vec2 w = clamp((vec2(an[ma.x], an[me.x]) - 0.5) / 0.5, 0.0, 1.0);
+  w = w * w * w * w;
+  w /= max(w.x + w.y, 1e-4);
+  alb = textureGrad(uMatColor, uvA, gxA, gyA).rgb * w.x + textureGrad(uMatColor, uvB, gxB, gyB).rgb * w.y;
+  orm = textureGrad(uMatOrm, uvA, gxA, gyA).rgb * w.x + textureGrad(uMatOrm, uvB, gxB, gyB).rgb * w.y;
+  vec2 tA = (textureGrad(uMatNormal, uvA, gxA, gyA).xy * 2.0 - 1.0) * uNormalK;
+  vec2 tB = (textureGrad(uMatNormal, uvB, gxB, gyB).xy * 2.0 - 1.0) * uNormalK;
+  // whiteout-style: each projection's bumps tilt the normal along its own two axes
+  vec3 dA = vec3(0.0);
+  dA[ma.y] = tA.x * sign(n[ma.x]);
+  dA[ma.z] = tA.y;
+  vec3 dB = vec3(0.0);
+  dB[me.y] = tB.x * sign(n[me.x]);
+  dB[me.z] = tB.y;
+  nrm = dA * w.x + dB * w.y;
+}
 void main() {
   // turning solid: grains of it appear until it is whole
   if (uDissolve < 1.0 && vnoise(vWorld.xz * 4.1 + vWorld.y * 3.3) > uDissolve) discard;
+  if (vLocal.y > uClipY) discard;
+  vec3 dpdx = dFdx(vLocal);
+  vec3 dpdy = dFdy(vLocal);
   vec3 N = normalize(vNormal);
   if (!gl_FrontFacing) N = -N;
   vec3 V = normalize(cameraPosition - vWorld);
   float part = floor(vPart + 0.5);
+
+  // what the part is made of: its texture layer and tint, or none
+  float layer = -1.0;
+  float scale = 1.0;
+  vec3 tint = vec3(1.0);
+  float roughK = 1.0;
+  float metalSet = -1.0; // −1: the texture says
+  if (part < 0.5 || part == 5.0 || part == 6.0) { layer = 4.0; scale = uScale1.x; tint = uStone; metalSet = 0.0; }
+  else if (part < 1.5 || part == 7.0 || part == 8.0) { layer = 0.0; scale = uScale0.x; tint = uBrass; roughK = 1.2; }
+  else if (part == 17.0) { layer = 0.0; scale = uScale0.x; tint = uBrass * 1.12; roughK = 0.55; }
+  else if (part == 2.0) { layer = 2.0; scale = uScale0.z; tint = vec3(0.25); }
+  else if (part == 11.0 || part == 12.0) { layer = 2.0; scale = uScale0.z; tint = uIron; }
+  else if (part == 13.0) { layer = 1.0; scale = uScale0.y; tint = uPatina; }
+  else if (part == 14.0) { layer = 3.0; scale = uScale0.w; }
+  else if (part == 15.0) { layer = 5.0; scale = uScale1.y; tint = uWood; metalSet = 0.0; }
+  else if (part == 18.0) { layer = 6.0; scale = uScale1.z; tint = uRock; metalSet = 0.0; }
+
+  vec3 albedo = vec3(0.02);
+  float metal = 0.0;
+  float rough = 0.85;
+  float ao = 1.0;
+  vec3 glow = vec3(0.0);
+  bool glass = false;
+  if (layer >= 0.0) {
+    vec3 tex;
+    vec3 dn;
+    vec3 orm;
+    biplanar(vLocal * scale, vLocalN, dpdx * scale, dpdy * scale, layer, tex, dn, orm);
+    albedo = tex * tint;
+    ao = mix(1.0, orm.r, 0.8);
+    rough = clamp(orm.g * roughK, 0.06, 1.0);
+    metal = metalSet >= 0.0 ? metalSet : orm.b;
+    // the texture's bumps (in the piece's own space) tilt the world normal
+    N = normalize(N + mat3(modelMatrix) * dn * (gl_FrontFacing ? 1.0 : -1.0));
+  }
   float facing = abs(dot(N, V));
   float sky = clamp(dot(N, normalize(vec3(0.25, 1.0, 0.35))), 0.0, 1.0) * 0.7 + 0.3 * (N.y * 0.5 + 0.5);
 
-  // what the part is made of: its color, how metal and how rough, its own glow
-  vec3 albedo = uStone;
-  float metal = 0.0;
-  float rough = 0.85;
-  vec3 glow = vec3(0.0);
-  bool glass = false;
-  float grain = vnoise(vLocal.xy * 9.0 + vLocal.z * 5.0);
-  float fine = vnoise(vLocal.zy * 31.0 + vLocal.x * 13.0);
-  if (part < 0.5) {
-    albedo = uStone * (0.82 + 0.18 * grain + 0.08 * fine);
-  } else if (part < 1.5 || (part > 6.5 && part < 8.5)) {
-    albedo = uBrass * (0.78 + 0.22 * vnoise(vLocal.xy * 40.0 + vLocal.z * 17.0));
-    metal = 1.0;
-    rough = 0.38;
-  } else if (part < 2.5) {
-    albedo = uSlot;
-  } else if (part < 4.5) {
+  if (part == 2.0) {
+    albedo *= uSlot * 8.0;
+  } else if (part == 3.0 || part == 4.0) {
     glass = true;
     vec3 e = part < 3.5 ? uLamp : uEmitter;
-    float rim = pow(1.0 - facing, 2.0);
     albedo = vec3(0.012, 0.016, 0.02);
-    glow = uGlass * rim * 0.22 + e * (0.55 + 0.45 * facing);
-  } else if (part < 5.5) {
-    albedo = uSlot * 0.5;
+    metal = 0.0;
+    rough = 0.08;
+    glow = uGlass * pow(1.0 - facing, 2.0) * 0.22 + e * (0.55 + 0.45 * facing);
+  } else if (part == 5.0) {
+    albedo *= 0.35;
     glow = uCarve * (0.8 + 0.2 * uPulse);
-  } else if (part < 6.5) {
-    albedo = uSlot * 0.5;
+  } else if (part == 6.0) {
+    albedo *= 0.3;
     glow = uEngrave * (0.85 + 0.15 * uPulse);
-  } else if (part < 9.5) {
-    // a lantern's glass: lit from inside by the nearest lantern's flame
-    glass = true;
-    albedo = vec3(0.03, 0.025, 0.02);
+  } else if (part == 9.0 || part == 10.0) {
+    // a lantern's glass (lit from inside by its own flame) or the flame
+    glass = part == 9.0;
     vec3 fl = vec3(0.0);
+    float fk = part == 9.0 ? 12.0 : 30.0;
     for (int i = 0; i < LIGHT_SLOTS; i++) {
       vec3 d = uLightPos[i].xyz - vWorld;
-      fl += uLightCol[i].rgb * exp(-dot(d, d) * 12.0) * step(0.001, uLightPos[i].w);
+      fl += uLightCol[i].rgb * exp(-dot(d, d) * fk) * step(0.001, uLightPos[i].w);
     }
-    glow = uLanternGlass * fl * (0.35 + 0.65 * facing) * 0.55;
-  } else if (part < 10.5) {
-    vec3 fl = vec3(0.0);
-    for (int i = 0; i < LIGHT_SLOTS; i++) {
-      vec3 d = uLightPos[i].xyz - vWorld;
-      fl += uLightCol[i].rgb * exp(-dot(d, d) * 30.0) * step(0.001, uLightPos[i].w);
-    }
-    glow = fl * 1.6 + vec3(0.25, 0.12, 0.03);
-    albedo = vec3(0.0);
-  } else {
-    // dark iron (11), scorched round the beam's hit (12)
-    albedo = uIron * (0.75 + 0.25 * grain + 0.1 * fine);
-    metal = 0.85;
-    rough = 0.55;
-    if (part > 11.5) {
-      vec3 sd = vWorld - uScorch.xyz;
-      float burn = exp(-dot(sd, sd) / (uScorch.w * uScorch.w));
-      float ring = burn * (0.6 + 0.4 * vnoise(vWorld.xy * 23.0 + vWorld.z * 11.0));
-      albedo = mix(albedo, vec3(0.02, 0.015, 0.012), clamp(ring * 1.4, 0.0, 0.95));
-      albedo += vec3(0.18, 0.06, 0.02) * smoothstep(0.55, 0.9, burn) * 0.35; // a blued, heat-tinted middle
-      rough = mix(rough, 0.9, ring);
-    }
+    albedo = part == 9.0 ? vec3(0.03, 0.025, 0.02) : vec3(0.0);
+    metal = 0.0;
+    rough = 0.1;
+    glow = part == 9.0 ? uLanternGlass * fl * (0.35 + 0.65 * facing) * 0.55 : fl * 1.6 + vec3(0.25, 0.12, 0.03);
+  } else if (part == 12.0) {
+    vec3 sd = vWorld - uScorch.xyz;
+    float burn = exp(-dot(sd, sd) / (uScorch.w * uScorch.w));
+    float ring = burn * (0.6 + 0.4 * vnoise(vWorld.xy * 23.0 + vWorld.z * 11.0));
+    albedo = mix(albedo, vec3(0.02, 0.015, 0.012), clamp(ring * 1.4, 0.0, 0.95));
+    albedo += vec3(0.18, 0.06, 0.02) * smoothstep(0.55, 0.9, burn) * 0.35; // a heat-tinted middle
+    rough = mix(rough, 0.9, ring);
+  } else if (part == 16.0) {
+    // a gauge's face: cream enamel, ticks round a 270° arc, a red zone at its top end
+    float R = max(length(vAxis), 1e-3);
+    vec3 fn = vAxis / R;
+    vec3 su = normalize(abs(fn.y) < 0.9 ? cross(vec3(0.0, 1.0, 0.0), fn) : vec3(1.0, 0.0, 0.0));
+    vec3 sv = cross(fn, su);
+    vec3 d = vLocal - vSpinC;
+    vec2 q = vec2(dot(d, -su), dot(d, sv)) / R;
+    float r = length(q);
+    float ang = atan(q.x, q.y); // clockwise from up
+    float arc = step(abs(ang), 2.37);
+    float major = (1.0 - smoothstep(0.04, 0.07, abs(fract(ang / 0.4712 + 0.5) - 0.5) * 0.4712 * r * 6.0)) * step(0.66, r) * step(r, 0.86) * arc;
+    float minor = (1.0 - smoothstep(0.02, 0.04, abs(fract(ang / 0.0942 + 0.5) - 0.5) * 0.0942 * r * 6.0)) * step(0.74, r) * step(r, 0.86) * arc;
+    float red = step(1.55, ang) * arc * step(0.62, r) * step(r, 0.7);
+    albedo = mix(vec3(0.82, 0.77, 0.62), vec3(0.04), max(major, minor * 0.8));
+    albedo = mix(albedo, vec3(0.7, 0.06, 0.03), red);
+    albedo *= 0.85 + 0.15 * vnoise(q * 9.0);
+    metal = 0.0;
+    rough = 0.25;
+    glass = true; // a glass over it catches the light
   }
 
   // the light
   vec3 spec = vec3(0.0);
-  vec3 lit = uAmbient * (0.18 + 0.82 * sky);
+  vec3 lit = uAmbient * (0.18 + 0.82 * sky) * ao;
   lit += lampLight(vWorld, N) * 1.5;
   lit += lanternLight(vWorld, N, V, rough, spec);
   lit += beamLight(vWorld, N);
-  float ry = reflect(-V, N).y;
-  vec3 env = ry > 0.0 ? mix(uWaterHorizon, uWaterTop, sqrt(ry)) : mix(uWaterHorizon, uWaterBottom, sqrt(-ry));
+  vec3 R = reflect(-V, N);
+  float ry = R.y;
+  vec3 water = ry > 0.0 ? mix(uWaterHorizon, uWaterTop, sqrt(ry)) : mix(uWaterHorizon, uWaterBottom, sqrt(-ry));
+  vec3 env = envAt(R, rough) * uEnvInfo.z + water * uShine * 1.2;
   vec3 specCol = mix(vec3(0.04), albedo, metal);
-  float fres = pow(1.0 - facing, 4.0);
+  float fres = pow(1.0 - facing, 5.0);
   vec3 F = specCol + (max(vec3(1.0 - rough), specCol) - specCol) * fres;
-  vec3 col = albedo * (1.0 - metal * 0.75) * lit + F * env * uShine * 2.4 + specCol * spec * 3.0 + glow;
-  // the Switchboard orb's sharp highlight on the brass and glass
+  vec3 col = albedo * (1.0 - metal * 0.8) * lit + F * env * ao * (1.0 - rough * 0.5) + specCol * spec * 3.0 + glow;
+  // the Switchboard orb's sharp highlight on the metal and glass
   if (metal > 0.5 || glass) {
     vec3 Ld = uLampPos - vWorld;
     float lr = length(Ld);
     vec3 L = Ld / max(lr, 1e-3);
     float fall = exp(-(lr * lr) / (uLampReach * uLampReach));
-    col += uLampColor * fall * mix(albedo, vec3(1.0), 0.3) * pow(max(dot(N, normalize(L + V)), 0.0), glass ? 70.0 : 56.0) * 3.0 * max(dot(N, L), 0.0);
+    col += uLampColor * fall * mix(albedo, vec3(1.0), 0.3) * pow(max(dot(N, normalize(L + V)), 0.0), glass ? 70.0 : mix(80.0, 12.0, rough)) * 3.0 * max(dot(N, L), 0.0);
   }
   // the usable glow on the brass frame
-  if (part > 0.5 && part < 1.5) col += uHoverColor * uHover * (0.25 + 0.9 * pow(1.0 - facing, 2.0));
+  if (part == 1.0) col += uHoverColor * uHover * (0.25 + 0.9 * pow(1.0 - facing, 2.0));
   // the lever under the mouse: a thin pale outline (only its silhouette edge)
   if (abs(vLever - uHoverLever) < 0.5) col += uOutline * uOutlineK * smoothstep(0.62, 0.92, 1.0 - facing);
   // the loop: stone and metal turn red (the glass and glows keep their own light)
@@ -383,13 +494,22 @@ const B = () => config.switchboard
 
 export function panelMaterial(water, lever = false) {
   const S = B()
+  const M = config.materials
+  const inv = (m) => 1 / Math.max(0.05, m)
   return new ShaderMaterial({
     uniforms: {
       ...water,
       ...LIGHT_UNIFORMS,
-      uStone: { value: new Color(S.panel.stone) },
-      uBrass: { value: new Color(S.panel.brass) },
-      uIron: { value: new Color(config.machine.iron) },
+      ...ASSET_UNIFORMS,
+      uNormalK: { value: M.normalStrength },
+      uScale0: { value: [inv(M.scale.brass), inv(M.scale.patina), inv(M.scale.iron), inv(M.scale.rust)] },
+      uScale1: { value: [inv(M.scale.stone), inv(M.scale.wood), inv(M.scale.rock), 1] },
+      uStone: { value: new Color(M.stoneTint) },
+      uBrass: { value: new Color(M.brassTint) },
+      uPatina: { value: new Color(M.patinaTint) },
+      uWood: { value: new Color(M.woodTint) },
+      uRock: { value: new Color(M.rockTint) },
+      uIron: { value: new Color(1, 1, 1).multiplyScalar(config.machine.ironTint) },
       uAmbient: { value: new Color(config.machine.ambient).multiplyScalar(config.machine.ambientStrength) },
       uEngrave: { value: new Color(config.carve).multiplyScalar(config.machine.engraveGlow) },
       uScorch: { value: [0, -100, 0, 0.3] },
@@ -405,6 +525,7 @@ export function panelMaterial(water, lever = false) {
       uOutlineK: { value: S.levers.outlineStrength },
       uHoverLever: { value: -1 },
       uDissolve: { value: 1.05 },
+      uClipY: { value: 1e4 },
       uCarve: { value: new Color(config.carve).multiplyScalar(config.carveGlow) },
       uRed: act1Red, // (one shared value: every Act 1 machine turns red together)
       uRedColor: { value: new Color(config.loop.red) },

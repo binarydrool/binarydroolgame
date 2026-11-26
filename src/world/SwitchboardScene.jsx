@@ -14,7 +14,9 @@ import { act1Stage, addCodex, finishLayer, fireLaser, opensOf } from '../progres
 import { unveil, updateProgress, veil } from '../progress/store.js'
 import { beamMaterial } from './materials.js'
 import { cableMaterial, orbMaterial, panelMaterial, surgeMaterial } from './switchboardMaterials.js'
-import { buildCables, buildHits, buildLevers, buildPanel, buildSmall, buildSurge } from './switchboardParts.js'
+import { SWITCHBOARD_GEARS, buildCables, buildHits, buildLevers, buildPanel, buildSmall, buildSurge, switchboardSteam } from './switchboardParts.js'
+import { createMotion, driven, gearAt, needle, stepMotion } from './motion.js'
+import { KIND, addEmitters, makeEmitter, particleFx, setGroup } from './particles.js'
 import { addUsable } from './usables.js'
 import { groundAt } from './ground.js'
 import { lightsOn, useLanterns } from './useLanterns.js'
@@ -124,6 +126,26 @@ export default function SwitchboardScene({ sector, sectors, progress, veiled, wa
 
   // its two lanterns (lit while the panel shows)
   const lights = useLanterns(layout)
+  // its living parts (motion.js): the left gauge reads the orb's light, the
+  // right one the loop; a clockwork of three gears turns on the left pillar
+  const motion = useMemo(() => {
+    const m = createMotion()
+    needle(m, 0, 0.1)
+    needle(m, 1, 0.05)
+    gearAt(m, 2, 20)
+    driven(m, 3, 2, -SWITCHBOARD_GEARS[0] / SWITCHBOARD_GEARS[1])
+    driven(m, 4, 2, -SWITCHBOARD_GEARS[0] / SWITCHBOARD_GEARS[2])
+    return m
+  }, [])
+  useEffect(() => {
+    mats.panel.uniforms.uSpin.value = motion.spin
+  }, [mats, motion])
+  // its steam valve puffs while the panel shows
+  useEffect(() => {
+    const st = switchboardSteam()
+    const p = layout.toWorld(st[0], st[2])
+    return addEmitters([makeEmitter({ kind: KIND.steam, x: p.x, y: layout.panel.y + st[1], z: p.z, dy: 1, spread: 0.45, color: config.particles.steam.color, group: 'switchboard', on: false })])
+  }, [layout])
 
   // the panel: you walk around it, not through it (four circles along it)
   useEffect(() => {
@@ -143,7 +165,7 @@ export default function SwitchboardScene({ sector, sectors, progress, veiled, wa
   const hitRefs = useRef([])
   const surgeRef = useRef()
   const headRef = useRef()
-  const fx = useRef({ now: 0, dissolve: solid ? 1 : 0, lampAt: game.current.solved ? -1e9 : Infinity, stepBackAt: -1, surgeAt: -1, landed: false, hoverPanel: false, hoverLever: -1 })
+  const fx = useRef({ now: 0, dissolve: solid ? 1 : 0, lampAt: game.current.solved ? -1e9 : Infinity, stepBackAt: -1, surgeAt: -1, landed: false, hoverPanel: false, hoverLever: -1, shown: false })
 
   // the phase changed: it wakes for the second byte (the levers drop), or
   // the save changed from outside (?dev reset, solve or skip): start again from it
@@ -327,11 +349,20 @@ export default function SwitchboardScene({ sector, sectors, progress, veiled, wa
     f.dissolve = solid ? Math.min(1, f.dissolve + dt / Math.max(0.1, config.hologram.solidSeconds)) : 0
     body.current.visible = f.dissolve > 0 && near < config.performance.cheapRange
     lightsOn(lights, body.current.visible)
+    if (body.current.visible !== f.shown) {
+      f.shown = body.current.visible
+      setGroup(particleFx, 'switchboard', f.shown)
+    }
     mats.panel.uniforms.uDissolve.value = f.dissolve * 1.05
     mats.levers.uniforms.uDissolve.value = f.dissolve * 1.05
     cablesRef.current.visible = f.dissolve >= 1
 
     if (body.current.visible) {
+      motion.now = now
+      motion.dt = dt
+      motion.target[0] = 0.1 + 0.8 * level
+      motion.target[1] = machine.locked ? 0.97 : machine.on ? 0.25 + 0.7 * machine.red : 0.05
+      stepMotion(motion)
       const angles = mats.levers.uniforms.uAngle.value
       for (let i = 0; i < 8; i++) angles[i] = lk.ang[i]
       const inView = live.reading?.owner === 'switchboard'

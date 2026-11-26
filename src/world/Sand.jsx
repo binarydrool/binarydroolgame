@@ -5,6 +5,7 @@ import config from '../game.config.js'
 import { DISC } from '../sectors/geometry.js'
 import { NOISE, WATER, useMaterial } from './shaders.js'
 import { LIGHTS, LIGHT_UNIFORMS } from './lights.js'
+import { ASSET_UNIFORMS } from './assets.js'
 
 // THE SEA FLOOR: a sheet of sand that travels with you (snapped to its own
 // grid, so the mounds never swim), with slow rolling mounds (moved in the
@@ -22,33 +23,35 @@ const CAUSTIC_RATE = (48 * Math.PI) / 300
 const N_SECTORS = DISC.rings * DISC.slices + 1
 const num = (v) => Number(v).toFixed(4)
 
-const VERT = /* glsl */ `
-#define GATE_R ${num(DISC.gateR)}
-#define RING_W ${num(DISC.ringW)}
-#define RINGS ${num(DISC.rings)}
-#define SLICE_A ${num(DISC.sliceAngle)}
+// THE SAND'S HEIGHT on the GPU (the same as world/ground.js): padAt and
+// duneAt. Shared by the sand and everything the GPU itself puts on it (the
+// travelling scatter of rocks and sea grass, Furniture.jsx). Needs NOISE.
+export const SAND_HEIGHT = /* glsl */ `
 uniform float uDunes;
-varying vec3 vWorld;
-varying vec3 vNormal;
-varying float vPad;   // 1 = plain sand, 0 = on a puzzle site's flat pad
-${NOISE}
 // 1 out on the plain sand, easing to 0 on the flat pad at every sector's
 // middle (where its puzzle stands); the same as world/ground.js padAt
 float padAt(vec2 xz) {
   float r = length(xz);
-  if (r < GATE_R) return 1.0;
-  float k = min(RINGS - 1.0, floor((r - GATE_R) / RING_W));
-  float rm = GATE_R + (k + 0.5) * RING_W;
-  float a = floor(atan(xz.x, -xz.y) / SLICE_A + 0.5) * SLICE_A;
+  if (r < ${num(DISC.gateR)}) return 1.0;
+  float k = min(${num(DISC.rings)} - 1.0, floor((r - ${num(DISC.gateR)}) / ${num(DISC.ringW)}));
+  float rm = ${num(DISC.gateR)} + (k + 0.5) * ${num(DISC.ringW)};
+  float a = floor(atan(xz.x, -xz.y) / ${num(DISC.sliceAngle)} + 0.5) * ${num(DISC.sliceAngle)};
   float d = length(xz - vec2(sin(a), -cos(a)) * rm);
   return smoothstep(${num(config.world.sand.padRadius)}, ${num(config.world.sand.padRadius + config.world.sand.padEase)}, d);
 }
 // the slow rolling mounds, flat around the Gate (so the column stands cleanly
-// where you land) and on the puzzle pads;
-// the same as world/ground.js
+// where you land) and on the puzzle pads; the same as world/ground.js
 float duneAt(vec2 xz) {
   return (fbmN(xz * 0.045, 3) - 0.5) * 2.0 * uDunes * smoothstep(${config.world.sand.dunesFrom.toFixed(2)}, ${config.world.sand.dunesTo.toFixed(2)}, length(xz)) * padAt(xz);
 }
+`
+
+const VERT = /* glsl */ `
+varying vec3 vWorld;
+varying vec3 vNormal;
+varying float vPad;   // 1 = plain sand, 0 = on a puzzle site's flat pad
+${NOISE}
+${SAND_HEIGHT}
 void main() {
   vec4 wp = modelMatrix * vec4(position, 1.0);
   // a smooth normal from the mounds' own slope (not from the triangles:
@@ -100,6 +103,12 @@ uniform float uGrain;
 uniform vec4 uSparkle;     // strength, radius (m), share of cells, reach (m)
 uniform float uRippleReach;
 uniform float uLanternSand;
+uniform sampler2D uSandColor;
+uniform sampler2D uSandNormal;
+uniform sampler2D uSandOrm;
+uniform vec4 uSandTex;     // 1 / its tile (m), 1 / its fine tile, how much it shows, how far (m)
+uniform float uSandNormalK;
+uniform float uTexBias;
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying float vPad;
@@ -195,6 +204,27 @@ void main() {
               + (vnoise(p * 23.0) - 0.5) * uGrain * 0.8 * (1.0 - smoothstep(0.01, 0.03, px));
   float patches = smoothstep(0.25, 0.8, fbmN(p * 0.09 + 11.0, 2));
   vec3 base = mix(uDark, uSand, clamp(0.31 + 0.5 * patches + grain, 0.0, 1.0));
+  // the real sand texture (Run 9, CC0): near you, at two tile sizes (no
+  // visible repeat), keeping the painted sand's light and dark patches; its
+  // bumps and creases too. Explicit gradients (the quality's texture bias).
+  vec2 dpx = dFdx(p);
+  vec2 dpy = dFdy(p);
+  float tk = (1.0 - smoothstep(uSandTex.w * 0.45, uSandTex.w, dist)) * uSandTex.z;
+  if (tk > 0.0) {
+    float kb = exp2(uTexBias);
+    vec2 uv1 = p * uSandTex.x;
+    vec2 uv2 = p * uSandTex.y + vec2(0.37, 0.71);
+    vec3 t1 = textureGrad(uSandColor, uv1, dpx * uSandTex.x * kb, dpy * uSandTex.x * kb).rgb;
+    vec3 t2 = textureGrad(uSandColor, uv2, dpx * uSandTex.y * kb, dpy * uSandTex.y * kb).rgb;
+    vec3 tcol = mix(t1, t2, 0.45);
+    float tl = dot(tcol, vec3(0.3, 0.59, 0.11));
+    vec3 tinted = tcol / max(tl, 0.05) * dot(base, vec3(0.3, 0.59, 0.11)) * (0.75 + 0.5 * tl / 0.42);
+    base = mix(base, tinted, tk);
+    vec2 tn = (textureGrad(uSandNormal, uv2, dpx * uSandTex.y * kb, dpy * uSandTex.y * kb).xy * 2.0 - 1.0) * uSandNormalK;
+    n = normalize(n + vec3(tn.x, 0.0, tn.y) * tk);
+    float ao = textureGrad(uSandOrm, uv1, dpx * uSandTex.x * kb, dpy * uSandTex.x * kb).r;
+    base *= mix(1.0, ao, 0.6 * tk);
+  }
   // light from the surface above: ridges facing up are lit, slopes are shaded
   float sky = clamp(dot(n, normalize(vec3(0.25, 1.0, 0.35))), 0.0, 1.0);
   vec3 col = base * (0.10 + 0.30 * sky * sky);
@@ -313,6 +343,9 @@ export default function Sand({ quality, water, sectors }) {
     () => ({
       ...water,
       ...LIGHT_UNIFORMS,
+      ...ASSET_UNIFORMS,
+      uSandTex: { value: [1 / config.materials.sand.tile, 1 / config.materials.sand.detailTile, config.materials.sand.strength, config.materials.sand.reach] },
+      uSandNormalK: { value: config.materials.sand.normal },
       uLanternSand: { value: config.lantern.sandLight },
       uTime: { value: 0 },
       uClock: { value: 0 },
