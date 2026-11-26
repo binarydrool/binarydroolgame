@@ -61,6 +61,16 @@ export function gatePulse(t) {
   return 1 + g.pulseAmount * Math.sin((t / g.pulseSeconds) * Math.PI * 2)
 }
 
+// How far you can see: past this distance things are cullFog deep in the
+// fog (fogAmount = 1 − exp(−(density·d)²)), so they are not drawn at all.
+export function fogClear() {
+  return Math.sqrt(-Math.log(1 - config.performance.cullFog)) / config.world.fog.density
+}
+// Is something standing around the Gate's axis, out to `reach` meters, still in sight?
+export function nearGate(camera, reach) {
+  return Math.hypot(camera.position.x, camera.position.z) - reach < fogClear()
+}
+
 // A plain vertex shader that hands the world position to the fragment shader.
 export const WORLD_VERT = /* glsl */ `
 varying vec2 vUv;

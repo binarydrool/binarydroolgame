@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import config from '../game.config.js'
-import { stats } from './quality.js'
+import { onFrame, pace } from './loop.js'
+import { live } from './live.js'
 
 // Small frame rate meter in the corner (copied from the portal's FpsMeter).
 // Press F (performance.fpsMeterKey) to show or hide it. Add ?perf to the
-// address for the fuller meter, on from the start: frame rate, quality
-// level, long tasks (the page busy for over 50 ms at a time: each one is a
-// stutter) and lost 3D contexts. Without ?perf none of that is set up.
+// address for the fuller meter, on from the start: the target and real frame
+// rate, the screen's refresh, frame pacing (how evenly the frames arrive),
+// the quality level, long tasks (the page busy for over 50 ms at a time:
+// each one is a stutter) and lost 3D contexts. It updates twice a second,
+// on the frame loop's own beat (no timers).
 const PERF = typeof location !== 'undefined' && /[?&]perf\b/.test(location.search)
 
 export default function PerfMeter() {
@@ -38,23 +41,33 @@ export default function PerfMeter() {
       watch.observe({ type: 'longtask', buffered: true })
     } else if (PERF) longTasks = 'n/a (Chrome and Edge only)'
 
-    // updates twice a second on a timer (no extra animation loop)
-    let t0 = performance.now()
-    let f0 = stats.frames
-    const id = setInterval(() => {
-      const now = performance.now()
-      const secs = (now - t0) / 1000
-      let text = stats.running ? `${Math.round((stats.frames - f0) / secs)} fps · ${stats.level} · ${stats.scene}` : 'paused'
+    let shown = 0
+    const show = (now) => {
+      if (!el.current) return
+      if (now < 0) {
+        el.current.textContent = 'paused'
+        return
+      }
+      if (now - shown < 500) return
+      shown = now
+      let text = `${Math.round(pace.fps)} fps · ${pace.level}`
       if (PERF) {
         const lt = typeof longTasks === 'number' ? `${longTasks}${longTasks ? ` (max ${Math.round(longest)} ms)` : ''}` : longTasks
-        text += `\nlong tasks >50ms: ${lt}\ncontext lost: ${stats.contextLosses}`
+        text =
+          `target ${pace.targetFps} fps · real ${pace.fps.toFixed(1)} fps\n` +
+          `screen ${Math.round(pace.refreshHz)} Hz · drawing every ${pace.divider === 1 ? 'refresh' : `${pace.divider} refreshes`}\n` +
+          `pacing ${Math.round(pace.even * 100)}% on beat · jitter ${pace.jitterMs.toFixed(2)} ms\n` +
+          `quality ${pace.level} (step ${pace.step + 1} of ${pace.ladder.length})\n` +
+          `sectors near: ${live.near ? `${live.near.full.length} full · ${live.near.cheap.length} cheap` : '—'}\n` +
+          `clock ${pace.time.toFixed(0)} s${pace.drift ? ` (wrapped ${pace.drift.toFixed(0)} s)` : ''}\n` +
+          `long tasks >50ms: ${lt}\ncontext lost: ${pace.contextLosses}`
       }
-      if (el.current) el.current.textContent = text
-      t0 = now
-      f0 = stats.frames
-    }, 500)
+      el.current.textContent = text
+    }
+    const off = onFrame(show)
+    if (!pace.running) show(-1)
     return () => {
-      clearInterval(id)
+      off()
       watch?.disconnect()
     }
   }, [on])

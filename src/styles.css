@@ -65,9 +65,6 @@ body,
   background: transparent; /* the hole in the painting shows the world */
   pointer-events: none;
 }
-.frame.is-hover {
-  cursor: pointer;
-}
 /* the still picture: shows at once, the live painting fades in over it */
 .frame-poster {
   position: absolute;
@@ -95,48 +92,6 @@ body,
 }
 .frame-canvas.is-in {
   opacity: 1;
-}
-
-/* "click him" */
-.frame-hint {
-  position: absolute;
-  z-index: 3;
-  transform: translate(0, -50%);
-  font-family: var(--display);
-  font-style: italic;
-  letter-spacing: 0.04em;
-  color: var(--gold-pale);
-  text-shadow: 0 0 12px rgba(255, 210, 122, 0.55), 0 0 2px rgba(0, 0, 0, 0.8);
-  white-space: nowrap;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 1.6s ease;
-}
-.frame-hint::before {
-  content: '';
-  display: inline-block;
-  width: 1.6em;
-  height: 1px;
-  margin-right: 0.5em;
-  vertical-align: middle;
-  background: linear-gradient(90deg, transparent, rgba(255, 241, 207, 0.7));
-}
-.frame-hint.is-in {
-  opacity: 0.78;
-  animation: hint-breathe 4.5s ease-in-out 1.6s infinite;
-}
-.frame-hint.is-in.is-hover {
-  opacity: 1;
-  animation: none;
-}
-@keyframes hint-breathe {
-  0%,
-  100% {
-    opacity: 0.78;
-  }
-  50% {
-    opacity: 0.42;
-  }
 }
 
 /* ── in the world ──────────────────────────────────────────────── */
@@ -219,7 +174,7 @@ body,
 .perf-meter {
   position: fixed;
   right: 10px;
-  bottom: 10px;
+  top: 10px;
   z-index: 1000;
   padding: 4px 8px;
   border-radius: 6px;
@@ -231,4 +186,232 @@ body,
 .perf-meter.is-perf {
   white-space: pre;
   line-height: 1.35;
+}
+
+/* ── the maps (UN emblem style, in the portal's colors) ─────────── */
+.disc {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  --pulse: 0.5;
+}
+.disc-rim-glow {
+  fill: none;
+  stroke: rgba(255, 210, 122, 0.22);
+  stroke-width: 2.2;
+}
+.disc-sea {
+  stroke: rgba(255, 241, 207, 0.55);
+  stroke-width: 0.7;
+}
+.sec {
+  stroke: none;
+  transition: fill 0.6s ease;
+}
+.sec.is-locked {
+  fill: #010a0f;
+  fill-opacity: 0.55;
+}
+.sec.is-open {
+  fill: #e8d9b0;
+  fill-opacity: 0.22;
+}
+.sec.is-new {
+  fill: var(--gold);
+  fill-opacity: calc(0.18 + 0.5 * var(--pulse));
+}
+.sec.is-solved.bit-1 {
+  fill: var(--gold);
+  fill-opacity: 0.72;
+}
+.sec.is-solved.bit-0 {
+  fill: #6f9fd0;
+  fill-opacity: 0.5;
+}
+.disc-line {
+  fill: none;
+  stroke: rgba(255, 241, 207, 0.34);
+  stroke-width: 0.45;
+}
+.disc-line.is-edge {
+  stroke: rgba(255, 241, 207, 0.6);
+  stroke-width: 0.8;
+}
+.disc-north {
+  fill: var(--gold-pale);
+  font-family: var(--display);
+  font-style: italic;
+  font-size: 7px;
+  text-anchor: middle;
+  dominant-baseline: central;
+  opacity: 0.85;
+}
+.you-halo {
+  fill: rgba(255, 241, 207, 0.16);
+}
+.you-arrow {
+  fill: #fffaf0;
+  stroke: rgba(2, 20, 29, 0.85);
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+}
+.you-dot {
+  fill: var(--gold);
+}
+
+.legend-map {
+  position: absolute;
+  z-index: 6;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px rgba(255, 210, 122, 0.18),
+    0 0 26px rgba(255, 210, 122, 0.14),
+    0 6px 30px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+  opacity: 0.94;
+  transition: opacity 0.3s ease;
+  animation: fade-in 1.2s ease both;
+}
+.legend-map.is-hidden {
+  opacity: 0;
+}
+
+.full-map {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse at 50% 50%, rgba(2, 20, 29, 0.55), rgba(1, 10, 15, 0.82));
+  cursor: pointer;
+  animation: fade-in 0.35s ease both;
+}
+.full-map-inner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 34px;
+  cursor: default;
+}
+.full-map-disc {
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px rgba(255, 210, 122, 0.2),
+    0 0 60px rgba(255, 210, 122, 0.16),
+    0 10px 60px rgba(0, 0, 0, 0.6);
+}
+.label {
+  fill: var(--gold-pale);
+  font-family: var(--display);
+  text-anchor: middle;
+  dominant-baseline: central;
+  paint-order: stroke;
+  stroke: rgba(1, 10, 15, 0.7);
+  stroke-width: 0.6px;
+}
+.label.is-locked {
+  fill: var(--ink-dim);
+  opacity: 0.6;
+  font-family: var(--mono);
+}
+.label.is-gate {
+  fill: #2a1a05;
+  stroke: rgba(255, 241, 207, 0.6);
+  font-style: italic;
+  font-size: 4.2px;
+}
+.label-bit {
+  font-family: var(--mono);
+  font-size: 0.8em;
+  opacity: 0.85;
+}
+.full-map-side {
+  width: 190px;
+  font-family: var(--sans);
+  color: var(--ink);
+}
+.full-map-side h2 {
+  margin: 0 0 14px;
+  font: italic 400 30px/1.1 var(--display);
+  color: var(--gold-pale);
+  text-shadow: 0 0 14px rgba(255, 210, 122, 0.45);
+}
+.full-map-side dl {
+  margin: 0 0 18px;
+}
+.full-map-side dl div {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(255, 241, 207, 0.14);
+}
+.full-map-side dt {
+  color: var(--ink-dim);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+}
+.full-map-side dd {
+  margin: 0;
+  font-family: var(--mono);
+  color: var(--gold);
+}
+.full-map-key {
+  list-style: none;
+  margin: 0 0 18px;
+  padding: 0;
+  font-size: 13px;
+  color: var(--ink-dim);
+}
+.full-map-key li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 3px 0;
+}
+.chip {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 241, 207, 0.45);
+}
+.chip.is-locked {
+  background: #010a0f;
+}
+.chip.is-new {
+  background: var(--gold);
+  animation: chip-pulse 2.4s ease-in-out infinite;
+}
+.chip.is-open {
+  background: rgba(232, 217, 176, 0.35);
+}
+.chip.bit-1 {
+  background: rgba(255, 210, 122, 0.8);
+}
+.chip.bit-0 {
+  background: rgba(111, 159, 208, 0.6);
+}
+@keyframes chip-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+.full-map-help {
+  margin: 0 0 14px;
+  font: italic 15px/1.45 var(--display);
+  color: var(--gold-pale);
+  opacity: 0.8;
+}
+.full-map-close {
+  padding: 6px 16px;
+  border: 1px solid rgba(255, 210, 122, 0.45);
+  border-radius: 999px;
+  background: rgba(2, 20, 29, 0.6);
+  color: var(--gold-pale);
+  font: italic 15px var(--display);
+  cursor: pointer;
+}
+.full-map-close:hover {
+  border-color: rgba(255, 210, 122, 0.85);
 }

@@ -1,12 +1,11 @@
-// (Copied from the portal: artifacts/src/portal/layers/Figure.jsx. Game change:
-// his rim light brightens while the mouse is over him, manHover.)
+// (Copied from the portal: artifacts/src/portal/layers/Figure.jsx.)
 // LAYER: the man, cut out of the picture (src/assets/figure-*.png, made by
 // npm run cutout), redrawn on top with the gate's light rimming his edges
 // and breathing with the gate. Settings: config.figure
 // He NEVER moves: no parallax, no lean, no sway (Portal.jsx pins this
 // layer, and the picture he stands on). Under his feet the clean plate keeps
 // the real picture (npm run cutout), so his real shadow touches his soles.
-import { useMemo, useRef } from 'react'
+import { useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { usePortal, useLayer, color, gatePulse, introTime, beat, smooth } from '../layout.js'
 import { useShader } from '../glsl.js'
@@ -64,7 +63,7 @@ void main() {
 `
 
 export default function Figure() {
-  const { layout, lay, textures, timeScale, quality, intro, config, manHover } = usePortal()
+  const { layout, lay, textures, timeScale, quality, intro, config } = usePortal()
   const { order, settings: s } = useLayer()
   const box = layout.rect(lay.figure)
   const gs = usePortal().config.gateSky
@@ -91,9 +90,7 @@ export default function Figure() {
   const sh = box.h * 0.12
   const soleY = layout.pt(50, lay.figure.bottom - 0.5)[1] // his soles, just above the box's bottom
 
-  const hoverK = useRef(0)
-  useFrame((state, dt) => {
-    hoverK.current += ((manHover?.current ?? 0) - hoverK.current) * Math.min(1, dt * 6)
+  useFrame((state) => {
     const t = state.clock.elapsedTime * timeScale
     const pulse = s.pulse ? gatePulse(t, gs.pulseSeconds, gs.pulseAmount * 2.2) : 1
     // the opening: a dark silhouette until the gate light reaches him
@@ -103,7 +100,7 @@ export default function Figure() {
     const lit = smooth(Math.min(1, Math.max(0, (open - 0.15) / 0.75)))
     uniforms.uLight.value = (ic.darkLevel ?? 0.14) * 0.5 + (1 - (ic.darkLevel ?? 0.14) * 0.5) * lit
     uniforms.uShut.value = 1 - lit
-    uniforms.uRim.value = s.rimStrength * pulse * lit * (1 + hoverK.current)
+    uniforms.uRim.value = s.rimStrength * pulse * lit
     uniforms.uRimWidth.value = s.rimWidth
     uniforms.uUvRect.value = layout.uvRect(lay.figure)
   })

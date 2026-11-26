@@ -1,9 +1,9 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { AdditiveBlending, Color, InstancedBufferAttribute, InstancedBufferGeometry, PlaneGeometry } from 'three'
 import config from '../game.config.js'
 import { makeDigitAtlas, clusterShare } from '../frame/layers/BinaryColumns.jsx'
-import { NOISE, WATER, rand, useMaterial } from './shaders.js'
+import { NOISE, WATER, nearGate, rand, useMaterial } from './shaders.js'
 
 // THE BINARY near the Gate: columns of falling 0s and 1s standing in a ring
 // around the column, crowded toward it, like the portal's pillars. Each
@@ -95,6 +95,7 @@ void main() {
 export default function BinaryRain({ quality, water }) {
   const b = config.world.binary
   const R = config.world.gate.radius
+  const ref = useRef()
   const atlas = useMemo(() => makeDigitAtlas(), [])
   useEffect(() => () => atlas.dispose(), [atlas])
 
@@ -147,6 +148,7 @@ export default function BinaryRain({ quality, water }) {
   )
   useFrame((state) => {
     uniforms.uTime.value = state.clock.elapsedTime
+    ref.current.visible = nearGate(state.camera, R + b.innerGap + b.spread)
   })
-  return <mesh geometry={geometry} material={material} renderOrder={30} frustumCulled={false} />
+  return <mesh ref={ref} geometry={geometry} material={material} renderOrder={30} frustumCulled={false} />
 }

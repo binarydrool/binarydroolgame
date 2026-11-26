@@ -22,9 +22,7 @@ const GOLD = '#ffd27a' // the gate's warm gold
 const config = {
   // ── THE OPENING: the painted frame, then the glide into his eyes ──────
   opening: {
-    hint: 'click him', // the soft words near the man
-    hintAt: { x: 57.5, y: 70 }, // where the hint sits (percent of the picture)
-    hintDelay: 1.2, // seconds after the painting shows before the hint fades in
+    autoStartDelay: 1.5, // seconds the painting holds once the 3D world is ready, then the glide starts on its own (a click or any key starts it sooner)
     glideSeconds: 2.5, // how long the glide into his eyes takes
     glideCurve: 2.2, // how it eases: 1 = steady, 2 = gentle start and landing, 3 = slower start and longer landing
     endPitch: 10, // where you look at the end of the glide (degrees; + = a little up toward the gate)
@@ -48,10 +46,6 @@ const config = {
       soles: 86.9, // where his soles meet the sand
       eyes: { x: 49.6, y: 62.6 }, // the middle of his head (his eyes, seen from behind)
     },
-    // The man's click area follows his real shape (the cutout picture).
-    clickAlpha: 0.3, // how solid a pixel of him must be to count (0 to 1)
-    clickPadding: 0.4, // extra grab room around his edges (percent of the picture width)
-    hoverGlow: 0.7, // how much brighter his rim light gets when the mouse is over him
   },
 
   // ── THE PLAYER ───────────────────────────────────────────────────────
@@ -66,10 +60,43 @@ const config = {
     gateClearance: 0.7, // how close you can get to the gate column's surface (meters)
   },
 
-  // ── THE WORLD (Milestone 1: the area around the Gate) ─────────────────
+  // ── THE WORLD: the whole disc ────────────────────────────────────────
   world: {
-    radius: 38, // the invisible wall: how far from the gate you can walk (meters, about one ring out)
+    // The disc, shaped like the UN emblem map: the Gate area in the middle,
+    // then 4 rings of 8 slices. Ring 4 is next to the Gate, Ring 1 is the
+    // outer edge. Slice 1 sits straight ahead of where you land (north) and
+    // the slices go clockwise as seen from the dome.
+    disc: {
+      gateRadius: 40, // the Gate area (sector 33) reaches this far from the center (meters)
+      ringWidth: 45, // how wide each ring is (meters); 40 + 4 × 45 = the edge at 220 m
+      rings: 4, // rings around the Gate (each one is a byte: L, O, V, E)
+      slices: 8, // slices in each ring (each one is a bit)
+    },
+    wallInset: 1, // the invisible wall stands this far inside the disc's edge (meters)
     wallSoftness: 2, // the last meters before the wall slow you down gently
+
+    // The sector borders and how each sector looks by its state
+    // (locked, new, open, solved). Colors are added light on the sand.
+    sectors: {
+      seamWidth: 0.07, // the glowing seam line in the sand (meters wide)
+      seamHalo: 0.9, // the soft glow around a seam (meters)
+      seamColor: '#9fd8e6', // a locked or plain seam: faint sea-glass, like the UN map's lines
+      seamStrength: 0.22, // how bright a plain seam is (0 = hidden)
+      seamReach: 34, // seams fade out by this distance from you (meters); the fog finishes the job
+      lockedDark: 0.22, // locked sectors are this much darker (0 = same as the Gate area, 1 = black)
+      lockedCaustics: 0.55, // ...and their moving light is this strong (1 = normal): dark and quiet
+      oneColor: GOLD, // a solved 1 bit glows gold
+      zeroColor: '#6f9fd0', // a solved 0 bit glows a cool dim blue
+      openColor: '#e8d9b0', // open (unlocked, not solved yet): a pale steady glow
+      seamSolved: 0.9, // how bright a solved sector's seams are
+      floorSolved: 0.07, // the soft glow over a solved sector's floor
+      floorNew: 0.09, // the floor glow of a new sector at the top of its pulse
+      seamNew: 1.1, // the seams of a new sector at the top of its pulse
+      floorOpen: 0.035, // the floor glow of an open sector
+      seamOpen: 0.5, // the seams of an open sector
+      newPulseSeconds: 2.4, // one pulse of a new sector takes this long
+      edgeDark: 0.35, // the sand past the disc's edge is this much darker
+    },
 
     fog: {
       color: SEA_FOG, // what distance fades into
@@ -85,14 +112,14 @@ const config = {
     },
 
     sand: {
-      size: 260, // how far the sand reaches (meters across; well past the wall, so fog hides its end)
+      size: 200, // the sand is a square this big (meters) that travels with you, so the fog always hides its end
       color: '#8a7f63', // dry sand color
       darkColor: '#2c2b25', // the dark sand in the troughs
       rippleHeight: 0.07, // how tall the ripples are (meters)
       rippleSize: 1.6, // meters between ripples
       dunes: 0.35, // the slow rolling mounds (meters tall)
       caustics: 0.75, // the moving light patterns on the sand (0 = none, 1 = strong)
-      causticsSpeed: 1, // how fast they wobble
+      causticsSpeed: 1, // how fast they wobble (at 1 their pattern loops every 300 s, so the long-run time wrap never shows)
       causticsSize: 3.2, // meters across one light cell
       causticsColor: '#ffe2a0', // warm sunlight
       gateLight: 1.3, // the gate's gold light pooled on the sand around it
@@ -160,16 +187,18 @@ const config = {
 
     // Light shafts from the surface, done cheaply with soft glowing planes.
     rays: {
-      count: 14, // how many shafts
+      count: 22, // how many shafts (in the square around you, see range)
       strength: 0.16, // brightness (0 to 1)
       color: '#7fd6e0', // sea-glass blue (same as the portal)
       width: 3.5, // meters across at the top
       speed: 1, // how fast they sway and fade
+      range: 70, // they stand in a square this big around you (meters) and wrap around it, so you meet them anywhere on the disc
     },
 
-    // A faint hint of the dome high above the world.
+    // A faint hint of the dome high above the world. It is centered on the
+    // Gate and closes over the whole disc.
     dome: {
-      radius: 160, // meters
+      radius: 250, // meters (a bit past the disc's edge)
       color: '#5fb8c8', // the faint lines
       strength: 0.08, // how visible (0 = hidden)
       lines: 16, // meridians around the dome
@@ -186,16 +215,31 @@ const config = {
   },
 
   // ── PERFORMANCE ─────────────────────────────────────────────────────
+  // Frames come from requestAnimationFrame, on the display's own beat. On a
+  // 60 Hz screen every refresh is drawn; on 120 Hz (ProMotion) every other
+  // one, so frames stay evenly spaced. The auto quality ladder: 60 fps at
+  // high → medium → low, and only then low at 30 fps.
   performance: {
-    maxFps: 30, // frames per second, at most (60 = smoother, hotter)
+    targetFps: 60, // frames per second while things run well (never more)
+    fallbackFps: 30, // the last step of the ladder: low quality at this rate (still evenly paced)
     maxPixelRatio: 1.5, // sharpness cap on retina screens (1 = fastest, 2 = sharpest)
     effectsResolution: 0.5, // the glow (bloom) is worked out at this fraction of the screen size
     quality: 'auto', // 'auto' = start high and step down by itself if frames drop. Or force 'high', 'medium', 'low'
-    autoDropBelowFps: 24, // auto steps down a level when the frame rate stays under this...
-    autoDropAfterSeconds: 2, // ...for this long (it never steps back up in the same visit)
+    dropBelowFps: 52, // a step down when the frame rate stays under this (at a 60 target; scaled for 30)...
+    dropAfterSeconds: 2, // ...for this long
+    graceSeconds: 3, // after a quality change (or a pause), wait this long before judging again
+    stepUpAfterSeconds: 90, // a step back up is tried only after this long fully smooth
+    stepUpTrial: 12, // a step up that drops again within this many seconds is undone...
+    stepUpBackoff: 4, // ...and the next try at that step waits this many times longer
+    stepUpTries: 2, // after this many failed tries at a step, it is not tried again this visit
+    rebaseAfterSeconds: 900, // the animation clock is wrapped back (by whole 300 s loops) when the tab comes back or the map opens past this...
+    rebaseForceSeconds: 14400, // ...and at the latest after this long (4 hours), so shader times stay small and precise
     fpsMeterKey: 'f', // press to show or hide the frame rate meter (?perf in the address shows the full one)
     minWidth: 900, // below this window size a "make the window bigger" note shows (and nothing draws)
     minHeight: 600,
+    cullFog: 0.997, // things this deep in the fog (0 to 1) are not drawn at all: the Gate's column, binary and orb when you're far out
+    detailRange: 30, // sectors within this many meters of you get full detail (M3 hangs holograms on this)
+    cheapRange: 70, // ...within this, cheap detail; beyond it, none
   },
 
   // What each quality level does.
@@ -207,6 +251,18 @@ const config = {
     high: { pixelRatio: 1.5, bloom: true, bloomLevels: 5, detail: 2, binary: 1, bits: 1, sand: 200, particles: 1, columns: 1, edges: 1 },
     medium: { pixelRatio: 1.25, bloom: true, bloomLevels: 4, detail: 1, binary: 0.65, bits: 0.55, sand: 140, particles: 0.5, columns: 0.65, edges: 0.6 },
     low: { pixelRatio: 1, bloom: false, bloomLevels: 3, detail: 0, binary: 0.4, bits: 0.3, sand: 90, particles: 0.2, columns: 0.4, edges: 0.35 },
+  },
+
+  // ── THE MAPS ─────────────────────────────────────────────────────────
+  // The legend map (bottom right, always on) and the full map (M).
+  map: {
+    legendSize: 172, // the corner map's diameter (CSS pixels)
+    legendMargin: 22, // its distance from the window's corner (pixels)
+    legendHz: 15, // how often your dot and arrow move on it (times a second)
+    fullSize: 0.82, // the full map's diameter (share of the window's height)
+    fullMaxSize: 760, // ...but never more than this (pixels)
+    key: 'm', // opens and closes the full map (Esc closes it too)
+    gems: 7, // gems needed to lift the pulley (shown as 0 / 7 for now)
   },
 
   // ── THE PAINTED FRAME (the portal's finished look) ────────────────────

@@ -1,8 +1,8 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Color, CylinderGeometry } from 'three'
 import config from '../game.config.js'
-import { NOISE, WATER, WORLD_VERT, gatePulse, useMaterial } from './shaders.js'
+import { NOISE, WATER, WORLD_VERT, gatePulse, nearGate, useMaterial } from './shaders.js'
 
 // THE GATE: the portal's glowing doorway, now a tall round column you can
 // walk all the way around. Its clouds are the portal's recipe (gateSky in
@@ -122,6 +122,7 @@ void main() {
 export default function GateColumn({ quality, water, image }) {
   const g = config.world.gate
   const o = config.world.orb
+  const ref = useRef()
   const geometry = useMemo(() => {
     // thetaStart = PI: the texture's seam sits at the back, its middle faces the start
     const geo = new CylinderGeometry(g.radius, g.radius, g.height, quality.detail >= 2 ? 96 : 64, 24, true, Math.PI, Math.PI * 2)
@@ -178,8 +179,10 @@ export default function GateColumn({ quality, water, image }) {
     const t = state.clock.elapsedTime
     uniforms.uTime.value = t * g.speed
     water.uPulse.value = gatePulse(t)
+    // far out on the disc the fog hides it completely: skip it
+    ref.current.visible = nearGate(state.camera, g.radius)
   })
 
   // drawn after the orb (which sits inside it), so the orb glows through
-  return <mesh geometry={geometry} material={material} renderOrder={20} />
+  return <mesh ref={ref} geometry={geometry} material={material} renderOrder={20} />
 }

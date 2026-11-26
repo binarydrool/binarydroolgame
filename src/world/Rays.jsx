@@ -6,22 +6,29 @@ import { NOISE, WATER, rand, useMaterial } from './shaders.js'
 
 // LIGHT RAYS from the surface, done cheaply: a handful of tall soft glowing
 // cards (wider at the top, fading out before the sand) that turn to face
-// you, sway a little and slowly brighten and fade. One draw call.
+// you, sway a little and slowly brighten and fade. They stand in a square
+// around you and wrap around it (fading out near its edge), so you meet
+// them anywhere on the disc. One draw call.
 // Settings: config.world.rays
 
 const VERT = /* glsl */ `
 attribute vec4 aRay;   // x, z, lean, seed
 uniform float uWidth;
 uniform float uTime;
+uniform float uRange;
 varying vec2 vUv;
 varying float vSeed;
 varying vec3 vWorld;
+varying float vWrap;
 void main() {
   vUv = uv;
   vSeed = aRay.w;
   float h = 46.0;
   float y = (position.y + 0.5) * h;
-  vec3 c = vec3(aRay.x, 0.0, aRay.y);
+  vec2 hb = vec2(uRange * 0.5);
+  vec2 rel = mod(aRay.xy - cameraPosition.xz + hb, vec2(uRange)) - hb;
+  vWrap = 1.0 - smoothstep(uRange * 0.32, uRange * 0.48, max(abs(rel.x), abs(rel.y)));
+  vec3 c = vec3(cameraPosition.x + rel.x, 0.0, cameraPosition.z + rel.y);
   vec2 toCam = normalize(cameraPosition.xz - c.xz + vec2(1e-4));
   vec3 right = vec3(toCam.y, 0.0, -toCam.x);
   float sway = sin(uTime * 0.07 + aRay.w * 9.0) * 1.5;
@@ -39,6 +46,7 @@ uniform vec3 uColor;
 varying vec2 vUv;
 varying float vSeed;
 varying vec3 vWorld;
+varying float vWrap;
 ${NOISE}
 ${WATER}
 void main() {
@@ -48,7 +56,7 @@ void main() {
   float down = smoothstep(0.02, 0.45, vUv.y) * (1.0 - smoothstep(0.85, 1.0, vUv.y));
   float life = 0.35 + 0.65 * smoothstep(0.2, 0.9, vnoise(vec2(uTime * 0.05 + vSeed * 7.0, vSeed)));
   float dist = length(vWorld - cameraPosition);
-  float a = across * streaks * down * life * uStrength * (1.0 - fogAmount(dist * 0.6)) * smoothstep(1.0, 5.0, dist);
+  float a = across * streaks * down * life * uStrength * (1.0 - fogAmount(dist * 0.6)) * smoothstep(1.0, 5.0, dist) * vWrap;
   gl_FragColor = vec4(uColor * a, 1.0);
 }
 `
@@ -59,9 +67,7 @@ export default function Rays({ water }) {
     const r = rand(99)
     const data = []
     for (let i = 0; i < s.count; i++) {
-      const ang = r() * Math.PI * 2
-      const rad = 5 + r() * 26
-      data.push(Math.sin(ang) * rad, Math.cos(ang) * rad, (r() - 0.5) * 8, r() * 10)
+      data.push((r() - 0.5) * s.range, (r() - 0.5) * s.range, (r() - 0.5) * 8, r() * 10)
     }
     const plane = new PlaneGeometry(1, 1, 1, 1)
     const geo = new InstancedBufferGeometry()
@@ -74,7 +80,7 @@ export default function Rays({ water }) {
   }, [s])
   useEffect(() => () => geometry.dispose(), [geometry])
   const uniforms = useMemo(
-    () => ({ ...water, uTime: { value: 0 }, uWidth: { value: s.width }, uStrength: { value: s.strength }, uColor: { value: new Color(s.color) } }),
+    () => ({ ...water, uTime: { value: 0 }, uWidth: { value: s.width }, uRange: { value: s.range }, uStrength: { value: s.strength }, uColor: { value: new Color(s.color) } }),
     [water, s],
   )
   const material = useMaterial(

@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useThree } from '@react-three/fiber'
-import { stats } from './quality.js'
+import { pace } from './loop.js'
 
 // Counts the browser taking a canvas's 3D context away (for ?perf). The
 // listener goes when the canvas unmounts, before R3F releases the context on
@@ -11,7 +11,7 @@ export default function ContextWatch({ onLost }) {
     const canvas = gl.domElement
     const lost = (e) => {
       e.preventDefault()
-      stats.contextLosses++
+      pace.contextLosses++
       onLost?.()
     }
     canvas.addEventListener('webglcontextlost', lost)

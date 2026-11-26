@@ -72,6 +72,8 @@ export function solveStart(vw = window.innerWidth, vh = window.innerHeight) {
   // the man's sideways spot, so his painted head and his 3D head agree
   const manX = (ex - px0) / f / near
   return {
+    w: vw,
+    h: vh,
     fov,
     position: [0, hc, zc],
     offset: [vw / 2 - px0, vh / 2 - py0], // the view offset that puts the principal point at (px0, py0)

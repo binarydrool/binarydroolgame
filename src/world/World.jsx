@@ -17,12 +17,15 @@ import Rays from './Rays.jsx'
 import Bits from './Bits.jsx'
 import Post from './Post.jsx'
 import Player from './Player.jsx'
+import { detailOf } from '../sectors/nearby.js'
+import { live } from '../engine/live.js'
 
-// THE 3D WORLD (Milestone 1: the area around the Gate). It sits under the
-// painted frame from the start, draws a few frames to get ready, then waits
-// until the man is clicked. Draw order (renderOrder): water backdrop, sand,
-// orb, gate column, the man (glide only), binary, rays, floating bits.
-export default function World({ level, quality, running, primary, onSlow, onReady, onGlideDone, onLock }) {
+// THE 3D WORLD: the whole disc (the Gate area and the 4 rings of sectors).
+// It sits under the painted frame from the start, draws a few frames to get
+// ready, then rests until the glide starts. Draw order (renderOrder): water
+// backdrop, sand (with the sector seams and looks), orb, gate column, the
+// man (glide only), binary, rays, floating bits.
+export default function World({ quality, sectors, running, onReady, onGlideDone, onLock }) {
   return (
     <Canvas
       className="world-canvas"
@@ -35,15 +38,15 @@ export default function World({ level, quality, running, primary, onSlow, onRead
       onCreated={({ gl }) => gl.setClearColor(config.world.water.bottom)}
     >
       <ContextWatch />
-      <FrameDriver running={running} primary={primary} name="world" level={level} onSlow={onSlow} />
+      <FrameDriver running={running} />
       <Suspense fallback={null}>
-        <Scene quality={quality} onReady={onReady} onGlideDone={onGlideDone} onLock={onLock} />
+        <Scene quality={quality} sectors={sectors} onReady={onReady} onGlideDone={onGlideDone} onLock={onLock} />
       </Suspense>
     </Canvas>
   )
 }
 
-function Scene({ quality, onReady, onGlideDone, onLock }) {
+function Scene({ quality, sectors, onReady, onGlideDone, onLock }) {
   const [image, figure] = useLoader(TextureLoader, [cleanUrl, figureUrl])
   const water = useMemo(() => makeWaterUniforms(), [])
   // ready once a couple of real frames are drawn (shaders compiled)
@@ -55,7 +58,7 @@ function Scene({ quality, onReady, onGlideDone, onLock }) {
     <>
       <Player onGlideDone={onGlideDone} onLock={onLock} />
       <Backdrop water={water} />
-      <Sand quality={quality} water={water} />
+      <Sand quality={quality} water={water} sectors={sectors} />
       <Orb quality={quality} />
       <GateColumn quality={quality} water={water} image={image} />
       <Man water={water} figure={figure} />
@@ -63,6 +66,25 @@ function Scene({ quality, onReady, onGlideDone, onLock }) {
       <Rays water={water} />
       <Bits quality={quality} water={water} />
       <Post quality={quality} />
+      <SectorLod sectors={sectors} />
     </>
   )
+}
+
+// Which sectors are near enough for detail (sectors/nearby.js), four times
+// a second. Kept in live.near for the ?perf meter and for M3's holograms.
+function SectorLod({ sectors }) {
+  const next = useRef(0)
+  useFrame((state) => {
+    const t = state.clock.elapsedTime
+    if (t < next.current && next.current - t < 1) return // (the second test: the clock was wrapped back)
+    next.current = t + 0.25
+    const near = { full: [], cheap: [] }
+    for (const s of sectors) {
+      const d = detailOf(s, live.x, live.z)
+      if (d !== 'none') near[d].push(s.id)
+    }
+    live.near = near
+  })
+  return null
 }

@@ -3,6 +3,8 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { Vector2, Vector3 } from 'three'
 import config from '../game.config.js'
 import { easeInOut, glide, paintBox, paintToScreen, solveStart } from '../opening/align.js'
+import { DISC, forwardOf, rightOf } from '../sectors/geometry.js'
+import { live } from '../engine/live.js'
 
 // YOU: the camera. Three jobs:
 //  1. Before the click: it waits at the glide's start pose (lined up with
@@ -13,7 +15,9 @@ import { easeInOut, glide, paintBox, paintToScreen, solveStart } from '../openin
 //     lined up: the painting follows the 3D gate's foot and width.
 //  3. Walking (config.player): click to lock the mouse and look around, Esc
 //     frees it. W A S D or the arrow keys walk, Shift walks faster. The gate
-//     column and an invisible wall at the edge of the area stop you.
+//     column and an invisible wall at the disc's edge stop you. While the
+//     full map is open (live.mapOpen) you slow to a stop.
+// Where you are and which way you face go to `live` for the maps.
 
 const DEG = Math.PI / 180
 const clamp01 = (v) => Math.max(0, Math.min(1, v))
@@ -48,7 +52,7 @@ export default function Player({ onGlideDone, onLock }) {
   useEffect(() => {
     const down = (e) => {
       const k = WALK_KEYS[e.code]
-      if (!k || glide.phase !== 'world') return
+      if (!k || glide.phase !== 'world' || live.mapOpen) return
       if (e.metaKey || e.ctrlKey || e.altKey) return
       keys.current[k] = true
       if (e.code.startsWith('Arrow')) e.preventDefault()
@@ -73,7 +77,7 @@ export default function Player({ onGlideDone, onLock }) {
     const canvas = gl.domElement
     const locked = () => document.pointerLockElement === canvas
     const onClick = () => {
-      if (glide.phase !== 'world' || locked()) return
+      if (glide.phase !== 'world' || locked() || live.mapOpen) return
       try {
         const r = canvas.requestPointerLock()
         r?.catch?.(() => {})
@@ -94,10 +98,12 @@ export default function Player({ onGlideDone, onLock }) {
       m.yaw -= mx * P.mouseSensitivity
       m.pitch = Math.max(-P.maxPitch * DEG, Math.min(P.maxPitch * DEG, m.pitch - my * P.mouseSensitivity))
     }
+    live.lockMouse = onClick
     canvas.addEventListener('click', onClick)
     document.addEventListener('pointerlockchange', onChange)
     document.addEventListener('mousemove', onMove)
     return () => {
+      live.lockMouse = null
       canvas.removeEventListener('click', onClick)
       document.removeEventListener('pointerlockchange', onChange)
       document.removeEventListener('mousemove', onMove)
@@ -124,7 +130,9 @@ export default function Player({ onGlideDone, onLock }) {
     // 2. the glide
     if (glide.phase === 'glide') {
       const o = config.opening
-      if (!glide.start) glide.start = solveStart(W, H)
+      // a new window size mid-glide: solve the line-up again (the painting
+      // re-lays itself out too), so the two never drift apart
+      if (!glide.start || glide.start.w !== W || glide.start.h !== H) glide.start = solveStart(W, H)
       const st = glide.start
       if (glide.t0 == null) glide.t0 = state.clock.elapsedTime
       const p = clamp01((state.clock.elapsedTime - glide.t0) / Math.max(0.1, o.glideSeconds))
@@ -151,9 +159,10 @@ export default function Player({ onGlideDone, onLock }) {
 
     // 3. walking
     const m = me.current
+    if (live.mapOpen) keys.current = {} // the map is open: walking slows to a stop
     const k = keys.current
     const R = config.world.gate.radius
-    const wall = config.world.radius
+    const wall = DISC.edge - config.world.wallInset
     let fx = (k.f ? 1 : 0) - (k.b ? 1 : 0)
     let sx = (k.r ? 1 : 0) - (k.l ? 1 : 0)
     const len = Math.hypot(fx, sx)
@@ -162,11 +171,11 @@ export default function Player({ onGlideDone, onLock }) {
       sx /= len
     }
     const speed = k.run ? P.runSpeed : P.walkSpeed
-    const sin = Math.sin(m.yaw)
-    const cos = Math.cos(m.yaw)
-    // forward is -z at yaw 0; right is +x
-    const tx = (-sin * fx + cos * sx) * speed
-    const tz = (-cos * fx - sin * sx) * speed
+    // forward is north (−z) at yaw 0; right is east (+x) — geometry.js
+    const fw = forwardOf(m.yaw)
+    const rt = rightOf(m.yaw)
+    const tx = (fw.x * fx + rt.x * sx) * speed
+    const tz = (fw.z * fx + rt.z * sx) * speed
     const a = 1 - Math.exp(-P.acceleration * dt)
     m.vel.x += (tx - m.vel.x) * a
     m.vel.y += (tz - m.vel.y) * a
@@ -206,6 +215,9 @@ export default function Player({ onGlideDone, onLock }) {
     }
     cam.position.set(m.pos.x, P.eyeHeight, m.pos.z)
     cam.rotation.set(m.pitch, m.yaw, 0, 'YXZ')
+    live.x = m.pos.x
+    live.z = m.pos.z
+    live.yaw = m.yaw
     if (cam.fov !== config.opening.endFov) {
       cam.fov = config.opening.endFov
       cam.updateProjectionMatrix()

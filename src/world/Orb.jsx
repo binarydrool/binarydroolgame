@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { AdditiveBlending, Color } from 'three'
 import config from '../game.config.js'
-import { NOISE, gatePulse, useMaterial } from './shaders.js'
+import { NOISE, gatePulse, nearGate, useMaterial } from './shaders.js'
 
 // THE ORB inside the Gate: the portal's orb shader (smoky amber glass, a
 // bright ring, a white-hot core and a halo), on a card that always faces
@@ -28,6 +28,7 @@ const FRAG = /* glsl */ `
 #define OCTAVES OCT
 uniform float uTime;
 uniform float uGlow;
+uniform float uFade;
 uniform vec3 uColor;
 uniform vec3 uCore;
 varying vec2 vUv;
@@ -48,7 +49,7 @@ void main() {
   col += uColor * (rim * 1.3 + ring * 1.1) * uGlow;
   col += uCore * core * 0.45 * uGlow;
   col += uColor * halo * 0.55 * uGlow;
-  gl_FragColor = vec4(col, 1.0);
+  gl_FragColor = vec4(col * uFade, 1.0);
 }
 `
 
@@ -56,7 +57,7 @@ export default function Orb({ quality }) {
   const o = config.world.orb
   const ref = useRef()
   const uniforms = useMemo(
-    () => ({ uTime: { value: 0 }, uGlow: { value: o.glow }, uColor: { value: new Color(o.color) }, uCore: { value: new Color(o.coreColor) } }),
+    () => ({ uTime: { value: 0 }, uFade: { value: 1 }, uGlow: { value: o.glow }, uColor: { value: new Color(o.color) }, uCore: { value: new Color(o.coreColor) } }),
     [o],
   )
   const material = useMaterial(
@@ -67,6 +68,10 @@ export default function Orb({ quality }) {
     const t = state.clock.elapsedTime
     uniforms.uTime.value = t
     uniforms.uGlow.value = o.glow * gatePulse(t)
+    ref.current.visible = nearGate(state.camera, o.size)
+    // it glows (additive), so dim it by the fog between you and it (a glow carries, so half the fog)
+    const k = 0.5 * config.world.fog.density * state.camera.position.distanceTo(ref.current.position)
+    uniforms.uFade.value = Math.exp(-k * k)
     ref.current.position.y = o.height + Math.sin((t / o.floatSeconds) * Math.PI * 2) * o.floatAmount
   })
   return (
