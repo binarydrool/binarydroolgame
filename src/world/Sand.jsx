@@ -4,6 +4,7 @@ import { Color, PlaneGeometry, Vector4 } from 'three'
 import config from '../game.config.js'
 import { DISC } from '../sectors/geometry.js'
 import { NOISE, WATER, useMaterial } from './shaders.js'
+import { LIGHTS, LIGHT_UNIFORMS } from './lights.js'
 
 // THE SEA FLOOR: a sheet of sand that travels with you (snapped to its own
 // grid, so the mounds never swim), with slow rolling mounds (moved in the
@@ -98,11 +99,13 @@ uniform float uCausticReach;
 uniform float uGrain;
 uniform vec4 uSparkle;     // strength, radius (m), share of cells, reach (m)
 uniform float uRippleReach;
+uniform float uLanternSand;
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying float vPad;
 ${NOISE}
 ${WATER}
+${LIGHTS}
 #define TAU 6.28318530718
 // the portal's caustic (the classic tileable water caustic). 'sharp' sets
 // how thin its bright lines are: thinner up close, softer far away (thin
@@ -250,6 +253,11 @@ void main() {
   // it (only worked out near it)
   vec2 toLamp = p - uLampPos.xz;
   if (dot(toLamp, toLamp) < ${num((config.switchboard.glowReach * 2.5) ** 2)}) col += lampLight(vWorld, n) * base * 1.6;
+  // the lanterns' warm light pooled round their feet (Run 9; the nearest few, lights.js)
+  vec3 lspec = vec3(0.0);
+  col += lanternLight(vWorld, n, normalize(cameraPosition - vWorld), 0.9, lspec) * base * uLanternSand;
+  // the laser's soft red glow on the sand under it, and where it strikes
+  col += beamSand(vWorld) * (0.3 + base * 1.6);
 
   gl_FragColor = vec4(applyFog(col, vWorld), 1.0);
 }
@@ -304,6 +312,8 @@ export default function Sand({ quality, water, sectors }) {
   const uniforms = useMemo(
     () => ({
       ...water,
+      ...LIGHT_UNIFORMS,
+      uLanternSand: { value: config.lantern.sandLight },
       uTime: { value: 0 },
       uClock: { value: 0 },
       uRipple: { value: s.rippleHeight },

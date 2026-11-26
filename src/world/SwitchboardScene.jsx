@@ -17,6 +17,7 @@ import { cableMaterial, orbMaterial, panelMaterial, surgeMaterial } from './swit
 import { buildCables, buildHits, buildLevers, buildPanel, buildSmall, buildSurge } from './switchboardParts.js'
 import { addUsable } from './usables.js'
 import { groundAt } from './ground.js'
+import { lightsOn, useLanterns } from './useLanterns.js'
 
 // LEVEL 1, THE SWITCHBOARD, in 3D (its rules and per-frame look:
 // levels/switchboard.js; where its pieces stand: levels/layout.js; its
@@ -120,6 +121,9 @@ export default function SwitchboardScene({ sector, sectors, progress, veiled, wa
     },
     [geo, mats],
   )
+
+  // its two lanterns (lit while the panel shows)
+  const lights = useLanterns(layout)
 
   // the panel: you walk around it, not through it (four circles along it)
   useEffect(() => {
@@ -322,6 +326,7 @@ export default function SwitchboardScene({ sector, sectors, progress, veiled, wa
     // turning solid out of the hologram; the machine is drawn only near
     f.dissolve = solid ? Math.min(1, f.dissolve + dt / Math.max(0.1, config.hologram.solidSeconds)) : 0
     body.current.visible = f.dissolve > 0 && near < config.performance.cheapRange
+    lightsOn(lights, body.current.visible)
     mats.panel.uniforms.uDissolve.value = f.dissolve * 1.05
     mats.levers.uniforms.uDissolve.value = f.dissolve * 1.05
     cablesRef.current.visible = f.dissolve >= 1

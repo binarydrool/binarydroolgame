@@ -4,6 +4,7 @@ import { onFrame } from '../engine/loop.js'
 import { live } from '../engine/live.js'
 import { DISC, MAP_R, mapArrowDegrees, mapPoint, mapScale, wedgePath, worldToMap } from '../sectors/geometry.js'
 import { isUnlocked } from '../sectors/sectors.js'
+import { mapToWorld } from '../sectors/jump.js'
 
 // THE MAPS: a round UN-emblem style map of the disc, north up (north is
 // straight ahead of where you land). The 33 sectors, the Gate in the middle,
@@ -12,7 +13,9 @@ import { isUnlocked } from '../sectors/sectors.js'
 //  • LegendMap: small, bottom right, always on in the world.
 //  • FullMap (M): large and centered, with sector names (locked ones read
 //    "???"), gems and clues, and a layer kept for the beam path (M4).
-//  • ?dev: clicking a sector on either map jumps you there (onPick).
+//  • dev (locally): clicking either map drops you on the exact spot under
+//    the click (onPick gets the world point; App.jsx pushes it to the
+//    nearest free spot and faces you north).
 // Both are SVG drawn once; only your dot, the arrow and the pulse change,
 // about 15 times a second (map.legendHz), on the frame loop's beat.
 // All angle math comes from sectors/geometry.js (the same as the world's).
@@ -80,9 +83,20 @@ function Disc({ sectors, full, onPick }) {
     return out
   }, [])
   const north = mapPoint(0, MAP_R + 4.2)
+  // dev: the exact world point under a click (the SVG's own transform turns the screen point into map units)
+  const pickAt = onPick
+    ? (e) => {
+        const el = svg.current
+        const ctm = el?.getScreenCTM()
+        if (!ctm) return
+        e.stopPropagation()
+        const m = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse())
+        onPick(mapToWorld(m.x, m.y))
+      }
+    : undefined
 
   return (
-    <svg ref={svg} className={`disc ${onPick ? 'is-dev' : ''}`} viewBox={`${-VIEW} ${-VIEW} ${VIEW * 2} ${VIEW * 2}`} aria-hidden="true">
+    <svg ref={svg} className={`disc ${onPick ? 'is-dev' : ''}`} viewBox={`${-VIEW} ${-VIEW} ${VIEW * 2} ${VIEW * 2}`} aria-hidden="true" onClick={pickAt}>
       <defs>
         <radialGradient id={full ? 'sea-full' : 'sea-legend'} cx="0" cy="0" r={MAP_R} gradientUnits="userSpaceOnUse">
           <stop offset="0" stopColor="#0d4a57" />
@@ -103,14 +117,6 @@ function Disc({ sectors, full, onPick }) {
           className={stateClass(s)}
           d={wedgePath(s)}
           fill={s.ring === 0 ? `url(#${full ? 'gate-full' : 'gate-legend'})` : undefined}
-          onClick={
-            onPick
-              ? (e) => {
-                  e.stopPropagation()
-                  onPick(s)
-                }
-              : undefined
-          }
         />
       ))}
       {rings.map((r, i) => (

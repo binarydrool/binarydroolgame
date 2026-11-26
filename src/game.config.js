@@ -392,6 +392,7 @@ const config = {
       shine: 0.55, // how much the brass catches the water's light (0 = matte)
       blockRadius: 0.64, // you stay outside four circles this wide along it
     },
+    lanterns: [[-2.65, 1.05], [2.65, 1.05]], // two ornate lanterns on the sand either side of the panel (local x, z)
     // ── the 8 levers (heavy brass toggles in carved slots, left to right = first bit to last)
     levers: {
       height: 1.32, // their pivots, above the sand (meters)
@@ -465,13 +466,27 @@ const config = {
   // runs straight until it hits something or leaves the disc, bounces off a
   // mirror cube's mirror, is stopped by blockers and passes through the Gate.
   beam: {
-    color: '#ff3b30', // the laser's glow
-    coreColor: '#fff0e8', // its bright thin core
-    width: 0.09, // how wide its soft glow is (meters)...
-    minPixels: 2.2, // ...but never thinner than this on screen (pixels), so it shows far away
-    core: 0.28, // the core's share of that width (0 to 1)
-    strength: 1.6, // brightness
-    fogLeft: 0.2, // it sees the fog this much thinner (share of its density), so you can follow it far
+    // Run 9: a thick glowing red beam you can follow across the whole disc
+    color: '#ff2a1c', // the laser's red glow
+    coreColor: '#fff1e6', // its bright core (nearly white-hot)
+    coreWidth: 0.04, // the bright core (meters wide)...
+    coreMinPixels: 3, // ...never thinner than this on screen (pixels)
+    width: 0.42, // the soft red glow round it (meters wide)...
+    minPixels: 16, // ...never thinner than this on screen (pixels), so it shows far away
+    strength: 2.2, // the core's brightness (over 1 blooms)
+    glowStrength: 0.6, // the glow's brightness
+    fogLeft: 0.05, // it sees the fog this much thinner (share of its density): visible from anywhere along it
+    // its red light on what is near it (the sand under it, the machines, the posts it passes)
+    lightReach: 1.3, // how far its red light reaches from the beam (meters)
+    lightStrength: 1.6, // how strong that light is on the machines
+    sandGlow: 0.55, // ...and on the sand under it (the beam is about 2 m up, so it is soft)
+    sandReach: 2.2, // the soft red glow on the sand reaches this far either side (meters)
+    // where it hits something: a red spot, a small hot glow and sparks
+    spotReach: 0.32, // the red spot on what it hits (meters)
+    spotStrength: 4, // ...how bright
+    hitGlowSize: 0.9, // the hot glow on the hit point (meters across)
+    hitGlow: 1.5, // ...how bright
+    hitGlowColor: '#ffb27a', // ...its color (hot orange-white)
     holdSeconds: 9, // the loop: the beam held back into the Switchboard this long reports "locked"
     maxBounces: 8, // the most straight pieces one beam is drawn as (each mirror adds one)
     // the mirror cubes: polished mirror metal; only the middle band of the
@@ -486,7 +501,7 @@ const config = {
       base: 0.59, // the cube's bottom at notch 0, above the sand (meters)
       turnSteps: 16, // one turn of a dial is this many steps (22.5 degrees each)
     },
-    receiverSize: 0.7, // Sector A's backstop stone (meters across), behind its cube: the beam ends there while the cube is out of it...
+    receiverSize: 0.7, // Sector A's backstop (brass and iron, part of the Pulley; meters across), behind its cube: the beam ends there while the cube is out of it...
     receiverBack: 1.4, // ...this far behind the cube (meters, away from the Gate)
     receiverHeight: 2.6, // ...and this tall (meters)
     receiverGlow: 2.4, // how bright a receiver (B's and C's rings, the Switchboard's center light) shines while the beam is in it
@@ -519,8 +534,12 @@ const config = {
     riseSpeed: 4, // the cube rides to its notch at this many notches a second
     clackVolume: 0.4, // the knock of a weight landing on its hook or the shelf (0 = silent)
     stepBack: 1.9, // after the solve, the close view glides back out after this long (seconds) so you see the surges
-    stone: { z: 1.35, width: 0.95, height: 0.55, depth: 0.45, tilt: 32 }, // the carved number stone in front (tilt: degrees, leaning back)
-    digit: { height: 0.3, stroke: 0.05, gap: 0.08 }, // its carved digits (the goal, in decimal)
+    // the goal (11) on an ornate brass plaque at eye level, on a bracket off
+    // the left post's front, facing you (Run 9: the low carved stone is gone)
+    plaque: { x: -0.92, z: 0.16, y: 1.6, width: 0.52, height: 0.36, depth: 0.035, glow: 1.25 }, // x, z: its middle (local), y: its middle above the sand; glow: how bright the engraved 11 glows
+    digit: { height: 0.2, stroke: 0.034, gap: 0.06 }, // the plaque's engraved digits (the goal, in decimal)
+    lanterns: [[-2.15, 0.95], [2.6, 0.9]], // two ornate lanterns on the sand (local x, z): their warm light falls on the machine
+    workLamp: { y: 4.12, z: 0.3, strength: 1.5, reach: 4.2 }, // a brass work lamp in front of the top beam, shining down (height above the sand, how far in front, strength, reach in meters)
     view: { x: 0.25, distance: 3.7, height: 1.95, lookHeight: 1.75, seconds: 0.7 }, // the close view: E or a click on the frame
   },
   turntable: {
@@ -532,7 +551,8 @@ const config = {
     band: 0.035, // the receiver: a glass band round the drum, this tall, just under its top
     turnSeconds: 0.5, // the cube takes about this long to turn to a new setting
     stepBack: 1.7, // after the solve, the close view glides back out after this long (seconds)
-    arrow: { from: 0.95, length: 1.9, width: 0.28, head: 0.75, headLength: 0.55 }, // the carved arrow in the sand: it starts this far out from the middle
+    arrow: { from: 0.95, length: 2.1, width: 0.34, head: 0.9, headLength: 0.62, glow: 1.6, rim: 0.05 }, // the carved arrow in the sand: it starts this far out from the middle; glow: how bright it glows (Run 9: brighter); rim: its brass inlay edge (meters)
+    lanterns: [[1.35, 0.75], [0.95, -1.35]], // two lanterns on the sand (local x, z), low: the beam passes high over them
     view: { x: -0.45, distance: 3.3, height: 2.55, lookHeight: 1.0, seconds: 0.7 }, // the close view
   },
   // the 4 lever turn dials (A, B and C): a small stone pedestal with 4 brass
@@ -565,13 +585,62 @@ const config = {
   mirror: {
     water: 1.35, // how bright the water it reflects is (1 = as the water itself)
     gateGlow: 1.6, // how bright the Gate's column shows in it
+    // Run 9: the LENS SIDE. Only the front is a mirror (the lens), in a thick brass bezel; the other five faces are dark iron
+    bezel: 0.06, // the bezel round the lens (meters wide; the lens inside it is the mirror, the window band fits inside)
+    rimColor: '#ffc46a', // the glowing rim just inside the bezel...
+    rimGlow: 0.9, // ...how bright (it turns red and brighter while the beam is in the lens)
   },
   carve: '#ffcf7a', // carved numbers and arrows glow faintly in this warm color...
   carveGlow: 0.55, // ...this bright
 
-  // ── ?dev: testing helpers (only with ?dev in the address) ─────────────
+  // ── THE MACHINES' SHARED LOOK (world/switchboardMaterials.js) ─────────
+  machine: {
+    iron: '#3a3836', // dark iron (casings, the backstop's plate)
+    ambient: '#9cc4c8', // the water's soft light from above on the machines...
+    ambientStrength: 0.42, // ...how strong (the lanterns add warm light on top)
+    engraveGlow: 1.25, // the engraved 11 on the Pulley's plaque (and B's and C's arrows) glow this bright (carveGlow is the faint groove)
+    scorch: 0.28, // the burn on the backstop where the beam strikes it (meters across, its soft radius)
+  },
+
+  // ── LANTERNS: warm light at every machine (Run 9) ────────────────────
+  // Ornate brass and glass lanterns stand on the sand by each machine; their
+  // flickering warm light lights the machine, the sand and the beam's
+  // surroundings. A FIXED number of lights reaches the shaders (the nearest
+  // `slots` to you, by uniforms): never a changing light count.
+  lantern: {
+    slots: 4, // how many lights the shaders take (fixed: changing it recompiles)
+    color: '#ffb05a', // the flame's warm light
+    strength: 2.2, // how strong (at the lantern)
+    reach: 4.6, // how far it reaches (meters)
+    flameY: 0.42, // the flame (its light) sits this high above the lantern's foot (meters, × size)
+    footRadius: 0.15, // its foot's radius on the sand (meters, × size)
+    blockRadius: 0.3, // you walk round a lantern (meters)
+    flicker: 0.16, // how much it flickers (0 = steady; a fixed sum of waves, never random)
+    flickerSpeed: 1, // how fast
+    size: 1, // the lantern's size (1 = about 0.8 m tall)
+    glass: '#ffd9a0', // the lit glass
+    sandLight: 0.9, // how much of its light falls on the sand
+  },
+
+  // ── PARTICLES: one pooled system for sparks, steam, bubbles, wisps ──
+  // One draw, one shader, a fixed pool: each particle loops on its own
+  // seeded timing (whole loops per 300 s, so the clock's wrap never shows)
+  // around one of a fixed number of emitter slots that the frame fills with
+  // the nearest things that give off life (src/world/particles.js).
+  particles: {
+    pool: 1536, // particles in the pool (the quality ladder draws a share: qualityLevels.particles)
+    slots: 48, // emitter slots (slot 0: the laser's sparks)
+    range: 70, // emitters further than this from you sleep (meters)
+    spark: { color: '#ffb36b', size: 0.028, speed: 2.6, seconds: 0.6, length: 0.12, strength: 2.4 }, // the laser's sparks (seconds: one burst)
+    steam: { color: '#cfe4e8', size: 0.32, speed: 0.55, seconds: 2.5, strength: 0.16 }, // steam puffs from valves
+    bubble: { color: '#bfeaf2', size: 0.035, speed: 0.55, seconds: 6, strength: 0.55 }, // rising bubbles
+    wisp: { color: '#5f9aa6', size: 2.6, speed: 0.18, seconds: 15, strength: 0.05 }, // low drifting fog wisps
+    mote: { size: 0.05, speed: 0.22, seconds: 5, strength: 0.9 }, // tiny glowing motes over crystals (their color is the act's)
+  },
+
+  // ── ?dev: testing helpers (only locally, see engine/env.js) ──────────
   dev: {
-    dropOffset: 9, // a map jump lands you this far south of a sector's middle (its puzzle stands there), always facing north
+    jumpClearance: 0.45, // a map jump lands you exactly under the click, but at least this far from a machine, the Gate column or the wall (meters)
   },
 
   // ── SAVING ──────────────────────────────────────────────────────────

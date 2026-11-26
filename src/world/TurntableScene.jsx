@@ -21,6 +21,7 @@ import { addUsable } from './usables.js'
 import { bindPicking, enterView } from './closeView.js'
 import { startSurge } from './Surges.jsx'
 import { useBlockers } from './useBlockers.js'
+import { lightsOn, useLanterns } from './useLanterns.js'
 
 // SECTORS B AND C, THE MIRRORS, in 3D (rules: levels/dial.js; where its
 // pieces stand: levels/layout.js; shapes: act1Parts.js). A polished mirror
@@ -79,7 +80,11 @@ export default function TurntableScene({ sector, which, progress, veiled, water 
     }),
     [layout, bottom, K],
   )
-  const mats = useMemo(() => ({ body: panelMaterial(water), levers: panelMaterial(water, true), mirror: mirrorMaterial(water) }), [water])
+  const mats = useMemo(() => {
+    const m = { body: panelMaterial(water), levers: panelMaterial(water, true), mirror: mirrorMaterial(water) }
+    m.body.uniforms.uEngrave.value.set(config.carve).multiplyScalar(T.arrow.glow) // the arrow: brighter, easy to read
+    return m
+  }, [water, T])
   useEffect(
     () => () => {
       for (const g of Object.values(geo)) g.dispose()
@@ -88,6 +93,7 @@ export default function TurntableScene({ sector, which, progress, veiled, water 
     [geo, mats],
   )
   useBlockers(layout.blockers, bottom + K.size, unlocked)
+  const lights = useLanterns(layout)
 
   const root = useRef()
   const aimRef = useRef()
@@ -160,6 +166,7 @@ export default function TurntableScene({ sector, which, progress, veiled, water 
     const near = Math.hypot(live.x - cx, live.z - cz)
     f.dissolve = solid ? Math.min(1, f.dissolve + dt / Math.max(0.1, config.hologram.solidSeconds)) : 0
     root.current.visible = unlocked && f.dissolve > 0 && near < config.performance.cheapRange
+    lightsOn(lights, root.current.visible)
     if (!root.current.visible) return
 
     // the setting changed from outside (?dev aim, skip or reset): follow it

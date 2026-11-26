@@ -20,6 +20,7 @@ import { addUsable } from './usables.js'
 import { bindPicking, enterView } from './closeView.js'
 import { startSurge } from './Surges.jsx'
 import { useBlockers } from './useBlockers.js'
+import { lightsOn, useLanterns, workLampLight } from './useLanterns.js'
 
 // SECTOR A, THE PULLEY, in 3D (its rules and per-frame look:
 // levels/pulley.js; where its pieces stand: levels/layout.js; its shapes:
@@ -86,7 +87,14 @@ export default function PulleyScene({ sector, progress, veiled, water }) {
     }),
     [layout, U, K],
   )
-  const mats = useMemo(() => ({ body: panelMaterial(water), levers: panelMaterial(water, true), weights: WEIGHTS.map(() => panelMaterial(water)), mirror: mirrorMaterial(water) }), [water])
+  const mats = useMemo(() => {
+    const m = { body: panelMaterial(water), levers: panelMaterial(water, true), weights: WEIGHTS.map(() => panelMaterial(water)), mirror: mirrorMaterial(water) }
+    // the plaque's engraved 11 glows softly; the backstop's plate is burnt where the beam strikes it
+    m.body.uniforms.uEngrave.value.set(config.carve).multiplyScalar(U.plaque.glow)
+    const hit = layout.toWorld(0, layout.backFace)
+    m.body.uniforms.uScorch.value = [hit.x, layout.center.y + config.switchboard.emitter.height, hit.z, config.machine.scorch]
+    return m
+  }, [water, U, layout])
   useEffect(
     () => () => {
       for (const g of [geo.body, geo.levers, geo.chain, geo.yoke, geo.cube, geo.aim, geo.leverHit, ...geo.weights]) g.dispose()
@@ -95,6 +103,9 @@ export default function PulleyScene({ sector, progress, veiled, water }) {
     [geo, mats],
   )
   useBlockers(layout.blockers, U.height, unlocked)
+  // its two lanterns and the work lamp (lit while it shows)
+  const lampExtra = useMemo(() => workLampLight(layout), [layout])
+  const lights = useLanterns(layout, lampExtra)
 
   const root = useRef()
   const body = useRef()
@@ -183,6 +194,7 @@ export default function PulleyScene({ sector, progress, veiled, water }) {
     const near = Math.hypot(live.x - cx, live.z - cz)
     f.dissolve = solid ? Math.min(1, f.dissolve + dt / Math.max(0.1, config.hologram.solidSeconds)) : 0
     root.current.visible = unlocked && f.dissolve > 0 && near < config.performance.cheapRange
+    lightsOn(lights, root.current.visible)
     if (!root.current.visible) return
 
     // the settings changed from outside (?dev aim, skip or reset): follow them

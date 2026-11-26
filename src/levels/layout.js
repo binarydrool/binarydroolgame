@@ -70,6 +70,8 @@ export function switchboardLayout(center) {
   })
   const r = P.blockRadius
   const blockers = [-1.5, -0.5, 0.5, 1.5].map((u) => ({ ...place(u * (P.width / 4) * 1.05, 0), r }))
+  const lanterns = B.lanterns.map(([lx, lz]) => lanternAt(place, lx, lz))
+  for (const l of lanterns) blockers.push({ x: l.x, z: l.z, r: LANTERN_BLOCK })
   return {
     turn: f.turn,
     toWorld: f.toWorld,
@@ -80,8 +82,21 @@ export function switchboardLayout(center) {
     emitter: { ...place(0, face + 0.03), ly: B.emitter.height },
     orb: { ...place(0, B.orb.out), ly: B.orb.height },
     cables,
+    lanterns,
     blockers,
   }
+}
+
+// A LANTERN on the sand (Run 9): its foot (the sand's real height there)
+// and its light (lights.js), lightY meters above its foot.
+const LANTERN_BLOCK = config.lantern.blockRadius
+function lanternAt(place, lx, lz) {
+  const p = place(lx, lz)
+  const L = config.lantern
+  return { ...p, lightY: L.flameY * L.size, foot: footprintOf(place, lx, lz, L.footRadius * L.size) }
+}
+function footprintOf(place, lx, lz, r) {
+  return Array.from({ length: 8 }, (_, k) => place(lx + Math.cos((k / 8) * Math.PI * 2) * r, lz + Math.sin((k / 8) * Math.PI * 2) * r))
 }
 
 // A placer for a scene: local (lx, lz) → { lx, lz, x, z, y (the sand there) }.
@@ -126,8 +141,9 @@ export function pulleyLayout(center) {
   const P = U.plinth
   const shelfX0 = U.hooks[0] - 0.22
   const shelfX1 = U.hooks[U.hooks.length - 1] + 0.22
-  const S = U.stone
+  const Q = U.plaque
   const dial = dialLayout(place)
+  const lanterns = U.lanterns.map(([lx, lz]) => lanternAt(place, lx, lz))
   return {
     turn: f.turn,
     toWorld: f.toWorld,
@@ -136,17 +152,22 @@ export function pulleyLayout(center) {
     posts: [-1, 1].map((sx) => place(sx * U.postX, 0)),
     hooks: U.hooks.map((hx, k) => ({ ...place(hx, 0), weight: 8 >> k })),
     shelf: { ...place((shelfX0 + shelfX1) / 2, 0), x0: shelfX0, x1: shelfX1, foot: footprint(place, (shelfX0 + shelfX1) / 2, 0, (shelfX1 - shelfX0) / 2, U.shelfDepth / 2) },
-    stone: { ...place(0, S.z), foot: footprint(place, 0, S.z, S.width / 2, S.depth / 2) },
-    back: { ...place(0, -Bm.receiverBack), foot: footprint(place, 0, -Bm.receiverBack, Bm.receiverSize / 2, 0.15) },
+    // the goal's brass plaque at eye level, on a bracket off the left post (Run 9: no low stone)
+    plaque: { ...place(Q.x, Q.z), ly: Q.y },
+    // the backstop (brass and iron, part of the Pulley): its carved stone footing on the sand
+    back: { ...place(0, -Bm.receiverBack), foot: footprint(place, 0, -Bm.receiverBack, Bm.receiverSize / 2 + 0.1, 0.25) },
+    // the point on its front the beam strikes (local z; the beam engine's box front)
+    backFace: -Bm.receiverBack + 0.15,
     dial,
-    // you walk round the frame, the shelf, the stones and the dial
+    lanterns,
+    // you walk round the frame, the shelf, the backstop, the dial and the lanterns
     blockers: [
       { ...place(0, 0), r: 0.75 },
       { ...place((shelfX0 + shelfX1) / 2 - 0.35, 0), r: 0.45 },
       { ...place((shelfX0 + shelfX1) / 2 + 0.35, 0), r: 0.45 },
-      { ...place(0, -Bm.receiverBack), r: 0.45 },
-      { ...place(0, S.z), r: 0.5 },
+      { ...place(0, -Bm.receiverBack), r: 0.5 },
       { ...place(config.dial.x, config.dial.z), r: 0.5 },
+      ...lanterns.map((l) => ({ x: l.x, z: l.z, r: LANTERN_BLOCK })),
     ],
   }
 }
@@ -162,6 +183,7 @@ export function turntableLayout(center, angle0 = 0, arrowAngle = 0) {
   const f = sceneFrame(center)
   const place = placer(f)
   const A = T.arrow
+  const lanterns = T.lanterns.map(([lx, lz]) => lanternAt(place, lx, lz))
   // world angle → the scene's local angle (the scene group is turned by f.turn)
   const local = (a) => a - f.turn
   const la = local(arrowAngle)
@@ -182,9 +204,11 @@ export function turntableLayout(center, angle0 = 0, arrowAngle = 0) {
     angle0: local(angle0), // the cube's turn 0 in the scene's own angle
     arrow,
     dial: dialLayout(place),
+    lanterns,
     blockers: [
       { ...place(0, 0), r: T.drum + 0.35 },
       { ...place(config.dial.x, config.dial.z), r: 0.5 },
+      ...lanterns.map((l) => ({ x: l.x, z: l.z, r: LANTERN_BLOCK })),
     ],
   }
 }

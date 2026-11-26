@@ -2,6 +2,7 @@ import { BoxGeometry, BufferAttribute, BufferGeometry, CatmullRomCurve3, Cylinde
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import config from '../game.config.js'
 import { groundAt } from './ground.js'
+import { lantern } from './ornate.js'
 
 // THE SWITCHBOARD'S SHAPES, built once from plain boxes, cylinders, balls
 // and rings and merged, so the whole machine is a handful of draws:
@@ -17,15 +18,43 @@ import { groundAt } from './ground.js'
 //  surge   the ribbon of light along the surge's path (world space)
 // Panel space: x along the panel, y up from the sand, z out of its face.
 
-export const PART = { stone: 0, frame: 1, slot: 2, lamp: 3, emitter: 4, carve: 5, brass: 7, lever: 8 }
+// What each vertex is (aPart): the machine shader (switchboardMaterials.js)
+// shades it by this. Run 9 adds the lanterns, engraving, iron and the
+// textured family's metals, wood and rock.
+export const PART = { stone: 0, frame: 1, slot: 2, lamp: 3, emitter: 4, carve: 5, engrave: 6, brass: 7, lever: 8, lanternGlass: 9, flame: 10, iron: 11, scorch: 12, patina: 13, rust: 14, wood: 15, gauge: 16, polished: 17, rock: 18 }
 
+// Tags a geometry with its part and the attributes every machine piece
+// carries, so any of them merge into one draw: aSpin (a turning piece's
+// pivot xyz and its spin channel, −1 = still: gears and gauge needles turn
+// in the vertex shader by uSpin[channel]) and aAxis (the axis it turns
+// about). `extra` overrides or adds attributes ({ name: [size, values] }).
+// A geometry without an index gets one (merging needs all or none).
 export function tag(g, part, extra = {}) {
   const n = g.attributes.position.count
   g.setAttribute('aPart', new BufferAttribute(new Float32Array(n).fill(part), 1))
-  for (const [name, [size, value]] of Object.entries(extra)) {
+  const all = { aSpin: [4, [0, 0, 0, -1]], aAxis: [3, [0, 1, 0]], ...extra }
+  for (const [name, [size, value]] of Object.entries(all)) {
     const a = new Float32Array(n * size)
     for (let i = 0; i < n; i++) for (let j = 0; j < size; j++) a[i * size + j] = value[j]
     g.setAttribute(name, new BufferAttribute(a, size))
+  }
+  if (!g.index) g.setIndex(Array.from({ length: n }, (_, i) => i))
+  if (!g.attributes.uv) g.setAttribute('uv', new BufferAttribute(new Float32Array(n * 2), 2))
+  return g
+}
+// Makes a tagged piece turn: its spin channel, pivot and axis (scene space).
+export function spin(g, channel, px, py, pz, ax = 0, ay = 0, az = 1) {
+  const n = g.attributes.position.count
+  const s = g.attributes.aSpin.array
+  const a = g.attributes.aAxis.array
+  for (let i = 0; i < n; i++) {
+    s[i * 4] = px
+    s[i * 4 + 1] = py
+    s[i * 4 + 2] = pz
+    s[i * 4 + 3] = channel
+    a[i * 3] = ax
+    a[i * 3 + 1] = ay
+    a[i * 3 + 2] = az
   }
   return g
 }
@@ -103,6 +132,8 @@ export function buildPanel(lay) {
   }
   // brass sockets where the cables leave the plinth
   for (const c of lay.cables) add(disc(B.cables.radius * 1.45, 0.06, c[0].lx, c[0].y - lay.panel.y + c[0].ly, c[0].lz - 0.01, PART.brass, 16))
+  // two ornate lanterns on the sand either side (Run 9: warm light on the machine)
+  for (const l of lay.lanterns) lantern(parts, l.lx, l.y - lay.panel.y, l.lz)
   const geo = mergeGeometries(parts)
   for (const p of parts) p.dispose()
   return geo

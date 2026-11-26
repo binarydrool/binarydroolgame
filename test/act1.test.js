@@ -15,7 +15,7 @@ import { GOAL, WEIGHTS, createPulley, createPulleyFx, moveWeight, stepPulleyFx, 
 import { createDial, dialLevers, dialValue, flipDial } from '../src/levels/dial.js'
 import { BYTE, BYTE2, TIMING, TIMING2, createSwitchboard, flip, readByte, sequenceOf, signalAt } from '../src/levels/switchboard.js'
 import { AFTER_PUZZLES, AIMED, HIT_B, HIT_C, HIT_HOME, createMachine, setLaser, setSettings, skipToLaser, stepMachine, syncMachine } from '../src/levels/act1.js'
-import { pulleyLayout, turntableLayout } from '../src/levels/layout.js'
+import { pulleyLayout, switchboardLayout, turntableLayout } from '../src/levels/layout.js'
 import { LOOP_OPENS, act1Stage, fireLaser, freshProgress, finishLayer, lockLoop, opensOf, parseSave, serialize, UNLOCK_GRAPH } from '../src/progress/progress.js'
 
 const sectors = makeSectors()
@@ -254,11 +254,13 @@ test("the Act 1 machines' pieces sit on their flat sand pads (within 2 cm)", () 
       assert.ok(Math.abs(p.y - y0) < 0.02, `${what}: on the flat pad`)
     }
   }
+  const sb = switchboardLayout(at(SPINE_IDS.switchboard).center)
+  flat([...sb.panel.foot, ...sb.lanterns.flatMap((l) => l.foot)], 'the Switchboard')
   const pa = pulleyLayout(at(SPINE_IDS.A).center)
-  flat([pa.center, ...pa.plinth.foot, ...pa.shelf.foot, ...pa.stone.foot, ...pa.back.foot, ...pa.dial.pedestal.foot], 'the Pulley')
+  flat([pa.center, ...pa.plinth.foot, ...pa.shelf.foot, ...pa.back.foot, ...pa.dial.pedestal.foot, ...pa.lanterns.flatMap((l) => l.foot)], 'the Pulley')
   for (const key of ['B', 'C']) {
     const c = sp.cubes[key]
     const tl = turntableLayout({ x: c.x, z: c.z }, c.angle0, faceAngle(c, ARROW_TURNS[key]))
-    flat([tl.center, ...tl.drum.foot, ...tl.arrow.points, ...tl.dial.pedestal.foot], `turntable ${key}`)
+    flat([tl.center, ...tl.drum.foot, ...tl.arrow.points, ...tl.dial.pedestal.foot, ...tl.lanterns.flatMap((l) => l.foot)], `turntable ${key}`)
   }
 })

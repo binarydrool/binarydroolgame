@@ -17,7 +17,8 @@ import { getProgress, resetProgress, unveil, updateProgress } from './progress/s
 //  fire the laser: the laser on (or off) whatever the progress says
 //  aim the mirrors: A, B and C set to the solver's answers (the beam loops
 //    home; held 9 s it locks), or back to where the first puzzles left them
-// Esc frees the mouse to click it.
+// Clicking either map drops you on the exact spot under the click, facing
+// north (sectors/jump.js). Esc frees the mouse to click it.
 const NAME = { [SPINE_IDS.switchboard]: 'switchboard', [SPINE_IDS.A]: 'A', [SPINE_IDS.B]: 'B', [SPINE_IDS.C]: 'C' }
 
 export default function DevPanel({ sectors }) {
@@ -71,7 +72,7 @@ export default function DevPanel({ sectors }) {
       <button type="button" onClick={aimMirrors}>
         {aim ? 'mirrors back to start' : 'aim the mirrors'}
       </button>
-      <span>click a sector on a map to jump there</span>
+      <span>click a map to jump to that exact spot (facing north)</span>
     </div>
   )
 }

@@ -15,6 +15,8 @@ import { applyProgress } from './progress/progress.js'
 import { useProgress, useVeiled } from './progress/store.js'
 import { FullMap, LegendMap } from './map/Maps.jsx'
 import DevPanel from './DevPanel.jsx'
+import { freeSpot, jumpObstacles } from './sectors/jump.js'
+import { FURNITURE_BLOCKERS } from './world/furniture.js'
 
 // The whole page, in two phases (Run 8: no painting, no glide):
 //  'loading' — the page is black. Under the black the 3D world loads,
@@ -35,6 +37,7 @@ import DevPanel from './DevPanel.jsx'
 
 const PREVIEW = DEV && typeof location !== 'undefined' ? statesMode(location.search) : 'normal' // ?states previews: dev only
 const BASE_SECTORS = makeSectors()
+const JUMP_OBSTACLES = jumpObstacles(BASE_SECTORS, FURNITURE_BLOCKERS)
 
 function useTooSmall() {
   const test = () => window.innerWidth < config.performance.minWidth || window.innerHeight < config.performance.minHeight
@@ -137,17 +140,12 @@ export default function App() {
     live.lockMouse?.()
   }, [])
 
-  // ?dev: clicking a sector on a map drops you just south of its middle,
-  // always facing north (so its puzzle stands straight ahead); the Gate
-  // area drops you at the landing spot
-  const jump = useCallback((s) => {
-    let x = live.landing.x
-    let z = live.landing.z
-    if (s.ring > 0) {
-      x = s.center.x
-      z = s.center.z + config.dev.dropOffset
-    }
-    live.teleport = { x, z, yaw: 0 }
+  // dev: clicking a map drops you on the exact spot under the click, always
+  // facing north (pushed to the nearest free spot if that is inside the
+  // Gate column, a machine or past the wall: sectors/jump.js)
+  const jump = useCallback((p) => {
+    const s = freeSpot(p.x, p.z, JUMP_OBSTACLES)
+    live.teleport = { x: s.x, z: s.z, yaw: 0 }
   }, [])
   const jumpFromFullMap = useCallback(
     (s) => {

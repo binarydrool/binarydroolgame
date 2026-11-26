@@ -2,17 +2,21 @@ import { Color, ShaderMaterial } from 'three'
 import config from '../game.config.js'
 import { NOISE, WATER } from './shaders.js'
 import { act1Red, shared } from './materials.js'
+import { LIGHTS, LIGHT_UNIFORMS } from './lights.js'
 
-// THE MIRROR CUBES (Act 1: A, B and C): polished mirror metal, with a
-// cheap fake reflection instead of a real one (no extra render pass): the
-// reflected view direction picks the water's own gradient (lighter toward
-// the surface), a bright gold streak where it would see the Gate's column,
-// the lantern's glint, and a slow shimmer. The front face (local +z) is the
-// mirror; its middle band (one notch tall: the window that bounces the
-// beam) is the clearest, framed by two thin brass lines; the other faces
-// are darker brushed steel. While the beam bounces off it (uHit) a red spot
-// burns in the window; the loop turns it red with the rest of the machine.
-// One program, compiled in the warm-up under the black (World.jsx).
+// THE MIRROR CUBES (Act 1: A, B and C). Run 9: each cube has one obvious
+// LENS SIDE (its front, local +z): the mirror sits in a thick brass bezel
+// with rivets and a glowing rim; the other five faces are dark iron casing
+// (riveted at the corners). The mirror is polished metal with a cheap fake
+// reflection instead of a real one (no extra render pass): the reflected
+// view direction picks the water's own gradient, a gold streak where it
+// would see the Gate's column, the lantern's glint and a slow shimmer. Its
+// middle band (one notch tall: the window that bounces the beam) is the
+// clearest, between two thin brass lines. While the beam reaches it (uHit)
+// the lens catches it: a red spot burns in the window, the lens and its rim
+// glow red. The loop turns it red with the rest of the machine. Lit by the
+// lanterns and the beam (lights.js). One program, compiled in the warm-up
+// under the black (World.jsx). The beam engine's rules are unchanged.
 
 const MIRROR_VERT = /* glsl */ `
 varying vec3 vWorld;
@@ -32,11 +36,14 @@ void main() {
 const MIRROR_FRAG = /* glsl */ `
 uniform float uHalf;      // half the cube's size (meters)
 uniform float uBand;      // half the window's height (meters)
+uniform float uBezel;     // the lens's brass bezel (meters wide)
 uniform vec3 uGateColor;
 uniform float uGateGlow;
 uniform float uWaterK;   // how bright the reflected water is
 uniform float uGateR;     // the Gate column's radius (meters)
 uniform vec3 uBrass;
+uniform vec3 uIron;
+uniform vec3 uRim;        // the lens rim's glow
 uniform vec3 uBeam;       // the laser's color
 uniform float uHit;       // the beam bounces off it now (0..1)
 uniform float uRed;
@@ -50,6 +57,7 @@ varying vec3 vLocal;
 varying vec3 vLocalN;
 ${NOISE}
 ${WATER}
+${LIGHTS}
 void main() {
   if (uDissolve < 1.0 && vnoise(vWorld.xz * 4.1 + vWorld.y * 3.3) > uDissolve) discard;
   vec3 N = normalize(vNormal);
@@ -73,26 +81,54 @@ void main() {
   float shimmer = 0.88 + 0.12 * sin(R.x * 9.0 + R.y * 7.0 + uTime * 1.3) * sin(R.z * 8.0 - uTime * 0.9);
   float facing = abs(dot(N, V));
   float fres = 0.65 + 0.35 * pow(1.0 - facing, 3.0);
+  vec3 spec = vec3(0.0);
+  vec3 lit = lanternLight(vWorld, N, V, 0.35, spec) + beamLight(vWorld, N);
   vec3 col;
   bool front = vLocalN.z > 0.5;
   if (front) {
-    float band = abs(vLocal.y);
-    float inWindow = 1.0 - smoothstep(uBand - 0.004, uBand + 0.004, band);
-    col = env * shimmer * fres * mix(0.62, 1.0, inWindow);
-    // two thin brass lines frame the window
-    float line = 1.0 - smoothstep(0.0, 0.007, abs(band - uBand));
-    col = mix(col, uBrass * (0.25 + env * 1.6), line);
-    // the beam burning in the window while it bounces off it
-    float spot = exp(-(vLocal.x * vLocal.x + vLocal.y * vLocal.y) * 90.0);
-    col += uBeam * uHit * (spot * 2.2 + 0.12 * inWindow);
+    vec2 q = vLocal.xy;
+    float edge = max(abs(q.x), abs(q.y));
+    float inner = uHalf - uBezel;
+    if (edge > inner) {
+      // THE BEZEL: thick brass, its rivets (little domes) round it
+      float m = (uHalf + inner) * 0.5;               // the bezel's middle line
+      float sp = (2.0 * m) / 4.0;                    // 5 rivets a side
+      vec2 c = abs(q.x) > abs(q.y) ? vec2(sign(q.x) * m, clamp(floor(q.y / sp + 0.5) * sp, -m, m))
+                                   : vec2(clamp(floor(q.x / sp + 0.5) * sp, -m, m), sign(q.y) * m);
+      vec2 dq = q - c;
+      float rr = uBezel * 0.2;
+      float rv = 1.0 - smoothstep(rr * 0.8, rr, length(dq));
+      float bevel = smoothstep(uHalf - 0.008, uHalf, edge) + smoothstep(inner + 0.008, inner, edge);
+      vec3 base = uBrass * (0.82 + 0.18 * vnoise(q * 60.0)) * (1.0 + 0.35 * rv);
+      col = base * (0.1 + lit * 0.5) + base * env * 1.4 * fres + spec * base * 2.0 + base * env * bevel * 0.8;
+      col += base * rv * 0.15 * (0.5 + 0.5 * dot(normalize(dq + 1e-5), vec2(0.6, 0.8)));
+      // the glowing rim just inside the bezel (red while the beam is in it)
+      float rim = exp(-pow((edge - inner) / 0.006, 2.0));
+      col += mix(uRim, uBeam * 1.6, uHit) * rim * (1.0 + uHit);
+    } else {
+      // THE LENS: the mirror, clearest in its window band
+      float band = abs(q.y);
+      float inWindow = 1.0 - smoothstep(uBand - 0.004, uBand + 0.004, band);
+      col = env * shimmer * fres * mix(0.62, 1.0, inWindow) + spec * 0.6;
+      // two thin brass lines frame the window
+      float line = 1.0 - smoothstep(0.0, 0.007, abs(band - uBand));
+      col = mix(col, uBrass * (0.25 + env * 1.6), line);
+      // it catches the beam: a red spot burning in the window, the lens glowing red
+      float spot = exp(-(q.x * q.x + q.y * q.y) * 90.0);
+      col += uBeam * uHit * (spot * 2.6 + 0.18 * inWindow + 0.08);
+    }
   } else {
-    // brushed steel: streaks along it, a dull reflection
-    float brush = 0.85 + 0.15 * vnoise(vec2((vLocal.x + vLocal.z) * 3.0, vLocal.y * 160.0));
-    col = vec3(0.07, 0.075, 0.08) + env * 0.38 * fres * brush;
-    // its edges catch the light
+    // THE CASING: dark iron, brushed, riveted at its corners
     vec3 a = abs(vLocal) / uHalf;
-    float edge = smoothstep(0.93, 1.0, max(max(min(a.x, a.y), min(a.y, a.z)), min(a.x, a.z)));
-    col += env * edge * 0.5;
+    vec2 fq = abs(vLocalN.x) > 0.5 ? vLocal.zy : abs(vLocalN.y) > 0.5 ? vLocal.xz : vLocal.xy;
+    float brush = 0.85 + 0.15 * vnoise(vec2((fq.x) * 3.0, fq.y * 160.0));
+    vec3 base = uIron * brush * (0.85 + 0.15 * vnoise(fq * 23.0));
+    vec2 cq = abs(fq) - vec2(uHalf - 0.04);
+    float rv = 1.0 - smoothstep(0.009, 0.012, length(cq));
+    col = base * (0.08 + lit * 0.7) + base * env * 0.45 * fres * brush + spec * 0.25;
+    col += uBrass * rv * (0.12 + env * 0.8);
+    float bevel = smoothstep(0.93, 1.0, max(max(min(a.x, a.y), min(a.y, a.z)), min(a.x, a.z)));
+    col += env * bevel * 0.5;
   }
   if (uRed > 0.0) {
     float lum = dot(col, vec3(0.3, 0.59, 0.11));
@@ -113,7 +149,11 @@ export function mirrorMaterial(water) {
       uGateGlow: { value: config.mirror.gateGlow },
       uWaterK: { value: config.mirror.water },
       uGateR: { value: config.world.gate.radius },
+      ...LIGHT_UNIFORMS,
+      uBezel: { value: config.mirror.bezel },
       uBrass: { value: new Color(config.switchboard.panel.brass) },
+      uIron: { value: new Color(config.machine.iron) },
+      uRim: { value: new Color(config.mirror.rimColor).multiplyScalar(config.mirror.rimGlow) },
       uBeam: { value: new Color(config.beam.color) },
       uHit: { value: 0 },
       uRed: act1Red,

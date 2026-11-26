@@ -27,6 +27,9 @@ import { mirrorMaterial } from './mirrorMaterial.js'
 import { SPINE_IDS } from '../beam/spine.js'
 import { machine, syncMachine } from '../levels/act1.js'
 import Interact from './Interact.jsx'
+import Particles from './Particles.jsx'
+import { lanterns, stepLights } from './lights.js'
+import { note } from '../engine/busy.js'
 import { beamMaterial, holoMaterial, shared, solidMaterial } from './materials.js'
 import { switchboardWarmUp } from './switchboardMaterials.js'
 import { detailOf } from '../sectors/nearby.js'
@@ -102,6 +105,8 @@ function Scene({ quality, sectors, progress, veiled, compiled, onCompiled, onRea
       <Holograms sectors={sectors} progress={progress} near={near} veiled={veiled} water={water} />
       <Surges sectors={sectors} water={water} />
       <Laser progress={progress} water={water} />
+      <Particles quality={quality} water={water} />
+      <Lights />
       <Interact />
       <Post quality={quality} />
       <SectorLod sectors={sectors} onNear={setNear} />
@@ -185,6 +190,20 @@ function WarmUp({ water, compiled, onCompiled }) {
       ))}
     </group>
   )
+}
+
+// The fixed lights (lights.js): every frame the nearest lit lanterns go
+// into the shaders' few light slots, flickering (never a changing light count).
+function Lights() {
+  useFrame((state) => {
+    const t0 = performance.now()
+    lanterns.now = state.clock.elapsedTime
+    lanterns.camX = state.camera.position.x
+    lanterns.camZ = state.camera.position.z
+    stepLights(lanterns)
+    note('world: lights', performance.now() - t0)
+  })
+  return null
 }
 
 // The world's real drawn size, for ?perf.

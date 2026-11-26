@@ -17,6 +17,8 @@ import { createPulley, createPulleyFx, moveWeight, stepPulleyFx } from '../src/l
 import { createLeverFx, stepLevers, swingTo } from '../src/levels/levers.js'
 import { createTurnFx, stepTurn } from '../src/levels/dial.js'
 import { AIMED, createMachine, setLaser, setSettings, stepMachine } from '../src/levels/act1.js'
+import { addLights, lanterns, makeLight, stepLights, writeBeam } from '../src/world/lights.js'
+import { KIND, addEmitters, makeEmitter, particleFx, setGroup, stepEmitters } from '../src/world/particles.js'
 
 v8.setFlagsFromString('--expose-gc')
 const gc = vm.runInNewContext('gc')
@@ -122,6 +124,39 @@ test("Act 1's frame updates make no garbage: the Pulley, the dials, the turntabl
   t.diagnostic(`act 1: ${kb(r.alloc)} allocated in ${FRAMES} frames, ${kb(r.kept)} kept`)
   assert.ok(Number.isFinite(pulley.shown) && Number.isFinite(turn.shown) && Number.isFinite(levers.ang[2]))
   assert.ok(m.red >= 0 && m.red <= 1)
+})
+
+test("Run 9's frame updates make no garbage: the lantern lights, the particle emitters, the beam's light (10,000 frames)", (t) => {
+  // a few machines' lanterns and a disc's worth of emitters, you walking about
+  const off = addLights(Array.from({ length: 9 }, (_, i) => makeLight({ x: Math.cos(i) * 40, y: 0.4, z: Math.sin(i) * 40, phase: i, on: i % 3 !== 0 })))
+  const ems = []
+  for (let i = 0; i < 160; i++) ems.push(makeEmitter({ kind: 1 + (i % 5), x: Math.cos(i * 0.7) * (20 + i), y: 0.3, z: Math.sin(i * 0.7) * (20 + i), group: i < 10 ? 'machine' : '' }))
+  const offE = addEmitters(ems)
+  const m = createMachine()
+  setLaser(m, true)
+  setSettings(m, AIMED)
+  m.dt = 1 / 60
+  stepMachine(m)
+  const dt = 1 / 60
+  const r = measure((i) => {
+    lanterns.now += dt
+    lanterns.camX = Math.cos(i * 0.001) * 60
+    lanterns.camZ = Math.sin(i * 0.001) * 60
+    stepLights(lanterns)
+    particleFx.now += dt
+    particleFx.camX = lanterns.camX
+    particleFx.camZ = lanterns.camZ
+    particleFx.spark.on = i % 200 < 150
+    if (i % 500 === 0) setGroup(particleFx, 'machine', (i & 512) === 0)
+    stepEmitters(particleFx)
+    if (i % 300 === 0) writeBeam(m.trace, (i & 256) === 0) // the beam's light, when its path changes
+  })
+  off()
+  offE()
+  assert.ok(r.alloc < ALLOC_LIMIT, `allocated ${kb(r.alloc)} in ${FRAMES} frames (limit ${kb(ALLOC_LIMIT)})`)
+  assert.ok(r.kept < KEEP_LIMIT, `kept ${kb(r.kept)} after a collection (limit ${kb(KEEP_LIMIT)})`)
+  t.diagnostic(`run 9 (lights, particles, beam light): ${kb(r.alloc)} allocated in ${FRAMES} frames, ${kb(r.kept)} kept`)
+  assert.equal(KIND.wisp, 4)
 })
 
 test('the garbage check really catches a frame that makes an object', (t) => {

@@ -2,6 +2,7 @@ import { AdditiveBlending, Color, ShaderMaterial, Vector3 } from 'three'
 import config from '../game.config.js'
 import { NOISE, WATER } from './shaders.js'
 import { act1Red, shared } from './materials.js'
+import { LIGHTS, LIGHT_UNIFORMS } from './lights.js'
 
 // THE SWITCHBOARD'S MATERIALS (Level 1, SwitchboardScene.jsx). Five programs,
 // all compiled under the black (World.jsx's warm-up holds one of each):
@@ -24,18 +25,42 @@ import { act1Red, shared } from './materials.js'
 //  • surge:  the ribbon of light on the sand that runs to the next sector.
 // Quality steps never touch these (no recompiles).
 
+// A turning piece (a gear, a gauge's needle, the pulley wheel): aSpin.w is
+// its channel (−1 = still), aSpin.xyz its pivot, aAxis its axis; it turns
+// by uSpin[channel] radians (Rodrigues' rotation, in the vertex shader).
+const SPIN = /* glsl */ `
+attribute vec4 aSpin;
+attribute vec3 aAxis;
+uniform float uSpin[8];
+vec3 turnAbout(vec3 v, vec3 k, float a) {
+  float c = cos(a);
+  float s = sin(a);
+  return v * c + cross(k, v) * s + k * dot(k, v) * (1.0 - c);
+}
+`
+
 const PART_VERT = /* glsl */ `
 attribute float aPart;
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec3 vLocal;
+varying vec3 vLocalN;
 varying float vPart;
 varying float vLever;
+${SPIN}
 void main() {
-  vec4 wp = modelMatrix * vec4(position, 1.0);
+  vec3 q = position;
+  vec3 nn = normal;
+  if (aSpin.w > -0.5) {
+    float a = uSpin[int(aSpin.w + 0.5)];
+    q = turnAbout(position - aSpin.xyz, aAxis, a) + aSpin.xyz;
+    nn = turnAbout(normal, aAxis, a);
+  }
+  vec4 wp = modelMatrix * vec4(q, 1.0);
   vWorld = wp.xyz;
-  vNormal = normalize(mat3(modelMatrix) * normal);
-  vLocal = position;
+  vNormal = normalize(mat3(modelMatrix) * nn);
+  vLocal = aSpin.w > -0.5 ? position : q; // a turning piece's texture turns with it
+  vLocalN = normal;
   vPart = aPart;
   vLever = -10.0;
   gl_Position = projectionMatrix * viewMatrix * wp;
@@ -50,6 +75,7 @@ uniform float uAngle[8];  // each lever's angle (radians, + = up)
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec3 vLocal;
+varying vec3 vLocalN;
 varying float vPart;
 varying float vLever;
 void main() {
@@ -62,7 +88,8 @@ void main() {
   vec4 wp = modelMatrix * vec4(q, 1.0);
   vWorld = wp.xyz;
   vNormal = normalize(mat3(modelMatrix) * nn);
-  vLocal = q;
+  vLocal = position;
+  vLocalN = normal;
   vPart = aPart;
   vLever = aLever;
   gl_Position = projectionMatrix * viewMatrix * wp;
@@ -71,14 +98,22 @@ void main() {
 
 // parts: 0 stone, 1 brass frame (usable glow), 2 lever slot, 3 the lamp,
 // 4 the laser emitter (or a receiver's glass), 5 carved (a carved number
-// or arrow: a faint warm glow in the groove), 7 other brass, 8 a lever.
+// or arrow: a faint warm glow in the groove), 6 engraved and glowing (the
+// Pulley's 11, B's and C's arrows: brighter), 7 other brass, 8 a lever,
+// 9 a lantern's glass (lit by its own flame), 10 a lantern's flame,
+// 11 dark iron, 12 scorched iron (the backstop: burnt round uScorch).
+// Every part is lit the same way: the water's soft light from above, the
+// lantern lights (lights.js: a fixed number of slots), the Switchboard's
+// orb, the laser's red light and spot, and a cheap reflection of the water.
 // Act 1's machines all share uRed (the loop turning them red).
 const PART_FRAG = /* glsl */ `
 uniform vec3 uStone;
 uniform vec3 uBrass;
+uniform vec3 uIron;
 uniform vec3 uSlot;
 uniform vec3 uGlass;
 uniform float uShine;
+uniform vec3 uAmbient;    // the water's soft light from above
 uniform vec3 uLamp;       // the lamp's light (black = dark glass)
 uniform vec3 uEmitter;    // the laser emitter's light (black = dark glass)
 uniform vec3 uHoverColor;
@@ -88,16 +123,21 @@ uniform float uOutlineK;
 uniform float uHoverLever; // the lever with the thin outline (−1: none)
 uniform float uDissolve;
 uniform vec3 uCarve;      // a carved groove's faint glow
+uniform vec3 uEngrave;    // an engraved number's (or arrow's) brighter glow
+uniform vec4 uScorch;     // the backstop's burn: world x, y, z, radius
+uniform vec3 uLanternGlass;
 uniform float uRed;       // the loop: how red the machine has turned (0..1)
 uniform vec3 uRedColor;
 uniform float uRedShare;
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec3 vLocal;
+varying vec3 vLocalN;
 varying float vPart;
 varying float vLever;
 ${NOISE}
 ${WATER}
+${LIGHTS}
 void main() {
   // turning solid: grains of it appear until it is whole
   if (uDissolve < 1.0 && vnoise(vWorld.xz * 4.1 + vWorld.y * 3.3) > uDissolve) discard;
@@ -105,49 +145,96 @@ void main() {
   if (!gl_FrontFacing) N = -N;
   vec3 V = normalize(cameraPosition - vWorld);
   float part = floor(vPart + 0.5);
-  float sky = clamp(dot(N, normalize(vec3(0.25, 1.0, 0.35))), 0.0, 1.0) * 0.7 + 0.3 * (N.y * 0.5 + 0.5);
-  vec3 Ld = uLampPos - vWorld;
-  float lr = length(Ld);
-  vec3 L = Ld / max(lr, 1e-3);
-  float fall = exp(-(lr * lr) / (uLampReach * uLampReach));
-  float ndl = max(dot(N, L), 0.0);
   float facing = abs(dot(N, V));
-  vec3 col;
+  float sky = clamp(dot(N, normalize(vec3(0.25, 1.0, 0.35))), 0.0, 1.0) * 0.7 + 0.3 * (N.y * 0.5 + 0.5);
+
+  // what the part is made of: its color, how metal and how rough, its own glow
+  vec3 albedo = uStone;
+  float metal = 0.0;
+  float rough = 0.85;
+  vec3 glow = vec3(0.0);
+  bool glass = false;
+  float grain = vnoise(vLocal.xy * 9.0 + vLocal.z * 5.0);
+  float fine = vnoise(vLocal.zy * 31.0 + vLocal.x * 13.0);
   if (part < 0.5) {
-    // dark stone: grain and faint veins
-    float g = 0.82 + 0.18 * vnoise(vLocal.xy * 9.0 + vLocal.z * 5.0) + 0.08 * vnoise(vLocal.zy * 31.0 + vLocal.x * 13.0);
-    vec3 base = uStone * g;
-    col = base * (0.16 + 0.7 * sky) + base * lampLight(vWorld, N) * 1.5;
-  } else if (part < 1.5 || part > 6.5) {
-    // brass: dull in the dark, a little worn, reflecting the water, and a
-    // sharp highlight where the orb's light catches it
-    vec3 base = uBrass * (0.78 + 0.22 * vnoise(vLocal.xy * 40.0 + vLocal.z * 17.0));
-    float ry = reflect(-V, N).y;
-    vec3 env = ry > 0.0 ? mix(uWaterHorizon, uWaterTop, sqrt(ry)) : mix(uWaterHorizon, uWaterBottom, sqrt(-ry));
-    float fres = 0.3 + 0.7 * pow(1.0 - facing, 4.0);
-    vec3 H = normalize(L + V);
-    float spec = pow(max(dot(N, H), 0.0), 56.0);
-    col = base * (0.07 + 0.22 * sky) + base * env * uShine * 2.4 * fres;
-    col += uLampColor * fall * (base * (0.18 + 0.82 * ndl) * 0.9 + mix(base, vec3(1.0), 0.3) * spec * 3.0 * ndl);
+    albedo = uStone * (0.82 + 0.18 * grain + 0.08 * fine);
+  } else if (part < 1.5 || (part > 6.5 && part < 8.5)) {
+    albedo = uBrass * (0.78 + 0.22 * vnoise(vLocal.xy * 40.0 + vLocal.z * 17.0));
+    metal = 1.0;
+    rough = 0.38;
   } else if (part < 2.5) {
-    // a lever's slot: a dark carved recess
-    col = uSlot * (0.4 + 0.6 * sky) + uSlot * lampLight(vWorld, N) * 0.8;
-  } else if (part > 4.5 && part < 5.5) {
-    // carved: a groove with a faint warm glow, breathing with the Gate
-    col = uSlot * 0.5 + uCarve * (0.8 + 0.2 * uPulse);
-  } else {
-    // glass: the lamp (3) or the laser emitter (4), dark glass when unlit
+    albedo = uSlot;
+  } else if (part < 4.5) {
+    glass = true;
     vec3 e = part < 3.5 ? uLamp : uEmitter;
     float rim = pow(1.0 - facing, 2.0);
-    col = vec3(0.012, 0.016, 0.02) + uGlass * rim * 0.22 + e * (0.55 + 0.45 * facing);
-    col += uLampColor * fall * pow(max(dot(N, normalize(L + V)), 0.0), 70.0) * 2.0; // a glint of the orb
+    albedo = vec3(0.012, 0.016, 0.02);
+    glow = uGlass * rim * 0.22 + e * (0.55 + 0.45 * facing);
+  } else if (part < 5.5) {
+    albedo = uSlot * 0.5;
+    glow = uCarve * (0.8 + 0.2 * uPulse);
+  } else if (part < 6.5) {
+    albedo = uSlot * 0.5;
+    glow = uEngrave * (0.85 + 0.15 * uPulse);
+  } else if (part < 9.5) {
+    // a lantern's glass: lit from inside by the nearest lantern's flame
+    glass = true;
+    albedo = vec3(0.03, 0.025, 0.02);
+    vec3 fl = vec3(0.0);
+    for (int i = 0; i < LIGHT_SLOTS; i++) {
+      vec3 d = uLightPos[i].xyz - vWorld;
+      fl += uLightCol[i].rgb * exp(-dot(d, d) * 12.0) * step(0.001, uLightPos[i].w);
+    }
+    glow = uLanternGlass * fl * (0.35 + 0.65 * facing) * 0.55;
+  } else if (part < 10.5) {
+    vec3 fl = vec3(0.0);
+    for (int i = 0; i < LIGHT_SLOTS; i++) {
+      vec3 d = uLightPos[i].xyz - vWorld;
+      fl += uLightCol[i].rgb * exp(-dot(d, d) * 30.0) * step(0.001, uLightPos[i].w);
+    }
+    glow = fl * 1.6 + vec3(0.25, 0.12, 0.03);
+    albedo = vec3(0.0);
+  } else {
+    // dark iron (11), scorched round the beam's hit (12)
+    albedo = uIron * (0.75 + 0.25 * grain + 0.1 * fine);
+    metal = 0.85;
+    rough = 0.55;
+    if (part > 11.5) {
+      vec3 sd = vWorld - uScorch.xyz;
+      float burn = exp(-dot(sd, sd) / (uScorch.w * uScorch.w));
+      float ring = burn * (0.6 + 0.4 * vnoise(vWorld.xy * 23.0 + vWorld.z * 11.0));
+      albedo = mix(albedo, vec3(0.02, 0.015, 0.012), clamp(ring * 1.4, 0.0, 0.95));
+      albedo += vec3(0.18, 0.06, 0.02) * smoothstep(0.55, 0.9, burn) * 0.35; // a blued, heat-tinted middle
+      rough = mix(rough, 0.9, ring);
+    }
+  }
+
+  // the light
+  vec3 spec = vec3(0.0);
+  vec3 lit = uAmbient * (0.18 + 0.82 * sky);
+  lit += lampLight(vWorld, N) * 1.5;
+  lit += lanternLight(vWorld, N, V, rough, spec);
+  lit += beamLight(vWorld, N);
+  float ry = reflect(-V, N).y;
+  vec3 env = ry > 0.0 ? mix(uWaterHorizon, uWaterTop, sqrt(ry)) : mix(uWaterHorizon, uWaterBottom, sqrt(-ry));
+  vec3 specCol = mix(vec3(0.04), albedo, metal);
+  float fres = pow(1.0 - facing, 4.0);
+  vec3 F = specCol + (max(vec3(1.0 - rough), specCol) - specCol) * fres;
+  vec3 col = albedo * (1.0 - metal * 0.75) * lit + F * env * uShine * 2.4 + specCol * spec * 3.0 + glow;
+  // the Switchboard orb's sharp highlight on the brass and glass
+  if (metal > 0.5 || glass) {
+    vec3 Ld = uLampPos - vWorld;
+    float lr = length(Ld);
+    vec3 L = Ld / max(lr, 1e-3);
+    float fall = exp(-(lr * lr) / (uLampReach * uLampReach));
+    col += uLampColor * fall * mix(albedo, vec3(1.0), 0.3) * pow(max(dot(N, normalize(L + V)), 0.0), glass ? 70.0 : 56.0) * 3.0 * max(dot(N, L), 0.0);
   }
   // the usable glow on the brass frame
   if (part > 0.5 && part < 1.5) col += uHoverColor * uHover * (0.25 + 0.9 * pow(1.0 - facing, 2.0));
   // the lever under the mouse: a thin pale outline (only its silhouette edge)
   if (abs(vLever - uHoverLever) < 0.5) col += uOutline * uOutlineK * smoothstep(0.62, 0.92, 1.0 - facing);
-  // the loop: stone and brass turn red (the glass and glow keep their own light)
-  if (uRed > 0.0 && (part < 2.5 || part > 6.5)) {
+  // the loop: stone and metal turn red (the glass and glows keep their own light)
+  if (uRed > 0.0 && !glass && part != 5.0 && part != 6.0 && part != 10.0) {
     float lum = dot(col, vec3(0.3, 0.59, 0.11));
     col = mix(col, uRedColor * (lum * 2.4 + 0.035), uRed * uRedShare);
   }
@@ -299,8 +386,14 @@ export function panelMaterial(water, lever = false) {
   return new ShaderMaterial({
     uniforms: {
       ...water,
+      ...LIGHT_UNIFORMS,
       uStone: { value: new Color(S.panel.stone) },
       uBrass: { value: new Color(S.panel.brass) },
+      uIron: { value: new Color(config.machine.iron) },
+      uAmbient: { value: new Color(config.machine.ambient).multiplyScalar(config.machine.ambientStrength) },
+      uEngrave: { value: new Color(config.carve).multiplyScalar(config.machine.engraveGlow) },
+      uScorch: { value: [0, -100, 0, 0.3] },
+      uLanternGlass: { value: new Color(config.lantern.glass) },
       uSlot: { value: new Color(S.panel.slot) },
       uGlass: { value: new Color(S.orb.glass) },
       uShine: { value: S.panel.shine },
@@ -316,6 +409,7 @@ export function panelMaterial(water, lever = false) {
       uRed: act1Red, // (one shared value: every Act 1 machine turns red together)
       uRedColor: { value: new Color(config.loop.red) },
       uRedShare: { value: config.loop.redShare },
+      uSpin: { value: new Float32Array(8) }, // each spin channel's angle (radians): gears, needles, the pulley wheel
       ...(lever ? { uAngle: { value: new Float32Array(8) } } : {}),
     },
     vertexShader: lever ? LEVER_VERT : PART_VERT,
