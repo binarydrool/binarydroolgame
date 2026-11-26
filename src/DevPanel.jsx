@@ -1,6 +1,6 @@
 import { live } from './engine/live.js'
 import { sectorIdAt } from './sectors/geometry.js'
-import { CODEX_ENTRY } from './levels/lantern.js'
+import { CODEX_ENTRY } from './levels/switchboard.js'
 import { addCodex, finishLayer, unlockAll } from './progress/progress.js'
 import { resetProgress, updateProgress } from './progress/store.js'
 

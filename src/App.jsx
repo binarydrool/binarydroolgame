@@ -8,13 +8,13 @@ import { after, hold, onStep, pace, rebase, release, startAt } from './engine/lo
 import { note } from './engine/busy.js'
 import { startStepFor } from './engine/ladder.js'
 import { probeGpu } from './engine/gpu.js'
-import { live } from './engine/live.js'
+import { live, onReading } from './engine/live.js'
 import { DEV } from './engine/dev.js'
 import { wakeAudio } from './engine/sound.js'
 import { glide, solveStart } from './opening/align.js'
 import { applyStates, makeSectors, statesMode } from './sectors/sectors.js'
 import { applyProgress } from './progress/progress.js'
-import { useProgress } from './progress/store.js'
+import { useProgress, useVeiled } from './progress/store.js'
 import { FullMap, LegendMap } from './map/Maps.jsx'
 import DevPanel from './DevPanel.jsx'
 
@@ -80,7 +80,14 @@ export default function App() {
   const [frameGone, setFrameGone] = useState(false)
   const shown = frameReady && worldReady // the live painting fades in from black
   const progress = useProgress()
-  const sectors = useMemo(() => (PREVIEW !== 'normal' ? applyStates(BASE_SECTORS.map((s) => ({ ...s })), PREVIEW) : applyProgress(BASE_SECTORS, progress)), [progress])
+  const veiled = useVeiled() // a sector the surge hasn't reached yet still looks locked
+  const sectors = useMemo(() => {
+    if (PREVIEW !== 'normal') return applyStates(BASE_SECTORS.map((s) => ({ ...s })), PREVIEW)
+    const list = applyProgress(BASE_SECTORS, progress)
+    return veiled == null ? list : list.map((s) => (s.id === veiled ? { ...s, state: 'locked' } : s))
+  }, [progress, veiled])
+  const [closeView, setCloseView] = useState(false) // the Switchboard's close view (the mouse is free to click levers)
+  useEffect(() => onReading((r) => setCloseView(!!r?.free)), [])
   const small = useTooSmall()
   const { level, scale } = pace.ladder[step]
   const quality = useMemo(() => levelSettings(level), [level])
@@ -237,11 +244,12 @@ export default function App() {
   return (
     <main className={`game phase-${phase}`}>
       {/* the world and the painting both load under the black at once */}
-      <World quality={quality} scale={scale} sectors={sectors} progress={progress} running={worldRunning} onReady={onWorldReady} onGlideDone={onGlideDone} onLock={onLock} />
+      <World quality={quality} scale={scale} sectors={sectors} progress={progress} veiled={veiled} running={worldRunning} onReady={onWorldReady} onGlideDone={onGlideDone} onLock={onLock} />
 
       {(phase !== 'world' || !frameGone) && <Frame quality={frameLook.current.quality} scale={frameLook.current.scale} running={frameRunning} asleep={phase === 'world'} onReady={onFrameReady} />}
       {phase !== 'world' && <div className={`blackout ${shown ? 'is-gone' : ''}`} style={{ transitionDuration: `${config.opening.fadeInSeconds}s` }} aria-hidden="true" />}
-      {inWorld && !locked && !mapOpen && (
+      {inWorld && closeView && !mapOpen && <div className="controls-hint is-short">click a lever to flip it · E, Esc or a step to back away</div>}
+      {inWorld && !locked && !mapOpen && !closeView && (
         <div className={`controls-hint ${everLocked ? 'is-short' : ''}`}>
           {everLocked ? (
             'click to look around'

@@ -7,6 +7,7 @@ import { track } from './busy.js'
 // first click is the one that lands you in the world.
 let ctx = null
 let noise = null // the click's short noise, made once
+let thud = null // the clack's longer, heavier noise, made once
 
 function audio() {
   if (ctx) {
@@ -61,11 +62,11 @@ export function chime(volume = 0.2) {
 
 // A clear chime for a layer done: four rising bell notes (E, G#, B, high E),
 // each with a soft octave above it, ringing out together.
-export function success(volume = 0.3) {
+export function success(volume = 0.3, delay = 0) {
   if (volume <= 0) return
   const c = audio()
   if (!c) return
-  const t = c.currentTime + 0.02
+  const t = c.currentTime + 0.02 + Math.max(0, delay)
   const out = c.createGain()
   out.gain.value = volume
   out.connect(c.destination)
@@ -77,6 +78,16 @@ export function success(volume = 0.3) {
 
 // A soft click (a stone flipping): a short knock of filtered noise with a
 // tiny low thump under it (volume 0 to 1).
+function shortNoise(c) {
+  if (!noise) {
+    const len = Math.floor(c.sampleRate * 0.05)
+    noise = c.createBuffer(1, len, c.sampleRate)
+    const data = noise.getChannelData(0)
+    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 4)
+  }
+  return noise
+}
+
 export function click(volume = 0.2) {
   if (volume <= 0) return
   const c = audio()
@@ -85,14 +96,8 @@ export function click(volume = 0.2) {
   const out = c.createGain()
   out.gain.value = volume
   out.connect(c.destination)
-  if (!noise) {
-    const len = Math.floor(c.sampleRate * 0.05)
-    noise = c.createBuffer(1, len, c.sampleRate)
-    const data = noise.getChannelData(0)
-    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 4)
-  }
   const src = c.createBufferSource()
-  src.buffer = noise
+  src.buffer = shortNoise(c)
   const band = c.createBiquadFilter()
   band.type = 'bandpass'
   band.frequency.value = 1800
@@ -111,4 +116,85 @@ export function click(volume = 0.2) {
   g.connect(out)
   osc.start(t)
   osc.stop(t + 0.08)
+}
+
+// A heavy clack (a brass lever landing in its slot), made on the spot: a
+// dull knock of low noise, a deep thump under it, a short metallic ring and
+// the little tick of the latch just after. `delay` seconds from now (so it
+// lands with the lever); `count` levers landing together (a little spread,
+// always the same, never random).
+const SPREAD = [0, 0.018, 0.007, 0.026, 0.012, 0.031, 0.004, 0.022]
+export function clack(volume = 0.4, delay = 0, count = 1) {
+  if (volume <= 0 || count < 1) return
+  const c = audio()
+  if (!c) return
+  const t0 = c.currentTime + 0.005 + Math.max(0, delay)
+  const out = c.createGain()
+  out.gain.value = (volume * (count > 1 ? 1.5 : 1)) / Math.sqrt(count)
+  out.connect(c.destination)
+  if (!thud) {
+    const len = Math.floor(c.sampleRate * 0.14)
+    thud = c.createBuffer(1, len, c.sampleRate)
+    const d = thud.getChannelData(0)
+    let seed = 7
+    for (let i = 0; i < len; i++) {
+      seed = (seed * 1664525 + 1013904223) >>> 0
+      d[i] = ((seed / 4294967296) * 2 - 1) * Math.pow(1 - i / len, 3)
+    }
+  }
+  const tickNoise = shortNoise(c)
+  for (let k = 0; k < count; k++) {
+    const t = t0 + SPREAD[k % SPREAD.length]
+    // the knock
+    const src = c.createBufferSource()
+    src.buffer = thud
+    const low = c.createBiquadFilter()
+    low.type = 'lowpass'
+    low.frequency.value = 1500
+    const band = c.createBiquadFilter()
+    band.type = 'peaking'
+    band.frequency.value = 620
+    band.gain.value = 9
+    const kg = c.createGain()
+    kg.gain.value = 0.9
+    src.connect(low)
+    low.connect(band)
+    band.connect(kg)
+    kg.connect(out)
+    src.start(t)
+    // the thump
+    const o = c.createOscillator()
+    const g = c.createGain()
+    o.type = 'sine'
+    o.frequency.setValueAtTime(125, t)
+    o.frequency.exponentialRampToValueAtTime(46, t + 0.13)
+    g.gain.setValueAtTime(0.0001, t)
+    g.gain.linearRampToValueAtTime(0.85, t + 0.004)
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.17)
+    o.connect(g)
+    g.connect(out)
+    o.start(t)
+    o.stop(t + 0.2)
+    // the brass ringing a moment
+    for (const [f, lv] of [
+      [1318, 0.05],
+      [2093, 0.03],
+    ]) {
+      bell(c, out, t, f, lv, 0.22)
+    }
+    // the latch's tick
+    {
+      const tick = c.createBufferSource()
+      tick.buffer = tickNoise
+      const hp = c.createBiquadFilter()
+      hp.type = 'highpass'
+      hp.frequency.value = 2600
+      const tg = c.createGain()
+      tg.gain.value = 0.3
+      tick.connect(hp)
+      hp.connect(tg)
+      tg.connect(out)
+      tick.start(t + 0.035)
+    }
+  }
 }

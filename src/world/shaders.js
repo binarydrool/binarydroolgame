@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react'
-import { Color, ShaderMaterial, Vector3, Vector4 } from 'three'
+import { Color, ShaderMaterial, Vector3 } from 'three'
 import config from '../game.config.js'
 export { NOISE } from '../frame/glsl.js'
 
@@ -20,10 +20,10 @@ uniform float uPulse;
 uniform vec3 uHorizonC;
 uniform vec4 uHorizon;   // strength, width (m), height (0..1), unused
 uniform vec2 uHorizonFade;
-uniform vec3 uLampPos;    // the lantern's flame (world, meters)
+uniform vec3 uLampPos;    // the lantern's light: the Switchboard's orb (world, meters)
 uniform vec3 uLampColor;  // its light right now (color × strength; black when dark)
 uniform float uLampReach; // how far its glow reaches (meters)
-// the lantern's soft light on a point with normal n (sand, stones, the man)
+// the lantern's soft light (the Switchboard's orb) on a point with normal n (sand, panel, the man)
 vec3 lampLight(vec3 p, vec3 n) {
   vec3 d = uLampPos - p;
   float r = length(d);
@@ -83,13 +83,10 @@ export function makeWaterUniforms() {
     uHorizonC: { value: new Color(w.horizonGlow.color) },
     uHorizon: { value: [w.horizonGlow.strength, w.horizonGlow.width, w.horizonGlow.height, 0] },
     uHorizonFade: { value: [w.horizonGlow.fadeFrom, w.horizonGlow.fadeTo] },
-    // the lantern's light (LanternScene.jsx sets these every frame)
+    // the lantern's light: the Switchboard's orb (SwitchboardScene.jsx sets these every frame)
     uLampPos: { value: new Vector3(0, -100, 0) },
     uLampColor: { value: new Color(0, 0, 0) },
-    uLampReach: { value: config.lantern.glowReach },
-    // the lit stones' warm glow on the sand (x, z, strength, 0), Sand.jsx
-    uStoneLight: { value: Array.from({ length: 8 }, () => new Vector4(0, 0, 0, 0)) },
-    uStoneColor: { value: new Color(config.lantern.litColor).multiplyScalar(config.lantern.stoneSandGlow) },
+    uLampReach: { value: config.switchboard.glowReach },
   }
 }
 
@@ -109,6 +106,27 @@ export function fogClear() {
 export function nearGate(camera, reach) {
   return Math.hypot(camera.position.x, camera.position.z) - reach < fogClear()
 }
+
+// THE CLOUD RECIPE (the portal's gateSky, used by the Gate column and the
+// Switchboard's orb): big slow billows, middle clouds and fine fast wisps,
+// each a noise layer stirred by the one before. p is in "gate widths", t in
+// seconds, oct the three layers' octaves (by quality). Returns the wisps
+// (n); body = the middle clouds' bulk, r = the middle layer itself.
+export const CLOUDS = /* glsl */ `
+mat2 rot(float a) { float c = cos(a); float s = sin(a); return mat2(c, -s, s, c); }
+float cloudLayers(vec2 p, float t, float swirl, vec3 oct, out float body, out vec2 r) {
+  p = rot(swirl * 0.35 * sin(t * 0.054 + p.y * 0.3)) * p;
+  vec2 pa = rot(t * 0.03) * p;
+  int qo = int(oct.x); int ro = int(oct.y); int no = int(oct.z);
+  vec2 q = vec2(fbmN(pa * 1.8 + vec2(0.0, -t * 0.07), qo), fbmN(pa * 1.8 + vec2(5.2, 1.3 - t * 0.06), qo));
+  vec2 pm = rot(-t * 0.05) * p;
+  r = vec2(fbmN(pm * 2.3 + 2.6 * q + vec2(1.7 + t * 0.16, 9.2), ro), fbmN(pm * 2.3 + 2.6 * q + vec2(8.3 - t * 0.13, 2.8 + t * 0.05), ro));
+  vec2 pw = rot(t * 0.08) * p;
+  float n = fbmN(pw * 3.4 + 3.0 * r + vec2(-t * 0.28, t * 0.1), no);
+  body = smoothstep(0.3, 0.75, r.x);
+  return n;
+}
+`
 
 // A plain vertex shader that hands the world position to the fragment shader.
 export const WORLD_VERT = /* glsl */ `

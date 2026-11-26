@@ -13,7 +13,7 @@ export const STATES = ['locked', 'new', 'open', 'solved']
 // Level names from GAME_DESIGN.md (sector names use them for now: an open question).
 export const LEVEL_NAMES = [
   // Ring 1: Signal (L)
-  'Lantern', 'The Scale', 'The Pulse', 'Carved Numbers', 'Honeycomb', 'The Liar', 'First Words', 'Ring Lock',
+  'The Switchboard', 'The Scale', 'The Pulse', 'Carved Numbers', 'Honeycomb', 'The Liar', 'First Words', 'Ring Lock',
   // Ring 2: Arithmetic (O)
   'The Abacus', 'Mirror Rails', 'The Multiplier', 'The Dark Ring', 'Take Away', 'The Pulley', 'The Vault', 'Ring Lock',
   // Ring 3: Logic and Light (V)

@@ -75,7 +75,7 @@ const config = {
       minPitch: -55, // how far down it can look in third person (degrees)
       maxPitch: 45, // ...and up
       follow: 14, // how tightly it follows him (bigger = tighter; smaller = floatier)
-      clearance: 0.3, // it stays this far from the Gate column, the lantern post and the sand (meters)...
+      clearance: 0.3, // it stays this far from the Gate column, the Switchboard and the sand (meters)...
       minDistance: 0.45, // ...pulling in, but never closer to him than this
       releaseSpeed: 3, // how fast it slides back out once nothing is in the way
       closeRange: 5, // near something you can use (within this many meters of him)...
@@ -374,13 +374,13 @@ const config = {
   },
 
   // ── FINDING YOUR WAY: the lantern lighthouse ─────────────────────────
-  // The lantern stands in Ring 1 slice 1 (sector 1), straight ahead across
+  // The lantern (the orb on top of the Switchboard) stands in Ring 1 slice 1 (sector 1), straight ahead across
   // the Gate from where you land. Its light is a tall soft beam that blinks
   // on the Gate's heartbeat and shows through most of the fog.
   lighthouse: {
     height: 34, // how tall the beam of light is (meters)
     width: 2.6, // how wide it is at the bottom (meters)
-    color: '#ffd27a', // its own warm color (the slots' yellow and blue are config.lantern.oneColor and zeroColor)
+    color: '#ffd27a', // its own warm color (the slots' colors are config.switchboard.oneColor, zeroColor and startColor)
     strength: 0.62, // how bright the beam is when lit (0 to 1; not too bright)
     darkGlow: 0.08, // how much of it stays on in the dark pause and gaps (so you still know where it is)
     fogLeft: 0.12, // the beam sees the fog this much thinner (share of its density: 0 = ignores fog, 1 = normal), so it shows from the Gate (about half of it at 195 m)
@@ -406,69 +406,156 @@ const config = {
     reach: 3.2, // how far you can use things (meters)
     key: 'e', // the use key (a click also works while looking around)
     hoverGlow: 0.35, // how much a thing you can use glows when you look at it (0 to 1)
+    hoverColor: '#ffc861', // ...in this warm color
     hz: 20, // how often what you look at is checked (times a second)
   },
 
-  // ── LEVEL 1: THE LANTERN ─────────────────────────────────────────────
-  // The puzzle's rules are in src/levels/lantern.js (plain JavaScript), where
-  // its pieces stand in src/levels/layout.js. The lantern pulses one slot per
-  // beat, evenly: YELLOW = 1, BLUE = 0, after a short dark pause.
-  lantern: {
+  // ── LEVEL 1: THE SWITCHBOARD ─────────────────────────────────────────
+  // A tall dark stone and brass relay panel on the sector's sand pad, with
+  // the lantern (a glass orb of swirling light) on top and 8 brass levers.
+  // The orb shows a byte: YELLOW = 1, BLUE = 0, one slot each, evenly, and
+  // ONE GREEN blink marks the start. Copy it onto the levers (up = 1).
+  // Rules: src/levels/switchboard.js. Where things stand: src/levels/layout.js.
+  switchboard: {
+    // ── the light's timing (plain numbers; the tests read these too)
     beatSeconds: 0.75, // one heartbeat of the Gate (8 beats = one breath of the Gate's 6 s pulse)
-    learnBeats: 2, // Learn: each slot lasts this many beats (slower)
+    learnBeats: 2, // Learn: each slot (and the green start blink) lasts this many beats (slow)
     proveBeats: 1, // Prove: one slot per beat
-    masterBeats: 0.5, // Master: two slots per beat (faster), shown once
-    learnPauseBeats: 3, // the dark pause before each showing, in beats: Learn...
-    pauseBeats: 2, // ...Prove (and the lighthouse when done)...
-    masterPauseBeats: 2, // ...and Master
+    masterBeats: 0.5, // Master: two slots per beat (fast), shown once
     pulseShare: 0.78, // each slot is lit for this share of it, then a short dark gap (so two of a color read as two)
-    oneColor: '#fff050', // a 1 slot: clear yellow (reads warm and bright through the fog)
-    zeroColor: '#5c8cff', // a 0 slot: clear blue (bluer than the fog's teal, so it never blends in)
+    edgeSeconds: 0.06, // how fast the light turns on and off between slots (seconds; short, so a slot is one steady light)
+    // ── the light's colors
+    oneColor: '#fff050', // a 1 slot: clear yellow
+    zeroColor: '#5c8cff', // a 0 slot: clear blue (bluer than the fog's teal)
+    startColor: '#3dff86', // the start blink, and the lock after a match: clear green
+    restColor: '#cfe3dc', // the orb at rest (Master waiting for its button, or all done): a calm pale swirl...
+    restLevel: 0.22, // ...this bright (0 to 1)
     zeroBoost: 1.5, // blue looks dimmer than yellow at the same strength: this much stronger, so both read alike
-    edgeSeconds: 0.06, // how fast a pulse turns on and off (seconds; short, so a slot is one steady light)
-    postHeight: 3.2, // the lantern post (meters)
-    stoneRadius: 0.42, // each flat stone (meters)
-    arcRadius: 5, // the stones stand in an arc this far in front of the lantern (meters)
-    arcDegrees: 84, // how wide the arc is (degrees)
-    buttonAt: [0.9, 0.7], // Master's button stone, from the post (meters: right, toward the Gate)
-    litColor: '#ffc861', // a lit stone glows warm gold
-    litGlow: 1.1, // how bright a lit stone glows
-    stoneColor: '#6b6a63', // a dark (unlit) stone
-    asleepDim: 0.6, // a stone that isn't in play yet (Learn's outer four) is this much as bright (it still sits on the sand)
-    stoneEdge: 0.18, // the faint pale edge on an unlit stone, so you can see it in the dark (0 = none)
-    stoneSandGlow: 0.9, // how much a lit stone lights the sand around it...
-    stoneGlowRadius: 0.9, // ...and how far that glow spreads (meters)
-    shimmer: 0.32, // while a slot shows, its stone shimmers faintly (0 = off): only its place, never its answer
-    shimmerColor: '#dfeeff', // a pale, neutral shimmer (neither yellow nor blue)
-    glowReach: 5, // how far the lantern's light reaches on the sand, the stones and you (meters)
+    startBoost: 1.15, // ...and green this much
+    // ── the orb (the lantern on top of the panel)
+    orb: {
+      radius: 0.36, // meters
+      height: 3.15, // its middle, above the sand (meters; its bottom clears the cornice)
+      out: 0.18, // it sits this far in front of the panel's middle (meters), on its brass crown
+      glow: 2.3, // how bright its light is inside the glass in a lit slot
+      dark: 0.07, // ...and in the gaps (so the glass never goes black)
+      swirl: 1, // how much its clouds swirl (the Gate column's recipe)
+      speed: 1.6, // how fast they move (1 = the Gate's pace)
+      deep: '#0a1416', // the dark between its clouds
+      glass: '#cfe8ee', // the glass's pale rim
+      flicker: 0.08, // its light wobbles like a flame by this share (0 = steady; the color never changes inside a slot)
+      flickerSpeed: 1, // how fast the wobble goes (1 = a candle's pace)
+    },
+    glowReach: 6, // how far the orb's light reaches on the sand, the panel and you (meters)
     lampLight: 2.4, // how strong that light is in a lit slot
-    darkLight: 0.12, // ...and what's left in the pause and the gaps, so the post never goes black
-    flameGlow: 2.2, // how bright the flame itself is when lit
-    clickVolume: 0.22, // the soft click when a stone flips (0 = silent)
-    notchColor: '#ffd98a', // the small notches on the post: one lights for each layer done (Learn, Prove, Master)
-    notchDim: 0.07, // a notch not yet earned: a faint carved slot
-    postRadius: 0.35, // you and the camera stay this far from the post's middle (meters)
-    lampColor: '#ffd27a', // the lantern's flame
-    // the moment a layer is done: a clear chime, every stone flashes gold
-    // together, the lantern glows steady, and a new notch lights
-    chime: 0.32, // the chime's loudness (0 = silent, 1 = loud)
-    flashSeconds: 1.4, // how long the stones flash gold together
-    flashes: 2, // how many flashes in that time
-    steadyBeats: 1.5, // the lantern glows steady yellow this many beats...
-    nextAfterSeconds: 2.2, // ...and the next layer's first showing starts this long after the match
-    masterPauseSeconds: 2.5, // after Prove, wait this long (on top) before Master's one showing
-    // the carved picture sign on the post, facing the stones (no words):
-    // a yellow lantern by a lit stone, a blue lantern by a dark stone, and an
-    // arrow from left to right over a row of stones
+    darkLight: 0.12, // ...and what's left in the gaps and at rest, so the panel never goes black
+    haloSize: 2.4, // the soft round glow around the orb (meters)
+    // ── the panel (meters; it faces the Gate, its front toward you as you come)
+    panel: {
+      width: 3.8, // the stone body
+      height: 2.62, // its top above the sand
+      depth: 0.8,
+      plinth: 0.26, // the plinth's height (it is a little wider and deeper than the body)
+      plinthOut: 0.18, // how far the plinth reaches past the body on each side
+      pillar: 0.3, // the two side pillars' width (they rise above the body)
+      pillarHeight: 3.05,
+      frame: 0.07, // the brass frame round the front face (its width)
+      stone: '#2c2a27', // the dark stone
+      brass: '#b48a4c', // the brass
+      slot: '#0d0c0b', // inside the carved lever slots
+      shine: 0.55, // how much the brass reflects the water around it (0 = matte)
+      blockRadius: 0.64, // you and the camera stay outside four circles this wide along it
+    },
+    // ── the 8 levers (heavy brass toggles in carved slots, left to right = first bit to last)
+    levers: {
+      height: 1.32, // their pivots, above the sand (meters)
+      spacing: 0.4, // between levers (meters)
+      length: 0.36, // the handle (meters)
+      knob: 0.062, // the knob's radius (meters)
+      angle: 34, // up or down by this much from straight out (degrees)
+      slotWide: 0.13, // the carved slot (meters)
+      slotTall: 0.66,
+      flipSeconds: 0.2, // how long a flip takes (it starts slow, as if heavy, then snaps over)
+      bounce: 0.09, // the little rebound when it lands (share of the throw)
+      bounceSeconds: 0.25, // ...and how long that rebound rings
+      outline: '#e6eef0', // the thin pale outline on the lever under the mouse
+      outlineStrength: 0.55,
+      clackVolume: 0.5, // the heavy clack when one lands (0 = silent)
+    },
+    // ── the 3 small lamps at the top of the panel: Learn, Prove, Master done
+    lamps: {
+      height: 2.36, // above the sand (meters)
+      spacing: 0.34,
+      radius: 0.07,
+      color: '#ffd98a', // a lamp that is lit
+      glow: 1.6,
+      flareSeconds: 2, // a lamp flares this long as it lights
+    },
+    // ── Master's replay button (a round glass button under the lamps)
+    button: {
+      height: 1.92, // above the sand (meters)
+      radius: 0.075,
+      color: '#7fd8ff', // its soft inviting glow while Master waits
+      glow: 0.55,
+      breathSeconds: 3, // one soft breath of that glow
+    },
+    // ── the cables from the panel's base into the sand toward the Gate
+    cables: {
+      count: 3,
+      radius: 0.075, // meters
+      length: 7.5, // how far they run before they sink into the sand (meters)
+      spread: 0.55, // between cables at the panel (meters)
+      color: '#1f1c19', // dark rubber
+      bands: '#8a6a3a', // brass bands round them
+      pulse: 0.22, // the Gate's heartbeat, a faint light running along them toward the panel (0 = off)
+      pulseColor: '#ffd27a',
+    },
+    // ── the close view: E or a click on the panel glides the camera in
+    view: {
+      distance: 2.1, // the camera stands this far in front of the panel's face (meters)...
+      height: 1.95, // ...this high above the sand...
+      lookHeight: 2.15, // ...looking at this height on the face (the orb at the top, the levers below)
+      seconds: 0.7, // how long the glide in (and out) takes
+      clickDelay: 0.35, // clicks this soon after gliding in are ignored (seconds; the click that brought you here)
+    },
+    // ── the moments a layer is done
+    chime: 0.32, // the rising chime's loudness (0 = silent, 1 = loud)
+    holdBeats: 1.5, // the orb locks steady green this many beats...
+    nextAfterBeats: 0.5, // ...then a dark moment this long, then the next byte starts with its green blink
+    downDelay: 0.35, // the levers clack down together this long after the match (seconds)
+    stepBackAfterProve: 1.1, // after Prove, the close view glides back out after this long (seconds) so you see the surge (0 = stay)
+    buttonAfterSeconds: 0.8, // after the surge lands, Master's button starts to glow this long later
+    // the surge: after Prove, light shoots out of the cables, runs along the
+    // seams in the sand to the next sector, and its hologram rises where it lands
+    surge: {
+      delay: 0.7, // seconds after the match
+      speed: 34, // meters per second
+      width: 0.7, // how wide it is on the sand (meters)
+      tail: 18, // how long its glowing tail is (meters)
+      color: '#b8ffd0', // pale green-white
+      strength: 1.6,
+      fade: 1.5, // how long the trail takes to fade after it lands (seconds)
+      fogLeft: 0.16, // it sees the fog this much thinner, so you can follow it far
+      step: 0.5, // its path is worked out every this many meters
+    },
+    // the gem from Master: it rises out of the panel and floats to you
+    gem: {
+      color: '#8ff0ff',
+      size: 0.11, // meters
+      riseSeconds: 1.1,
+      flySeconds: 1.5,
+    },
+    // the carved picture sign on the panel's side (no words): a yellow orb by
+    // a lever up, a blue orb by a lever down, and a green orb at the left of a
+    // row of 8 levers with an arrow from left to right under them
     sign: {
       height: 1.5, // its middle, above the sand (meters: about eye height)
       width: 0.62, // meters
       tall: 0.48, // meters
       depth: 0.06, // meters (a stone slab)
-      offset: 0.14, // its middle stands this far out from the post's middle (meters; its back then rests on the post)
       color: '#77736a', // the stone
       carve: 0.55, // how dark the carved grooves are (0 = flat, 1 = black)
-      inlayGlow: 0.9, // how brightly the painted lanterns and the lit stone glow
+      inlayGlow: 0.9, // how brightly the painted orbs glow
       readDistance: 0.85, // E or a click eases the camera this far in front of it, to read it (meters)
       readSeconds: 0.6, // how long that easing takes
     },

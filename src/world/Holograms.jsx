@@ -11,7 +11,10 @@ import { groundAt } from './ground.js'
 // scene rising from the sand at its middle (levels/shapes.js), seen through
 // most of the fog. Walk into it and it turns solid (progress: solid). A
 // level whose puzzle isn't built yet then stays a plain, quiet stone shape.
-// Level 1's real scene is LanternScene.jsx, so its hologram simply goes.
+// Level 1's real scene is SwitchboardScene.jsx: its hologram fades as the
+// real panel turns solid out of it (no stone shape is left behind). A
+// sector held back by the veil (the surge is still running to it) shows
+// nothing yet; once unveiled its hologram rises out of the sand.
 // Mounted only for sectors near you (the nearby hook in World.jsx), plus
 // every new one (there are only ever one or two), so far ones cost nothing.
 // One draw call each (the shape's parts are merged).
@@ -40,23 +43,22 @@ function geometryFor(level) {
   return out
 }
 
-export default function Holograms({ sectors, progress, near, water }) {
+export default function Holograms({ sectors, progress, near, veiled = null, water }) {
   // sectors that were already unlocked when the game loaded appear risen;
   // ones that unlock now rise out of the sand
   const atStart = useRef(null)
   if (!atStart.current) atStart.current = new Set(sectors.filter((s) => progress.sectors[s.id]?.state !== 'locked').map((s) => s.id))
   const show = sectors.filter((s) => {
     const st = progress.sectors[s.id]
-    if (s.ring === 0 || !SHAPES[s.level] || !st || st.state === 'locked') return false
-    if (s.level === 1 && st.solid) return false // the real lantern scene takes over
+    if (s.ring === 0 || !SHAPES[s.level] || !st || st.state === 'locked' || s.id === veiled) return false
     return st.state === 'new' || near.has(s.id)
   })
   return show.map((s) => (
-    <Hologram key={s.id} sector={s} solid={progress.sectors[s.id].solid} isNew={progress.sectors[s.id].state === 'new'} rise={!atStart.current.has(s.id)} water={water} />
+    <Hologram key={s.id} sector={s} solid={progress.sectors[s.id].solid} isNew={progress.sectors[s.id].state === 'new'} rise={!atStart.current.has(s.id)} real={s.level === 1} water={water} />
   ))
 }
 
-function Hologram({ sector, solid, isNew, rise, water }) {
+function Hologram({ sector, solid, isNew, rise, real, water }) {
   const H = config.hologram
   const { geo, height } = geometryFor(sector.level)
   const holo = useMemo(() => holoMaterial(water, isNew ? H.newColor : H.color), [water, isNew, H])
@@ -81,7 +83,7 @@ function Hologram({ sector, solid, isNew, rise, water }) {
     holo.uniforms.uFade.value = 1 - v.solid
     stone.uniforms.uDissolve.value = v.solid * 1.05
     holoRef.current.visible = v.solid < 1
-    stoneRef.current.visible = v.solid > 0
+    stoneRef.current.visible = v.solid > 0 && !real // a real scene turns solid itself
   })
 
   // the shape faces the Gate, standing on the sand (its sector's flat pad)

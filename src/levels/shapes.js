@@ -8,11 +8,6 @@
 //  ['cone', x, y, z, radius, height, upsideDown]   ['ball', x, y, z, radius]
 //  ['ring', x, y, z, radius, thickness, flat]   (flat: lying on the sand)
 
-const arc = (n, radius, degrees, make) =>
-  Array.from({ length: n }, (_, k) => {
-    const a = ((-degrees / 2 + (degrees * k) / Math.max(1, n - 1)) * Math.PI) / 180
-    return make(Math.sin(a) * radius, Math.cos(a) * radius, k)
-  })
 const row = (n, gap, make) => Array.from({ length: n }, (_, k) => make((k - (n - 1) / 2) * gap, k))
 
 // a Ring Lock: a standing ring on a plinth with 8 knobs (the ring's byte)
@@ -27,7 +22,8 @@ const ringLock = () => [
 
 export const SHAPES = {
   // Ring 1: Signal
-  1: [['cyl', 0, 1.6, 0, 0.1, 3.2], ['box', 0, 3.4, 0, 0.5, 0.55, 0.5], ...arc(8, 5, 84, (x, z) => ['cyl', x, 0.08, z, 0.42, 0.16])],
+  // the Switchboard: a tall panel between two pillars, a row of 8 levers (its real orb glows above it)
+  1: [['box', 0, 0.13, 0, 4.16, 0.26, 1.16], ['box', 0, 1.44, 0, 3.8, 2.36, 0.8], ['box', -1.75, 1.525, 0, 0.3, 3.05, 0.9], ['box', 1.75, 1.525, 0, 0.3, 3.05, 0.9], ...row(8, 0.4, (x) => ['box', x, 1.32, 0.56, 0.07, 0.07, 0.32])],
   2: [['cyl', 0, 1.2, 0, 0.12, 2.4], ['box', 0, 2.45, 0, 4.2, 0.12, 0.2], ['cyl', -2, 1.8, 0, 0.6, 0.08], ['cyl', 2, 1.8, 0, 0.6, 0.08], ['box', -2, 1.95, 0, 0.3, 0.25, 0.3], ['box', 2, 2.0, 0, 0.4, 0.35, 0.4]],
   3: [...row(8, 1.1, (x, k) => ['cyl', x, 0.1 + k * 0.08, k * 0.6 - 2, 0.4, 0.2 + k * 0.16]), ['ball', 0, 3, -3, 0.5]],
   4: [['box', 0, 1.6, -1, 2.6, 3.2, 0.35], ...row(8, 0.7, (x) => ['cyl', x, 0.08, 1.2, 0.28, 0.16])],

@@ -9,7 +9,7 @@ import { STATES } from '../sectors/sectors.js'
 //
 // The unlock chain is one fixed, designed order: levels 1 to 32 in number
 // order (level n sits in ring ceil(n / 8), slice ((n − 1) mod 8) + 1), then
-// the Gate. A new game starts with only level 1 (the Lantern) new. Solving
+// the Gate. A new game starts with only level 1 (the Switchboard) new. Solving
 // a sector's Prove layer marks it solved and makes the next one new.
 //
 // States: locked → new (unlocked, not visited: pulses gold) → open (you

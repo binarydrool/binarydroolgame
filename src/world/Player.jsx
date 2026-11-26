@@ -4,7 +4,7 @@ import { Matrix4, Quaternion, Vector2, Vector3 } from 'three'
 import config from '../game.config.js'
 import { easeInOut, glide, paintBox, paintToScreen, solveStart } from '../opening/align.js'
 import { DISC, forwardOf, rightOf } from '../sectors/geometry.js'
-import { live } from '../engine/live.js'
+import { live, setReading } from '../engine/live.js'
 import { usables } from './usables.js'
 import { groundAt } from './ground.js'
 
@@ -20,11 +20,13 @@ import { groundAt } from './ground.js'
 //     the camera around him; W A S D or the arrows walk him (relative to
 //     the camera), Shift jogs. He turns smoothly to face where he goes.
 //     The camera follows behind and above his shoulder, pulls in when the
-//     Gate column, the lantern post or the sand is in the way, and eases in
+//     Gate column, the Switchboard or the sand is in the way, and eases in
 //     closer near things you can use. V switches to first person (his eyes)
-//     and back. Reading a sign (live.reading, set by the sign's use): the
-//     camera eases in right in front of it, and back out on E, a click, Esc
-//     or a step. The gate column, posts and an invisible wall at the disc's
+//     and back. A close view (live.reading: reading a sign, or the
+//     Switchboard's close view): the camera eases in to its pose, and back
+//     out on E, a click (a sign), Esc or a step. In the Switchboard's view
+//     the mouse is free (free: true), so a click flips a lever instead; E or
+//     a step back out locks the mouse again. The gate column, posts and an invisible wall at the disc's
 //     edge stop him. While the full map is open (live.mapOpen) he slows to a stop.
 // Where he is and which way the camera faces go to `live` (maps, holograms,
 // using things); live.man tells ManModel.jsx how to draw him.
@@ -142,9 +144,18 @@ export default function Player({ onGlideDone, onLock }) {
         me.current.wantFirst = !me.current.wantFirst
         return
       }
+      if (e.key === 'Escape' && live.reading) {
+        setReading(null) // Esc eases back out (the mouse stays free)
+        return
+      }
       const k = WALK_KEYS[e.code]
       if (!k) return
-      if (live.reading && k !== 'jog') live.reading = null // a step ends reading
+      if (live.reading && k !== 'jog') {
+        // a step ends a close view (and locks the mouse again after a free one)
+        const free = live.reading.free
+        setReading(null)
+        if (free) live.lockMouse?.()
+      }
       keys.current[k] = true
       if (e.code.startsWith('Arrow')) e.preventDefault()
     }
@@ -168,7 +179,7 @@ export default function Player({ onGlideDone, onLock }) {
     const canvas = gl.domElement
     const locked = () => document.pointerLockElement === canvas
     const onClick = () => {
-      if (glide.phase !== 'world' || locked() || live.mapOpen) return
+      if (glide.phase !== 'world' || locked() || live.mapOpen || live.reading?.free) return
       try {
         const r = canvas.requestPointerLock()
         r?.catch?.(() => {})
@@ -180,7 +191,7 @@ export default function Player({ onGlideDone, onLock }) {
       onLock?.(locked())
       if (!locked()) {
         keys.current = {}
-        live.reading = null // Esc while reading eases back out
+        if (!live.reading?.free) setReading(null) // Esc while reading eases back out (a free close view freed the mouse itself)
       }
     }
     const onMove = (e) => {
@@ -349,8 +360,11 @@ export default function Player({ onGlideDone, onLock }) {
     }
     const gy = groundAt(m.pos.x, m.pos.y)
     // reading a sign: eased in (and he fades a little, so he's never in the way)
-    if (live.reading) Object.assign(m.readPose, live.reading)
-    m.read = clamp01(m.read + (live.reading ? 1 : -1) * (dt / Math.max(0.05, config.lantern.sign.readSeconds)))
+    if (live.reading) {
+      Object.assign(m.readPose, live.reading)
+      m.readSeconds = live.reading.seconds || config.switchboard.sign.readSeconds
+    }
+    m.read = clamp01(m.read + (live.reading ? 1 : -1) * (dt / Math.max(0.05, m.readSeconds || config.switchboard.sign.readSeconds)))
     const rd = easeInOut(m.read, 2)
     man.x = m.pos.x
     man.z = m.pos.y

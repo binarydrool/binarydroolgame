@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Color, CylinderGeometry } from 'three'
 import config from '../game.config.js'
-import { NOISE, WATER, WORLD_VERT, gatePulse, nearGate, useMaterial } from './shaders.js'
+import { CLOUDS, NOISE, WATER, WORLD_VERT, gatePulse, nearGate, useMaterial } from './shaders.js'
 
 // THE GATE: the portal's glowing doorway, now a tall round column you can
 // walk all the way around. Its clouds are the portal's recipe (gateSky in
@@ -48,7 +48,7 @@ varying vec3 vWorld;
 varying vec3 vNormal;
 ${NOISE}
 ${WATER}
-mat2 rot(float a) { float c = cos(a); float s = sin(a); return mat2(c, -s, s, c); }
+${CLOUDS}
 // value noise that repeats every 'per' cells along y (so it wraps around the column seamlessly)
 float vnoiseWrap(vec2 p, float per) {
   vec2 i = floor(p);
@@ -63,15 +63,7 @@ float vnoiseWrap(vec2 p, float per) {
 // The portal's cloud layers at point p (meters around, meters up, scaled).
 // Returns the fresh cloud color; n = the wisps, body = the middle clouds' bulk.
 vec3 clouds(vec2 p, float t, out float n, out float body, out vec2 r) {
-  p = rot(uSwirl * 0.35 * sin(t * 0.054 + p.y * 0.3)) * p;
-  vec2 pa = rot(t * 0.03) * p;
-  int qo = int(uOct.x); int ro = int(uOct.y); int no = int(uOct.z);
-  vec2 q = vec2(fbmN(pa * 1.8 + vec2(0.0, -t * 0.07), qo), fbmN(pa * 1.8 + vec2(5.2, 1.3 - t * 0.06), qo));
-  vec2 pm = rot(-t * 0.05) * p;
-  r = vec2(fbmN(pm * 2.3 + 2.6 * q + vec2(1.7 + t * 0.16, 9.2), ro), fbmN(pm * 2.3 + 2.6 * q + vec2(8.3 - t * 0.13, 2.8 + t * 0.05), ro));
-  vec2 pw = rot(t * 0.08) * p;
-  n = fbmN(pw * 3.4 + 3.0 * r + vec2(-t * 0.28, t * 0.1), no);
-  body = smoothstep(0.3, 0.75, r.x);
+  n = cloudLayers(p, t, uSwirl, uOct, body, r);
   vec3 fresh = mix(uDeep, uGold, smoothstep(0.28, 0.66, n));
   return mix(fresh, uBright, smoothstep(0.58, 0.88, n));
 }

@@ -3,12 +3,14 @@ import { useFrame } from '@react-three/fiber'
 import { Raycaster, Vector2 } from 'three'
 import config from '../game.config.js'
 import { glide } from '../opening/align.js'
-import { live } from '../engine/live.js'
+import { live, setReading } from '../engine/live.js'
 import { usables } from './usables.js'
 
 // USING THINGS: what's under the tiny center dot, within reach
 // (config.interact.reach), glows softly; E or a click (while looking
-// around) uses it. Checked a few times a second, not every frame.
+// around) uses it. Checked a few times a second, not every frame. In a
+// free-mouse close view (the Switchboard) the center dot rests: the mouse
+// itself points.
 export default function Interact() {
   const I = config.interact
   const ray = useMemo(() => new Raycaster(), [])
@@ -21,7 +23,7 @@ export default function Interact() {
     if (t < next.current && next.current - t < 1) return
     next.current = t + 1 / Math.max(1, I.hz)
     let best = null
-    if (glide.phase === 'world' && !live.mapOpen && usables.size) {
+    if (glide.phase === 'world' && !live.mapOpen && !live.reading?.free && usables.size) {
       ray.setFromCamera(center, state.camera)
       // aimed from the camera (the center dot), but the reach counts from him
       ray.far = live.camToMan + I.reach + 1
@@ -46,9 +48,12 @@ export default function Interact() {
 
   useEffect(() => {
     const use = () => {
-      // reading a sign: E or a click (anywhere) eases back out
+      // a close view: E (or a click, reading a sign) eases back out; after
+      // the Switchboard's free-mouse view, the mouse locks again
       if (live.reading) {
-        live.reading = null
+        const free = live.reading.free
+        setReading(null)
+        if (free) live.lockMouse?.()
         return
       }
       const u = hovered.current

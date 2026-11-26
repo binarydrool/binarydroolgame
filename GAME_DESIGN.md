@@ -65,6 +65,8 @@ disagree, this file wins (or gets updated on purpose).
 
 - A solved sector whose bit is **1 glows gold**; a solved **0 glows a cool dim
   blue**.
+- **The hidden first word is "I"**: Level 1's Prove byte is 01001001, a
+  capital I, so the whole game says **I LOVE**. It is never named either.
 - **Nobody tells the player the word.** When a ring is done, its 8 bits
   appear on the Gate column and the player reads the letter themselves.
 - **Final shot**: the camera rises to the dome and looks down; the floor reads
@@ -73,8 +75,8 @@ disagree, this file wins (or gets updated on purpose).
 ## 4. Flow
 
 - You **land at the Gate**: the opening glides you in there, facing north.
-- **The lantern is a lighthouse.** It stands on a post in Ring 1 slice 1
-  (sector 1), straight ahead across the Gate. Its tall soft beam blinks on
+- **The lantern is a lighthouse.** It is the glass orb on top of the
+  Switchboard in Ring 1 slice 1 (sector 1), straight ahead across the Gate. Its tall soft beam blinks on
   the Gate's heartbeat and sees the fog as if it were much thinner (about half
   of it shows from the Gate, 195 m away), so your first walk is **out to the
   edge**. Right at the landing spot the Gate column hides it; a few steps to
@@ -87,8 +89,10 @@ disagree, this file wins (or gets updated on purpose).
 - **The unlock chain** is one data table with a fixed, designed order
   (`src/progress/progress.js`): levels 1 to 32 in number order (level n sits
   in ring ceil(n / 8), slice ((n − 1) mod 8) + 1), then the Gate. A new game
-  starts with only the Lantern (level 1) new. Solving a sector's **Prove**
-  layer marks it solved and makes the next one in the chain new.
+  starts with only the Switchboard (level 1) new. Solving a sector's **Prove**
+  layer marks it solved and makes the next one in the chain new; a surge
+  of light runs along the seams from the puzzle to it, and its hologram
+  rises where the surge lands (Run 6).
 - **Holograms**: a new or open sector shows a glowing, flickering shape of
   its scene rising from the sand at its middle, seen through most of the fog
   (new ones glow gold, open ones sea-glass blue). Every level has a simple
@@ -102,7 +106,10 @@ disagree, this file wins (or gets updated on purpose).
   can use glow softly when the dot is on them and they are within reach of
   the man (3.2 m), and the dot brightens. E or a click uses them. Aiming is
   from the camera; near something you can use, the camera eases in closer
-  over his shoulder so aiming is easy.
+  over his shoulder so aiming is easy. A puzzle machine (the Switchboard)
+  has a **close view**: E or a click glides the camera in, frees the
+  mouse (a visible cursor) and you click its parts; Esc, E or a step
+  glides back out.
 - **Solved sectors stay lit.**
 
 ## 5. How it teaches and stays hard
@@ -130,7 +137,7 @@ disagree, this file wins (or gets updated on purpose).
   only, carved and lit like stone. It never gives the answer.
 - **Every puzzle stands on a sand pad**: each sector's middle is a flat,
   soft pad of sand (the mounds ease down to flat around it,
-  `world.sand.padRadius` and `padEase`), and every stone, post and piece
+  `world.sand.padRadius` and `padEase`), and every stone, panel and piece
   sits on the sand's real height at its own spot (`src/levels/layout.js`,
   tested in Node to within 2 cm), so nothing sinks or floats.
 - **Pacing**: early levels take minutes, late ones 30 to 45 minutes. A full run
@@ -144,7 +151,7 @@ disagree, this file wins (or gets updated on purpose).
 
 | # | Name | What it teaches |
 | --- | --- | --- |
-| 1 | Lantern | On and off; find the blink pattern that wakes the ring. |
+| 1 | The Switchboard | On and off: read a byte of light off the lantern and copy it onto 8 levers. |
 | 2 | The Scale | Weights 1, 2, 4 up to 128; balance to hit carved numbers. |
 | 3 | The Pulse | Count up in binary on stepping stones in time with the Gate's heartbeat. |
 | 4 | Carved Numbers | Turn decimal numbers into lit stones, faster each round. |
@@ -199,59 +206,86 @@ light through the mirror network, up the pulley mirror, into the cube. The
 cube stops spinning and opens; a jar sinks through the water and lands at the
 Gate. The note inside says **"you won ♥"** in a handwriting style font.
 
-### Level 1 in detail: the Lantern
+### Level 1 in detail: the Switchboard (Run 6)
 
-- **Scene**: the lantern on its post (the lighthouse) and 8 flat stones in
-  a gentle arc in front of it, on the Gate's side, all on the sector's flat
-  sand pad. Each stone lights up or goes dark when you look at it and press
-  E or click. Lit stones glow warm gold. Left to right = first slot to last.
-- **How the lantern talks** (Run 5, made easy): a **steady pulse, one slot
-  per beat**, always the same even rhythm, on the Gate's heartbeat (0.75 s
-  a beat: 8 beats = one 6 s breath of the Gate). **Yellow = 1, blue = 0**:
-  every slot shows a color, so a 0 is never just dark. Each pulse is one
-  steady light (no flicker inside a slot) with a short dark gap at its end,
-  so two of a color in a row read as two. Each showing starts with **a
-  short dark pause** (about 2 beats; 3 in Learn), then the slots left to
-  right, then the pause again. There is no start flash.
-- **The shimmer**: while the lantern shows a slot, the stone that belongs to
-  it gives a faint pale shimmer: it shows the reading order (which stone
-  this slot is for), never the answer (every stone shimmers the same way).
-- **The sign**: a carved stone plaque on the lantern post at eye height,
-  facing the stones. Pictures only: a yellow lantern next to a lit stone, a
-  blue lantern next to a dark stone, and an arrow from left to right under a
-  row of stones. Drawn in its own shader (no picture file), carved and lit
-  like stone, the lanterns' flames and the lit stone as glowing inlays.
-- **Learn**: only the middle 4 stones are awake (the outer four rest on the
-  sand, dimmer). The pattern is 4 slots, slower (2 beats a slot): `1011`.
-- **Prove**: all 8 stones, 8 slots at the normal beat (1 beat a slot). The
-  pattern is `01001100`: L, the ring's own byte (never named). When the
-  stones match, the sector is solved: it glows cool blue (L's first bit is
-  0), the next sector (The Scale) becomes new and its hologram rises, and the
-  Codex gets "You just read a byte: 8 bits, each one on or off." (saved; the
-  Codex screen comes in M10).
-- **Master** (optional): a moment later the lantern shows a new random 8 bit
-  pattern **only once**, faster (half a beat a slot, after the same dark
-  pause), when you are near enough to see it. Getting it right pays **1
-  gem** (shown on the full map). A small button stone by the lantern
-  replays it, but **each replay makes a new pattern** (never the last one,
-  never what the stones already show).
-- **The moment a layer is done** (no enter button: it completes by itself
-  when the stones match, checked whenever a stone changes): a clear rising
-  chime, **every stone flashes gold together**, the lantern glows steady
-  yellow for a moment, and **a notch lights on the post**. The post has
-  three small notches above the sign, one for each layer done (Learn lowest,
-  then Prove, then Master); unearned ones are faint carved slots.
-- **Done**: the lantern keeps pulsing L as the lighthouse; the stones are
-  free to play with.
-- Wrong answers just don't work. No game over.
-- **Reading it up close**: the lantern's light (yellow or blue with the
-  slot) falls on the sand, the post, the stones and the man around it. A
-  dark stone is plain stone with a faint pale edge; a lit one glows warm
-  gold at once and lights the sand by it. Each flip clicks softly.
-- All the rules are plain JavaScript (`src/levels/lantern.js`; where the
-  pieces stand: `src/levels/layout.js`); Node tests solve every layer and
-  check the pulse (yellow 1, blue 0, the start pause, the even rhythm) and
-  that the shimmer's order matches the slots'.
+- **Scene**: a tall dark stone and brass machine rising out of the
+  sector's sand pad, like an old relay panel from a sunken power station:
+  a plinth, a stone body between two taller pillars with brass caps, a
+  brass frame round its face. It faces the Gate (you come at it from the
+  Gate's side). Before you walk into the sector it is a hologram (the
+  panel's shape) with the real orb glowing above it; walk in and the panel
+  turns solid out of the hologram.
+- **The lantern** sits on top on a brass crown: a glass orb filled with
+  moving light, the **same swirling cloud recipe as the Gate column**
+  (`CLOUDS` in `src/world/shaders.js`), tinted by the slot's color. Its
+  light wobbles a little like a flame (a fixed sum of waves, never random),
+  but each color holds steady and clear through its slot. It is still the
+  **lighthouse**: the tall soft beam above it, in the slot colors, and its
+  light falls on the sand, the panel and the man.
+- **How the orb talks**: **yellow = 1, blue = 0**, one slot per bit, left
+  to right, every slot the same length with a short dark gap at its end
+  (so two of a color in a row read as two). **ONE green blink**, as long
+  as a slot, marks the start; then the 8 bits; then green again. Green
+  replaces the old dark pause. Fully preprogrammed: no randomness in the
+  timing ever. Speeds: Learn 2 beats a slot, Prove 1 beat, Master half a
+  beat (a beat is the Gate's heartbeat, 0.75 s).
+- **8 big brass toggle levers** in carved slots in a row: **up = 1, down
+  = 0**, read left to right. All 8 work in every layer. No glow on them at
+  all: just metal, the orb's light and shade. A flip swings the lever
+  with weight (slow start, a snap over, a small rebound) and lands with a
+  heavy clack (made in code, no sound file).
+- **The close view**: looking at the panel shows the usable glow on its
+  brass frame. E or a click glides the camera in close (the sign's read
+  zoom): the orb at the top, the 8 levers across the view; the man fades
+  out of the way. The mouse is freed with a visible cursor: hovering a
+  lever shows only a thin pale outline on it, and a click flips it. Esc, E
+  or a walking key glides back out (E or a step locks the mouse again).
+- **3 small round lamps** at the top of the panel light for Learn, Prove
+  and Master done (unearned ones are dark glass).
+- **Cables**: three thick cables run from the panel's base into the sand
+  toward the Gate, with a faint pulse of the Gate's heartbeat running
+  along them toward the panel.
+- **The sign** (carved, no words) is on the panel's right side at eye
+  height: a yellow orb next to a lever up, a blue orb next to a lever
+  down, and below a green orb at the left end of a row of 8 levers with an
+  arrow from left to right. Looking at it and pressing E reads it close up.
+- **Learn**: `10101010`, slow. **Prove**: `01001001`, a **capital I**
+  (never named). Solving Prove solves the sector (it glows cool blue: L's
+  first bit is 0) and the Codex gets "You just read a byte: 8 bits, each
+  one on or off." **Master** (optional): a random byte shown **once**,
+  fast, after one green blink, each time Master's round glass button
+  (under the lamps) is pressed; every press makes a new byte (never the
+  last one, never what the levers show). Right = **1 gem**. A byte only
+  counts once it has been shown.
+- **It completes by itself** the moment the levers match (no enter
+  button). Wrong answers just don't work; no game over.
+- **The solve moments**:
+  - **Learn done**: a rising chime, the first lamp lights, the orb locks
+    green, the levers clack down together, the orb holds green a beat,
+    then the Prove byte starts with its green blink.
+  - **Prove done**: the chime, the second lamp lights, the orb locks
+    green, the levers clack down, the close view glides back out, and a
+    **surge of light** shoots out of the cables and runs across the sand
+    along the seams (in along the slice, round the seam circle between
+    Ring 1 and Ring 2, out again) to the next sector, The Scale. Only when
+    it lands does The Scale's hologram rise, exactly there, and its wedge
+    start pulsing on the maps (until then it is veiled: it looks locked).
+    The sector's floor turns blue. Then Master's button glows softly to
+    invite.
+  - **Master done**: the third lamp lights, a gem rises out of the panel
+    and floats to the man, and the gem count goes up on the full map.
+- **Done**: the orb rests (a calm pale swirl); the levers are free to play
+  with.
+- All the rules are plain JavaScript (`src/levels/switchboard.js`; where
+  the pieces stand: `src/levels/layout.js`; the surge's path:
+  `src/sectors/surge.js`). Node tests read the light like a player (wait
+  for the green, then 8 colors) and solve every layer, and check the two
+  bytes, the timing (even slots and gaps, one green blink, an exact loop,
+  the speeds, nothing random), the surge's path (from the panel to the next
+  sector's middle along the seams) and that the panel, its levers and its
+  cables sit on the sand within 2 cm.
+- **The hidden first word**: Prove's byte is "I", so with the four rings
+  the game says **I LOVE** (never told; the player may notice).
 
 ## 7. Mirrors and gems
 
@@ -351,7 +385,7 @@ Gate. The note inside says **"you won ♥"** in a handwriting style font.
   by speed, on one stride phase, so his feet don't slide.
 - **The camera**: third person, behind and a little above his right
   shoulder, smooth follow; the mouse circles it around him. It never goes
-  into the Gate column, the lantern post or the sand (it pulls in when
+  into the Gate column, the Switchboard or the sand (it pulls in when
   something is in the way). Near something you can use it eases in closer.
   **V** switches to first person (his eyes; he dissolves away) and back.
 - **Cheap**: one skinned mesh, one material (one draw call); his bones move
@@ -409,8 +443,10 @@ look around" note (with the controls) shows until the first click.
   only believed when its beat is as steady as a real screen's. It steps
   back up only after a long smooth stretch, on trial, with no flip flopping.
 - **No freeze on landing**: every shader (the whole world, the lantern,
-  holograms, the stones) is compiled while the painting is still up
-  (compileAsync), and a few hidden warm-up frames are drawn, before the auto
+  holograms, the Switchboard) is compiled while the painting is still up
+  (compileAsync; one hidden copy of each puzzle material, the
+  Switchboard's panel, levers, orb, cables and surge too), and a few
+  hidden warm-up frames are drawn, before the auto
   start may begin. Quality steps change only uniforms, never shader code, so
   a step down doesn't recompile either: the glow keeps the softness it
   started with, and at "low" it is only switched off (strength 0, its blur
@@ -467,6 +503,7 @@ look around" note (with the controls) shows until the first click.
 - [x] **M3**: the sector system (unlocking, states, saving), holograms, using things, `?dev`, the lantern lighthouse and Level 1 (Lantern) playable. (Run 3: built and Node-tested; not yet seen in a browser by Claude. Run 4: the floor fixed, third person man, the one link, a clearer Lantern.)
 - [ ] **M4**: the light, mirror and receiver system.
 - [x] **M3 polish (Run 5)**: a real hood, an easy Lantern (yellow 1, blue 0, start pause, shimmer) with its carved sign, sand pads, no false step downs.
+- [x] **Level 1 becomes the Switchboard (Run 6)**: the relay panel with the orb on top, 8 brass levers, the green start blink, Learn 10101010, Prove 01001001 (I), the close view, the lamps, the surge to the next sector. **Next run: Level 2, The Scale.**
 - [ ] **M5**: the Ring 1 levels (Signal, L), then the Run Stone and Wing Stone power ups.
 - [ ] **M6**: the Ring 2 levels (Arithmetic, O).
 - [ ] **M7**: the Ring 3 levels (Logic and Light, V).

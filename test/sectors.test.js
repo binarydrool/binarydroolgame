@@ -55,7 +55,7 @@ test('there are exactly 33 sectors, ids 1..33, and the Gate is sector 33', () =>
     assert.ok(typeof s.name === 'string' && s.name.length > 0)
     assert.ok(['locked', 'new', 'open', 'solved'].includes(s.state))
   }
-  assert.equal(sectors.find((s) => s.id === 1).name, 'Lantern')
+  assert.equal(sectors.find((s) => s.id === 1).name, 'The Switchboard')
   assert.equal(sectors.find((s) => s.id === 32).name, 'Ring Lock')
 })
 

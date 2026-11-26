@@ -15,5 +15,21 @@ export const live = {
   man: { x: 0, y: 0, z: 10, yaw: 0, speed: 0, fade: 1 },
   camToMan: 3, // about how far the camera is from him (meters), so using things reaches from him, not the camera
   blockers: [], // upright posts you and the camera can't pass through: { x, z, r, h } (meters)
-  reading: null, // reading a sign up close: { x, y, z (camera), lookX, lookY, lookZ } (set by the sign, eased in by Player.jsx)
+  // a close view (set with setReading, eased in by Player.jsx): reading a
+  // sign, or the Switchboard's close view. { x, y, z (camera), lookX, lookY,
+  // lookZ, seconds (the glide), free (the mouse is freed: click what you
+  // see), owner, since (performance.now() when it began) }
+  reading: null,
+}
+
+// Starts or ends a close view (null ends it); App.jsx listens to show the right hint.
+const readingSubs = new Set()
+export function setReading(r) {
+  if (live.reading === r) return
+  live.reading = r
+  for (const f of readingSubs) f(r)
+}
+export function onReading(f) {
+  readingSubs.add(f)
+  return () => readingSubs.delete(f)
 }

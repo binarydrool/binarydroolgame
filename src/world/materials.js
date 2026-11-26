@@ -2,8 +2,8 @@ import { AdditiveBlending, Color, DoubleSide, ShaderMaterial } from 'three'
 import config from '../game.config.js'
 import { NOISE, WATER } from './shaders.js'
 
-// THREE SHARED MATERIALS for the sector props (the lantern, its stones,
-// holograms and the placeholder shapes). Every copy of one kind uses the
+// SHARED MATERIALS for the sector props (holograms, the placeholder shapes,
+// the lighthouse beam, the Switchboard's sign and its gem). Every copy of one kind uses the
 // same shader text, so the GPU builds each program once (World.jsx warms
 // them up under the painting) and any number of copies cost no compiling.
 // Copies keep their own colors but share the water/fog uniforms and one
@@ -15,7 +15,7 @@ import { NOISE, WATER } from './shaders.js'
 //  • beam:   soft additive light: the lighthouse's tall beam (shape 0) or a
 //            round glow (shape 1). It sees only part of the fog.
 //  • sign:   a carved stone plaque with a picture and no words (Run 5: the
-//            Lantern's sign). Drawn from shapes in the shader itself, so
+//            Lantern's sign; Run 6: the Switchboard's). Drawn from shapes in the shader itself, so
 //            there is no picture to upload and nothing new to compile later.
 
 export const shared = { uTime: { value: 0 } }
@@ -39,10 +39,6 @@ uniform vec3 uEmissive;
 uniform vec3 uHoverColor;
 uniform float uHover;
 uniform float uDissolve;
-uniform float uEdge;      // a faint pale edge (so a dark stone still shows in the dark)
-uniform float uShimmer;   // a faint moving shimmer (the Lantern: the stone of the slot being shown)
-uniform vec3 uShimmerColor;
-uniform float uTime;
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying float vLocalY;
@@ -54,16 +50,11 @@ void main() {
   vec3 N = normalize(vNormal);
   float sky = clamp(dot(N, normalize(vec3(0.25, 1.0, 0.35))), 0.0, 1.0) * 0.7 + 0.3 * (N.y * 0.5 + 0.5);
   vec3 col = uColor * (0.18 + 0.75 * sky);
-  col += uColor * lampLight(vWorld, N) * 1.2;      // the lantern's light, when near it
+  col += uColor * lampLight(vWorld, N) * 1.2;      // the lantern's light (the Switchboard's orb), when near it
   vec3 V = normalize(cameraPosition - vWorld);
   float rim = pow(1.0 - abs(dot(N, V)), 2.0);
-  col += vec3(0.55, 0.6, 0.62) * uEdge * (0.25 + rim);
   col += uEmissive;
   col += uHoverColor * uHover * (0.25 + 0.9 * rim);
-  if (uShimmer > 0.0) {
-    float sh = 0.55 + 0.45 * sin(uTime * 7.0 + vWorld.x * 9.0 - vWorld.z * 7.0 + vWorld.y * 20.0);
-    col += uShimmerColor * uShimmer * sh * (0.35 + rim);
-  }
   gl_FragColor = vec4(applyFog(col, vWorld), 1.0);
 }
 `
@@ -84,15 +75,17 @@ void main() {
 `
 
 // The picture (front face only), in plaque units: x across (±aspect / 2),
-// y up (±0.5). Top left: a yellow lantern by a lit stone. Top right: a blue
-// lantern by a dark stone. Below: a row of 8 stones and an arrow from left
-// to right under them. Outlines are carved grooves; the lanterns' flames
-// and the lit stone are glowing painted inlays; the dark stone is a recess.
+// y up (±0.5). Top left: a yellow orb by a lever up. Top right: a blue orb
+// by a lever down. Below: a green orb at the left end of a row of 8 levers,
+// and an arrow from left to right under them. Outlines are carved grooves;
+// the orbs are glowing painted inlays, the levers brass inlays in dark
+// carved slots.
 const SIGN_FRAG = /* glsl */ `
 uniform vec3 uColor;
 uniform vec3 uOne;        // the yellow (a 1 slot)
 uniform vec3 uZero;       // the blue (a 0 slot)
-uniform vec3 uLit;        // a lit stone's gold
+uniform vec3 uStart;      // the green (the start)
+uniform vec3 uBrass;      // the levers' brass
 uniform float uAspect;    // width / height
 uniform float uCarve;
 uniform float uInlay;
@@ -112,11 +105,6 @@ float sdBox(vec2 p, vec2 b) {
   vec2 d = abs(p) - b;
   return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0);
 }
-float sdEll(vec2 p, vec2 r) {
-  // a good enough ellipse distance for thin outlines
-  float k = length(p / r);
-  return (k - 1.0) * min(r.x, r.y);
-}
 float sdTri(vec2 p, vec2 a, vec2 b, vec2 c) {
   vec2 e0 = b - a, e1 = c - b, e2 = a - c;
   vec2 v0 = p - a, v1 = p - b, v2 = p - c;
@@ -128,42 +116,47 @@ float sdTri(vec2 p, vec2 a, vec2 b, vec2 c) {
   return -sqrt(d.x) * sign(d.y);
 }
 const float LW = 0.011; // a groove's half width
-// a lantern icon at c: its groove outline (returned) and its flame (fl)
-float lantern(vec2 p, vec2 c, out float fl) {
-  float g = sdSeg(p, c + vec2(0.0, -0.15), c + vec2(0.0, -0.05));
-  g = min(g, abs(sdBox(p - c - vec2(0.0, 0.0), vec2(0.048, 0.05))));
-  g = min(g, abs(sdTri(p, c + vec2(0.0, 0.13), c + vec2(-0.07, 0.065), c + vec2(0.07, 0.065))));
-  g = min(g, sdSeg(p, c + vec2(-0.05, -0.05), c + vec2(0.05, -0.05)));
-  fl = length(p - c) - 0.032;
-  return g;
+// a lever icon at c (size k): its slot (returned, a filled shape: < 0 inside)
+// and its brass handle pointing up (dir 1), down (−1) or a plain knob (0)
+float lever(vec2 p, vec2 c, float k, float dir, out float brass) {
+  float slot = sdBox(p - c, vec2(0.026, 0.085) * k) - 0.008 * k;
+  float rod = sdSeg(p, c, c + vec2(0.0, 0.062 * k * dir)) - 0.009 * k;
+  float knob = length(p - c - vec2(0.0, 0.066 * k * dir)) - 0.02 * k;
+  brass = min(rod, knob);
+  return slot;
 }
-// everything carved: groove distance (g), and the inlays: 1 = yellow flame,
-// 2 = blue flame, 3 = the lit stone, 4 = the dark stone's recess
+// everything carved: groove distance (returned), and the inlays: 1 = yellow
+// orb, 2 = blue orb, 3 = green orb, 4 = a dark lever slot, 5 = a brass lever
 float picture(vec2 p, out float inlay) {
   inlay = 0.0;
   float hx = uAspect * 0.5;
-  float g = abs(sdBox(p, vec2(hx - 0.045, 0.455)));      // the border
-  g = min(g, sdSeg(p, vec2(0.0, 0.03), vec2(0.0, 0.41))); // between the two pictures
+  float g = abs(sdBox(p, vec2(hx - 0.045, 0.455)));       // the border
+  g = min(g, sdSeg(p, vec2(0.0, 0.03), vec2(0.0, 0.41)));  // between the two pictures
   g = min(g, sdSeg(p, vec2(-hx + 0.09, -0.01), vec2(hx - 0.09, -0.01)));
-  float f1, f2;
-  g = min(g, lantern(p, vec2(-hx * 0.72, 0.23), f1));
-  g = min(g, lantern(p, vec2(hx * 0.26, 0.23), f2));
-  float s1 = sdEll(p - vec2(-hx * 0.3, 0.1), vec2(0.1, 0.04));
-  float s2 = sdEll(p - vec2(hx * 0.7, 0.1), vec2(0.1, 0.04));
-  g = min(g, abs(s1));
-  g = min(g, abs(s2));
-  // the row of stones, and the arrow from left to right under them
+  float o1 = length(p - vec2(-hx * 0.5 - 0.09, 0.22)) - 0.062;
+  float o2 = length(p - vec2(hx * 0.5 - 0.09, 0.22)) - 0.062;
+  float o3 = length(p - vec2(-hx + 0.12, -0.16)) - 0.042;
+  g = min(g, min(abs(o1), min(abs(o2), abs(o3))));
+  float b1, b2, b;
+  float s1 = lever(p, vec2(-hx * 0.5 + 0.1, 0.22), 1.0, 1.0, b1);
+  float s2 = lever(p, vec2(hx * 0.5 + 0.1, 0.22), 1.0, -1.0, b2);
+  float slots = min(s1, s2);
+  float brass = min(b1, b2);
+  // the row of 8 levers after the green orb, and the arrow from left to right under them
   for (int k = 0; k < 8; k++) {
-    float x = -hx + 0.13 + float(k) * (2.0 * hx - 0.26) / 7.0;
-    g = min(g, abs(sdEll(p - vec2(x, -0.17), vec2(0.045, 0.02))));
+    float x = -hx + 0.23 + float(k) * (2.0 * hx - 0.33) / 7.0;
+    slots = min(slots, lever(p, vec2(x, -0.16), 0.55, 0.0, b));
+    brass = min(brass, b);
   }
+  g = min(g, abs(slots));
   g = min(g, sdSeg(p, vec2(-hx + 0.1, -0.32), vec2(hx - 0.17, -0.32)));
   float head = sdTri(p, vec2(hx - 0.08, -0.32), vec2(hx - 0.17, -0.27), vec2(hx - 0.17, -0.37));
   g = min(g, max(head, 0.0));
-  if (f1 < 0.0) inlay = 1.0;
-  else if (f2 < 0.0) inlay = 2.0;
-  else if (s1 < -LW) inlay = 3.0;
-  else if (s2 < -LW) inlay = 4.0;
+  if (o1 < -LW) inlay = 1.0;
+  else if (o2 < -LW) inlay = 2.0;
+  else if (o3 < -LW) inlay = 3.0;
+  else if (brass < 0.0) inlay = 5.0;
+  else if (slots < -LW) inlay = 4.0;
   return g - LW;
 }
 void main() {
@@ -186,8 +179,9 @@ void main() {
     shade = mix(1.0, 1.0 - uCarve + 0.35 * clamp(gy / (2.0 * e), -1.0, 1.0), groove);
     if (inlay > 0.5 && inlay < 1.5) glow = uOne * uInlay;
     else if (inlay > 1.5 && inlay < 2.5) glow = uZero * uInlay * 1.4;
-    else if (inlay > 2.5 && inlay < 3.5) glow = uLit * uInlay * 0.8;
-    else if (inlay > 3.5) shade *= 0.55; // the dark stone: a plain recess
+    else if (inlay > 2.5 && inlay < 3.5) glow = uStart * uInlay;
+    else if (inlay > 3.5 && inlay < 4.5) shade *= 0.35; // a lever's slot: a dark recess
+    else if (inlay > 4.5) { stone = uBrass; shade = 1.25; } // a lever: brass (lit, not glowing)
   }
   vec3 col = stone * shade * (0.18 + 0.75 * sky);
   col += stone * shade * lampLight(vWorld, N) * 1.2;
@@ -290,34 +284,31 @@ export function solidMaterial(water, color) {
       ...water,
       uColor: { value: new Color(color) },
       uEmissive: { value: new Color(0, 0, 0) },
-      uHoverColor: { value: new Color(config.lantern.litColor) },
+      uHoverColor: { value: new Color(config.interact.hoverColor) },
       uHover: { value: 0 },
       uDissolve: { value: 1.05 },
-      uEdge: { value: 0 },
-      uShimmer: { value: 0 },
-      uShimmerColor: { value: new Color(config.lantern.shimmerColor) },
-      uTime: shared.uTime,
     },
     vertexShader: VERT,
     fragmentShader: SOLID_FRAG,
   })
 }
 
-// The carved picture sign (the Lantern's, config.lantern.sign).
+// The carved picture sign (the Switchboard's, config.switchboard.sign).
 export function signMaterial(water) {
-  const L = config.lantern
-  const S = L.sign
+  const B = config.switchboard
+  const S = B.sign
   return new ShaderMaterial({
     uniforms: {
       ...water,
       uColor: { value: new Color(S.color) },
-      uOne: { value: new Color(L.oneColor) },
-      uZero: { value: new Color(L.zeroColor) },
-      uLit: { value: new Color(L.litColor) },
+      uOne: { value: new Color(B.oneColor) },
+      uZero: { value: new Color(B.zeroColor) },
+      uStart: { value: new Color(B.startColor) },
+      uBrass: { value: new Color(B.panel.brass) },
       uAspect: { value: S.width / S.tall },
       uCarve: { value: S.carve },
       uInlay: { value: S.inlayGlow },
-      uHoverColor: { value: new Color(L.litColor) },
+      uHoverColor: { value: new Color(config.interact.hoverColor) },
       uHover: { value: 0 },
     },
     vertexShader: SIGN_VERT,

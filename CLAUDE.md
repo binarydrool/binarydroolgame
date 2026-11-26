@@ -34,20 +34,24 @@ packages: `glslang-validator-prebuilt-predownloaded` (the shader check) and
 - `src/frame/`: the painted portal frame (copied from the portal; its layers in `layers/`).
 - `src/world/`: the 3D world (sand with the sector seams, the Gate column,
   orb, binary, rays, bits, water and dome, the player and third person
-  camera (`Player.jsx`), the man (`ManModel.jsx`), the sand's height in
+  camera and the close views (`Player.jsx`), the man (`ManModel.jsx`), the sand's height in
   plain JS (`ground.js`), post effects).
 - `public/models/`: `man.glb` (CC0, Quaternius) and its license.
 - `tools/build-man.mjs`: rebuilds `man.glb` (with its closed hood and
   boots) from the original FBX, kept in `.cache/man-source/` (git ignores
   it). Run by hand, never by the game or the build.
 - `src/sectors/`: the 33 sectors (`sectors.js`), the disc's math (`geometry.js`,
-  shared by the world, the maps and the tests), what's near (`nearby.js`).
+  shared by the world, the maps and the tests), what's near (`nearby.js`),
+  the surge's path along the seams to the next sector (`surge.js`).
 - `src/progress/`: the unlock chain, sector states and saving (`progress.js`,
-  plain JS), the live store React reads (`store.js`).
-- `src/levels/`: each level's rules in plain JS (`lantern.js`), where each
-  puzzle's pieces stand on the sand (`layout.js`) and the placeholder
-  hologram shapes (`shapes.js`). The 3D side is in `src/world/`
-  (`LanternScene.jsx`, `Holograms.jsx`, `Interact.jsx`, `materials.js`).
+  plain JS), the live store React reads (`store.js`, with the veil that
+  keeps a just-unlocked sector looking locked until the surge reaches it).
+- `src/levels/`: each level's rules in plain JS (Level 1, the Switchboard:
+  `switchboard.js`), where each puzzle's pieces stand on the sand
+  (`layout.js`) and the placeholder hologram shapes (`shapes.js`). The 3D
+  side is in `src/world/` (`SwitchboardScene.jsx` with its shapes
+  `switchboardParts.js` and shaders `switchboardMaterials.js`;
+  `Holograms.jsx`, `Interact.jsx`, `materials.js`).
 - `src/map/`: the legend map and the full map (SVG).
 - `src/engine/`: the frame loop (`loop.js`), the quality ladder and GPU kinds
   (`ladder.js`, plain JS), the GPU check (`gpu.js`), the canvas hook

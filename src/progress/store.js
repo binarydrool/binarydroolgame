@@ -40,3 +40,30 @@ const subscribe = (f) => {
 export function useProgress() {
   return useSyncExternalStore(subscribe, getProgress, getProgress)
 }
+
+// THE VEIL: a sector just unlocked can be kept looking locked for a moment
+// (on the maps, the sand and its hologram) while the surge of light runs to
+// it (SwitchboardScene.jsx); unveil() then lets its hologram rise and its
+// map wedge pulse. Only for this visit: never saved.
+let veiled = null
+const veilSubs = new Set()
+const tellVeil = () => {
+  for (const f of veilSubs) f()
+}
+export const getVeiled = () => veiled
+export function veil(id) {
+  veiled = id
+  tellVeil()
+}
+export function unveil() {
+  if (veiled == null) return
+  veiled = null
+  tellVeil()
+}
+const subscribeVeil = (f) => {
+  veilSubs.add(f)
+  return () => veilSubs.delete(f)
+}
+export function useVeiled() {
+  return useSyncExternalStore(subscribeVeil, getVeiled, getVeiled)
+}

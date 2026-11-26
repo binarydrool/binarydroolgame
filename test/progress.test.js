@@ -42,7 +42,7 @@ test('the unlock chain: levels 1 to 32 in order (ring ceil(n/8), slice (n-1) mod
 test('solving in order reaches every sector once, with no gaps or loops', () => {
   let p = freshProgress()
   const newOnes = () => UNLOCK_CHAIN.filter((id) => p.sectors[id].state === 'new')
-  assert.deepEqual(newOnes(), [1], 'a new game: only the Lantern is new')
+  assert.deepEqual(newOnes(), [1], 'a new game: only the Switchboard is new')
   assert.ok(UNLOCK_CHAIN.slice(1).every((id) => p.sectors[id].state === 'locked'))
   const seen = []
   let id = 1

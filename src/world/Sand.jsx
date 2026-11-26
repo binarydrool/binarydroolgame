@@ -98,8 +98,6 @@ uniform float uCausticReach;
 uniform float uGrain;
 uniform vec4 uSparkle;     // strength, radius (m), share of cells, reach (m)
 uniform float uRippleReach;
-uniform vec4 uStoneLight[8]; // the lantern's lit stones: x, z, strength (0 = dark), glow radius squared
-uniform vec3 uStoneColor;
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying float vPad;
@@ -248,18 +246,10 @@ void main() {
   if (sk > 0.002) col += uGateColor * glints(p, uClock, px) * sk * uPulse;
   col += uGateColor * exp(-(r - uGateR) * 1.6) * 0.5 * uPulse;   // the bright seam where the column meets the sand
 
-  // the lantern's light pooled on the sand around its post, and each lit
-  // stone's warm glow (only worked out near the lantern)
+  // the lantern's light (the Switchboard's orb) pooled on the sand around
+  // it (only worked out near it)
   vec2 toLamp = p - uLampPos.xz;
-  if (dot(toLamp, toLamp) < 144.0) {
-    col += lampLight(vWorld, n) * base * 1.6;
-    for (int k = 0; k < 8; k++) {
-      vec4 s = uStoneLight[k];
-      if (s.z <= 0.0) continue;
-      vec2 d = p - s.xy;
-      col += uStoneColor * base * s.z * exp(-dot(d, d) / max(s.w, 0.01));
-    }
-  }
+  if (dot(toLamp, toLamp) < ${num((config.switchboard.glowReach * 2.5) ** 2)}) col += lampLight(vWorld, n) * base * 1.6;
 
   gl_FragColor = vec4(applyFog(col, vWorld), 1.0);
 }

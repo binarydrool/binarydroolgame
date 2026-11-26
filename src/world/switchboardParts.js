@@ -1,0 +1,197 @@
+import { BoxGeometry, BufferAttribute, BufferGeometry, CatmullRomCurve3, CylinderGeometry, OctahedronGeometry, PlaneGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector3 } from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import config from '../game.config.js'
+import { groundAt } from './ground.js'
+
+// THE SWITCHBOARD'S SHAPES, built once from plain boxes, cylinders, balls
+// and rings and merged, so the whole machine is a handful of draws:
+//  panel   every static piece (stone, brass, slots, lamp and button glass),
+//          each vertex tagged with its part (aPart, switchboardMaterials.js)
+//  levers  the 8 levers, each vertex tagged with its lever and pivot
+//  hits    one plain box per lever (and the button), never drawn: what a
+//          click in the close view is tested against
+//  cables  the 3 cables (uv.x along each, 0 at the panel)
+//  surge   the ribbon of light along the surge's path (world space)
+// Panel space: x along the panel, y up from the sand, z out of its face.
+
+const PART = { stone: 0, frame: 1, slot: 2, lamp: 3, button: 6, brass: 7, lever: 8 }
+
+function tag(g, part, extra = {}) {
+  const n = g.attributes.position.count
+  g.setAttribute('aPart', new BufferAttribute(new Float32Array(n).fill(part), 1))
+  for (const [name, [size, value]] of Object.entries(extra)) {
+    const a = new Float32Array(n * size)
+    for (let i = 0; i < n; i++) for (let j = 0; j < size; j++) a[i * size + j] = value[j]
+    g.setAttribute(name, new BufferAttribute(a, size))
+  }
+  return g
+}
+const box = (w, h, d, x, y, z, part) => tag(new BoxGeometry(w, h, d).translate(x, y, z), part)
+// a cylinder whose axis points out of the face (z)
+const disc = (r, depth, x, y, z, part, seg = 20) => tag(new CylinderGeometry(r, r, depth, seg).rotateX(Math.PI / 2).translate(x, y, z), part)
+const ring = (r, tube, x, y, z, part) => tag(new TorusGeometry(r, tube, 8, 28).translate(x, y, z), part)
+const dome = (r, flat, x, y, z, part) => tag(new SphereGeometry(r, 18, 12).scale(1, 1, flat).translate(x, y, z), part)
+
+export function buildPanel(lay) {
+  const B = config.switchboard
+  const P = B.panel
+  const V = B.levers
+  const W = P.width
+  const D = P.depth
+  const H = P.height
+  const f = D / 2 // the face
+  const parts = []
+  const add = (g) => parts.push(g)
+  // stone: plinth, body, cornice, the two side pillars
+  add(box(W + 2 * P.plinthOut, P.plinth, D + 2 * P.plinthOut, 0, P.plinth / 2, 0, PART.stone))
+  add(box(W, H - P.plinth, D, 0, P.plinth + (H - P.plinth) / 2, 0, PART.stone))
+  add(box(W + 0.14, 0.12, D + 0.14, 0, H + 0.06, 0, PART.stone))
+  for (const sx of [-1, 1]) {
+    const x = sx * (W / 2 - P.pillar / 2)
+    add(box(P.pillar, P.pillarHeight - P.plinth, D + 0.1, x, P.plinth + (P.pillarHeight - P.plinth) / 2, 0, PART.stone))
+    add(box(P.pillar + 0.08, 0.09, D + 0.18, x, P.pillarHeight + 0.045, 0, PART.brass))
+    add(tag(new SphereGeometry(0.085, 14, 10).translate(x, P.pillarHeight + 0.17, 0), PART.brass))
+  }
+  // the brass frame round the face (between the pillars), and two rails
+  // framing the row of levers: this is what glows when you look at it
+  const ix = W / 2 - P.pillar
+  const fw = P.frame
+  const fz = f + 0.02
+  add(box(2 * ix, fw, 0.04, 0, H - fw / 2 - 0.05, fz, PART.frame))
+  add(box(2 * ix, fw, 0.04, 0, P.plinth + fw / 2 + 0.06, fz, PART.frame))
+  for (const sx of [-1, 1]) add(box(fw, H - P.plinth - 0.11, 0.04, sx * (ix - fw / 2), P.plinth + 0.06 + (H - P.plinth - 0.11) / 2, fz, PART.frame))
+  for (const dy of [V.slotTall / 2 + 0.09, -(V.slotTall / 2 + 0.09)]) add(box(2 * ix - 2 * fw, 0.035, 0.03, 0, V.height + dy, fz, PART.frame))
+  // the levers' carved slots, each with a brass surround and the pivot's boss
+  for (const lv of lay.levers) {
+    const x = lv.lx
+    add(box(V.slotWide, V.slotTall, 0.008, x, V.height, f + 0.004, PART.slot))
+    const bw = 0.018
+    add(box(V.slotWide + 2 * bw, bw, 0.02, x, V.height + V.slotTall / 2 + bw / 2, f + 0.01, PART.brass))
+    add(box(V.slotWide + 2 * bw, bw, 0.02, x, V.height - V.slotTall / 2 - bw / 2, f + 0.01, PART.brass))
+    add(box(bw, V.slotTall, 0.02, x - V.slotWide / 2 - bw / 2, V.height, f + 0.01, PART.brass))
+    add(box(bw, V.slotTall, 0.02, x + V.slotWide / 2 + bw / 2, V.height, f + 0.01, PART.brass))
+    // the pivot's cheeks either side of the slot
+    for (const sx of [-1, 1]) add(disc(0.034, 0.05, x + sx * (V.slotWide / 2 - 0.012), V.height, f + 0.03, PART.brass, 14))
+  }
+  // the three lamps (Learn, Prove, Master), each a glass dome in a brass ring
+  const L = B.lamps
+  lay.lamps.forEach((lp, k) => {
+    add(ring(L.radius + 0.014, 0.014, lp.lx, L.height, f + 0.01, PART.brass))
+    add(dome(L.radius, 0.6, lp.lx, L.height, f + 0.01, PART.lamp + k))
+  })
+  // Master's replay button: a glass cap in a brass ring
+  const Bt = B.button
+  add(ring(Bt.radius + 0.016, 0.016, 0, Bt.height, f + 0.012, PART.brass))
+  add(disc(Bt.radius + 0.005, 0.02, 0, Bt.height, f + 0.01, PART.brass))
+  add(dome(Bt.radius, 0.5, 0, Bt.height, f + 0.022, PART.button))
+  // the orb's brass crown on the cornice: a short column, a cradle ring and four claws
+  const O = B.orb
+  const top = H + 0.12
+  const ringY = O.height - O.radius * 0.6
+  add(tag(new CylinderGeometry(0.1, 0.15, ringY - top, 14).translate(0, top + (ringY - top) / 2, O.out), PART.brass))
+  add(tag(new TorusGeometry(O.radius * 0.82, 0.028, 8, 32).rotateX(Math.PI / 2).translate(0, ringY, O.out), PART.brass))
+  for (let k = 0; k < 4; k++) {
+    const a = (k / 4) * Math.PI * 2 + Math.PI / 4
+    const from = new Vector3(Math.cos(a) * O.radius * 0.82, ringY, O.out + Math.sin(a) * O.radius * 0.82)
+    const to = new Vector3(Math.cos(a) * O.radius * 0.93, O.height + O.radius * 0.25, O.out + Math.sin(a) * O.radius * 0.93)
+    const len = from.distanceTo(to)
+    // the cylinder's axis (y) turned to z, then z turned toward the claw's direction
+    const claw = new CylinderGeometry(0.014, 0.022, len, 8).rotateX(Math.PI / 2)
+    claw.lookAt(to.clone().sub(from))
+    add(tag(claw.translate((from.x + to.x) / 2, (from.y + to.y) / 2, (from.z + to.z) / 2), PART.brass))
+  }
+  // brass sockets where the cables leave the plinth
+  for (const c of lay.cables) add(disc(B.cables.radius * 1.45, 0.06, c[0].lx, c[0].y - lay.panel.y + c[0].ly, c[0].lz - 0.01, PART.brass, 16))
+  const geo = mergeGeometries(parts)
+  for (const p of parts) p.dispose()
+  return geo
+}
+
+// The 8 levers (one geometry): a hub round the pivot, the handle and its
+// knob, pointing straight out of the face; the shader turns each one.
+export function buildLevers(lay) {
+  const V = config.switchboard.levers
+  const f = config.switchboard.panel.depth / 2
+  const parts = []
+  lay.levers.forEach((lv, k) => {
+    const pivot = [lv.lx, V.height, f + 0.03]
+    const extra = { aLever: [1, [k]], aPivot: [3, pivot] }
+    const at = (g) => tag(g.translate(pivot[0], pivot[1], pivot[2]), PART.lever, extra)
+    parts.push(at(new CylinderGeometry(0.036, 0.036, V.slotWide - 0.03, 16).rotateZ(Math.PI / 2)))
+    parts.push(at(new CylinderGeometry(0.019, 0.026, V.length, 12).rotateX(Math.PI / 2).translate(0, 0, V.length / 2)))
+    parts.push(at(new SphereGeometry(V.knob, 18, 12).scale(1, 1, 1.15).translate(0, 0, V.length)))
+  })
+  const geo = mergeGeometries(parts)
+  for (const p of parts) p.dispose()
+  return geo
+}
+
+// Plain boxes to click: one per lever (and the button), generous.
+export function buildHits() {
+  const V = config.switchboard.levers
+  return {
+    lever: new BoxGeometry(V.spacing * 0.9, V.slotTall + 0.2, V.length + 0.15).translate(0, 0, (V.length + 0.15) / 2),
+    button: new BoxGeometry(0.24, 0.24, 0.14),
+  }
+}
+
+// The cables, from the layout's points (panel space; y above the panel's base).
+export function buildCables(lay) {
+  const C = config.switchboard.cables
+  const y0 = lay.panel.y
+  const tubes = lay.cables.map((pts) => {
+    const curve = new CatmullRomCurve3(pts.map((p) => new Vector3(p.lx, p.y - y0 + p.ly, p.lz)))
+    return new TubeGeometry(curve, pts.length * 2, C.radius, 10, false)
+  })
+  const geo = mergeGeometries(tubes)
+  for (const t of tubes) t.dispose()
+  return geo
+}
+
+// The surge's ribbon on the sand, in world space: uv.x = meters along, uv.y = −1..1 across.
+export function buildSurge(path) {
+  const U = config.switchboard.surge
+  const pts = path.points
+  const n = pts.length
+  const pos = new Float32Array(n * 2 * 3)
+  const uv = new Float32Array(n * 2 * 2)
+  for (let i = 0; i < n; i++) {
+    const a = pts[Math.max(0, i - 1)]
+    const b = pts[Math.min(n - 1, i + 1)]
+    let tx = b.x - a.x
+    let tz = b.z - a.z
+    const l = Math.hypot(tx, tz) || 1
+    tx /= l
+    tz /= l
+    const p = pts[i]
+    for (let side = 0; side < 2; side++) {
+      const u = side ? 1 : -1
+      const x = p.x - tz * u * (U.width / 2)
+      const z = p.z + tx * u * (U.width / 2)
+      const j = i * 2 + side
+      pos.set([x, groundAt(x, z) + 0.12, z], j * 3)
+      uv.set([p.s, u], j * 2)
+    }
+  }
+  const index = []
+  for (let i = 0; i < n - 1; i++) {
+    const a = i * 2
+    index.push(a, a + 2, a + 1, a + 1, a + 2, a + 3)
+  }
+  const geo = new BufferGeometry()
+  geo.setAttribute('position', new BufferAttribute(pos, 3))
+  geo.setAttribute('uv', new BufferAttribute(uv, 2))
+  geo.setIndex(index)
+  return geo
+}
+
+export function buildSmall() {
+  const B = config.switchboard
+  const S = B.sign
+  return {
+    orb: new SphereGeometry(B.orb.radius, 36, 26),
+    sign: new BoxGeometry(S.width, S.tall, S.depth),
+    gem: new OctahedronGeometry(B.gem.size, 0).scale(1, 1.4, 1),
+    plane: new PlaneGeometry(1, 1),
+  }
+}

@@ -20,9 +20,10 @@ import Bits from './Bits.jsx'
 import Post from './Post.jsx'
 import Player from './Player.jsx'
 import Holograms from './Holograms.jsx'
-import LanternScene from './LanternScene.jsx'
+import SwitchboardScene from './SwitchboardScene.jsx'
 import Interact from './Interact.jsx'
-import { beamMaterial, holoMaterial, shared, solidMaterial } from './materials.js'
+import { beamMaterial, holoMaterial, shared, signMaterial, solidMaterial } from './materials.js'
+import { switchboardWarmUp } from './switchboardMaterials.js'
 import { detailOf } from '../sectors/nearby.js'
 import { sectorIdAt } from '../sectors/geometry.js'
 import { makeSolid, visit } from '../progress/progress.js'
@@ -32,14 +33,15 @@ import { live } from '../engine/live.js'
 // THE 3D WORLD: the whole disc (the Gate area and the 4 rings of sectors).
 // It sits under the painted frame from the start. Before anything is drawn
 // every shader is built (compileAsync: the whole world, the far sectors'
-// holograms, the lantern, the stones), then a few hidden warm-up frames
+// holograms, the Switchboard's panel, levers, orb, cables and surge),
+// then a few hidden warm-up frames
 // are drawn, all while the painting is still up, so nothing compiles after
 // the glide. Only then is it "ready" (the auto start waits for that).
 // The draw resolution comes from the quality ladder (scale: device pixels
 // per CSS pixel). Draw order (renderOrder): water backdrop, sand (with the
 // sector seams and looks), orb, lighthouse beam, gate column, the man
 // (third person, ManModel.jsx), binary, rays, holograms, floating bits.
-export default function World({ quality, scale, sectors, progress, running, onReady, onGlideDone, onLock }) {
+export default function World({ quality, scale, sectors, progress, veiled, running, onReady, onGlideDone, onLock }) {
   const [compiled, setCompiled] = useState(false)
   return (
     <Canvas
@@ -55,13 +57,13 @@ export default function World({ quality, scale, sectors, progress, running, onRe
       <ContextWatch />
       <FrameDriver running={running && compiled} name="world" />
       <Suspense fallback={null}>
-        <Scene quality={quality} sectors={sectors} progress={progress} compiled={compiled} onCompiled={() => setCompiled(true)} onReady={onReady} onGlideDone={onGlideDone} onLock={onLock} />
+        <Scene quality={quality} sectors={sectors} progress={progress} veiled={veiled} compiled={compiled} onCompiled={() => setCompiled(true)} onReady={onReady} onGlideDone={onGlideDone} onLock={onLock} />
       </Suspense>
     </Canvas>
   )
 }
 
-function Scene({ quality, sectors, progress, compiled, onCompiled, onReady, onGlideDone, onLock }) {
+function Scene({ quality, sectors, progress, veiled, compiled, onCompiled, onReady, onGlideDone, onLock }) {
   const image = useLoader(TextureLoader, cleanUrl)
   const water = useMemo(() => makeWaterUniforms(), [])
   const [near, setNear] = useState(() => new Set())
@@ -71,7 +73,7 @@ function Scene({ quality, sectors, progress, compiled, onCompiled, onReady, onGl
     shared.uTime.value = state.clock.elapsedTime
     if (compiled && ++frames.current === 3) onReady?.()
   })
-  const lantern = sectors.find((s) => s.level === 1 && s.ring > 0)
+  const switchboard = sectors.find((s) => s.level === 1 && s.ring > 0)
   return (
     <>
       <Player onGlideDone={onGlideDone} onLock={onLock} />
@@ -83,8 +85,8 @@ function Scene({ quality, sectors, progress, compiled, onCompiled, onReady, onGl
       <BinaryRain quality={quality} water={water} />
       <Rays water={water} />
       <Bits quality={quality} water={water} />
-      <LanternScene sector={lantern} progress={progress} water={water} />
-      <Holograms sectors={sectors} progress={progress} near={near} water={water} />
+      <SwitchboardScene sector={switchboard} sectors={sectors} progress={progress} water={water} />
+      <Holograms sectors={sectors} progress={progress} near={near} veiled={veiled} water={water} />
       <Interact />
       <Post quality={quality} />
       <SectorLod sectors={sectors} onNear={setNear} />
@@ -138,7 +140,7 @@ function WarmUp({ water, compiled, onCompiled }) {
   const camera = useThree((s) => s.camera)
   const group = useRef()
   const box = useMemo(() => new BoxGeometry(0.2, 0.2, 0.2), [])
-  const mats = useMemo(() => [holoMaterial(water, '#ffffff'), solidMaterial(water, '#ffffff'), beamMaterial(water, 0, '#ffffff', 1, 1, 1)], [water])
+  const mats = useMemo(() => [holoMaterial(water, '#ffffff'), solidMaterial(water, '#ffffff'), beamMaterial(water, 0, '#ffffff', 1, 1, 1), signMaterial(water), ...switchboardWarmUp(water)], [water])
   useEffect(() => {
     let gone = false
     const finish = () => {

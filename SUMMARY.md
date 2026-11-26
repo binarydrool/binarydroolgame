@@ -2,6 +2,253 @@
 
 ---
 
+## Run 6: the Switchboard
+
+**Model:** Claude Opus 5.5 (`claude-opus-5-5`).
+
+**Read this first:** I still can't see the game (no browser allowed). The
+Switchboard was checked by the shader compiler, by Node tests and by
+working the numbers (sizes, heights, camera angles), not by eye. Every look
+number is in `config.switchboard`.
+
+### The new rules (and how to play)
+
+- The lantern (now a glass orb on top of the panel) shows a byte in light:
+  **yellow = 1, blue = 0**, one slot per bit, left to right. Every slot is
+  the same length and ends in a short dark gap. **One green blink** (as
+  long as a slot) marks the start, then the 8 bits, then green again. The
+  green replaces the old dark pause. No randomness in the timing, ever.
+- Copy it onto the **8 brass levers**: up = 1, down = 0, left to right.
+  All 8 work in every layer (the 4-stone Learn and the sleeping stones are
+  gone).
+  - **Learn:** `10101010`, 2 beats a slot.
+  - **Prove:** `01001001`, a capital I (never named), 1 beat a slot.
+    Solving it solves the sector (cool blue: L's first bit is 0).
+  - **Master:** press the round glass button under the lamps: a random
+    byte, shown once, half a beat a slot, after its green blink. Every
+    press makes a new byte (never the last one, never what the levers
+    show). Right = 1 gem. A byte counts only once it has been shown.
+  - The Codex entry is kept (`lantern-byte`).
+- It completes by itself the moment the levers match; the orb locks
+  steady green. After Learn and after Prove every lever clacks back down.
+- **How to play:**
+  1. Walk to sector 1 (straight ahead across the Gate) and into its
+     hologram. The panel turns solid out of it.
+  2. Look at the panel (its brass frame glows) and press E or click.
+  3. The camera glides in, the mouse is freed. Wait for the green blink,
+     then click the levers: up for yellow, down for blue.
+  4. Esc, E or a walking key glides back out. The sign on the panel's
+     right side explains it in pictures (look at it, press E).
+- The design's hidden first word is now **"I"**: the floor says I LOVE.
+
+### How the installation is built
+
+- **The panel** (`src/world/switchboardParts.js`): plinth, stone body,
+  cornice, two taller side pillars with brass caps and balls, a brass
+  frame round the face, two rails framing the levers, 8 carved slots with
+  brass surrounds and pivot cheeks, 3 lamps, the button, the orb's brass
+  crown (column, cradle ring, four claws) and brass cable sockets. All of
+  it is **one merged mesh, one draw call**. Each vertex carries its part
+  (stone, frame, slot, lamp glass, button glass, brass).
+- **Its shader** (`switchboardMaterials.js`, "panel"): grained dark stone;
+  brass that is dull in the dark, a little worn, reflects the water around
+  it and catches a sharp highlight from the orb; dark slot recesses; dark
+  glass lamps that light when earned. It dissolves in like other solid
+  things.
+- **The levers:** all 8 are **one mesh, one draw**. Each vertex knows its
+  lever and pivot; the vertex shader turns it by that lever's angle (8
+  numbers a frame). They have no glow: brass lit by the orb, with shade
+  where they face away. Hover shows only a thin pale outline (the
+  silhouette edge of that lever). A flip starts slow (heavy), snaps over
+  in 0.2 s and rebounds a little; the **clack** (new in `sound.js`, made
+  in code) is a low knock, a deep thump, a short brass ring and the
+  latch's tick, timed to the landing.
+- **The orb:** a sphere whose clouds use the **Gate column's own recipe**.
+  I moved it into a shared `CLOUDS` chunk (`shaders.js`); the column uses
+  the same chunk, same math. Its clouds are tinted by the slot's color and
+  brighter in the middle, with a pale glass rim. A flame wobble (a fixed
+  sum of three waves, 8%) changes only its brightness, never the color
+  inside a slot. The tall lighthouse beam and a round halo stay, in the
+  slot colors. The orb's light still falls on the sand, the panel and the
+  man (`uLampPos`).
+- **3 lamps** at the top light for Learn, Prove, Master done, flaring as
+  they light. They replace the notches.
+- **Cables:** 3 thick tubes from the plinth's front, down onto the sand,
+  7.5 m toward the Gate, then sinking in (one merged mesh). Brass bands,
+  and a faint pulse of the Gate's heartbeat runs along them toward the
+  panel once a beat.
+- **The sign** (carved, no words) on the panel's right side at 1.5 m:
+  - top left: a yellow orb by a lever up
+  - top right: a blue orb by a lever down
+  - below: a green orb at the left of a row of 8 levers, an arrow from
+    left to right
+  - The levers are brass inlays in dark carved slots.
+- **The hologram** (the way in) is now the panel's shape: plinth, body,
+  pillars, a row of 8 levers. It fades as the real panel dissolves in; no
+  stone shape is left behind.
+- **Draw calls:** 7 when standing there (panel, levers, cables, sign, orb,
+  halo, beam), plus the surge, its head and the gem only while they show.
+  All five new programs are in `SHADERS` and warmed up under the black
+  (World.jsx).
+
+### The close view
+
+- Reuses the sign's read glide (`live.reading`, now set via `setReading`,
+  which App listens to). The camera stands 2.1 m in front of the face at
+  1.95 m, looking at 2.15 m. The orb's top and the lowest lever knob both
+  fit inside the 68° view. The man fades out.
+- The mouse is freed (pointer lock released) with a normal cursor. It
+  turns to a pointer over a lever or the button. A click is tested against
+  plain invisible boxes (one per lever, generous). A click in the first
+  0.35 s (the one that brought you in) is ignored.
+- Esc backs out with the mouse free. E or a walking key backs out and
+  locks the mouse again. The bottom hint says "click a lever to flip it ·
+  E, Esc or a step to back away".
+
+### The solve moments and the surge
+
+- **Learn done:**
+  1. a rising chime as the lever lands
+  2. lamp 1 lights (flaring)
+  3. the orb locks green
+  4. 0.35 s later the levers clack down together (one combined clack, a
+     little spread, never random)
+  5. the green holds 1.5 beats, then half a beat of dark
+  6. Prove starts with its green blink
+- **Prove done:**
+  1. the chime, lamp 2, the orb locks green, the levers clack down
+  2. after 1.1 s the close view glides out so you can see it
+  3. 0.7 s after the match the **surge** shoots out of the cables (a
+     bright band runs along them) and on along the sand: a glowing ribbon
+     with a bright head and a long tail
+  4. Its path (`src/sectors/surge.js`, plain JS from the sector geometry):
+     in along slice 1 to the seam circle between Ring 1 and Ring 2, round
+     that seam the shorter way to The Scale's bearing, then out to The
+     Scale's middle. About 182 m at 34 m/s, so about 5.4 s.
+  5. Until it lands The Scale is **veiled** (`veil` in `store.js`): on the
+     maps, the sand and the holograms it still looks locked. When the head
+     lands it is unveiled, so its hologram rises exactly there and its
+     wedge starts pulsing on the corner map.
+  6. A soft chime. Sector 1's floor is already blue.
+  7. 0.8 s later Master's button starts its soft breathing glow.
+- **Master done:** lamp 3 lights; a gem rises out of the panel's top,
+  hangs, then floats in an arc to the man's chest and shrinks into him
+  (soft chime). The gem count (full map) goes up at the match.
+
+### npm test
+
+**42 tests, 42 pass, 0 fail, no warnings.** `npm run build`: no warnings
+or errors. The old lantern tests became `test/switchboard.test.js`:
+- a solver reads the light (waits for the green, then 8 colors, starting
+  at any moment) and solves Learn, Prove and Master
+- Learn is `10101010`, Prove is `01001001` = `byteOf('I')`
+- all 8 levers flip in every layer, only the exact byte matches, an unseen
+  Master byte never pays, every replay is new (never the last, never the
+  levers)
+- **timing:**
+  - every slot the same length with its gap
+  - exactly one green blink, first, in each showing
+  - 9 equal pulses
+  - it loops exactly
+  - Learn is slower, Master faster, Prove 1 beat
+  - the timing gives the same light with `Math.random` made to throw
+- **the surge:** it starts at the panel and ends at The Scale's middle,
+  points ≤ 0.5 m apart, most of it on the seam circle; every sector →
+  next works
+- **on the sand:** the plinth's whole footprint, every lever's base and
+  the lying part of every cable within 2 cm of the sand; the cables run
+  toward the Gate and end sunk
+- the shader check compiles all five new programs (I broke the orb shader
+  on purpose once to see it fail, then put it back)
+
+### The config knobs that matter most (`config.switchboard`)
+
+- **Timing:** `learnBeats` / `proveBeats` / `masterBeats`, `pulseShare`,
+  `edgeSeconds`
+- **Colors:** `oneColor`, `zeroColor`, `startColor` (green),
+  `restColor` / `restLevel`, `zeroBoost`, `startBoost`
+- **The orb:** `orb.radius`, `height`, `glow`, `dark`, `swirl`, `speed`,
+  `flicker`, `flickerSpeed`; its light: `glowReach`, `lampLight`,
+  `darkLight`, `haloSize`
+- **The panel:** `panel.width`, `height`, `pillarHeight`, `stone`, `brass`,
+  `shine`
+- **The levers:** `levers.height`, `spacing`, `length`, `angle`,
+  `flipSeconds`, `bounce`, `outline`, `outlineStrength`, `clackVolume`
+- **The close view:** `view.distance`, `height`, `lookHeight`, `seconds`,
+  `clickDelay`
+- **The solve moments:** `chime`, `holdBeats`, `nextAfterBeats`,
+  `downDelay`, `stepBackAfterProve` (0 = stay in the close view),
+  `buttonAfterSeconds`
+- **The surge:** `surge.speed`, `width`, `tail`, `color`, `strength`,
+  `fogLeft`
+- **The gem:** `gem.riseSeconds`, `flySeconds`
+- **The cables:** `cables.pulse`; **the lamps:** `lamps.glow`
+- `interact.hoverColor` is new (it was the old lit stone's gold)
+
+### How to test
+
+1. `npm run local`, then open **http://localhost:4173** (dev tools and the
+   meter are on). Ctrl+C in the terminal stops it.
+2. Click sector 1 on the corner map to jump there. Walk into the
+   hologram: the panel dissolves in.
+3. Look at the panel, press E, and click levers. Try Esc, E and W to back
+   out.
+4. Solve Prove: watch the surge run off toward the Gate and round to the
+   right (turn around to follow it). The Scale's wedge starts pulsing on
+   the corner map when it lands.
+5. Press the glowing button for Master.
+6. Dev panel "reset progress" starts over. Add `?play` to test as a
+   player.
+
+### Sizes (before → after)
+
+| | Run 5 | Run 6 |
+| --- | --- | --- |
+| first (main) JS chunk | 1,396.31 kB (gzip 393.77) | 1,419.59 kB (gzip 401.12) |
+| man chunk (code + glTF loader) | 78.52 kB (gzip 23.65) | 78.52 kB (gzip 23.65) |
+| CSS | 7.72 kB | 7.72 kB |
+| `man.glb` | 121,576 bytes | 121,576 bytes (unchanged) |
+
+### What looks weak or I couldn't do
+
+- **Not seen in a browser:**
+  - the panel's proportions and the brass's look
+  - the orb's clouds at that size
+  - whether the close view frames the orb and all 8 levers on your screen
+    shape (worked out for a 68° view)
+  - the outline's thinness
+  - the clack's sound
+  - the surge's brightness on the sand
+- **No real cast shadows:** the levers are lit and shaded by the orb (their
+  undersides dark), but they cast no shadow on the face. The orb sits
+  above them, so a shadow would mostly fall off the panel anyway.
+- **The surge runs behind you:** it goes toward the Gate, so after Prove
+  you must turn around to follow it. I didn't add a camera turn (no
+  cutscenes).
+- **Relocking the mouse** after E, a step, or the step back after Prove
+  needs the browser's say-so. If a browser refuses, "click to look
+  around" shows and one click fixes it.
+- The surge ribbon floats 12 cm above the sand so it never sinks into
+  mounds between the sand's vertices. Seen low and close it may look
+  lifted.
+- The level is renamed **The Switchboard** on the maps. The save format
+  is unchanged, so Run 5 saves still load.
+
+### Checks
+
+- `.git/config` has **no `[remote]`**. No push, no GitHub, no Vercel.
+- No keychain or password prompt appeared.
+- Nothing outside this folder was changed (apart from Claude's own
+  temporary scratch notes and a test log in its session scratchpad under
+  /private/tmp).
+- I started no server or watcher, and nothing I started is left running.
+  One `npm run local` (vite preview on port 4173) was already running from
+  Nov 25 22:02, before this run: yours, so I left it alone. It serves
+  `dist/`, which this run rebuilt, so a reload there shows Run 6.
+- Committed locally with the existing git identity (no git config changed).
+
+---
+
 ## Run 5: hood, easy Lantern and sign, stones on sand, step downs and freezes
 
 **Model:** Claude Opus 5.5 (`claude-opus-5-5`).
