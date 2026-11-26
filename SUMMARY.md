@@ -2,6 +2,270 @@
 
 ---
 
+## Run 13: The Cipher, Ring Lock V, The Clock, Light Jars, Addresses
+
+**Model:** Claude Opus 5.5 (`claude-opus-5-5`).
+
+**Read this first:** I still can't run the game (no browser allowed), so
+**none of it has been seen**. Every rule, answer, path, crossing and
+placement below is proven by Node tests. Every new machine's geometry
+was built in Node: it merges, its pieces and select channels fit the
+fixed sizes, and each kit was clicked and stepped with no errors or
+NaNs. No shader changed, and the build is clean. How it looks on your
+screen needs your eyes.
+
+### The branch, the shifts and every crossing
+
+- The path now runs: Full Adder → **The Cipher** (R1 S7) → **The
+  Cipher's relay** → **Ring Lock V** (R3 S1) → **The Clock** (R4 S1) →
+  **Light Jars** (R4 S2) → **Addresses** (R4 S3) → **Instructions'
+  placeholder receiver** (R4 S4: a brass post 3.6 m from its middle
+  toward Addresses, until Run 14).
+- **The relay (new, not in the brief).** A straight leg from The Cipher
+  to Ring Lock V passes 9 m from the West Mirror (B, R3 S8). It would
+  also cross the loop twice right beside it, where the A to B and B to C
+  legs meet. So The Cipher's mirror sends the branch to a **fixed brass
+  relay mirror** on open sand at x −80, z −100 (24 m past the West
+  Mirror). From there it runs east to Ring Lock V.
+  - The relay never turns and has no puzzle.
+  - It is one small draw (3k vertices). It shows once The Cipher's
+    sector opens, and its rim glows while the branch passes.
+  - Both relay legs pass the West Mirror 21 m and 24 m off, and cross
+    no loop leg.
+- It is now **25 legs** (24 stops plus the relay), so `branch.maxLegs`
+  is **28**. The laser mesh is still built once at the start.
+- **The shifts** (world meters from each sector's middle):
+  - **Ring Lock V: 4.6 m west, 2.5 m south.** Its nearest piece is 4.1 m
+    off a loop leg.
+  - **The Clock: 5.8 m east, 2.2 m south.** Its nearest piece is 3.8 m
+    off. That includes its beat lamp's cables, which run toward the
+    Gate.
+  - Both are on their flat pads, with their holograms at the machine's
+    own middle (tested).
+- **Loop crossings: exactly two**, both on the leg from Ring Lock V to
+  The Clock, both over open sand with nothing within 2 m (tested):
+  1. **The first leg (x = 0) at x 0.0, z −86.1.** That is 19.4 m from
+     Ring Lock V, 26.5 m from The Clock and 21.4 m from sector 17's
+     middle.
+  2. **The West to East Mirror leg (B to C) at x 2.3, z −75.9.** That is
+     16.0 m from The Clock and 29.9 m from Ring Lock V. It is only
+     **13.6 m from sector 25's middle, 5 m off its pad's edge.**
+- **The one rule I could not fully meet:** "at least 15 m from any
+  machine's pad". The B to C leg itself runs only 13.5 m north of Ring
+  4 slice 1's middle. Ring Lock V sits north of it and The Clock south
+  of it, so the branch must cross it that close to the pad. I made it at
+  least 15 m from **every machine** (the test checks every stop's
+  middle), and outside every pad and crystal ring.
+- **One branch crossing.** The Cipher to relay leg crosses The
+  Multiplier to The Dark Ring leg in plan at x −127.9, z −59.6. Both
+  are at 2.9 m, so light passes light. It is over open sand, 52 m from
+  the nearest machine.
+- The Ring 4 chords pass at least **57.5 m** from the Gate's middle (its
+  area ends at 40 m).
+- **The Clock chops the branch, never the loop.** Its shutter wheel
+  stands in the branch at 2.9 m.
+- Unlock graph: **6 → 7 → 17 → 25 → 26 → 27 → 28** (tested; it was
+  already in the table).
+
+### How to play each of the five (with the answers)
+
+1. **The Cipher** (sector 7, Ring 1 slice 7, west, on the outer ring;
+   Act 4 violet). The parts:
+   - a carved tablet with 4 coded rows (00000011, 00011100, 00001001,
+     00000010);
+   - beside each row, after a carved XOR ring, a live row (coded XOR
+     key) and a type wheel showing its letter (blank if none);
+   - 8 key levers on the brass engine in front, each with a lamp and a
+     glass rod up its live column;
+   - the carved Ring 1 emblem beside the levers (the outer ring lit,
+     Ring Lock L's wedge marked in brass);
+   - a demo plinth at the left, where a brass arm XORs a byte with a
+     carved key every 2 beats, so it comes back every other pass.
+   - **Answer: key 01001100** (Ring 1's byte, the L bands). The wheels
+     read **O P E N** and its mirror turns.
+2. **Ring Lock V** (sector 17, Ring 3 slice 1, north, 4.6 m west of its
+   middle). Ring 3's bands (01010110, 73 to 91 m up the Gate) fade in
+   when it opens.
+   - **Answer: turn it to V**: 21 clicks on (right handle or the wheel)
+     or 5 back (left handle).
+   - A deep tone plays and you get **1 gem: 4 in all**.
+3. **The Clock** (sector 25, Ring 4 slice 1, north of the Gate, 5.8 m
+   east of its middle; Act 5). The parts:
+   - a beat lamp, fed by brass cables from the Gate, that pulses every
+     0.75 s;
+   - an escapement whose hammer strikes a small bell each tick (you hear
+     it in the close view);
+   - 4 levers worth 8, 4, 2, 1 (carved dots under each): the tick is the
+     count × 1/8 s;
+   - a great shutter wheel in the branch, closed, its glass eye glowing
+     red.
+   - **Answer: 0110** (6/8 s = 0.75 s). From the start (stopped), flip
+     the 2nd and 3rd levers.
+   - The wheel lifts and turns a blade a beat, the governor spins, and
+     the fixed mirror sends the branch on.
+4. **Light Jars** (sector 26, Ring 4 slice 2, north east). The parts:
+   - 8 jars, each ringed by 4 little mirrors with a bead of light
+     running round once filled;
+   - a rail over them flashing D U E G (01000100, 01010101, 01000101,
+     01000111) a beat each, then 4 dark beats;
+   - a plaque carved 45;
+   - a write lever (left: it stores on the **next** beat) and a clear
+     lever (right).
+   - **Answer: pull write while the rail shows the 2nd byte
+     (01010101).** The 3rd (01000101 = 45) lands and its mirror turns.
+5. **Addresses** (sector 27, Ring 4 slice 3, east). The parts:
+   - a memory wall of 8 rows behind iron shutters, numbered with 3
+     carved dots;
+   - 3 address levers worth 4, 2, 1: only the chosen row's shutter
+     swings up, and the reading mirror tilts to it;
+   - the read register;
+   - 8 glass rods over the sand from Light Jars (46 m, on brass posts,
+     under the branch's leg) into a row of lamps beside it;
+   - a comparator lamp.
+   - **Answer: address 110** (flip the left two levers). It reads
+     01000101, which matches what Light Jars holds, and its mirror sends
+     the branch to Instructions' receiver.
+
+### Run 12 fixes
+
+- **Bigger hit boxes** (all in `game.config.js`):
+  - One Crystal's feed mirrors: **12 × 12 × 12 cm** (were 9).
+  - The Full Adder's carry crystals: **24 × 34 × 22 cm** (were 16 × 28
+    × 16).
+  - The Full Adder's carry mirrors: **30 × 30 × 20 cm** (were 20 × 22 ×
+    14).
+  - The Vault's lectern levers: **14.5 × 50 × 36 cm** (were 12 × 42 ×
+    30).
+  - The typewriter keys: **12 × 10 × 12 cm** (were 9.7 × 6 × 9). To fit
+    them, the keys are now 12.5 cm apart (were 10.5), in rows 12 cm
+    apart, and the typewriter's body is as wide as its keys.
+  - Every Run 13 part's box is at least 12 cm across (checked in Node).
+- **The Half Adder starts SUM AND, CARRY OR**, so neither socket starts
+  right. Its test now clicks SUM twice and CARRY three times, and checks
+  that the sum alone is not enough.
+
+### Dev buttons (locally)
+
+- **skip to Act 4 end** (new): everything through Full Adder is solved
+  (3 gems), and the branch lands on The Cipher.
+- **solve this sector** works on all five new machines. It sets the real
+  answer, the mirror turns or the wheel lifts, and the branch reaches
+  on.
+- The rest are as before.
+
+### Expected draw calls (scene draws; the glow and finish passes unchanged)
+
+- **At any Run 13 machine:** about **15**, as in Run 12 (4 world, 4
+  life, 1 machine, 3 laser, 3 for the Switchboard's far orb, halo and
+  beam, plus 1 for a near new hologram).
+- Neighbors within 70 m also draw (+1 each): Ring Lock V and The Clock
+  are 46 m apart, The Clock and Light Jars 42 m, Light Jars and
+  Addresses 48 m.
+- In Ring 4 you are within about 60 m of the Gate, so the Gate's own
+  draws show there too, as anywhere that close to it.
+- The relay is +1 within 70 m of it.
+- **No new shader programs.** Every new machine and the relay use the
+  pieces material, with only their colors changed by uniforms.
+- **Vertex counts:**
+
+  | The Cipher | Ring Lock V | The Clock | Light Jars | Addresses | the relay |
+  | --- | --- | --- | --- | --- | --- |
+  | 64k | 24k | 32k | 35k | 58.5k | 3k |
+
+  The Cipher is the largest machine so far (Run 12's largest was 50k):
+  26 letters on each of its 4 type wheels, plus 72 lamps.
+
+### Tests and sizes
+
+- `npm run build` passes with no warnings. `npm test`: **111 pass, 0
+  fail** (Run 12: 100), no warnings.
+- **New tests** (`test/run13.test.js`, 11):
+  - **The Cipher:** only 01001100 of the 256 keys reads OPEN, and the
+    demo XOR comes back.
+  - **Ring Lock V:** 21 on or 5 back, and its bands byte and place.
+  - **The Clock:** only 0110 of the 16 (12 and 3 do not), and its look's
+    strikes land on the beats.
+  - **Light Jars:** pulled on every beat of the cycle, only the 2nd
+    byte's beat stores 45. The write lands on the next beat, overwrites,
+    clears, holds through the dark beats and survives the clock's wrap.
+  - **Addresses:** only (110, 45) of 8 × 256 completes, and it
+    completes live when Light Jars' byte arrives.
+  - **The new legs**, stop by stop with the relay: clear of the Gate,
+    other pads, machines, lanterns and crystals. Every piece and lantern
+    is on the sand, and Addresses' rods ride over the sand and keep off
+    the crystals.
+  - **The shifts and crossings:** both machines are 3.7 m off the loop,
+    with exactly two loop crossings and one branch crossing (above).
+  - **The held loop**, with every machine and the relay standing,
+    still comes home and stays locked.
+  - **The live branch** lands stop by stop, with 4 gems after Ring Lock
+    V, and the graph is right.
+  - **Save version 7** round trips, a version 6 save starts fresh, and
+    bad values are refused. The holograms are the real shapes.
+  - **The heap check:** frame code alone reads **2.4 to 2.5 kB** over
+    10,000 frames; clicks cost about 3 B each.
+- **Older tests adjusted:**
+  - Run 10's to 12's leg checks stop at The Cipher.
+  - Run 10's bounce check knows the relay.
+  - Run 12's save test allows version 7, and its Half Adder test uses
+    the new start.
+- **Sizes:**
+
+  | | Before (Run 12) | Part 1 commit | After |
+  | --- | --- | --- | --- |
+  | first chunk (`index`) | 1,612.59 kB (gzip 465.52) | 1,633.04 kB (gzip 471.54) | 1,654.03 kB (gzip 477.72) |
+  | `dist/` in all | 5.8 MB | | 5.8 MB |
+
+  The "before" is Run 12's reported number. I could not rebuild the old
+  commit to recheck it: making a clean copy in the scratchpad was
+  denied. No assets were added and nothing was downloaded.
+
+### Weak or unseen
+
+- **All of it is unseen.** The likeliest things to need a tweak:
+  - **The relay is my addition.** It is the only way I found to keep
+    the leg into Ring Lock V away from the West Mirror and the loop.
+  - **The B to C crossing is 13.6 m from Ring 4 slice 1's middle**
+    (above).
+  - **Light Jars' light bead runs round the outside of each jar.** The
+    machine shader is opaque, so a bead inside the glass would be
+    hidden.
+  - **A write lands only while you are near Light Jars** (its frame
+    runs only while it draws). Walking 70 m away within 0.75 s of a pull
+    would land it later, on another byte.
+  - **Addresses' 8 rods are part of its draw.** They show only once
+    Addresses' sector opens, and only within 70 m of it.
+  - **The Clock's beat** is the same clock every machine beats on (the
+    frame clock plus drift), as in Act 4. Whether the Gate column's own
+    pulse looks in step with it is unseen.
+  - **First Words' typewriter is a little wider** (for the bigger keys).
+  - **Ring Lock V is the plain lock** in Act 4's violet lamps, like L
+    and O, with no observatory dressing of its own.
+- **The halfway commit was cut from finished work**, as in Run 12. I
+  built everything first. For the first commit I held back the Act 5
+  kits (`act5Kits.js`), so The Clock, Light Jars and Addresses did not
+  mount then (the `hasKit` guard), then put them back. That commit
+  passed the full tests and build.
+
+### Checks
+
+- **Committed** locally twice with the existing identity:
+  - `f927924`: part 1: the branch to Instructions' receiver (with the
+    relay), The Cipher and Ring Lock V in 3D with their kits, the rules,
+    layouts and shapes of all five, save version 7, the dev button, the
+    Run 12 fixes and the tests;
+  - then the end: the Act 5 kits, GAME_DESIGN.md, CLAUDE.md and this
+    summary.
+- **No push. No remote** (`.git/config` has no `[remote]` section).
+  Git config was not changed.
+- **No keychain or password prompts.**
+- **Internet:** not used.
+- **Nothing outside this folder changed,** apart from throwaway check
+  scripts in my session scratchpad, which I deleted.
+- **Nothing left running** (no server was ever started).
+
+---
+
 ## Run 12: Act 4, lessons 17 to 22
 
 **Model:** Claude Opus 5.5 (`claude-opus-5-5`).

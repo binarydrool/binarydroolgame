@@ -96,6 +96,23 @@ packages: `glslang-validator-prebuilt-predownloaded` (the shader check),
   telescope, armillary, starWheel, glassDome, etched tables),
   `act4Kits.js` (their kits), the same `BranchScene.jsx`
   (`act2Kits.js` hasKit: World mounts only stops with a kit).
+- Run 13, lessons 23 to 27: the branch goes on from The Cipher (R1 S7)
+  by **a fixed relay mirror** on the open sand (`branch.js` RELAYS,
+  `config.cipher.relay`; drawn by `BranchExtras.jsx` Relay) to Ring Lock
+  V (R3 S1), across the loop into Ring 4: The Clock (R4 S1), Light Jars,
+  Addresses, then Instructions' placeholder receiver (R4 S4) (`branch.js`
+  STOPS: Q, U, B, J, Y, then Z; RUN13 names them; GATED adds B: The
+  Clock's shutter wheel lifts). Ring Lock V and The Clock stand off the
+  loop's first leg (`ringLockV.shift`, `clock.shift`, world meters). The
+  rules: `cipher.js`, `ringLock.js` (V), `clock.js`, `lightJars.js`,
+  `addresses.js`; their places in `src/levels/act5Layout.js` (Addresses'
+  8 glass rods from Light Jars: `rodPath`); the 3D side: The Cipher in
+  `act4Parts.js` / `act4Kits.js` (with Ring Lock V's kit), Act 5's organ
+  and engine hall in `src/world/act5Parts.js` (shared: ironPlate,
+  bellows, flywheel with its piston, governor) and `act5Kits.js`. A kit
+  that completes without a click (Light Jars' write lands on a beat;
+  Addresses sees Light Jars' byte arrive) has `poll()`, read by
+  BranchScene each frame.
 - `src/sectors/jump.js`: exact map jumps (map point → the sand, pushed to
   the nearest free spot). `src/beam/legs.js`: the beam's legs (furniture,
   crystals and tests keep out of them).
@@ -196,7 +213,8 @@ numbers in components. Code reads `config.*` directly.
   branch (`laserStrips.js`); the branch's 8 light slots take only its legs
   near you (`writeBeam`'s `near`, `branch.lightRange`). More than 16 legs
   needs `branch.maxLegs` raised (the mesh, never a shader). Run 12: 19
-  legs, `branch.maxLegs` 24.
+  legs, `branch.maxLegs` 24. Run 13: 25 legs (24 stops and The Cipher's
+  relay), `branch.maxLegs` 28.
 - **The heap checks (Run 12)** read each 10,000 frame window in chunks
   of 1,000 frames with a collection before each (a young-generation
   collection inside a reading hid garbage), and measure frame code
@@ -219,8 +237,8 @@ numbers in components. Code reads `config.*` directly.
   jump there (always facing north), the dev panel (reset progress, solve
   this sector, unlock everything, skip to the laser, skip to Act 2, skip
   to Act 3 end (the branch at The Multiplier), skip to Act 4 (the branch
-  at Doors, 3 gems), fire the laser, aim the
-  mirrors), and `?states` /
+  at Doors, 3 gems), skip to Act 4 end (the branch at The Cipher, 3
+  gems), fire the laser, aim the mirrors), and `?states` /
   `?states=all` previews. F hides or shows
   the meter. `?play` turns all of that off (test as a player).
 - **Any other host** (the public site): no dev tools at all (`?dev` does
@@ -228,7 +246,18 @@ numbers in components. Code reads `config.*` directly.
 
 ## Tests
 
-- `npm test` must pass with no failures. Run 12's tests (`test/run12.test.js`):
+- `npm test` must pass with no failures. Run 13's tests (`test/run13.test.js`):
+  a solver for each of the five (each answer the only one: The Cipher's
+  key of 256, V by 21 on or 5 back, The Clock's 0110 of 16, Light Jars'
+  3rd byte of 4 and the write on the next beat, Addresses' row 110),
+  the new legs clear (with the relay) and live stop by stop to
+  Instructions' receiver, Ring Lock V and The Clock 3.7 m off every loop
+  leg, exactly two loop crossings (both on Ring Lock V to The Clock, over
+  open sand, 15 m from every machine) and one branch crossing, the held
+  loop home and locked with everything through Addresses solved, the
+  unlock graph, 4 gems, every piece on the sand (Addresses' rods too),
+  save version 7, the real hologram shapes, and the heap check over the
+  new frame code. Run 12's tests (`test/run12.test.js`):
   the gates' tables, a solver for each of Act 4's six levels (each
   answer the only one), the branch's new legs clear and live stop by
   stop to The Cipher's receiver (off the Gate, other pads, machines,

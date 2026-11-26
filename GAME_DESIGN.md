@@ -206,10 +206,10 @@ disagree, this file wins (or gets updated on purpose).
   placeholder shape that hints at its puzzle, one per lesson, so it
   follows its lesson on the beam map (`src/levels/shapes.js`; A: the
   pulley frame; B and C: a mirror cube on its turntable, slowly turning;
-  Runs 10 to 12: lessons 5 to 22 show their real scenes' shapes, facing
+  Runs 10 to 13: lessons 5 to 27 show their real scenes' shapes, facing
   the way you come in, at the machine's own middle). **Walk into it and it
   turns solid**: that is the puzzle (the real machines, Act 1's and Runs
-  10 to 12's, turn solid out of their holograms). A level without a puzzle
+  10 to 13's, turn solid out of their holograms). A level without a puzzle
   yet stays a plain, quiet stone shape. One shared cheap hologram shader for all of them; they hang on the
   nearby sectors hook (only near sectors, plus every new one, are mounted),
   so far ones cost nothing.
@@ -217,7 +217,7 @@ disagree, this file wins (or gets updated on purpose).
   can use glow softly when the dot is on them and they are within reach of
   your eyes (3.2 m), and the dot brightens. E or a click uses them. Every
   puzzle machine (the Switchboard, the Pulley, the two turntables, and
-  Runs 10 to 12's eighteen) has a **close view**: E or a click glides the camera in, frees the mouse (a
+  Runs 10 to 13's twenty three) has a **close view**: E or a click glides the camera in, frees the mouse (a
   visible cursor) and you click its parts (a note at the bottom says
   what); Esc, E or a step glides back out.
 - **Solved sectors stay lit.**
@@ -295,13 +295,13 @@ clockwise from the dome: S3 east, S5 south, S7 west).
 | 22 (R3 S6) | 1 | One Crystal (built) | 20 every gate from NAND | 21 | 23 | mirror: the great NAND crystal on top turns |
 | 23 (R3 S7) | 1 | Half Adder (built) | 21 1 + 1 with light | 22 | 6 | receiver: its top mirror sends the branch out across Ring 2 |
 | 6 (R1 S6) | 1 | Full Adder (built) | 22 chain adders across the sector | 23 | 7 | mirror: four stations across the wide outer sector |
-| 7 (R1 S7) | 0 | The Cipher | 23 XOR decode with a Ring 1 key | 6 | 17 | receiver (Run 12: a placeholder receiver post at its pad's edge, until Run 13) |
-| 17 (R3 S1) | 0 | Ring Lock (V) | 24 read V off the Gate | 7 | 25 | receiver (it sits on the first leg's line); 1 gem |
+| 7 (R1 S7) | 0 | The Cipher (built, Run 13) | 23 XOR decode with a Ring 1 key | 6 | 17 | receiver: its top mirror turns once the wheels read OPEN; its branch goes by a fixed relay mirror on the open sand to Ring Lock V |
+| 17 (R3 S1) | 0 | Ring Lock (V) (built) | 24 read V off the Gate | 7 | 25 | receiver; it stands off the held loop's first leg, which runs through this sector; 1 gem |
 | **Act 5: The Machine** | | | | | | |
-| 25 (R4 S1) | 0 | The Clock | 25 sync to the Gate's pulse | 17 | 26 | blocker: a shutter on the first leg chops the beam to the Gate's beat |
-| 26 (R4 S2) | 1 | Light Jars | 26 memory: jars hold light | 25 | 27 | receiver: the Act 1 loop grown into a byte |
-| 27 (R4 S3) | 0 | Addresses | 27 choose which jar to read | 26 | 28 | mirror: a turning mirror picks the jar |
-| 28 (R4 S4) | 0 | Instructions | 28 hex opcodes move a pixel bot | 27 | 30 | receiver |
+| 25 (R4 S1) | 0 | The Clock (built) | 25 sync to the Gate's pulse | 17 | 26 | blocker: a great shutter wheel in the branch (never the loop) stays shut until the tick matches the Gate's beat; it stands off the loop's first leg |
+| 26 (R4 S2) | 1 | Light Jars (built) | 26 memory: jars hold light | 25 | 27 | receiver: the Act 1 loop grown into a byte; its top mirror turns once the jars hold 45 |
+| 27 (R4 S3) | 0 | Addresses (built) | 27 choose which jar to read | 26 | 28 | mirror: its top mirror turns once the read register matches Light Jars |
+| 28 (R4 S4) | 0 | Instructions | 28 hex opcodes move a pixel bot | 27 | 30 | receiver (Run 13: a placeholder receiver post at its pad's edge toward Addresses, until Run 14) |
 | 30 (R4 S6) | 1 | Loops | 29 a program that counts | 28 | 31 | mirror: a loop of mirrors |
 | 31 (R4 S7) | 0 | Choices | 30 jump if zero | 30 | 8 | blocker: a shutter opens on zero |
 | 8 (R1 S8) | 0 | The Broken Program | 31 find and fix the bug | 31 | 32 | none |
@@ -316,7 +316,9 @@ clockwise from the dome: S3 east, S5 south, S7 west).
 - **Gems (7 lift the pulley)**: the Act 1 loop and the four Ring Locks pay
   one each (5); the last 2 come from optional Master layers. Hints cost
   gems. By Ring Lock O (Run 11) the player has **3** (the loop, L, O);
-  Act 4's six lessons (Run 12) pay none, so still 3 until Ring Lock V.
+  Act 4's six lessons (Run 12) pay none, so still 3 until Ring Lock V,
+  which (Run 13) makes **4**. The Cipher, The Clock, Light Jars and
+  Addresses pay none.
   Overflow (Run 11) no longer uses gems as its weights: it has its own 5
   brass weights, so a gem is never spent to solve a lesson.
 - **The finale**: the 7 gems lift A's pulley to the top of its frame,
@@ -353,7 +355,14 @@ clockwise from the dome: S3 east, S5 south, S7 west).
   Ring 2 (between Mirror Rails' and The Multiplier's pads, 24 m and 44 m
   off them) and one chord along Ring 1: never near the Gate, never over
   another sector's pad, clear of the machines, the crystals and the
-  lanterns, and never over an Act 1 leg (all tested).
+  lanterns, and never over an Act 1 leg (all tested). **Run 13** takes it
+  on: The Cipher (R1 S7) → **The Cipher's relay** (a fixed brass mirror
+  mast on the open sand at x −80, z −100, Ring 3 slice 8's far side, 24
+  m past the West Mirror) → **Ring Lock V** (R3 S1) → **The Clock** (R4
+  S1) → **Light Jars** (R4 S2) → **Addresses** (R4 S3) →
+  **Instructions' placeholder receiver** (R4 S4, a brass post 3.6 m from
+  its middle toward Addresses, until Run 14): **25 legs** (24 stops and
+  the relay), so `branch.maxLegs` is **28** (built once at the start).
 - **The branch through Act 4 (Run 12)**: at Doors, Half Adder and Full
   Adder the branch turns back sharply (157° at Doors, 144° at the
   other two): it leaves forward, over your head again, toward the next
@@ -367,6 +376,39 @@ clockwise from the dome: S3 east, S5 south, S7 west).
   nothing stands within 2 m of the crossing (tested). The held loop,
   traced with every branch machine standing, still comes home, and with
   all of Act 4 solved it stays locked (tested).
+- **The branch into Act 5 (Run 13)**: a straight leg from The Cipher to
+  Ring Lock V would pass 9 m from the West Mirror (B, R3 S8) and cross
+  the loop twice right beside it (the A to B and B to C legs meet
+  there). So The Cipher's top mirror sends the branch to **a fixed relay
+  mirror** (always turned right, no puzzle; one small draw, shown once
+  The Cipher's sector opens, its rim glowing while the branch passes):
+  out of the relay it runs east over Ring 3, 24 m north of the B to C
+  leg, into Ring Lock V. Both relay legs pass the West Mirror's middle
+  21 m and 24 m off, and cross no loop leg. **Ring Lock V** stands
+  **4.6 m west and 2.5 m south** of its sector's middle
+  (`ringLockV.shift`), **The Clock 5.8 m east and 2.2 m south**
+  (`clock.shift`), both off the loop's first leg (x = 0), which runs
+  right through both sectors: every piece at least 3.7 m off every loop
+  leg (tested; the nearest are 4.1 m and 3.8 m), on its flat pad, its
+  hologram at the machine's own middle. Ring Lock V sits north of the
+  loop's B to C leg (inside the loop's B, C and Switchboard triangle)
+  and The Clock south of it, so the leg between them **crosses the loop
+  twice**, the only loop crossings of Run 13, both over open sand with
+  nothing within 2 m (tested): **the first leg at x 0, z −86.1** (19.4 m
+  from Ring Lock V, 26.5 m from The Clock, 21.4 m from sector 17's
+  middle) and **the B to C leg at x 2.3, z −75.9** (16.0 m from The
+  Clock, 29.9 m from Ring Lock V; 13.6 m from sector 25's middle, 5 m
+  off its pad's edge: the B to C leg runs only 13.5 m north of that
+  sector's middle, so no crossing there can be farther from it). The
+  Cipher to relay leg also crosses one older branch leg (The Multiplier
+  to The Dark Ring) in plan at x −127.9, z −59.6, over open sand, 52 m
+  from the nearest machine (both at 2.9 m: light passes light). The
+  Ring 4 chords (The Clock on to Instructions) pass 57.5 m and more from
+  the Gate's middle (its area ends at 40 m). **The Clock chops the
+  branch, never the loop**: its shutter wheel stands in the branch at
+  2.9 m. Tested: the held loop, traced with every machine (and the
+  relay) standing as tall posts, still comes home, and with everything
+  through Addresses solved it stays locked.
 - **Take Away and the held loop (Run 11)**: Ring 2 slice 1 sits on Act
   1's first leg (the loop's line x = 0, the Switchboard to A, at 1.92 m),
   which runs right through the sector's middle, and near the loop's C to
@@ -390,7 +432,9 @@ clockwise from the dome: S3 east, S5 south, S7 west).
   its grid of shutters stands in front of it until solved, then slides
   down; nor does the Vault's (Run 11): its great door stands in front of
   it until solved, then swings open; nor Doors' (Run 12: its glass doors
-  swing open) or Truth Stones' (its round stone door rolls aside). Every machine **faces the way you come in** (toward the stop the
+  swing open) or Truth Stones' (its round stone door rolls aside), nor (Run
+13) The Clock's (its great shutter wheel lifts, its open hub lets the
+branch through). Every machine **faces the way you come in** (toward the stop the
   branch arrives from), so the branch comes in over your head from behind
   you, into the top mirror.
 - **Ring Lock L's bands on the Gate**: when Ring Lock L's sector opens,
@@ -414,7 +458,8 @@ clockwise from the dome: S3 east, S5 south, S7 west).
 
   All four are one draw (`world/GateBands.jsx`, `gateBands.rings`), so at
   the finale the column reads L, O, V and E at once, bottom to top. Ring
-  Lock O's bands (Run 11) fade in when its sector opens.
+  Lock O's bands (Run 11) fade in when its sector opens, and (Run 13)
+  Ring Lock V's, 01010110 at 73 to 91 m, when sector 17 opens.
 
 **The next runs** (every new level from Run 10 on is built in Run 9's
 look: its act's theme, crystals, materials and life; section 2b)
@@ -424,7 +469,7 @@ look: its act's theme, crystals, materials and life; section 2b)
 | 10 | Lessons 5 to 10: Honeycomb, The Liar, First Words, Ring Lock L, The Abacus, Mirror Rails, including how Act 2's beam leaves the locked loop (**done**) |
 | 11 | Lessons 11 to 16: The Multiplier, The Dark Ring, Take Away, Overflow, The Vault, Ring Lock O, all of Ring 2 (**done**) |
 | 12 | Lessons 17 to 22: Doors, Poppy Field, Truth Stones, One Crystal, Half Adder, Full Adder, Act 4 Logic and Light (**done**) |
-| 13 | Lessons 23 to 27: The Cipher, Ring Lock V, The Clock, Light Jars, Addresses |
+| 13 | Lessons 23 to 27: The Cipher, Ring Lock V, The Clock, Light Jars, Addresses, the end of Act 4 and the start of Act 5 (**done**) |
 | 14 | Lessons 28 to 32: Instructions, Loops, Choices, The Broken Program, Ring Lock E |
 | 15 | The Gate finale: the pulley mirror, the cube, the jar, "you won ♥" |
 | 16 | The Codex and its cheat sheet, the Workbench, the power ups (Run Stone, Wing Stone), polish, and a full step by step test guide (`TEST_GUIDE.md`) for playing the whole game start to finish |
@@ -922,7 +967,8 @@ tables; `doors.js`, `poppyField.js`, `truthStones.js`, `oneCrystal.js`,
   On a stone stand to the left, **a carved table of 4 rows**: 0+0 = 00,
   0+1 = 01, 1+0 = 01, 1+1 = 10 (the carry and sum as lamp pairs), and
   **a live pair beside each row** (what the adder makes for it; a
-  pointer lamp steps down the rows with the beat). Both start AND. **SUM
+  pointer lamp steps down the rows with the beat). It starts **SUM AND,
+  CARRY OR** (Run 13: neither starts right; Run 12 started both AND). **SUM
   XOR, CARRY AND** and it completes: its top mirror turns and sends the
   branch **out across Ring 2 to Full Adder**. Only 1 of the 16 works
   (tested). Codex: *"You just built a half adder: XOR makes the sum, AND
@@ -945,13 +991,142 @@ tables; `doors.js`, `poppyField.js`, `truthStones.js`, `oneCrystal.js`,
   start mixed (NAND, AND, NOR, NAND, so clicking every part once is not
   the answer). **Every carry gate OR, all three mirrors linked**, and all
   three come out right: it completes, its top mirror turns and sends the
-  branch on to The Cipher's receiver. Of the 2048 settings only that one
+  branch on to The Cipher (Run 13's machine). Of the 2048 settings only that one
   makes all three sums right (tested). Codex: *"You just chained adders:
   each carry runs on to the next, the way a computer adds."*
 - **Saving** (version 6): each machine's state is kept (Doors' three
   crystals, the lit poppies, the Truth Stones' 6 levers and 3 cradles,
   One Crystal's 12 feed mirrors, the Half Adder's two sockets, the Full
   Adder's 4 sockets and 3 mirrors). An older save starts a fresh game.
+
+### Lessons 23 to 27 in detail (Run 13: the end of Act 4, the start of Act 5)
+
+The Cipher and Ring Lock V are Act 4's glass and optics observatory
+(violet lamps and crystals). The Clock, Light Jars and Addresses are
+**Act 5's organ and engine hall** (section 2b: ice blue crystals and ice
+blue lamps): **organ pipe ranks, bellows that breathe, flywheels with
+pistons riding their cranks, a spinning flyball governor (The Clock's),
+riveted iron and brass**, in the shared machine materials with filigree,
+a live gauge, turning gears, a steam valve and two lanterns each, and
+life from the particle pool. Each is built like Runs 10 to 12's: on its
+sand pad facing the way you come in, every piece on the sand (tested
+within 2 cm), it turns solid out of its real hologram shape, has a close
+view (E or a click; a note says what to click; Esc, E or a step backs
+out), every clickable part has an invisible hit box at least 12 cm
+across, no words (each shows something working), it completes by itself
+when right (wrong just doesn't work), its beats are the Gate's heartbeat
+(0.75 s), and it is ONE draw (the pieces shader; every inner beam a
+glowing glass rod of that draw, never the laser mesh). Each solve: a
+chime, its Codex entry, saved progress; its top mirror turns (1.4 s) or
+its blocker opens, and the branch reaches on live to the next receiver,
+where that sector's hologram rises. Rules in plain JS with Node solver
+tests (`src/levels/cipher.js`, `ringLock.js`, `clock.js`,
+`lightJars.js`, `addresses.js`; places: `src/levels/act5Layout.js`;
+shapes: `src/world/act4Parts.js` (The Cipher) and `act5Parts.js`; kits:
+`act4Kits.js` (The Cipher, Ring Lock V) and `act5Kits.js`; tests:
+`test/run13.test.js`).
+
+- **23, The Cipher** (sector 7, Ring 1 slice 7, XOR decode with a Ring 1
+  key; a receiver): **a carved stone tablet** holds **4 coded bytes as
+  lamp rows** (lit = 1): **00000011, 00011100, 00001001, 00000010**.
+  Under it **a brass XOR engine**: **8 key levers** (up = 1, the left one
+  the highest bit), each with its key lamp and a glass rod up its live
+  column, and beside them **a carved Ring 1 emblem** (the disc's 4 rings
+  round the Gate and its 8 slices; the outer ring lit, Ring Lock L's
+  wedge, slice 5, marked in brass; no words), so the key is Ring 1's
+  byte, the one the Gate's L bands show. Beside each coded row, after a
+  carved XOR ring, **a live row shows coded XOR key**, and **a type
+  wheel** beside it shows that byte's letter (as First Words prints; a
+  byte that is no capital letter shows a blank face; a wheel rolls when
+  its letter changes). **A small demo** on a plinth: a byte row and a
+  carved key, a brass arm passing over the key once every 2 beats; each
+  pass XORs the row, so after two passes it is back to itself.
+  **Answer: key 01001100**; the four wheels read **O P E N** and it
+  completes: its top mirror turns and sends the branch (by its relay,
+  section 6) to Ring Lock V. Only that key of the 256 does (tested). A
+  gauge reads the key's value. Codex: *"You just decoded a secret: XOR
+  with the key hides it, XOR with the key again brings it back."*
+- **24, Ring Lock V** (sector 17, Ring 3 slice 1): like Ring Locks L and
+  O, in Act 4's violet. When its sector opens, **Ring 3's byte 01010110
+  fades in on the Gate column as its own 8 bands** (73 to 91 m, the
+  bands plan). The same great brass lock: set it to **V** (21 clicks on
+  from A, or 5 back): a deep tone, its bolts slide back, **1 gem (4 by
+  now)**, and its mirror sends the branch inward to The Clock. It stands
+  off the loop's first leg (section 6). Codex: *"You just read V off the
+  machine: 01010110."*
+- **25, The Clock** (sector 25, Ring 4 slice 1, sync to the Gate's pulse;
+  a blocker): an organ hall clock. **A beat lamp** (ice blue glass in a
+  brass cage) fed by **three brass cables from the Gate** (they run along
+  the sand toward it and dive in) **pulses with the Gate's heartbeat**
+  (0.75 s). Beside it **an escapement** on a stone pedestal (its escape
+  wheel steps a tooth a tick) with **a hammer that strikes a small bell
+  each tick** (the bell glows and, in the close view, rings). Its tick is
+  set by **4 levers** on a console (up = 1, worth 8, 4, 2 and 1: carved
+  dots under each), **the count times 1/8 s** (0 = stopped: the hammer
+  waits, drawn back). Its ticks start on the Gate's beat (the next beat
+  after a change), so only the period matters. **A great shutter wheel**
+  (8 iron blades in a brass rim, an open brass hub) stands in the branch
+  in a riveted iron frame, **closed**: its top blade's glass eye catches
+  the branch and glows red, until the tick matches the beat. **Answer:
+  0110** (6/8 s = 0.75 s). Only that of the 16 completes (tested: 12
+  strikes on every other beat and does not; 3 strikes between beats).
+  Solved, **the shutter wheel lifts** (0.72 m) **and turns a blade a
+  beat, in time with the Gate**; its open hub lets the branch through
+  (the beam engine sees it open: the branch stays steady), **the flyball
+  governor** on the frame's top beam spins up, and the fixed mirror
+  behind sends the branch on to Light Jars. It stands off the loop's
+  first leg (section 6). A gauge reads the count. Codex: *"You just set
+  the clock: every part of a computer moves on the same beat."*
+- **26, Light Jars** (sector 26, Ring 4 slice 2, memory; a receiver): the
+  Act 1 loop grown into a byte. **8 glass jars in a row** on a riveted
+  iron bench, each ringed by **a tiny loop of 4 mirrors** round which,
+  once filled, its light runs (an ice blue bead going round and round;
+  the jar glows ice blue). Above them **a data rail of 8 lamps**, fed by
+  a glass rod from the top mirror (the branch's light), **flashes 4
+  bytes, one a beat: 01000100, 01010101, 01000101, 01000111, then dark
+  for 4 beats**, and repeats. **A plaque carves 45** (hex). **The write
+  lever** (left, a carved arrow down) stores **whatever the rail shows
+  on the next beat** (a jar fills where its rail lamp is lit, empties
+  where it is dark; the glass rods from the rail to the jars flash as it
+  lands); writing again overwrites; **the clear lever** (right, a carved
+  empty ring) empties them all. **The jars keep their light while the
+  rail is dark: that is the lesson.** **Answer: pull write during the
+  2nd byte's beat**, so the 3rd (01000101) is stored. It completes the
+  moment the jars hold 01000101 (its top mirror turns). Of the 4 bytes
+  only the 3rd completes, and the write lands on the beat after the pull
+  (tested on every beat of the cycle, and across the clock's wrap). A
+  gauge reads how many jars hold light. Codex: *"You just stored a byte:
+  light that holds itself is memory."*
+- **27, Addresses** (sector 27, Ring 4 slice 3, choose which jar to read;
+  a mirror): **a riveted iron memory wall of 8 rows of 8 small jars**
+  behind iron shutters, each row a fixed byte (lit = 1), its number
+  carved as **3 dots** (filled = 1) at its left: **000 01001100, 001
+  01000100, 010 01010101, 011 01000111, 100 01001001, 101 01000001, 110
+  01000101, 111 01001111**. **A 3 lever address dial** (up = 1, worth 4,
+  2, 1) **turns a reading mirror** to its row: **only that row's shutter
+  swings up**, a glass reading beam runs from it to the mirror and on
+  down, and its byte lights **the read register**. **8 glass rods** (a
+  bit each) **run over the sand from Light Jars** on brass posts (46 m,
+  under the branch's leg, so the crystals keep clear of them), carrying
+  whatever its jars hold, live, into a junction box and up to their own
+  row of lamps, with **a comparator lamp** beside the read register (lit
+  when they match). **Answer: address 110.** It completes when the read
+  register equals the byte Light Jars holds and that byte is 01000101
+  (only row 110 holds it: tested; if Light Jars came to hold it after the
+  dial was set, it completes then, by itself). Solved, its top mirror
+  turns and sends the branch to Instructions' receiver. A gauge reads
+  the address. Codex: *"You just read memory by address: the number
+  says where, the byte is what."*
+- **Saving** (version 7): each machine's state is kept (The Cipher's key,
+  Ring Lock V's letter, The Clock's count, what Light Jars hold, the
+  address). An older save starts a fresh game.
+- **Run 12 fixes**: bigger hit boxes (One Crystal's feed mirrors 12 cm,
+  were 9; the Full Adder's carry crystals 24 × 34 × 22 cm, were 16 × 28
+  × 16, and its carry mirrors 30 × 30 × 20 cm, were 20 × 22 × 14; the
+  Vault's lectern levers 14.5 × 50 × 36 cm, were 12 × 42 × 30; the
+  typewriter's keys 12 × 10 × 12 cm, were 9.7 × 6 × 9, the keys now
+  12.5 cm apart in rows 12 cm apart, the typewriter as wide as them). The
+  **Half Adder now starts SUM AND, CARRY OR**: no socket starts right.
 
 ## 7. The beam, mirrors and gems
 
@@ -986,7 +1161,10 @@ tables; `doors.js`, `poppyField.js`, `truthStones.js`, `oneCrystal.js`,
   out anyway). The shaders never change. **Run 12**: the branch runs 19
   legs (prism to The Cipher's receiver), so `branch.maxLegs` is 24 (the
   laser mesh, built once at the start); the light uniforms keep their
-  fixed 8 nearest legs. No shader changed.
+  fixed 8 nearest legs. No shader changed. **Run 13**: the branch runs
+  25 legs (prism to Instructions' receiver, with The Cipher's fixed relay
+  mirror: a mirror in the beam engine that never turns), so
+  `branch.maxLegs` is 28. No shader changed.
 - **Drawn** (`src/world/Laser.jsx`, Run 9) as a few straight pieces (one
   per bounce), one mesh, one shared material: **a thick glowing red beam
   you can see across the whole disc**: a bright core about 4 cm wide with
@@ -1001,7 +1179,7 @@ tables; `doors.js`, `poppyField.js`, `truthStones.js`, `oneCrystal.js`,
 - **Gems**: **7 gems lift the pulley** at the finale. Gems come from the
   loop locking (Act 1 pays one), the Ring Locks (Ring Lock L pays one,
   Run 10; Ring Lock O one, Run 11: 3 by then) and from optional Master
-  layers. Hints cost gems.
+  layers. Hints cost gems. Run 13: Ring Lock V pays the 4th.
 
 ## 8. Bonus puzzles (not on the main path)
 
@@ -1037,8 +1215,8 @@ tables; `doors.js`, `poppyField.js`, `truthStones.js`, `oneCrystal.js`,
 - **Ring save points**; replay rings for missed gems.
 - **Saves live in the browser** (from M3): sector states, which sectors have
   turned solid, which layers are done, gems and codex entries, saved to
-  localStorage under one versioned key (`binarydroolgame.save`, version 5
-  since Run 11's Ring 2 machines),
+  localStorage under one versioned key (`binarydroolgame.save`, version 7
+  since Run 13's machines),
   read and written inside try/catch, loaded on start. A broken, old or odd
   save (or storage switched off) falls back to a fresh game. Later maybe a
   hex save code.
@@ -1185,7 +1363,10 @@ fine.
   Rails solved, so the branch reaches The Multiplier and all of Ring 2 is
   left to play), **skip to Act 4** (Run 12: everything through Ring Lock
   O solved, 3 gems, the branch at Doors; "solve this sector" works on
-  every Act 4 machine too), fire the laser (on or off, whatever the progress says), aim
+  every Act 4 machine too), **skip to Act 4 end** (Run 13: everything
+  through Full Adder solved, 3 gems, the branch at The Cipher; "solve
+  this sector" works on The Cipher, Ring Lock V, The Clock, Light Jars
+  and Addresses too), fire the laser (on or off, whatever the progress says), aim
   the mirrors (the machines set to the solver's answers: the beam loops
   back into the Switchboard and locks after 9 s; again: back to where the
   first puzzles left them);
@@ -1225,8 +1406,9 @@ fine.
 - [x] **M5**: the rest of the Signal lessons along the beam path (Run 10: lessons 5 to 8, and the first two of Arithmetic, 9 and 10).
 - [x] **M6**: Arithmetic (O) (Runs 10 and 11: lessons 9 to 16).
 - [x] **Run 12**: lessons 17 to 22, Act 4 Logic and Light: Doors (NOT, AND, OR; glass doors that swing open), Poppy Field (XOR lights out), Truth Stones (the hidden gates; a stone door that rolls aside), One Crystal (every gate from NAND), Half Adder, Full Adder (four stations across Ring 1); the branch through Ring 3 and out to The Cipher's placeholder receiver (19 legs, `branch.maxLegs` 24); save version 6; "skip to Act 4".
-- [ ] **M7**: Logic and Light (V) (Run 12: lessons 17 to 22 built; The Cipher and Ring Lock V are Run 13's).
-- [ ] **M8**: The Machine (E).
+- [x] **Run 13**: lessons 23 to 27: The Cipher (XOR with Ring 1's key), Ring Lock V (its bands, the 4th gem), The Clock (a shutter wheel in the branch, synced to the Gate's beat), Light Jars (a byte of memory), Addresses (memory read by address); the branch from The Cipher by a fixed relay mirror to Ring Lock V and across the loop into Ring 4, to Instructions' placeholder receiver (25 legs, `branch.maxLegs` 28); Ring Lock V and The Clock off the loop's first leg; Act 5's organ and engine hall look; the Run 12 fixes (bigger hit boxes, the Half Adder's start); save version 7; "skip to Act 4 end".
+- [x] **M7**: Logic and Light (V) (Run 12: lessons 17 to 22; Run 13: The Cipher and Ring Lock V).
+- [ ] **M8**: The Machine (E) (Run 13: lessons 25 to 27 built; Instructions, Loops, Choices, The Broken Program and Ring Lock E are Run 14's).
 - [ ] **M9**: the Gate finale, the cube and the jar.
 - [ ] **M10**: the Codex, the Workbench, saves and polish.
 
