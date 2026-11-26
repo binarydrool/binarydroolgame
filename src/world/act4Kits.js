@@ -7,9 +7,12 @@ import * as Ts from '../levels/truthStones.js'
 import * as On from '../levels/oneCrystal.js'
 import * as Ha from '../levels/halfAdder.js'
 import * as Fa from '../levels/fullAdder.js'
-import { DOORS_MIRROR, FULL_MIRROR, HALF_MIRROR, ONE_MIRROR, POPPY_MIRROR, TRUTH_MIRROR, buildDoors, buildFullAdder, buildHalfAdder, buildOneCrystal, buildPoppy, buildTruth } from './act4Parts.js'
+import * as Cp from '../levels/cipher.js'
+import * as Lk from '../levels/ringLock.js'
+import { CIPHER_MIRROR, DOORS_MIRROR, FULL_MIRROR, HALF_MIRROR, ONE_MIRROR, POPPY_MIRROR, TRUTH_MIRROR, buildCipher, buildDoors, buildFullAdder, buildHalfAdder, buildOneCrystal, buildPoppy, buildTruth } from './act4Parts.js'
+import { LOCK_MIRROR, buildLock } from './act2Parts.js'
 import { lever, openAngle, pick, save, solvedIn } from './kitTools.js'
-import { driven, gearAt, needle } from './motion.js'
+import { driven, gearAt, needle, setAngle } from './motion.js'
 
 // ACT 4'S MACHINES, one kit each (Run 12: lessons 17 to 22), for
 // BranchScene.jsx, like Run 10's (act2Kits.js) and Run 11's (act3Kits.js):
@@ -170,7 +173,7 @@ function oneCrystal() {
   k.picks = On.FEEDS.map((fd, f) => {
     const [u, v] = O.pieces[fd.b].feeds[fd.c][fd.side]
     const c = lay.toScene(fd.b, u, v, 0.05)
-    return pick(f, On.PIECE_FEED + f, 0.09, 0.09, 0.09, c.x, c.y, c.z)
+    return pick(f, On.PIECE_FEED + f, config.oneCrystal.feedPick, config.oneCrystal.feedPick, config.oneCrystal.feedPick, c.x, c.y, c.z) // (Run 13: 12 cm, was 9)
   })
   k.aim = [2 * 1.62 + O.board.width + 0.4, O.board.y + O.board.height / 2 + 0.5, 1.6, (O.board.y + O.board.height / 2 + 0.5) / 2, 0.4]
   k.motion = motionOf()
@@ -255,8 +258,9 @@ function fullAdder() {
   const k = { key: 'F', lay, hint: 'click a station\'s carry crystal to turn its gate, or a carry mirror to link it', mirrorPiece: FULL_MIRROR, height: F.stoneY + 0.4, lit: LIT() }
   k.geo = buildFullAdder(lay, openAngle('F', lay))
   k.picks = [
-    ...F.stationX.map((x, i) => pick(i, Fa.PIECE_CRYSTAL + i, 0.16, 0.28, 0.16, x - 0.2, 0.36 + 0.2, S.depth / 2 + 0.04)),
-    ...lay.mirrors.map((m, i) => pick(Fa.PICK_MIRROR + i, Fa.PIECE_MIRROR + i, 0.2, 0.22, 0.14, m.lx, m.ly, m.lz)),
+    // (Run 13: bigger, easy at the close view's 4.6 m: the crystals 24 × 34 × 22 cm, was 16 × 28 × 16; the mirrors 30 × 30 × 20 cm, was 20 × 22 × 14)
+    ...F.stationX.map((x, i) => pick(i, Fa.PIECE_CRYSTAL + i, F.crystalPick[0], F.crystalPick[1], F.crystalPick[2], x - 0.2, 0.36 + 0.2, S.depth / 2 + 0.06)),
+    ...lay.mirrors.map((m, i) => pick(Fa.PICK_MIRROR + i, Fa.PIECE_MIRROR + i, F.mirrorPick[0], F.mirrorPick[1], F.mirrorPick[2], m.lx, m.ly, m.lz)),
   ]
   k.aim = [2 * lay.hw + 1.4, F.stoneY + 0.4, 3.2, (F.stoneY + 0.4) / 2, 0.9]
   k.motion = motionOf()
@@ -293,3 +297,86 @@ function fullAdder() {
 }
 
 export const RUN12_KITS = { G: doors, P: poppy, S: truth, N: oneCrystal, C: halfAdder, F: fullAdder }
+
+// LESSON 23, THE CIPHER (Run 13)
+function cipher() {
+  const lay = branchLayouts().stops.Q
+  const C = config.cipher
+  const T = C.tablet
+  const top = T.y + T.height / 2
+  const k = { key: 'Q', lay, hint: 'click a key lever to flip it (up = 1)', mirrorPiece: CIPHER_MIRROR, height: top + 0.2, lit: LIT() }
+  k.geo = buildCipher(lay, openAngle('Q', lay))
+  k.picks = lay.levers.map((lv, i) => lever(i, lv.lx, lv.ly, lv.lz, 0.2))
+  k.aim = [T.width + 0.4, top + 0.3, 2.0, (top + 0.3) / 2, 0.2]
+  k.motion = motionOf()
+  k.start = (p) => {
+    k.game = Cp.createCipher(p.act2.cipher, solvedIn(p, 'Q'))
+    k.fx = Cp.createCipherFx(k.game.key)
+    k.piece = k.fx.piece
+    k.sel = k.fx.sel
+  }
+  k.sync = (p) => {
+    if (k.game.solved !== solvedIn(p, 'Q') || k.game.key !== p.act2.cipher) {
+      k.game = Cp.createCipher(p.act2.cipher, solvedIn(p, 'Q'))
+      Cp.setCipherFx(k.fx, k.game.key)
+    }
+  }
+  k.click = (i, now) => {
+    const r = Cp.flipKey(k.game, i)
+    if (!r.events.length) return ''
+    k.game = r.state
+    k.fx.now = now
+    Cp.flipCipherFx(k.fx, k.game.key, i)
+    clack(SB().levers.clackVolume * 0.6, SB().levers.flipSeconds)
+    save({ cipher: k.game.key })
+    return r.events.includes('match') ? 'match' : 'move'
+  }
+  k.frame = (now, dt, m) => {
+    k.fx.now = now
+    k.fx.dt = dt
+    Cp.stepCipherFx(k.fx)
+    m.target[2] = k.game.key / 255 // the gauge: the key's value
+  }
+  return k
+}
+
+// LESSON 24, RING LOCK V (Run 13): Ring Lock L's lock, in Act 4's violet
+function lockV() {
+  const lay = branchLayouts().stops.U
+  const K = config.ringLock
+  const k = { key: 'U', lay, hint: 'click a handle (or the wheel) to turn the letters', mirrorPiece: LOCK_MIRROR, height: K.y + K.radius + 0.2, lit: LIT() }
+  k.geo = buildLock(lay, openAngle('U', lay))
+  k.picks = [...lay.handles.map((h, i) => pick(i, -1, 0.42, 0.5, 0.3, h.lx, h.ly + 0.05, 0.1)), pick(2, -1, 2 * K.wheel, 2 * K.wheel, 0.12, 0, K.y, 0.03)]
+  k.aim = [2 * K.radius + 1.3, K.y + K.radius + 0.3, 1.4, (K.y + K.radius + 0.3) / 2, 0.1]
+  k.motion = (m) => {
+    setAngle(m, 0)
+    driven(m, 1, 0, -0.3 / 0.2)
+    needle(m, 2, 0)
+  }
+  k.start = (p) => {
+    k.game = Lk.createLock(p.act2.lockV, solvedIn(p, 'U'), Lk.GOAL_V)
+    k.fx = Lk.createLockFx(k.game.index, k.game.solved)
+    k.piece = k.fx.piece
+  }
+  k.sync = (p) => {
+    if (k.game.solved !== solvedIn(p, 'U') || k.game.index !== p.act2.lockV) k.game = Lk.createLock(p.act2.lockV, solvedIn(p, 'U'), Lk.GOAL_V)
+  }
+  k.click = (i) => {
+    const r = Lk.turnLock(k.game, i === 0 ? -1 : 1)
+    if (!r.events.length) return ''
+    k.game = r.state
+    clack(0.25, 0.18)
+    save({ lockV: k.game.index })
+    return r.events.includes('match') ? 'match' : 'move'
+  }
+  k.frame = (now, dt, m) => {
+    k.fx.now = now
+    k.fx.dt = dt
+    Lk.stepLockFx(k.fx, k.game.index, k.game.solved)
+    m.target[0] = k.fx.piece[0]
+    m.target[2] = k.fx.v[1]
+  }
+  return k
+}
+
+export const RUN13_ACT4_KITS = { Q: cipher, U: lockV }

@@ -18,7 +18,7 @@ import { beamLegs, legDistance } from '../src/beam/legs.js'
 import { AIMED, HIT_HOME, createMachine, stepMachine, syncMachine } from '../src/levels/act1.js'
 import { BRANCH_LANDED, LEVELS, createBranchMachine, skipToAct4, solveLevel, stepBranch, syncBranch } from '../src/levels/act2.js'
 import { UNLOCK_GRAPH, freshAct2, freshProgress, parseSave, serialize } from '../src/progress/progress.js'
-import { GATE_TABLES, tableOf, tableText } from '../src/levels/logic.js'
+import { AND, GATE_TABLES, OR, tableOf, tableText } from '../src/levels/logic.js'
 import * as Dr from '../src/levels/doors.js'
 import * as Pp from '../src/levels/poppyField.js'
 import * as Ts from '../src/levels/truthStones.js'
@@ -152,11 +152,16 @@ test('Half Adder: only SUM XOR and CARRY AND of the 16 settings reads 0+0 = 00, 
   for (let v = 0; v < 16; v++) if (Ha.works(v)) works.push(v)
   assert.deepEqual(works, [Ha.GOAL])
   assert.deepEqual([[0, 0], [0, 1], [1, 0], [1, 1]].map(([a, b]) => Ha.pairOf(Ha.GOAL, a, b).toString(2).padStart(2, '0')), ['00', '01', '01', '10'])
+  // (Run 13) it starts SUM AND, CARRY OR: neither socket starts right
+  assert.equal(Ha.sumGate(Ha.START), AND)
+  assert.equal(Ha.carryGate(Ha.START), OR)
   let s = Ha.createHalfAdder()
   let ev = []
   ;({ state: s } = Ha.turnSocket(s, Ha.SUM))
-  ;({ state: s, events: ev } = Ha.turnSocket(s, Ha.SUM))
-  assert.ok(ev.includes('match') && s.solved, 'sum AND → OR → XOR, carry AND')
+  ;({ state: s } = Ha.turnSocket(s, Ha.SUM))
+  assert.ok(!s.solved, 'the sum right alone is not enough')
+  for (let i = 0; i < 3; i++) ({ state: s, events: ev } = Ha.turnSocket(s, Ha.CARRY))
+  assert.ok(ev.includes('match') && s.solved, 'sum AND → OR → XOR, carry OR → XOR → NAND → AND')
 })
 
 test('Full Adder: 1011 + 0110 reads 10001; of the 2048 settings only every carry gate OR with all three mirrors linked makes all three sums right', () => {
@@ -184,19 +189,19 @@ test('Full Adder: 1011 + 0110 reads 10001; of the 2048 settings only every carry
 test("the branch through Act 4: each stop opens on to the next receiver, to The Cipher's; every new leg clear of the Gate, other pads, machines, lanterns, crystals and Act 1's legs", () => {
   const b = makeBranch()
   const tr = createTrace(config.branch.maxLegs)
-  for (const key of [...RUN12, LAST]) {
+  for (const key of [...RUN12, 'Q']) { // (Run 13: The Cipher's machine stands where its placeholder receiver was)
     const k = STOPS.indexOf(key)
     for (let i = 0; i < STOPS.length; i++) setOpen(b, i, i < k)
     traceBeam(b.world, b.laser, tr)
     assert.equal(STOPS[endStop(b, tr)], key, `with ${k} stops open it ends at ${key}'s receiver`)
     assert.equal(tr.n, k + 1)
   }
-  assert.equal(STOPS.length, 19)
-  assert.ok(config.branch.maxLegs >= STOPS.length && config.branch.maxLegs === 24)
+  assert.equal(STOPS.indexOf('Q'), 18, '19 stops to The Cipher (Run 13 goes on: test/run13.test.js)')
+  assert.ok(config.branch.maxLegs >= STOPS.length)
   assert.deepEqual(RUN12.map((k) => BRANCH_IDS[k]), [19, 20, 21, 22, 23, 6])
-  assert.equal(BRANCH_IDS[LAST], 7, "The Cipher's receiver (Ring 1 slice 7)")
-  const legs = branchLegs()
-  assert.equal(legs.length, STOPS.length)
+  assert.equal(BRANCH_IDS.Q, 7, 'The Cipher (Ring 1 slice 7)')
+  const legs = branchLegs().slice(0, STOPS.indexOf('Q') + 1)
+  assert.equal(legs.length, STOPS.indexOf('Q') + 1)
   const act1 = beamLegs()
   const { crystals } = crystalPlan(sectors, allBeamLegs())
   const all = STOPS.map((k) => ({ k, lay: lays.stops[k] }))
@@ -246,7 +251,7 @@ test("the branch through Act 4: each stop opens on to the next receiver, to The 
   const backstop = Math.max(...act1.map((g) => Math.max(g.az, g.bz)))
   assert.ok(S.center.z - backstop > 35, 'well beyond the Pulley\'s backstop')
   // every Act 4 machine, its lanterns and its pieces on the sand (within 2 cm)
-  for (const k of [...RUN12, LAST]) {
+  for (const k of RUN12) {
     const lay = lays.stops[k]
     for (const f of lay.foot) assert.ok(Math.abs(groundAt(f.x, f.z) - lay.center.y) < 0.02, `${k}: on the sand`)
     for (const l of lay.lanterns ?? []) {
@@ -310,14 +315,15 @@ test('the live branch through Act 4: skip to Act 4 lands it on Doors (3 gems); e
   assert.equal(LEVELS.F.text, 'You just chained adders: each carry runs on to the next, the way a computer adds.')
 })
 
-test('the save (version 6) keeps every Act 4 machine; an older save starts fresh; the holograms are the real shapes', () => {
-  assert.equal(config.save.version, 6)
+test('the save (version 6 on) keeps every Act 4 machine; an older save starts fresh; the holograms are the real shapes', () => {
+  assert.ok(config.save.version >= 6) // (Run 13: version 7, test/run13.test.js)
   const p0 = freshProgress()
   assert.equal(p0.act2.poppy, Pp.START)
   assert.equal(p0.act2.oneCrystal, On.START)
   const p = { ...p0, act2: { ...freshAct2(), doors: 5, poppy: 4095, truthLevers: 42, truthCradles: 96, oneCrystal: 9000, halfAdder: 9, fullAdder: 2047 } }
   assert.deepEqual(parseSave(serialize(p)).act2, p.act2)
   assert.equal(parseSave(serialize({ ...p, v: 5 })), null, 'a Run 11 save starts fresh')
+  assert.equal(parseSave(serialize({ ...p, v: 6 })), null, '(Run 13) a Run 12 save starts fresh too')
   for (const bad of [{ doors: 8 }, { poppy: 4096 }, { truthLevers: 64 }, { truthCradles: 216 }, { oneCrystal: 9216 }, { halfAdder: 16 }, { fullAdder: 2048 }, { poppy: undefined }]) assert.equal(parseSave(serialize({ ...p, act2: { ...p.act2, ...bad } })), null)
   for (let l = 17; l <= 22; l++) {
     assert.ok(REAL.has(l) && SHAPES[l].length >= 6, `lesson ${l}: a real machine's shape`)

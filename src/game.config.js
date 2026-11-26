@@ -616,7 +616,7 @@ const config = {
     closedTurn: 8, // an unsolved sector's mirror is turned this many of its 16 steps away from sending the branch on (8 = its back to it)
     receiverGlow: 2.6, // how bright a receiver's glass glows red while the branch ends in it
     landChime: 0.2, // the soft chime when the branch lands on the next sector's receiver (its hologram rises there)
-    maxLegs: 24, // the most straight pieces the branch is drawn as (Run 12: 19, prism to The Cipher; fixed: the laser mesh's strips, built once at the start)
+    maxLegs: 28, // the most straight pieces the branch is drawn as (Run 12: 19, prism to The Cipher; Run 13: 24, prism to Instructions' receiver; fixed: the laser mesh's strips, built once at the start)
     lightRange: 85, // only the branch's legs this near you (meters) light the sand and machines (the fixed 8 light slots: a leg further off is fogged out anyway)
     lightMove: 6, // ...and that choice is made again once you have walked this far (meters)
   },
@@ -696,7 +696,9 @@ const config = {
     tapeWidth: 0.3, // a tape's width (meters; its 8 holes run across it)
     byteGap: 0.13, // between bytes along a tape
     hole: 0.012, // a hole's radius
-    keyGap: 0.105, // between keys
+    keyGap: 0.125, // between keys (Run 13: was 0.105, so each key's 12 cm hit box fits)
+    keyRow: 0.12, // between the key rows, front to back (Run 13: was 0.1)
+    keyPick: [0.12, 0.1, 0.12], // a key's invisible hit box (meters: wide, tall, deep; Run 13: was 0.097 × 0.06 × 0.09)
     keyRadius: 0.038,
     carriageY: 1.16, // the carriage (its 5 letters show here)
     telegraph: [-1.25, -0.2], // the telegraph mast (local x, z): its relay mirror at the branch's height
@@ -805,6 +807,7 @@ const config = {
     plaqueY: 1.45, // each plaque's middle above the sand
     leverY: 1.0, // each row of 4 levers
     leverGap: 0.15,
+    leverPick: [0.145, 0.5, 0.36], // a lectern lever's invisible hit box (meters: wide, tall, deep; Run 13: was 0.12 × 0.42 × 0.3: the close view stands 5.4 m back)
     wingStone: [-4.0, 1.2], // room kept free at the pad's edge for the Wing Stone (Run 16; local x, z)
     lanterns: [[-2.3, 1.7], [2.35, 1.6]],
     view: { x: 0, distance: 5.4, height: 1.85, lookHeight: 1.45, seconds: 0.7 },
@@ -880,6 +883,7 @@ const config = {
     rowsV: [0.37, -0.36], // the carved target row (top) and the live row (bottom) on each board
     mirrorZ: -0.6, // the great NAND crystal (the top mirror), on its brass post behind the middle board
     turnSeconds: 0.3, // a feed mirror turns to its next source in about this long (seconds)
+    feedPick: 0.12, // a feed mirror's invisible hit box (meters a side; Run 13: was 0.09)
     lanterns: [[-2.6, 1.8], [2.6, 1.75]],
     view: { x: 0, distance: 3.2, height: 1.8, lookHeight: 1.38, seconds: 0.7 }, // close: its feed mirrors are small
   },
@@ -908,12 +912,112 @@ const config = {
     plaqueY: 1.0, // their slanted plaques' height
     sumBeats: 4, // each sum is fed for this many beats before the next
     turnSeconds: 0.3, // a socket's crystal or a carry mirror turns in about this long (seconds)
+    crystalPick: [0.24, 0.34, 0.22], // a carry crystal's invisible hit box (meters: wide, tall, deep; Run 13: was 0.16 × 0.28 × 0.16)
+    mirrorPick: [0.3, 0.3, 0.2], // a carry mirror's (Run 13: was 0.2 × 0.22 × 0.14)
     mirrorZ: -0.65, // its top mirror (local z), on a brass post behind the middle
     lanterns: [[-4.0, 1.45], [4.0, 1.5]],
     view: { x: 0, distance: 4.6, height: 2.0, lookHeight: 1.2, seconds: 0.7 }, // wide: four stations and the fifth lamp
   },
+  // ── RUN 13: The Cipher and Ring Lock V finish Act 4; The Clock, Light
+  // Jars and Addresses start Act 5 (rules in src/levels/, places in
+  // src/levels/act5Layout.js, shapes in world/act4Parts.js and act5Parts.js) ──
+  // A shift is [x, z] in world meters (x east, z south) from the sector's middle.
   cipher: {
-    receiver: 3.6, // The Cipher's placeholder receiver post (until Run 13) stands this far from its sector's middle, toward Full Adder
+    relay: [-80, -100], // its branch goes first to a fixed brass relay mirror on the open sand here (world x, z: Ring 3 slice 8's far side, 24 m past the West Mirror), then on to Ring Lock V: a straight leg would cross the loop twice right beside the West Mirror
+    relayGlow: 0.55, // the relay's glass glows this softly while the branch passes it
+    tablet: { z: -0.25, y: 1.98, width: 3.0, height: 1.16, depth: 0.24 }, // the carved stone tablet: its local z, its middle above the sand, its size
+    rowY: [2.38, 2.14, 1.9, 1.66], // the 4 coded rows (each with its live row and type wheel) on the tablet, top to bottom
+    lampGap: 0.13, // between a row's 8 lamps (and the key levers under the live rows)
+    codedX: -0.8, // the coded rows' middle (local x)...
+    xorX: -0.13, // ...the carved XOR ring between them...
+    liveX: 0.55, // ...the live rows' (coded XOR key)...
+    wheelX: 1.28, // ...and the type wheels' (each shows its live byte's letter, blank if none)
+    wheel: 0.075, // a type wheel's radius
+    wheelSeconds: 0.3, // a type wheel rolls to its new letter in about this long
+    console: { x: 0.3, z: 0.55, width: 2.2, depth: 0.5, height: 0.95 }, // the brass XOR engine in front of the tablet (its 8 key levers on its face)
+    leverY: 0.68, // the key levers' pivots above the sand
+    emblem: { x: -0.4, y: 0.62, r: 0.22 }, // the carved Ring 1 emblem beside the levers (on the engine's face): the disc, its outer ring lit, Ring Lock L's wedge marked
+    demo: { x: -2.15, z: 0.85, y: 1.08 }, // the demo plinth (local x, z; its brass plate's height): one byte XORed with one key twice by a brass arm
+    demoBeats: 2, // the demo's arm passes over the key once every this many beats (the Gate's 0.75 s)
+    armSwing: 1.1, // ...swinging this far (radians) from one side of the key row to the other
+    mirrorZ: -0.8, // its top mirror, behind the tablet (local z)
+    lanterns: [[-2.6, 1.75], [2.35, 1.15]],
+    view: { x: 0.2, distance: 3.6, height: 1.85, lookHeight: 1.45, seconds: 0.7 },
+  },
+  ringLockV: {
+    shift: [-4.6, 2.5], // Ring Lock V stands this far from its sector's middle (west, toward the Gate): off the held loop's first leg (x = 0), which runs right through Ring 3 slice 1
+    lanterns: [[-2.0, 1.3], [2.0, 1.25]], // the same brass lock as Ring Lock L (ringLock), in Act 4's violet, its own two lanterns
+  },
+
+  // ── ACT 5: THE MACHINE (Run 13: lessons 25 to 27) ───────────────────
+  // An organ and engine hall: organ pipe ranks, bellows that breathe,
+  // flywheels, pistons, a spinning flyball governor, riveted iron and
+  // brass, ice blue lamps and crystals; every small beam a glass rod.
+  act5: {
+    beat: 0.75, // the Gate's heartbeat (seconds): The Clock's beat lamp, Light Jars' data rail (a byte a beat)
+    lit: '#9fe6ff', // Act 5's ice blue lamps, jars and lit glass rods
+    litGlow: 2.1, // ...how bright
+    rod: 0.016, // a glass rod's radius (meters)
+    bellowsSeconds: 3.2, // the bellows breathe in and out once in this long
+    bellowsRise: 0.09, // ...rising this far (meters)
+    flywheelTurns: 50, // the flywheels turn this many whole times per 300 s (the clock's loop)
+    pistonStroke: 0.09, // ...and their pistons ride their cranks this far either way (meters)
+  },
+  clock: {
+    shift: [5.8, 2.2], // The Clock stands this far from its sector's middle (east, toward the Gate): off the held loop's first leg (x = 0), which runs right through Ring 4 slice 1
+    period: 0.125, // each lever count makes the tick this much longer (seconds: the 4 levers' count × 1/8 s; 0 = stopped)
+    wheel: { z: 0.25, radius: 0.95, lift: 0.72, hub: 0.24, blades: 8, depth: 0.09 }, // the great shutter wheel in the branch: its local z, radius; closed its middle is `lift` under the branch's height (its glass eye catches it); solved it lifts so its open hub lets the branch through; its blades
+    frame: { x: 1.13, top: 4.15 }, // its riveted iron frame: two posts (local x either side) and the top beam (the governor stands on it)
+    mirrorZ: -0.8, // the fixed mirror behind the wheel (local z)
+    beatLamp: { x: 1.05, z: 1.25, y: 1.5 }, // the beat lamp on its brass stand (fed by brass cables from the Gate)
+    cableRun: 4.5, // ...its cables run this far along the sand toward the Gate before they dive in (meters)
+    escapement: { x: -1.3, z: 1.05, y: 1.18 }, // the escapement (its wheel and anchor), its hammer and the small bell, on a stone pedestal
+    console: { x: 0, z: 1.85, width: 0.95, depth: 0.42, height: 0.95 }, // the 4 levers' console
+    leverGap: 0.17, // between its 4 levers (up = 1, the left one 8)
+    leverY: 0.7,
+    governorSpeed: 6, // solved, the flyball governor spins up to this (radians a second)
+    hammerLift: 0.75, // the hammer draws back this far between strikes (radians), then falls onto the bell on the tick
+    ringSeconds: 0.35, // the bell glows this long after a strike
+    tickVolume: 0.07, // the bell's tick (only heard in the close view)
+    lanterns: [[-2.05, 1.55], [1.8, 0.35]],
+    view: { x: -0.1, distance: 3.6, height: 1.9, lookHeight: 1.35, seconds: 0.7 },
+  },
+  lightJars: {
+    pitch: 0.3, // between the 8 jars (local x: the first, the byte's highest bit, on the left)
+    jar: { radius: 0.1, height: 0.42, y: 0.92 }, // a glass jar (its foot stands on the bench this high)
+    bench: { z: 0.15, depth: 0.5 }, // the riveted iron and stone bench the jars stand on
+    railY: 2.15, // the data rail's 8 lamps (over the jars), fed by the branch: 4 bytes a beat each, then 4 dark beats
+    beadSeconds: 1.6, // the held light runs once round a jar's little loop of mirrors in this long
+    writeFlash: 0.35, // the glass rods from the rail to the jars glow this long when a write lands
+    levers: { z: 1.05, x: [-0.35, 0.35], y: 0.85 }, // the write lever (left) and the clear lever (right) on their stand (local z, x, pivot height)
+    springSeconds: 0.45, // a pulled lever springs back up after this long
+    plaque: { x: -1.75, z: 0.85, y: 1.6, width: 0.4, height: 0.3 }, // the plaque carved 45 (eye level)
+    mirrorZ: -0.75, // its top mirror, behind the bench (local z)
+    lanterns: [[-2.2, 1.6], [2.25, 1.45]],
+    view: { x: 0, distance: 3.3, height: 1.85, lookHeight: 1.45, seconds: 0.7 },
+  },
+  addresses: {
+    wall: { z: -0.2, width: 1.5, depth: 0.3, top: 2.62 }, // the riveted iron memory wall (its local z, size, top above the sand)
+    rowY: 2.42, // the first row (address 000) of jars, at the top...
+    rowGap: 0.2, // ...each next row this far under it
+    jarGap: 0.12, // between a row's 8 small jars
+    jar: { radius: 0.035, height: 0.11 }, // a small jar
+    dotsX: -0.68, // the row numbers, carved as 3 dots, at the wall's left (local x of their middle)
+    shutterOpen: 1.35, // the chosen row's iron shutter swings up this far (radians)
+    shutterSeconds: 0.35, // ...in about this long
+    mirror: { x: 0.95, z: 0.45 }, // the reading mirror on its pivot in front of the wall (local x, z); it tilts to face the chosen row
+    console: { z: 1.2, width: 1.5, depth: 0.45, height: 0.95 }, // the console: the 3 address levers on its face, the read register, Light Jars' byte and the comparator lamp on its board
+    leverGap: 0.17,
+    leverY: 0.7,
+    rodY: 0.22, // the 8 glass rods from Light Jars run this high over the sand...
+    rodGap: 0.022, // ...this far apart...
+    postEvery: 3.5, // ...on brass posts about this far apart (meters)
+    mirrorZ: -0.75, // its top mirror, behind the wall (local z)
+    lanterns: [[-2.1, 1.5], [2.2, 1.35]],
+    view: { x: 0.1, distance: 3.4, height: 1.85, lookHeight: 1.5, seconds: 0.7 },
+  },
+  instructions: {
+    receiver: 3.6, // Instructions' placeholder receiver post (Ring 4 slice 4, until Run 14) stands this far from its sector's middle, toward Addresses
   },
 
   // ── MATERIALS: the CC0 textures and the HDR (Run 9, world/assets.js) ──
@@ -1065,7 +1169,7 @@ const config = {
   // ── SAVING ──────────────────────────────────────────────────────────
   save: {
     key: 'binarydroolgame.save', // the browser storage key (localStorage)
-    version: 6, // bump when the save's shape changes: an old save then starts a fresh game (3 = Run 8's Act 1 settings and the loop; 4 = Run 10's Act 2 and 3 machines; 5 = Run 11's Ring 2 machines; 6 = Run 12's Act 4 machines)
+    version: 7, // bump when the save's shape changes: an old save then starts a fresh game (3 = Run 8's Act 1 settings and the loop; 4 = Run 10's Act 2 and 3 machines; 5 = Run 11's Ring 2 machines; 6 = Run 12's Act 4 machines; 7 = Run 13's Cipher, Ring Lock V, Clock, Light Jars and Addresses)
   },
 
   // ── THE MAPS ─────────────────────────────────────────────────────────

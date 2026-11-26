@@ -30,7 +30,8 @@ import * as Full from '../levels/fullAdder.js'
 //  The Dark Ring (16) → Take Away (9) → Overflow (10) → The Vault (11) →
 //  Ring Lock O (12) → (Run 12, Act 4) Doors (19) → Poppy Field (20) →
 //  Truth Stones (21) → One Crystal (22) → Half Adder (23) → Full Adder (6)
-//  → The Cipher (7, Run 13's).
+//  → (Run 13) The Cipher (7) → Ring Lock V (17) → (Act 5) The Clock (25)
+//  → Light Jars (26) → Addresses (27) → Instructions (28, Run 14's).
 // Each sector's floor still shows its own bit once solved (the floor reads
 // LOVE whatever order they're solved in).
 //
@@ -126,14 +127,18 @@ export const SETTINGS = ['weights', 'turnA', 'turnB', 'turnC']
 // truthCradles: its 3 cradles' crystals (base 6, 0..215); oneCrystal: the
 // 12 feed mirrors' sources (0..9215); halfAdder: its 2 sockets (0..15);
 // fullAdder: its 4 carry sockets and 3 carry mirrors (0..2047).
+// Run 13 (save version 7): cipher: The Cipher's 8 key levers (a byte);
+// lockV: Ring Lock V's letter wheel (0..25); clock: The Clock's 4 levers
+// (0..15); jars: what Light Jars' 8 jars hold (a byte); address:
+// Addresses' 3 levers (0..7).
 export const RAILS_START = 0b01011000
 export const ACT4_START = { doors: Doors.START, poppy: Poppy.START, truthLevers: 0, truthCradles: Truth.START_CRADLES, oneCrystal: One.START, halfAdder: Half.START, fullAdder: Full.START }
 export function freshAct2() {
-  return { honeycomb: 0, words: '', lock: 0, abacus: 0, rails: RAILS_START, multiplier: 0, darkRing: 0, takeAway: 0, overflow: 0, vault: 0, lockO: 0, ...ACT4_START }
+  return { honeycomb: 0, words: '', lock: 0, abacus: 0, rails: RAILS_START, multiplier: 0, darkRing: 0, takeAway: 0, overflow: 0, vault: 0, lockO: 0, ...ACT4_START, cipher: 0, lockV: 0, clock: 0, jars: 0, address: 0 }
 }
-const ACT2_BYTES = ['honeycomb', 'abacus', 'rails', 'darkRing', 'takeAway']
-// Run 11's other numbers: each key's largest value
-const ACT2_RANGES = { multiplier: 15, overflow: 31, vault: 4095, lockO: 25, doors: 7, poppy: Poppy.ALL, truthLevers: 63, truthCradles: Truth.CRADLES - 1, oneCrystal: One.WIRINGS - 1, halfAdder: 15, fullAdder: Full.SETTINGS - 1 }
+const ACT2_BYTES = ['honeycomb', 'abacus', 'rails', 'darkRing', 'takeAway', 'cipher', 'jars']
+// Run 11's other numbers (and Run 12's, Run 13's): each key's largest value
+const ACT2_RANGES = { multiplier: 15, overflow: 31, vault: 4095, lockO: 25, doors: 7, poppy: Poppy.ALL, truthLevers: 63, truthCradles: Truth.CRADLES - 1, oneCrystal: One.WIRINGS - 1, halfAdder: 15, fullAdder: Full.SETTINGS - 1, lockV: 25, clock: 15, address: 7 }
 const inRange = (v, max) => Number.isInteger(v) && v >= 0 && v <= max
 const okWords = (w) => typeof w === 'string' && w.length <= 5 && /^[A-Z]*$/.test(w)
 

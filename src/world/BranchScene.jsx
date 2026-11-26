@@ -21,8 +21,9 @@ import { lightsOn, useLanterns } from './useLanterns.js'
 
 // ONE ACT 2 OR ACT 3 MACHINE, in 3D (Run 10): Honeycomb, The Liar, First
 // Words, Ring Lock L, The Abacus or Mirror Rails, and (Run 11, Ring 2) The
-// Multiplier, The Dark Ring, Take Away, Overflow, The Vault or Ring Lock O
-// (`stop`: its key in beam/branch.js STOPS). Its kit (act2Kits.js) holds where it stands, its
+// Multiplier, The Dark Ring, Take Away, Overflow, The Vault or Ring Lock O,
+// (Run 12) Act 4's six, (Run 13) The Cipher, Ring Lock V, The Clock, Light
+// Jars or Addresses (`stop`: its key in beam/branch.js STOPS). Its kit (act2Kits.js) holds where it stands, its
 // one merged geometry and its puzzle; this mounts it:
 //  • ONE draw (the pieces material: body and moving pieces together), shown
 //    only while its sector is unlocked, unveiled and near (cheapRange);
@@ -103,19 +104,21 @@ export default function BranchScene({ stop, sector, progress, veiled, water }) {
   const root = useRef()
   const aimRef = useRef()
   const hitRefs = useRef([])
-  const fx = useRef({ dissolve: solid ? 1 : 0, hover: false, hoverPick: -1, stepBackAt: -1, now: 0, shown: false })
+  const fx = useRef({ dissolve: solid ? 1 : 0, hover: false, hoverPick: -1, stepBackAt: -1, now: 0, shown: false, solve: null })
 
   useEffect(() => {
     const f = fx.current
-    const use = (p) => {
-      const r = kit.click(p, f.now)
-      if (r !== 'match') return
-      // solved: the chime, the codex and the progress; the next sector waits for the branch
+    // solved: the chime, the codex and the progress; the next sector waits for the branch
+    const solve = () => {
       success(config.switchboard.chime, 0.2)
-      if (kit.key === 'R' || kit.key === 'K') deepTone(config.ringLock.tone, config.loop.toneSeconds) // a Ring Lock opens
+      if (kit.key === 'R' || kit.key === 'K' || kit.key === 'U') deepTone(config.ringLock.tone, config.loop.toneSeconds) // a Ring Lock opens
       f.stepBackAt = f.now + config.act2.stepBack
       if (branchOn(branchMachine)) veil(opensOf(id))
       updateProgress((q) => solveLevel(q, kit.key))
+    }
+    f.solve = solve
+    const use = (p) => {
+      if (kit.click(p, f.now) === 'match') solve()
     }
     const offs = [
       addUsable({
@@ -134,7 +137,10 @@ export default function BranchScene({ stop, sector, progress, veiled, water }) {
         clickDelay: config.switchboard.view.clickDelay,
       }),
     ]
-    return () => offs.forEach((off) => off())
+    return () => {
+      f.solve = null
+      offs.forEach((off) => off())
+    }
   }, [gl, camera, kit, lay, id])
 
   const red = useMemo(() => new Color(config.beam.color), [])
@@ -172,6 +178,7 @@ export default function BranchScene({ stop, sector, progress, veiled, water }) {
     motion.now = now
     motion.dt = dt
     kit.frame(now, dt, motion)
+    if (kit.poll && kit.poll() === 'match') f.solve?.() // (Run 13: Light Jars' write lands on a beat; Addresses sees Light Jars' byte arrive)
     stepMotion(motion)
     // its receiver glows red while the branch ends in it
     const hit = branchOn(bm) && bm.endStop === kit.stop && bm.shown >= bm.total - 1e-6

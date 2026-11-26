@@ -215,7 +215,7 @@ function vault() {
   k.mirrorFixed = true
   k.open = (e) => (k.fx.open = e)
   k.geo = buildVault(lay, openAngle('V', lay))
-  k.picks = lay.levers.map((lv, i) => lever(i, lv.lx, lv.ly, lv.lz, 0.2))
+  k.picks = lay.levers.map((lv, i) => pick(i, i, V.leverPick[0], V.leverPick[1], V.leverPick[2], lv.lx, lv.ly, lv.lz + V.leverPick[2] / 2)) // (Run 13: bigger, 14.5 cm across)
   k.aim = [2 * V.frame + 1.2, V.door.y + V.frame + 0.2, 4.4, (V.door.y + V.frame + 0.2) / 2, 1.6]
   k.motion = (m) => {
     gearAt(m, 0, 6)

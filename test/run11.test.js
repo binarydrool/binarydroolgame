@@ -196,8 +196,8 @@ test('the branch round Ring 2: each new stop opens on to the next receiver, endi
     assert.equal(tr.n, k + 1)
   }
   assert.equal(BRANCH_IDS.G, 19, 'Doors (Ring 3 slice 3)')
-  const legs = branchLegs()
-  assert.equal(legs.length, STOPS.length)
+  const legs = branchLegs().slice(0, STOPS.indexOf('Q') + 1) // (Run 13's legs, with The Cipher's relay: test/run13.test.js)
+  assert.equal(legs.length, STOPS.indexOf('Q') + 1)
   const all = STOPS.map((k) => ({ k, lay: lays.stops[k] }))
   legs.forEach((g, n) => {
     assert.ok(legDistance([g], 0, 0) > (n < STOPS.indexOf('G') ? 100 : 90), 'far from the Gate') // (Run 12's Ring 3 chords pass 99 m out)
@@ -239,7 +239,7 @@ test('Take Away stands off the held loop; the branch crosses the loop only over 
     for (const b of lay.blockers) assert.ok(legDistance(act1, b.x, b.z) - b.r > 2, `${k}: clear of the loop`)
   }
   // where the branch passes over a loop leg, it is high over it and nothing stands there
-  const legs = branchLegs()
+  const legs = branchLegs().slice(0, STOPS.indexOf('Q') + 1) // (Run 13's crossings: test/run13.test.js)
   const crossings = []
   legs.forEach((g, n) => {
     for (let i = 0; i <= 400; i++) {

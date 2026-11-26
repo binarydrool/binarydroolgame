@@ -3,7 +3,7 @@ import { clack, click } from '../engine/sound.js'
 import { BRANCH_IDS, STOPS, branchLayouts } from '../beam/branch.js'
 import { lever, openAngle, pick, save, solvedIn } from './kitTools.js'
 import { RUN11_KITS } from './act3Kits.js'
-import { RUN12_KITS } from './act4Kits.js'
+import { RUN12_KITS, RUN13_ACT4_KITS } from './act4Kits.js'
 import * as H from '../levels/honeycomb.js'
 import * as Li from '../levels/liar.js'
 import * as Wd from '../levels/firstWords.js'
@@ -14,7 +14,8 @@ import { ABACUS_MIRROR, HONEYCOMB_CRYSTAL, LOCK_MIRROR, RAILS_MIRROR, WORDS_MIRR
 import { driven, gearAt, needle, setAngle } from './motion.js'
 
 // ACT 2'S AND ACT 3'S MACHINES, one kit each (Run 10; Run 11's six, all of
-// Ring 2, are in act3Kits.js; Run 12's six, Act 4, in act4Kits.js), for BranchScene.jsx:
+// Ring 2, are in act3Kits.js; Run 12's six, Act 4, in act4Kits.js; Run 13's
+// Cipher and Ring Lock V there too, and its Act 5 three in act5Kits.js), for BranchScene.jsx:
 // where it stands (levels/act2Layout.js via beam/branch.js), its one
 // merged geometry (act2Parts.js), the boxes a click is tested against
 // (each a pick and the piece it outlines), what the center dot aims at,
@@ -24,6 +25,7 @@ import { driven, gearAt, needle, setAngle } from './motion.js'
 //  sync(p)           ...only if the save changed it from outside (?dev)
 //  click(pick, now)  a click on a pick: '' (nothing), 'move' or 'match' (solved)
 //  frame(now, dt, m) the per-frame look (no garbage): fills piece / sel and the motion targets
+//  poll()            (Run 13, if it has one) 'match' once, the frame it completes without a click
 // piece and sel ARE the material's uPiece and uSel arrays (shared).
 
 const SB = () => config.switchboard
@@ -122,7 +124,7 @@ function words() {
   const W = config.firstWords
   const k = { key: 'W', lay, hint: 'click a key to type it (the arrow takes one back)', mirrorPiece: WORDS_MIRROR, height: W.tapeY[0] + 0.3, lit: [config.act2.lit, config.act2.litGlow] }
   k.geo = buildWords(lay, openAngle('W', lay))
-  k.picks = lay.keys.map((key) => pick(key.k, key.k, W.keyGap * 0.92, 0.06, 0.09, key.lx, key.ly, key.lz))
+  k.picks = lay.keys.map((key) => pick(key.k, key.k, W.keyPick[0], W.keyPick[1], W.keyPick[2], key.lx, key.ly, key.lz)) // (Run 13: 12 cm across)
   k.aim = [config.firstWords.desk.width + 0.4, W.tapeY[0] + 0.4, 1.6, (W.tapeY[0] + 0.4) / 2, 0.3]
   k.motion = (m) => {
     gearAt(m, 0, 11)
@@ -289,7 +291,7 @@ function rails() {
   return k
 }
 
-const MAKE = { H: honeycomb, L: liar, W: words, R: lock, A: abacus, M: rails, ...RUN11_KITS, ...RUN12_KITS }
+const MAKE = { H: honeycomb, L: liar, W: words, R: lock, A: abacus, M: rails, ...RUN11_KITS, ...RUN12_KITS, ...RUN13_ACT4_KITS }
 // Makes the kit for stop `key` (once per machine).
 // Is there a machine for this stop yet? (World.jsx mounts only those)
 export const hasKit = (key) => key in MAKE

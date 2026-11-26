@@ -10,9 +10,11 @@ import { KINDS, PIECE_CRADLE, PIECE_DOOR as TS_DOOR, PIECE_LEVER as TS_LEVER, ST
 import { BOARDS, FEEDS, PIECE_FEED, RODS, crystalIndex } from '../levels/oneCrystal.js'
 import { CHOICES as HA_CHOICES } from '../levels/halfAdder.js'
 import { CHOICES as FA_CHOICES, LINKS, PIECE_MIRROR as FA_MIRROR, STATIONS, SUMS } from '../levels/fullAdder.js'
+import { CODED as CP_CODED, DEMO_KEY as CP_DEMO_KEY, PIECE_ARM as CP_ARM, PIECE_WHEEL as CP_WHEEL } from '../levels/cipher.js'
+import { LETTERS as CP_LETTERS } from '../levels/firstWords.js'
 
 // ACT 4'S SHAPES (Run 12): Doors, Poppy Field, Truth Stones, One Crystal,
-// Half Adder and Full Adder. A glass and optics observatory: brass
+// Half Adder and Full Adder; (Run 13) The Cipher. A glass and optics observatory: brass
 // telescopes and lens mounts, prisms, armillary rings, glass domes and
 // cases, star wheels carved in stone (no words), violet lamps, in the
 // shared machine materials with filigree, a live gauge, turning gears, a
@@ -704,6 +706,107 @@ export function buildFullAdder(lay, openAngle) {
   telescope(parts, -3.5, -0.85, 1.3, 0.8, Math.PI * 1.15)
   gauge(parts, 3.3, 0.6, 0.35, 0.07, 2)
   gearTrain(parts, -3.15, 0.95, -0.1, 0.1, 0)
+  steamValve(parts, lay.steam[0])
+  lanterns(parts, lay)
+  return finish(parts)
+}
+
+// ── LESSON 23, THE CIPHER (Run 13) ──────────────────────────────────────
+// pieces 0..7 the key levers, 8..11 the type wheels, 12 the demo's arm, 13
+// the top mirror. selects: see levels/cipher.js.
+export const CIPHER_MIRROR = CP_ARM + 1
+export function buildCipher(lay, openAngle) {
+  const C = config.cipher
+  const T = C.tablet
+  const K = C.console
+  const parts = []
+  const face = lay.face
+  const bot = T.y - T.height / 2
+  const top = T.y + T.height / 2
+  // the carved stone tablet on its pedestal, a brass frame round its face, its capstone and crest, star wheels on the pedestal
+  stoneBase(parts, 0, T.z, T.width + 0.2, T.depth + 0.24, 0.24)
+  parts.push(box(T.width - 0.3, bot - 0.24, T.depth - 0.04, 0, 0.24 + (bot - 0.24) / 2, T.z, PART.stone))
+  parts.push(box(T.width, T.height, T.depth, 0, T.y, T.z, PART.stone))
+  parts.push(box(T.width + 0.1, 0.07, T.depth + 0.08, 0, top + 0.035, T.z, PART.stone))
+  crest(parts, 0, top + 0.16, T.z + 0.02, 0.12, { tube: 0.009 })
+  faceFrame(parts, 0, T.y, face + 0.012, T.width - 0.04, T.height - 0.04, 0.03)
+  for (const sx of [-1, 1]) {
+    scroll(parts, sx * (T.width / 2 - 0.12), top - 0.1, face + 0.02, 0.08, { flip: -sx, tube: 0.007, rot: Math.PI * 0.5 })
+    starWheel(parts, sx * (T.width / 2 - 0.45), 0.24 + (bot - 0.24) / 2, T.z + (T.depth - 0.04) / 2 + 0.004, 0.14)
+  }
+  rivets(parts, V3(-T.width / 2 + 0.06, bot + 0.04, face + 0.002), V3(T.width / 2 - 0.06, bot + 0.04, face + 0.002), 18, 0.008, V3(0, 0, 1))
+  // each row: its coded lamps (carved: lit = 1), the XOR ring, its live lamps (coded XOR key), its type wheel
+  C.rowY.forEach((y, r) => {
+    for (const x0 of [C.codedX, C.liveX]) parts.push(box(8 * C.lampGap + 0.04, 0.09, 0.01, x0, y, face + 0.003, PART.slot))
+    for (let i = 0; i < 8; i++) {
+      fixedLamp(parts, ((CP_CODED[r] >> (7 - i)) & 1) === 1, lay.col(C.codedX, i), y, face + 0.012, 0.03)
+      bitLamp(parts, 1 + r, 7 - i, lay.col(C.liveX, i), y, face + 0.012, 0.03)
+    }
+    parts.push(tag(new TorusGeometry(0.042, 0.008, 6, 18).translate(C.xorX, y, face + 0.012), PART.engrave))
+    parts.push(...at(carveText('+', 0.06, 0.009), C.xorX, y, face + 0.012))
+    // the type wheel (piece 8 + r): a brass drum set in the tablet, its letter on its front (select 5 + r: 1..26; 0 a blank face)
+    const w = lay.wheels[r]
+    const g = [tag(new CylinderGeometry(C.wheel, C.wheel, 0.15, 22).rotateZ(Math.PI / 2).translate(w.lx, w.ly, w.lz), PART.patina)]
+    for (const sx of [-1, 1]) g.push(tag(new CylinderGeometry(C.wheel * 1.1, C.wheel * 1.1, 0.012, 22).rotateZ(Math.PI / 2).translate(w.lx + sx * 0.075, w.ly, w.lz), PART.polished))
+    for (let k = 1; k <= 26; k++) g.push(...showIf(at(carveText(CP_LETTERS[k - 1], 0.08, 0.012), w.lx, w.ly, w.lz + C.wheel + 0.002), 5 + r, 0, k))
+    parts.push(...asPiece(g, CP_WHEEL + r, { pivot: [w.lx, w.ly, w.lz], turn: [1, 0, 0] }))
+    faceFrame(parts, w.lx, w.ly, face + 0.024, 0.22, 0.17, 0.018)
+  })
+  // the brass XOR engine in front: an iron body in brass, its face with the 8 key levers in their slots, the Ring 1 emblem beside them
+  const kf = lay.kface
+  stoneBase(parts, K.x, K.z, K.width + 0.12, K.depth + 0.12, 0.14)
+  parts.push(box(K.width, K.height - 0.14, K.depth, K.x, 0.14 + (K.height - 0.14) / 2, K.z, PART.iron))
+  parts.push(box(K.width + 0.06, 0.05, K.depth + 0.06, K.x, K.height + 0.025, K.z, PART.brass))
+  for (const sx of [-1, 1]) parts.push(box(0.05, K.height - 0.14, 0.05, K.x + sx * (K.width / 2), 0.14 + (K.height - 0.14) / 2, kf, PART.brass))
+  rivets(parts, V3(K.x - K.width / 2 + 0.06, K.height - 0.06, kf + 0.002), V3(K.x + K.width / 2 - 0.06, K.height - 0.06, kf + 0.002), 16, 0.008, V3(0, 0, 1))
+  lay.levers.forEach((lv, i) => {
+    leverSlot(parts, lv.lx, lv.ly, kf, 0.07, 0.3)
+    lever(parts, i, lv.lx, lv.ly, kf + 0.02, 0.2, 0.032, 0.012)
+    // its key lamp on the engine's top, and its glass rod up the tablet's face beside its live column (lit while it is up)
+    const kz = K.z - K.depth / 2 + 0.07
+    bitLamp(parts, 0, 7 - i, lv.lx, K.height + 0.06, kz, 0.022)
+    const rx = lv.lx + C.lampGap / 2
+    glassPath(parts, 0, 7 - i, [V3(lv.lx, K.height + 0.09, kz - 0.02), V3(rx, bot + 0.02, face + 0.03), V3(rx, C.rowY[0] + 0.07, face + 0.03)], 0.008)
+  })
+  // the carved Ring 1 emblem: the disc's 4 rings round the Gate and its 8 slices, the outer ring lit, Ring Lock L's wedge (slice 5) marked
+  const E = C.emblem
+  const ez = kf + 0.012
+  parts.push(tag(new CylinderGeometry(E.r, E.r, 0.03, 32).rotateX(Math.PI / 2).translate(E.x, E.y, kf + 0.002), PART.stone))
+  for (let k = 1; k <= 4; k++) parts.push(tag(new TorusGeometry((E.r * (0.18 + 0.2 * k)) / 1.0, 0.004, 4, 32).translate(E.x, E.y, ez), PART.carve))
+  parts.push(tag(new TorusGeometry(E.r * 0.88, E.r * 0.085, 5, 40).translate(E.x, E.y, ez), PART.engrave)) // Ring 1, lit
+  for (let k = 0; k < 8; k++) {
+    const a = Math.PI / 8 + (k * Math.PI) / 4 // the slice lines (between the slices: slice 1 straight up)
+    parts.push(box(0.004, E.r * 0.62, 0.006, 0, E.r * 0.5, 0, PART.carve).rotateZ(a).translate(E.x, E.y, ez))
+  }
+  parts.push(ball(E.r * 0.12, E.x, E.y, ez, PART.polished, 10)) // the Gate
+  parts.push(box(E.r * 0.24, E.r * 0.16, 0.012, E.x, E.y - E.r * 0.88, ez + 0.004, PART.polished)) // slice 5's wedge of Ring 1, marked in brass
+  faceFrame(parts, E.x, E.y, kf + 0.01, 2 * E.r + 0.06, 2 * E.r + 0.06, 0.018)
+  // the engine's gears (they turn) and gauge (the key's value)
+  gearTrain(parts, K.x + K.width / 2 + 0.02, 0.6, K.z - 0.05, 0.1, 0)
+  gauge(parts, K.x - K.width / 2 + 0.17, K.height + 0.14, K.z + 0.12, 0.065, 2)
+  // the demo: one byte XORed with one carved key twice by a brass arm (piece 12): its byte row (select 9) comes back to itself
+  const Dm = C.demo
+  stoneBase(parts, Dm.x, Dm.z, 0.72, 0.52, 0.14)
+  parts.push(box(0.5, Dm.y - 0.14 - 0.2, 0.36, Dm.x, 0.14 + (Dm.y - 0.34) / 2, Dm.z, PART.stone))
+  const pz = Dm.z + 0.05
+  parts.push(box(0.6, 0.42, 0.04, Dm.x, Dm.y, Dm.z, PART.brass))
+  faceFrame(parts, Dm.x, Dm.y, pz - 0.02, 0.6, 0.42, 0.018)
+  for (let i = 0; i < 8; i++) {
+    const x = Dm.x + (i - 3.5) * 0.06
+    bitLamp(parts, 9, 7 - i, x, Dm.y + 0.08, pz, 0.019)
+    const on = ((CP_DEMO_KEY >> (7 - i)) & 1) === 1
+    if (on) parts.push(tag(new CylinderGeometry(0.013, 0.013, 0.008, 12).rotateX(Math.PI / 2).translate(x, Dm.y - 0.08, pz), PART.engrave))
+    else parts.push(tag(new TorusGeometry(0.013, 0.003, 4, 12).translate(x, Dm.y - 0.08, pz), PART.carve))
+  }
+  const ay = Dm.y + 0.28
+  parts.push(cyl(0.02, 0.025, 0.12, Dm.x, ay + 0.02, pz - 0.02, PART.brass, 10))
+  const arm = [rod(V3(Dm.x, ay, pz + 0.03), V3(Dm.x, ay - 0.34, pz + 0.03), 0.009, PART.polished, 8), ball(0.018, Dm.x, ay - 0.34, pz + 0.03, PART.brass, 8), ball(0.026, Dm.x, ay, pz + 0.03, PART.polished, 10)]
+  parts.push(...asPiece(arm, CP_ARM, { pivot: [Dm.x, ay, pz + 0.03], turn: [0, 0, 1] }))
+  glassDome(parts, Dm.x, Dm.y + 0.36, Dm.z - 0.1, 0.09)
+  // the top mirror behind, a telescope and an armillary, steam, lanterns
+  mirrorOnBase(parts, lay, CIPHER_MIRROR, openAngle)
+  armillary(parts, T.width / 2 - 0.2, top + 0.32, T.z, 0.14, 3)
+  telescope(parts, -2.0, -0.7, 1.3, 0.85, Math.PI * 1.15)
   steamValve(parts, lay.steam[0])
   lanterns(parts, lay)
   return finish(parts)

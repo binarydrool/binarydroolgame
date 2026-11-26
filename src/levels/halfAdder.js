@@ -8,7 +8,8 @@ import { AND, COMBOS, NAND, OR, XOR, comboA, comboAt, comboB, gate } from './log
 // each turned by clicks through AND, OR, XOR and NAND. A carved table of 4
 // rows shows 0+0 = 00, 0+1 = 01, 1+0 = 01, 1+1 = 10 as lamp pairs, and a
 // live pair beside each row shows what the adder makes for it (a pointer
-// steps down the rows with the beat). SUM XOR and CARRY AND, and it
+// steps down the rows with the beat). It starts SUM AND, CARRY OR (Run
+// 13: neither starts right). SUM XOR and CARRY AND, and it
 // completes: its top mirror turns and sends the branch out across Ring 2
 // to Full Adder. Only 1 of the 16 settings works (tested). Plain JavaScript.
 
@@ -22,7 +23,7 @@ export const CODEX = 'You just built a half adder: XOR makes the sum, AND makes 
 export const sumGate = (v) => CHOICES[(v >> 2) & 3]
 export const carryGate = (v) => CHOICES[v & 3]
 export const GOAL = (CHOICES.indexOf(XOR) << 2) | CHOICES.indexOf(AND)
-export const START = 0 // both sockets AND
+export const START = (CHOICES.indexOf(AND) << 2) | CHOICES.indexOf(OR) // (Run 13) SUM AND, CARRY OR: no socket starts right
 // The adder's two lamps for a, b: the carry (left) and the sum, as a 2 bit number (carry × 2 + sum).
 export const pairOf = (v, a, b) => (gate(carryGate(v), a, b) << 1) | gate(sumGate(v), a, b)
 // What each row of the table should read: a + b.

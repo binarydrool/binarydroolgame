@@ -31,7 +31,7 @@ export function jumpObstacles(sectors = makeSectors(), extra = []) {
   const tb = turntableLayout(at(SPINE_IDS.B))
   const tc = turntableLayout(at(SPINE_IDS.C))
   const br = branchLayouts(sectors) // Run 10: the prism and Act 2's and 3's machines
-  const more = [...br.prism.blockers, ...Object.values(br.stops).flatMap((s) => s.blockers)]
+  const more = [...br.prism.blockers, ...Object.values(br.stops).flatMap((s) => s.blockers), ...Object.values(br.relays).flatMap((r) => r.blockers)] // (Run 13: The Cipher's relay mast too)
   for (const b of [...sb.blockers, ...pa.blockers, ...tb.blockers, ...tc.blockers, ...more, ...extra]) out.push({ x: b.x, z: b.z, r: b.r })
   return out
 }

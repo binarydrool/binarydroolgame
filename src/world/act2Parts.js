@@ -442,10 +442,11 @@ export function buildWords(lay, openAngle) {
   faceFrame(parts, 0, D.height - 0.12, D.z + D.depth / 2 - 0.03, D.width - 0.1, 0.16, 0.025)
   // the typewriter's body (dark iron, brass trim) and its sloped key bed
   const top = D.height
-  parts.push(box(0.98, 0.12, 0.42, tx, top + 0.06, D.z - 0.05, PART.iron))
-  parts.push(box(1.0, 0.025, 0.44, tx, top + 0.125, D.z - 0.05, PART.brass))
-  parts.push(box(0.96, 0.05, 0.36, tx, top + 0.06, D.z + 0.18, PART.iron))
-  for (const sx of [-1, 1]) parts.push(box(0.04, 0.22, 0.4, tx + sx * 0.5, top + 0.11, D.z - 0.06, PART.brass))
+  const bw = 8 * W.keyGap + 0.14 // (Run 13: as wide as its keys)
+  parts.push(box(bw, 0.12, 0.42, tx, top + 0.06, D.z - 0.05, PART.iron))
+  parts.push(box(bw + 0.02, 0.025, 0.44, tx, top + 0.125, D.z - 0.05, PART.brass))
+  parts.push(box(bw - 0.02, 0.05, 2 * W.keyRow + 0.16, tx, top + 0.06, D.z + W.keyRow + 0.02, PART.iron))
+  for (const sx of [-1, 1]) parts.push(box(0.04, 0.22, 0.4, tx + sx * (bw / 2 + 0.01), top + 0.11, D.z - 0.06, PART.brass))
   // the keys (pieces 0..26): a brass stem, a cream cap with its letter in ink
   for (const k of lay.keys) {
     const g = []

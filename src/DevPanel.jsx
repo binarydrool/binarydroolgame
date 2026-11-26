@@ -6,7 +6,7 @@ import { REAL } from './levels/shapes.js'
 import { SPINE_IDS } from './beam/spine.js'
 import { addCodex, finishLayer, opensOf, setAct1, unlockAll } from './progress/progress.js'
 import { getProgress, resetProgress, unveil, updateProgress, veil } from './progress/store.js'
-import { branchMachine, branchOn, keyOfSector, skipToAct2, skipToAct4, skipToRing2, solveLevel } from './levels/act2.js'
+import { branchMachine, branchOn, keyOfSector, skipToAct2, skipToAct4, skipToAct4End, skipToRing2, solveLevel } from './levels/act2.js'
 
 // ?dev only (on by default locally): a small panel to test with.
 //  reset progress: a fresh game
@@ -26,7 +26,10 @@ import { branchMachine, branchOn, keyOfSector, skipToAct2, skipToAct4, skipToRin
 //  skip to Act 4 (Run 12): everything through Ring Lock O solved (lessons 5
 //    to 16, 3 gems): the branch reaches Doors, and all of Act 4 (lessons 17
 //    to 22) is left to play
-//  (solve this sector on an Act 2, 3 or 4 machine sets its real answer:
+//  skip to Act 4 end (Run 13): everything through Full Adder solved
+//    (lessons 5 to 22, 3 gems): the branch reaches The Cipher, and The
+//    Cipher, Ring Lock V and Act 5's first three are left to play
+//  (solve this sector on an Act 2, 3, 4 or 5 machine sets its real answer:
 //  its mirror turns, or its door opens, and the branch reaches on to the next sector)
 // Clicking either map drops you on the exact spot under the click, facing
 // north (sectors/jump.js). Esc frees the mouse to click it.
@@ -41,7 +44,7 @@ export default function DevPanel({ sectors }) {
     if (!s || s.ring === 0) return
     const key = keyOfSector(id)
     if (key) {
-      // an Act 2 or 3 machine: its real answer; the next sector waits for the branch (if it fires)
+      // an Act 2 to 5 machine: its real answer; the next sector waits for the branch (if it fires)
       if (getProgress().sectors[id].state !== 'solved' && branchOn(branchMachine)) veil(opensOf(id))
       updateProgress((p) => solveLevel(p, key))
       return
@@ -84,6 +87,11 @@ export default function DevPanel({ sectors }) {
     updateProgress(skipToAct4)
     setAim(true)
   }
+  const skip4End = () => {
+    unveil()
+    updateProgress(skipToAct4End)
+    setAim(true)
+  }
   return (
     <div className="dev-panel" onPointerDown={(e) => e.stopPropagation()}>
       <b>dev</b>
@@ -107,6 +115,9 @@ export default function DevPanel({ sectors }) {
       </button>
       <button type="button" onClick={skip4}>
         skip to Act 4
+      </button>
+      <button type="button" onClick={skip4End}>
+        skip to Act 4 end
       </button>
       <button type="button" onClick={fire}>
         {laser ? 'stop the dev laser' : 'fire the laser'}

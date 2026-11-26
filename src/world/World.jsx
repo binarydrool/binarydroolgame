@@ -24,7 +24,7 @@ import PulleyScene from './PulleyScene.jsx'
 import TurntableScene from './TurntableScene.jsx'
 import Surges from './Surges.jsx'
 import BranchScene from './BranchScene.jsx'
-import { Prism, Receiver } from './BranchExtras.jsx'
+import { Prism, Receiver, Relay } from './BranchExtras.jsx'
 import { hasKit } from './act2Kits.js'
 import GateBands, { gateBandsMaterial } from './GateBands.jsx'
 import { BRANCH_IDS, LAST, MIRRORS, middleOfSector } from '../beam/branch.js'
@@ -131,6 +131,7 @@ function Scene({ quality, sectors, progress, veiled, compiled, onCompiled, onRea
       ))}
       <Prism progress={progress} water={water} />
       <Receiver sector={byId(BRANCH_IDS[LAST])} progress={progress} veiled={veiled} water={water} />
+      <Relay progress={progress} veiled={veiled} water={water} />
       <GateBands progress={progress} veiled={veiled} water={water} />
       <Holograms sectors={sectors} progress={progress} near={near} veiled={veiled} water={water} />
       <Surges sectors={sectors} water={water} />

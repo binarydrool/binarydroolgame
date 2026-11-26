@@ -129,7 +129,7 @@ export function wordsLayout(center, toward) {
   const keys = Array.from({ length: 27 }, (_, k) => {
     const row = Math.floor(k / 9)
     const col = k % 9
-    return { k, lx: tx + (col - 4) * W.keyGap + row * 0.03, ly: D.height + 0.21 - row * 0.045, lz: D.z - 0.02 + row * 0.1 }
+    return { k, lx: tx + (col - 4) * W.keyGap + row * 0.03, ly: D.height + 0.21 - row * 0.045, lz: D.z - 0.02 + row * W.keyRow }
   })
   const bytes = Array.from({ length: 5 }, (_, i) => ({ lx: tx + (i - 2) * W.byteGap }))
   return {
@@ -201,10 +201,10 @@ export function railsLayout(center, toward) {
 }
 
 // A PLACEHOLDER RECEIVER (Run 10: The Multiplier's; Run 11: Doors'; Run
-// 12: The Cipher's, sector 7, until Run 13): a brass post at its pad's
-// edge, `d` meters from its middle toward the stop before, its glass eye at
-// the branch's height.
-export function receiverLayout(center, toward, d = config.cipher.receiver) {
+// 12: The Cipher's; Run 13: Instructions', sector 28, until Run 14): a
+// brass post at its pad's edge, `d` meters from its middle toward the stop
+// before, its glass eye at the branch's height.
+export function receiverLayout(center, toward, d = config.instructions.receiver) {
   const f0 = frameToward(center, toward)
   const p = f0.toWorld(0, d)
   const f = frameToward(p, toward)

@@ -28,6 +28,17 @@ export const BAND_BYTE_O = byteOf(RING_LETTER_O) // '01001111'
 export const CODEX_ID_O = 'ring-lock-o'
 export const CODEX_O = 'You just read O off the machine: 01001111.'
 
+// LESSON 24, RING LOCK V (Run 13: sector 17, Ring 3 slice 1): the same
+// lock again, in Act 4's violet. When its sector opens, Ring 3's byte,
+// 01010110, shows on the Gate column as its own 8 bands (73 to 91 m, the
+// bands plan). Set it to V (21 clicks on from A, or 5 back): a deep tone,
+// 1 gem (4 by now), and its mirror sends the branch inward to The Clock.
+export const RING_LETTER_V = 'V' // Ring 3's letter
+export const GOAL_V = LETTERS.indexOf(RING_LETTER_V)
+export const BAND_BYTE_V = byteOf(RING_LETTER_V) // '01010110'
+export const CODEX_ID_V = 'ring-lock-v'
+export const CODEX_V = 'You just read V off the machine: 01010110.'
+
 // The letter a byte stands for (the bands, read like a player).
 export const letterOfByte = (bits) => String.fromCharCode(parseInt(bits, 2))
 

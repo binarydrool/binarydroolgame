@@ -93,7 +93,7 @@ const liar = () => {
 const firstWords = () => {
   const W = config.firstWords
   const D = W.desk
-  return [['box', 0, D.height - 0.03, D.z, D.width, 0.06, D.depth], ...[-1, 1].flatMap((sx) => [['box', sx * (D.width / 2 - 0.08), D.height / 2, D.z, 0.07, D.height, D.depth - 0.1]]), ['box', 0.15, D.height + 0.08, D.z - 0.05, 0.98, 0.16, 0.42], ['box', 0.15, W.tapeY[0], -0.05, 0.75, W.tapeWidth, 0.01], ['box', 0.15, W.tapeY[1], -0.05, 0.75, W.tapeWidth, 0.01], ['box', -0.78, D.height + 0.13, D.z - 0.12, 0.36, 0.26, 0.32], ...mirrorAt(W.telegraph[0], W.telegraph[1]), ...lanternsOf(W.lanterns)]
+  return [['box', 0, D.height - 0.03, D.z, D.width, 0.06, D.depth], ...[-1, 1].flatMap((sx) => [['box', sx * (D.width / 2 - 0.08), D.height / 2, D.z, 0.07, D.height, D.depth - 0.1]]), ['box', 0.15, D.height + 0.08, D.z - 0.05, 8 * W.keyGap + 0.14, 0.16, 0.42], ['box', 0.15, W.tapeY[0], -0.05, 0.75, W.tapeWidth, 0.01], ['box', 0.15, W.tapeY[1], -0.05, 0.75, W.tapeWidth, 0.01], ['box', -0.78, D.height + 0.13, D.z - 0.12, 0.36, 0.26, 0.32], ...mirrorAt(W.telegraph[0], W.telegraph[1]), ...lanternsOf(W.lanterns)]
 }
 const abacus = () => {
   const A = config.abacus
@@ -178,6 +178,38 @@ const fullAdder = () => {
   return [...F.stationX.flatMap((x) => [['box', x, 0.18, 0, S.width + 0.16, 0.36, S.depth + 0.16], ['box', x, (0.36 + S.height) / 2, 0, S.width, S.height - 0.36, S.depth], ['box', x, F.stoneY + 0.07, 0.02, 0.16, 0.26, 0.08]]), ...F.mirrorX.map((x) => ['box', x, F.mirrorY / 2, F.mirrorFront, 0.12, F.mirrorY, 0.06]), ...F.plaques.map(([x, z]) => ['box', x, F.plaqueY / 2, z, 0.8, F.plaqueY, 0.3]), ...mirrorAt(0, F.mirrorZ), ...lanternsOf(F.lanterns)]
 }
 
+// RUN 13'S MACHINES' SHAPES (lessons 23 to 27), the same way.
+const cipher = () => {
+  const C = config.cipher
+  const T = C.tablet
+  const K = C.console
+  return [['box', 0, T.y / 2, T.z, T.width, T.y + T.height / 2, T.depth], ...C.rowY.flatMap((y) => [['box', C.codedX, y, T.z + T.depth / 2, 8 * C.lampGap, 0.06, 0.03], ['box', C.liveX, y, T.z + T.depth / 2, 8 * C.lampGap, 0.06, 0.03], ['cyl', C.wheelX, y, T.z + T.depth / 2 + 0.04, C.wheel, 0.1]]), ['box', K.x, K.height / 2, K.z, K.width, K.height, K.depth], ['ring', C.emblem.x, C.emblem.y, K.z + K.depth / 2, C.emblem.r, 0.03], ['box', C.demo.x, C.demo.y / 2, C.demo.z, 0.6, C.demo.y, 0.4], ...mirrorAt(0, C.mirrorZ), ...lanternsOf(C.lanterns)]
+}
+const ringLockV = () => {
+  const K = config.ringLock
+  return [['box', 0, 0.19, 0, 2 * K.radius + 0.7, 0.38, 0.75], ['ring', 0, K.y, 0, K.radius, 0.1], ['ring', 0, K.y, 0.03, K.wheel * 0.86, 0.02], ...mirrorAt(0, MZ), ...lanternsOf(config.ringLockV.lanterns)]
+}
+const clock = () => {
+  const C = config.clock
+  const W = C.wheel
+  const F = C.frame
+  const K = C.console
+  const L = C.beatLamp
+  const E = C.escapement
+  return [['box', 0, 0.15, W.z, 2 * F.x + 0.4, 0.3, 0.64], ['ring', 0, BY - W.lift, W.z, W.radius, 0.06], ['cyl', 0, BY - W.lift, W.z, W.hub, W.depth], ['box', 0, BY, W.z + W.depth / 2 + 0.02, 0.15, 0.15, 0.03], ['box', -F.x, F.top / 2, W.z, 0.16, F.top, 0.2], ['box', F.x, F.top / 2, W.z, 0.16, F.top, 0.2], ['box', 0, F.top, W.z, 2 * F.x + 0.3, 0.16, 0.24], ['ball', 0, F.top + 0.35, W.z, 0.12], ['cyl', L.x, L.y / 2, L.z, 0.05, L.y], ['ball', L.x, L.y + 0.1, L.z, 0.13], ['box', E.x, E.y / 2, E.z, 0.5, E.y, 0.42], ['box', K.x, K.height / 2, K.z, K.width, K.height, K.depth], ...mirrorAt(0, C.mirrorZ), ...lanternsOf(C.lanterns)]
+}
+const lightJars = () => {
+  const J = config.lightJars
+  const hw = 4 * J.pitch + 0.15
+  return [['box', 0, J.jar.y / 2, J.bench.z, 2 * hw, J.jar.y, J.bench.depth], ...row(8, J.pitch, (x) => ['cyl', x, J.jar.y + J.jar.height / 2, J.bench.z, J.jar.radius, J.jar.height]), ['box', 0, J.railY, J.bench.z, 2 * hw, 0.08, 0.08], ['box', -hw, J.railY / 2, J.bench.z, 0.06, J.railY, 0.06], ['box', hw, J.railY / 2, J.bench.z, 0.06, J.railY, 0.06], ['box', 0, J.levers.y / 2, J.levers.z, 0.8, J.levers.y, 0.3], ['box', J.plaque.x, J.plaque.y, J.plaque.z, J.plaque.width, J.plaque.height, 0.04], ['cyl', J.plaque.x, J.plaque.y / 2, J.plaque.z, 0.04, J.plaque.y], ...mirrorAt(0, J.mirrorZ), ...lanternsOf(J.lanterns)]
+}
+const addresses = () => {
+  const D = config.addresses
+  const W = D.wall
+  const K = D.console
+  return [['box', 0, W.top / 2, W.z, W.width, W.top, W.depth], ...Array.from({ length: 8 }, (_, r) => ['box', 0, D.rowY - r * D.rowGap, W.z + W.depth / 2 + 0.02, 8 * D.jarGap, 0.15, 0.03]), ['cyl', D.mirror.x, 0.85, D.mirror.z, 0.03, 1.7], ['box', D.mirror.x, 1.72, D.mirror.z, 0.22, 0.16, 0.03], ['box', 0, K.height / 2, K.z, K.width, K.height, K.depth], ...mirrorAt(0, D.mirrorZ), ...lanternsOf(D.lanterns)]
+}
+
 // One shape per LESSON (1..32; sectors.js PLAN says which sector holds
 // which), so a lesson's hologram follows it wherever it sits on the disc.
 export const SHAPES = {
@@ -209,20 +241,21 @@ export const SHAPES = {
   20: oneCrystal(),
   21: halfAdder(),
   22: fullAdder(),
-  23: [['ring', 0, 1.8, 0, 1.6, 0.18], ['ring', 0, 1.8, 0, 0.9, 0.12], ['box', 0, 0.4, 0, 1, 0.8, 0.6]],
-  24: ringLock(),
+  // Run 13: the end of Act 4 and the start of The Machine (real machines too)
+  23: cipher(),
+  24: ringLockV(),
   // The Machine
-  25: [['cyl', 0, 2, 0, 1.6, 0.2], ['box', 0, 2.5, 0.15, 0.08, 1.1, 0.06], ['box', 0.35, 2, 0.15, 0.7, 0.08, 0.06], ['box', 0, 0.9, 0, 0.4, 1.8, 0.4]],
-  26: [...row(8, 0.6, (x) => ['cyl', x, 0.45, 0, 0.22, 0.9])],
-  27: [...Array.from({ length: 8 }, (_, k) => ['cyl', ((k % 4) - 1.5) * 0.7, 0.45, Math.floor(k / 4) * 0.8 - 0.4, 0.22, 0.9])],
+  25: clock(),
+  26: lightJars(),
+  27: addresses(),
   28: [...Array.from({ length: 9 }, (_, k) => ['box', ((k % 3) - 1) * 1, 0.04, Math.floor(k / 3) - 1, 0.9, 0.08, 0.9]), ['box', 0, 0.45, 0, 0.5, 0.6, 0.5], ['ball', 0, 0.95, 0, 0.22]],
   29: [['ring', 0, 0.15, 0, 2, 0.15, true], ['ball', 2, 0.45, 0, 0.3], ['box', 0, 0.9, 0, 0.5, 1.8, 0.5]],
   30: [['box', -2, 0.6, 0, 0.3, 1.2, 4], ['box', 2, 0.6, 0, 0.3, 1.2, 4], ['box', 0, 0.6, -2, 4, 1.2, 0.3], ['box', 0.5, 0.6, 0.4, 2.5, 1.2, 0.3], ['box', -0.8, 0.6, -0.8, 0.3, 1.2, 1.6]],
   31: [...row(5, 0, (x, k) => ['box', k === 3 ? 0.35 : 0, 0.3 + k * 0.6, 0, 1.2, 0.55, 1.2, k === 3 ? 18 : 0])],
   32: ringLock(),
 }
-// the lessons with a real machine (Act 1, Run 10's 5 to 10, Run 11's 11 to 16, Run 12's 17 to 22): their holograms fade as the machine turns solid
-export const REAL = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22])
+// the lessons with a real machine (Act 1, Run 10's 5 to 10, Run 11's 11 to 16, Run 12's 17 to 22, Run 13's 23 to 27): their holograms fade as the machine turns solid
+export const REAL = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27])
 
 // The height of a shape (meters), for the rising edge of its hologram.
 export function shapeHeight(parts) {

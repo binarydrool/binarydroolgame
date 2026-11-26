@@ -12,7 +12,7 @@ import config from '../src/game.config.js'
 import { makeSectors } from '../src/sectors/sectors.js'
 import { groundAt } from '../src/world/ground.js'
 import { createTrace, traceBeam } from '../src/beam/beam.js'
-import { BRANCH_IDS, MIRRORS, OPEN_TURN, RUN10, STOPS, branchLayouts, branchLegs, endStop, makeBranch, prismPoint, setOpen } from '../src/beam/branch.js'
+import { BRANCH_IDS, MIRRORS, OPEN_TURN, RELAYS, RUN10, STOPS, branchLayouts, branchLegs, endStop, makeBranch, prismPoint, setOpen } from '../src/beam/branch.js'
 import { allBeamLegs, beamLegs, legDistance } from '../src/beam/legs.js'
 import { BRANCH_LANDED, LEVELS, createBranchMachine, skipToAct2, solveLevel, stepBranch, syncBranch } from '../src/levels/act2.js'
 import { freshAct2, freshProgress, lockLoop, parseSave, serialize } from '../src/progress/progress.js'
@@ -154,19 +154,21 @@ test('the branch: it leaves the prism (in the loop\'s last leg, east of the Swit
     for (let i = 0; i < STOPS.length; i++) setOpen(b, i, i < k)
     traceBeam(b.world, b.laser, tr)
     assert.equal(STOPS[endStop(b, tr)], STOPS[k], `with ${k} stops open it ends at ${STOPS[k]}'s receiver`)
-    assert.deepEqual(tr.bounced.slice(0, tr.nBounced).map((c) => c.id), MIRRORS.slice(0, k).map((m) => `${m} mirror`))
+    // (Run 13: The Cipher's fixed relay mirror comes right after its own)
+    assert.deepEqual(tr.bounced.slice(0, tr.nBounced).map((c) => c.id), b.chain.slice(0, k + (k > STOPS.indexOf('Q') ? 1 : 0)).map((c) => c.id))
     assert.equal(tr.nPassed, 0, 'it never runs through the Gate column')
   }
   // each mirror's open turn is the only one of its 16 that sends its leg on
   for (let i = 0; i < STOPS.length; i++) setOpen(b, i, true)
   MIRRORS.forEach((key, i) => {
     const c = b.cubes[key]
+    const ci = b.chain.indexOf(c)
     const good = []
     for (let t = 0; t < 16; t++) {
       c.turn = t
       traceBeam(b.world, b.laser, tr)
-      const next = MIRRORS[i + 1]
-      if ((next && tr.nBounced > i + 1 && tr.bounced[i + 1] === b.cubes[next]) || (tr.nBounced === i + 1 && endStop(b, tr) === i + 1)) good.push(t)
+      const next = b.chain[ci + 1]
+      if ((next && tr.nBounced > ci + 1 && tr.bounced[ci + 1] === next) || (!next && tr.nBounced === ci + 1 && endStop(b, tr) === i + 1)) good.push(t)
     }
     c.turn = OPEN_TURN
     assert.deepEqual(good, [OPEN_TURN], `${key}: one right turn`)
@@ -178,8 +180,8 @@ test("the branch's legs: clear of the Gate, the machines, the crystals and Act 1
   const act1 = beamLegs()
   const BY = config.branch.height
   const lays = branchLayouts()
-  assert.equal(legs.length, STOPS.length) // (Run 11: on round Ring 2 to Doors; its new legs: test/run11.test.js)
-  for (const [n, g] of legs.entries()) {
+  assert.equal(legs.length, STOPS.length + RELAYS.length) // (Run 11: on round Ring 2 to Doors; its new legs: test/run11.test.js; Run 13's, The Cipher's relay too: test/run13.test.js)
+  for (const [n, g] of legs.slice(0, STOPS.indexOf('Q') + 1).entries()) {
     // the Gate: far from its column (Rings 1 and 2: over 100 m; Run 12's Ring 3 chords pass 99 m out, test/run12.test.js)
     assert.ok(legDistance([g], 0, 0) > 90)
     // Act 1's legs: never crossing them (only the prism stands in one)
