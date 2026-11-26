@@ -17,10 +17,29 @@ uniform vec3 uFogGold;
 uniform float uFogDensity;
 uniform float uFogGate;
 uniform float uPulse;
+uniform vec3 uHorizonC;
+uniform vec4 uHorizon;   // strength, width (m), height (0..1), unused
+uniform vec2 uHorizonFade;
+// the Gate's faint glow over the horizon, seen from anywhere on the disc:
+// a soft pillar of light in the Gate's direction, narrower the further you are
+vec3 gateHorizon(vec3 dir) {
+  vec2 toG = -cameraPosition.xz;
+  float dG = length(toG);
+  float far = smoothstep(uHorizonFade.x, uHorizonFade.y, dG);
+  if (far <= 0.0) return vec3(0.0);
+  float h = length(dir.xz);
+  float side = h > 1e-4 ? (dir.x * toG.y - dir.z * toG.x) / (h * dG) : 1.0; // sine of the angle off the Gate
+  float ahead = h > 1e-4 ? dot(dir.xz, toG) / (h * dG) : 0.0;
+  float w = uHorizon.y / dG;                                                   // its half width (radians)
+  float across = exp(-(side * side) / (w * w)) * step(0.0, ahead);
+  float up = exp(-max(dir.y + 0.02, 0.0) / max(uHorizon.z, 0.01) * 2.5) * smoothstep(-0.12, 0.0, dir.y);
+  return uHorizonC * across * up * uHorizon.x * far * (0.85 + 0.15 * uPulse);
+}
 vec3 waterColor(vec3 dir) {
   float y = dir.y;
-  return y > 0.0 ? mix(uWaterHorizon, uWaterTop, pow(clamp(y, 0.0, 1.0), 0.65))
-                 : mix(uWaterHorizon, uWaterBottom, pow(clamp(-y, 0.0, 1.0), 0.5));
+  vec3 c = y > 0.0 ? mix(uWaterHorizon, uWaterTop, pow(clamp(y, 0.0, 1.0), 0.65))
+                   : mix(uWaterHorizon, uWaterBottom, pow(clamp(-y, 0.0, 1.0), 0.5));
+  return c + gateHorizon(dir);
 }
 // how much fog lies between the camera and a point (0 = none, 1 = all fog)
 float fogAmount(float dist) {
@@ -51,6 +70,9 @@ export function makeWaterUniforms() {
     uFogDensity: { value: w.fog.density },
     uFogGate: { value: w.fog.gateGlow },
     uPulse: { value: 1 },
+    uHorizonC: { value: new Color(w.horizonGlow.color) },
+    uHorizon: { value: [w.horizonGlow.strength, w.horizonGlow.width, w.horizonGlow.height, 0] },
+    uHorizonFade: { value: [w.horizonGlow.fadeFrom, w.horizonGlow.fadeTo] },
   }
 }
 

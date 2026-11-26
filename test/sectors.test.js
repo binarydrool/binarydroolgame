@@ -25,7 +25,7 @@ import {
 } from '../src/sectors/geometry.js'
 import { applyStates, makeSectors, statesMode } from '../src/sectors/sectors.js'
 import { distanceToSector } from '../src/sectors/nearby.js'
-import { buildLadder, dividerFor } from '../src/engine/loop.js'
+import { dividerFor } from '../src/engine/loop.js'
 
 const sectors = makeSectors()
 const close = (a, b, eps = 1e-9) => Math.abs(a - b) <= eps
@@ -241,11 +241,4 @@ test('frame pacing: draw every Nth refresh so frames stay evenly spaced', () => 
   assert.equal(dividerFor(60, 30), 2)
   assert.equal(dividerFor(120, 30), 4)
   assert.equal(dividerFor(90, 60), 1)
-  const ladder = buildLadder()
-  if (config.performance.quality === 'auto') {
-    assert.deepEqual(
-      ladder.map((s) => `${s.level}@${s.fps}`),
-      ['high@60', 'medium@60', 'low@60', 'low@30'],
-    )
-  }
 })

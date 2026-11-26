@@ -1,4 +1,5 @@
 import config from '../game.config.js'
+import { buildLadder } from './ladder.js'
 
 // THE FRAME LOOP: one requestAnimationFrame loop for the whole page. Every
 // 3D canvas (the painted frame, the world) registers here and is drawn on the
@@ -11,30 +12,25 @@ import config from '../game.config.js'
 // late frame by however many refreshes really passed), so motion is smooth
 // and runs on real elapsed time.
 //
-// Quality ladder (performance.quality = 'auto'): high → medium → low at 60
-// fps, and only then low at 30 fps. A step down when frames stay slow for
-// dropAfterSeconds. A step up only after a long smooth stretch, on trial:
-// if it gets slow again soon, it is undone and that step waits much longer
-// next time (and after a few failures it is never tried again).
+// Quality ladder (performance.quality = 'auto', steps in ladder.js): the
+// draw resolution first (1.5x → 1.25x → 1x → 0.85x of CSS pixels, never
+// above the screen's own), then the effects (high → medium → low), and
+// only then low at 30 fps. It starts on a step picked from the GPU (gpu.js).
+// A second is slow when too many frames missed their beat (took 2+
+// refreshes) or the frame rate is under dropBelowFps; dropAfterSeconds of
+// slow seconds in a row → a step down. A single stall (a shader compiling)
+// is left out of the count, never the whole second. A step up only after a
+// long smooth stretch, on trial: if it gets slow again soon, it is undone
+// and that step waits much longer next time (and after a few failures it
+// is never tried again).
 //
 // The clock is wrapped back by whole 300 s loops when that can't be seen
 // (the tab coming back, the map opening) so shader times stay small.
 // Nothing runs while the tab is hidden, or when no canvas wants frames.
 
 const P = config.performance
-const LEVELS = ['high', 'medium', 'low']
 const LOOP_SECONDS = 300 // the clock wraps by whole multiples of this (the gate pulse, orb float and caustics all loop on it)
-
-export function buildLadder() {
-  const q = P.quality
-  if (q !== 'auto') return [{ level: LEVELS.includes(q) ? q : 'high', fps: P.targetFps }]
-  return [
-    { level: 'high', fps: P.targetFps },
-    { level: 'medium', fps: P.targetFps },
-    { level: 'low', fps: P.targetFps },
-    { level: 'low', fps: P.fallbackFps },
-  ]
-}
+const SCREEN_DPR = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1
 
 // How many refreshes per drawn frame, for a target rate on this screen.
 // 60 Hz → 1, 120 Hz → 2, 144 Hz → 2 (72 fps, still even), 90 Hz → 1.
@@ -42,7 +38,7 @@ export function dividerFor(refreshHz, fps) {
   return Math.max(1, Math.floor(refreshHz / fps + 0.25))
 }
 
-const ladder = buildLadder()
+const ladder = buildLadder(P, SCREEN_DPR)
 const drivers = new Set()
 const listeners = new Set()
 const stepListeners = new Set()
@@ -57,6 +53,14 @@ export const pace = {
   ladder,
   targetFps: ladder[0].fps,
   level: ladder[0].level,
+  scale: ladder[0].scale, // the draw resolution (device pixels per CSS pixel)
+  dpr: SCREEN_DPR, // the screen's own pixel ratio
+  missed: 0, // share of frames that missed their beat, last second
+  stalls: 0, // single long stalls left out of the judging, in total
+  gpu: '', // the GPU name the browser reports (gpu.js)
+  gpuKind: 'unknown',
+  drawW: 0, // the world's real drawn size in pixels (World.jsx)
+  drawH: 0,
   fps: 0, // drawn frames per second, last second
   jitterMs: 0, // how uneven the gaps between frames are (standard deviation)
   even: 1, // share of frames that arrived right on their beat
@@ -81,7 +85,6 @@ const rafGaps = []
 const drawGaps = []
 let pendingSlow = 0
 let known = false // the refresh has been measured once
-let maxGap = 0 // the longest gap between frames in this judging window
 
 function anyWants() {
   for (const d of drivers) if (d.wants()) return true
@@ -89,16 +92,27 @@ function anyWants() {
 }
 
 function setDivider() {
+  const before = pace.divider
   pace.targetFps = ladder[pace.step].fps
   pace.level = ladder[pace.step].level
+  pace.scale = ladder[pace.step].scale
   pace.divider = dividerFor(pace.refreshHz, pace.targetFps)
+  return pace.divider !== before
+}
+
+// The step to start on (picked from the GPU before anything draws).
+export function startAt(i) {
+  pace.step = Math.max(0, Math.min(ladder.length - 1, i))
+  setDivider()
 }
 
 // The screen's refresh, from the gaps between rAF calls: the fastest
 // steady cluster. A faster refresh is believed at once (rAF can't beat the
-// screen). A slower one only if it holds for about 3 s and is a real screen
-// rate (47 Hz or more): a slow GPU doesn't fool it into thinking the screen
-// itself is slow.
+// screen). A slower one only if it holds for about 3 s, is a real screen
+// rate (47 Hz or more) AND is as tight as a real screen's beat (the gaps
+// within 0.5% of each other): a GPU that steadily needs 20 ms a frame is
+// not a 50 Hz screen. Small re-estimates never go below 47 Hz and never
+// restart the grace period (only a change of the draw divider does).
 function sampleRefresh(gap) {
   if (gap <= 2 || gap > 100) return
   rafGaps.push(gap)
@@ -116,11 +130,15 @@ function sampleRefresh(gap) {
   }
   if (n < 8) return
   const est = sum / n
+  let v = 0
+  for (const g of sorted) if (Math.abs(g - p20) < p20 * 0.12) v += (g - est) * (g - est)
+  const tight = Math.sqrt(v / n) < est * 0.005
   const cur = pace.refreshMs
-  if (est < cur * 0.94 || Math.abs(est - cur) < cur * 0.06) {
+  if (1000 / est < 47) pendingSlow = 0
+  else if (est < cur * 0.94 || Math.abs(est - cur) < cur * 0.06) {
     pendingSlow = 0
     adoptRefresh(est)
-  } else if (1000 / est >= 47) {
+  } else if (tight) {
     if (++pendingSlow >= 4) {
       pendingSlow = 0
       adoptRefresh(est)
@@ -129,16 +147,17 @@ function sampleRefresh(gap) {
 }
 
 function adoptRefresh(ms) {
-  const changed = Math.abs(ms - pace.refreshMs) > pace.refreshMs * 0.06
   known = true
   pace.refreshMs = ms
   pace.refreshHz = 1000 / ms
-  setDivider()
-  if (changed) grace()
+  if (setDivider()) grace()
 }
 
+// Hold the judging for a moment (after a change or a pause). Counted on
+// the same clock as the frames (the rAF timestamps), so the two never drift.
 export function grace(seconds = P.graceSeconds) {
-  graceUntil = Math.max(graceUntil, performance.now() + seconds * 1000)
+  const base = lastRaf >= 0 ? lastRaf : performance.now()
+  graceUntil = Math.max(graceUntil, base + seconds * 1000)
   slowFor = 0
   smoothFor = 0
 }
@@ -154,38 +173,51 @@ function setStep(i, now) {
 }
 
 // Once a second: the real frame rate, how even it is, and the ladder.
+// Missed beats are counted directly: a frame that took 1.5 beats or more
+// (the beat = one refresh, or N on a fast screen) missed at least one.
+// A single stall over hitchMs is left out of the numbers (and the second
+// is judged on the rest), so one compile can't hide a slow machine.
 function judge(now) {
   const secs = (now - winStart) / 1000
-  const fps = winFrames / secs
+  pace.fps = winFrames / secs
   winStart = now
   winFrames = 0
-  pace.fps = fps
   const beat = pace.refreshMs * pace.divider
-  if (drawGaps.length > 2) {
-    let m = 0
-    for (const g of drawGaps) m += g
-    m /= drawGaps.length
-    let v = 0
-    let on = 0
-    for (const g of drawGaps) {
-      v += (g - m) * (g - m)
-      if (Math.abs(g - beat) < pace.refreshMs * 0.5) on++
+  let n = 0
+  let total = 0
+  let missed = 0
+  let on = 0
+  let stall = 0
+  for (const g of drawGaps) {
+    if (g > P.hitchMs) {
+      stall++
+      continue
     }
-    pace.jitterMs = Math.sqrt(v / drawGaps.length)
-    pace.even = on / drawGaps.length
+    n++
+    total += g
+    if (g >= beat * 1.5) missed++
+    if (Math.abs(g - beat) < pace.refreshMs * 0.5) on++
+  }
+  if (n > 2) {
+    const m = total / n
+    let v = 0
+    for (const g of drawGaps) if (g <= P.hitchMs) v += (g - m) * (g - m)
+    pace.jitterMs = Math.sqrt(v / n)
+    pace.even = on / n
+    pace.missed = missed / n
   }
   drawGaps.length = 0
-  const hitch = maxGap > 250 // one long stall (a shader compiling): not a slow machine
-  maxGap = 0
-  if (ladder.length < 2 || now < graceUntil || hitch) return
+  pace.stalls += stall
+  if (ladder.length < 2 || now < graceUntil || total < 400) return
+  const fps = (n * 1000) / total // the rate without the stall
   const expected = pace.refreshHz / pace.divider
-  const slow = fps < expected * (P.dropBelowFps / 60)
+  const slow = fps < expected * (P.dropBelowFps / 60) || missed / n > P.missedBeatShare
   if (slow) {
-    slowFor += secs
+    slowFor += total / 1000
     smoothFor = 0
   } else {
     slowFor = 0
-    smoothFor = fps >= expected * 0.97 ? smoothFor + secs : 0
+    smoothFor = fps >= expected * 0.97 && missed / n < P.missedBeatShare * 0.25 ? smoothFor + total / 1000 : 0
   }
   if (trial && now > trial.until) trial = null // it held: keep it
   if (slowFor >= P.dropAfterSeconds && pace.step < ladder.length - 1) {
@@ -210,7 +242,6 @@ function draw(now, ms) {
   if (pace.time > P.rebaseForceSeconds) rebase(true)
   for (const d of drivers) if (d.wants()) d.tick(pace.time, dt)
   if (lastDraw >= 0) {
-    maxGap = Math.max(maxGap, now - lastDraw)
     drawGaps.push(now - lastDraw)
     if (drawGaps.length > 240) drawGaps.shift()
   }

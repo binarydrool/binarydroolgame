@@ -8,4 +8,6 @@ export const live = {
   mapOpen: false,
   lockMouse: null, // locks the mouse (set by Player.jsx; a click handler)
   near: null, // { full: [ids], cheap: [ids] }: the sectors near you (World → SectorLod, 4 times a second)
+  landing: { x: 0, z: 10 }, // where the glide set you down (Player.jsx), for ?dev's jump to the Gate
+  teleport: null, // ?dev: { x, z, yaw } — Player.jsx moves you there on its next frame
 }

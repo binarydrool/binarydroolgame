@@ -4,31 +4,39 @@ import Frame from './frame/Frame.jsx'
 import World from './world/World.jsx'
 import PerfMeter from './engine/PerfMeter.jsx'
 import { levelSettings } from './engine/quality.js'
-import { after, grace, onStep, pace, rebase } from './engine/loop.js'
+import { after, grace, onStep, pace, rebase, startAt } from './engine/loop.js'
+import { startStepFor } from './engine/ladder.js'
+import { probeGpu } from './engine/gpu.js'
 import { live } from './engine/live.js'
+import { DEV } from './engine/dev.js'
+import { wakeAudio } from './engine/sound.js'
 import { glide, solveStart } from './opening/align.js'
-import { sectorsForVisit } from './sectors/sectors.js'
+import { applyStates, makeSectors, statesMode } from './sectors/sectors.js'
+import { applyProgress } from './progress/progress.js'
+import { useProgress } from './progress/store.js'
 import { FullMap, LegendMap } from './map/Maps.jsx'
+import DevPanel from './DevPanel.jsx'
 
 // The whole page, in three phases:
-//  'frame' — the painted portal frame. The 3D world loads underneath it and
-//            draws a couple of frames to get ready, then rests. Once it is
-//            ready the painting holds for opening.autoStartDelay, then the
-//            glide starts on its own (a click or any key starts it sooner).
+//  'frame' — the painted portal frame. The 3D world loads underneath it,
+//            builds every shader and draws a few frames to get ready, then
+//            rests. Once it is ready the painting holds for
+//            opening.autoStartDelay, then the glide starts on its own (a
+//            click or any key starts it sooner).
 //  'glide' — both draw for about 2.5 s: the camera glides into his eyes and
 //            the painting melts into the live world (World → Player.jsx).
-//  'world' — the painting is gone; you walk the disc. "click to look around"
-//            shows until the first click (browsers lock the mouse only after
-//            a click). The legend map sits bottom right; M opens the full map.
+//  'world' — you walk the disc. "click to look around" shows until the
+//            first click (browsers lock the mouse only after a click). The
+//            legend map sits bottom right; M opens the full map. The painted
+//            frame stays asleep (hidden, not drawn) until a quiet moment (the
+//            map opening or the tab hidden), so letting it go never stutters.
 // Too small a window shows a note and nothing draws.
-function hasWebGL() {
-  try {
-    const c = document.createElement('canvas')
-    return !!(c.getContext('webgl2') || c.getContext('webgl'))
-  } catch {
-    return false
-  }
-}
+//
+// At start the GPU is asked for once (gpu.js): its kind picks the quality
+// ladder's starting step (weak built-in graphics start at a lower resolution).
+
+const PREVIEW = typeof location !== 'undefined' ? statesMode(location.search) : 'normal'
+const BASE_SECTORS = makeSectors()
 
 function useTooSmall() {
   const test = () => window.innerWidth < config.performance.minWidth || window.innerHeight < config.performance.minHeight
@@ -45,7 +53,14 @@ function useTooSmall() {
 const MODIFIER = new Set(['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Fn'])
 
 export default function App() {
-  const [webgl] = useState(hasWebGL)
+  const [gpu] = useState(() => {
+    const g = probeGpu()
+    pace.gpu = g.renderer || 'not reported'
+    pace.gpuKind = g.kind
+    startAt(startStepFor(pace.ladder, g.kind, config.performance))
+    return g
+  })
+  const webgl = gpu.webgl
   const [phase, setPhase] = useState('frame')
   const [step, setStep] = useState(pace.step)
   const [frameReady, setFrameReady] = useState(false)
@@ -54,9 +69,11 @@ export default function App() {
   const [locked, setLocked] = useState(false)
   const [everLocked, setEverLocked] = useState(false)
   const [mapOpen, setMapOpen] = useState(false)
-  const [sectors] = useState(() => sectorsForVisit())
+  const [frameGone, setFrameGone] = useState(false)
+  const progress = useProgress()
+  const sectors = useMemo(() => (PREVIEW !== 'normal' ? applyStates(BASE_SECTORS.map((s) => ({ ...s })), PREVIEW) : applyProgress(BASE_SECTORS, progress)), [progress])
   const small = useTooSmall()
-  const level = pace.ladder[step].level
+  const { level, scale } = pace.ladder[step]
   const quality = useMemo(() => levelSettings(level), [level])
 
   useEffect(() => onStep(setStep), [])
@@ -70,6 +87,16 @@ export default function App() {
   const onLock = useCallback((v) => {
     setLocked(v)
     if (v) setEverLocked(true)
+  }, [])
+
+  // sound may only start after a click or a key
+  useEffect(() => {
+    window.addEventListener('pointerdown', wakeAudio)
+    window.addEventListener('keydown', wakeAudio)
+    return () => {
+      window.removeEventListener('pointerdown', wakeAudio)
+      window.removeEventListener('keydown', wakeAudio)
+    }
   }, [])
 
   // the auto start: once the world is ready, hold the painting, then go
@@ -136,8 +163,17 @@ export default function App() {
     if (mapOpen) {
       if (document.pointerLockElement) document.exitPointerLock?.()
       rebase() // a moment nobody watches the world: wrap the clock if it's due
+      setFrameGone(true) // ...and let the sleeping painted frame go
     }
   }, [mapOpen])
+
+  // the tab hidden is another quiet moment to let the painted frame go
+  useEffect(() => {
+    if (phase !== 'world' || frameGone) return
+    const onVis = () => document.hidden && setFrameGone(true)
+    document.addEventListener('visibilitychange', onVis)
+    return () => document.removeEventListener('visibilitychange', onVis)
+  }, [phase, frameGone])
 
   // one click outside the open map closes it and locks the mouse again
   const closeMapAndLook = useCallback(() => {
@@ -145,6 +181,27 @@ export default function App() {
     live.mapOpen = false
     live.lockMouse?.()
   }, [])
+
+  // ?dev: clicking a sector on a map drops you there, facing the Gate
+  // (the Gate area: the landing spot)
+  const jump = useCallback((s) => {
+    let x = live.landing.x
+    let z = live.landing.z
+    if (s.ring > 0) {
+      const r = Math.hypot(s.center.x, s.center.z)
+      const k = Math.max(0, r - config.dev.dropOffset) / r
+      x = s.center.x * k
+      z = s.center.z * k
+    }
+    live.teleport = { x, z, yaw: Math.atan2(x, z) }
+  }, [])
+  const jumpFromFullMap = useCallback(
+    (s) => {
+      jump(s)
+      closeMapAndLook()
+    },
+    [jump, closeMapAndLook],
+  )
 
   if (!webgl) {
     return (
@@ -165,14 +222,16 @@ export default function App() {
       {frameReady && (
         <World
           quality={quality}
+          scale={scale}
           sectors={sectors}
+          progress={progress}
           running={worldRunning}
           onReady={onWorldReady}
           onGlideDone={onGlideDone}
           onLock={onLock}
         />
       )}
-      {phase !== 'world' && <Frame quality={quality} running={frameRunning} onReady={onFrameReady} />}
+      {(phase !== 'world' || !frameGone) && <Frame quality={quality} scale={scale} running={frameRunning} asleep={phase === 'world'} onReady={onFrameReady} />}
       {inWorld && !locked && !mapOpen && (
         <div className={`controls-hint ${everLocked ? 'is-short' : ''}`}>
           {everLocked ? (
@@ -180,15 +239,16 @@ export default function App() {
           ) : (
             <>
               <span>click to look around</span>
-              <span>W A S D or arrows to walk · Shift to hurry · M for the map</span>
+              <span>W A S D or arrows to walk · Shift to hurry · E to use · M for the map</span>
               <span>Esc frees the mouse</span>
             </>
           )}
         </div>
       )}
       {inWorld && locked && <div className="crosshair" aria-hidden="true" />}
-      {inWorld && <LegendMap sectors={sectors} hidden={mapOpen} />}
-      {inWorld && mapOpen && <FullMap sectors={sectors} onClose={() => setMapOpen(false)} onLook={closeMapAndLook} />}
+      {inWorld && <LegendMap sectors={sectors} hidden={mapOpen} onPick={DEV ? jump : null} />}
+      {inWorld && mapOpen && <FullMap sectors={sectors} gems={progress.gems} onClose={() => setMapOpen(false)} onLook={closeMapAndLook} onPick={DEV ? jumpFromFullMap : null} />}
+      {DEV && inWorld && <DevPanel sectors={sectors} />}
       {small && (
         <div className="note">
           <p>Make the window bigger</p>

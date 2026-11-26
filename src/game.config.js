@@ -100,8 +100,20 @@ const config = {
 
     fog: {
       color: SEA_FOG, // what distance fades into
-      density: 0.045, // thicker = things fade sooner (0.03 = clear water, 0.07 = murky)
+      density: 0.036, // thicker = things fade sooner (0.03 = clear water, 0.07 = murky). Run 3: 20% thinner than 0.045
       gateGlow: 0.55, // how much the gate's gold tints the fog around it
+    },
+
+    // A faint glow over the horizon in the Gate's direction, seen from
+    // anywhere on the disc (so you can always find the center). Part of the
+    // water color itself, so fogged things along that line glow the same.
+    horizonGlow: {
+      color: '#f2b84b', // warm gold, like the Gate
+      strength: 0.09, // how bright at its middle (0 = off; it's added light)
+      width: 7, // how wide it looks (meters at the Gate, so it narrows as you walk away)
+      height: 0.35, // how high it reaches above the horizon (0 to 1: share of straight up)
+      fadeFrom: 30, // it starts showing this far from the Gate's center (meters)...
+      fadeTo: 60, // ...and is fully there from here (nearer, you see the real Gate)
     },
 
     // The water above and around: a soft gradient behind everything.
@@ -119,6 +131,15 @@ const config = {
       rippleSize: 1.6, // meters between ripples
       dunes: 0.35, // the slow rolling mounds (meters tall)
       caustics: 0.75, // the moving light patterns on the sand (0 = none, 1 = strong)
+      causticsSharpness: 6, // how thin the caustic lines are up close (8 = very thin; lower = softer, calmer)
+      causticsSoftFar: 2.5, // ...and far away, where thin lines would flicker (they soften toward this)
+      causticsReach: 30, // caustics fade out by this distance (meters)
+      grain: 0.12, // a soft fine grain in the sand (0 = none); it fades out before it could flicker
+      sparkle: 0.45, // soft gold glints near the Gate (0 = none)
+      sparkleSize: 0.035, // a glint's radius (meters)
+      sparkleCount: 0.07, // share of little sand cells that hold a glint (0 to 1: few)
+      sparkleReach: 7, // glints fade out by this distance from you (meters)
+      rippleReach: 40, // ripples fade out by this distance (meters), and sooner when a pixel is too coarse for them
       causticsSpeed: 1, // how fast they wobble (at 1 their pattern loops every 300 s, so the long-run time wrap never shows)
       causticsSize: 3.2, // meters across one light cell
       causticsColor: '#ffe2a0', // warm sunlight
@@ -136,10 +157,19 @@ const config = {
       speed: 1, // how fast the clouds churn
       swirl: 1, // how much the clouds twist
       painted: 0.75, // how much of the painted clouds from the picture show through (0 = all live clouds)
+      // Which part of the painting's gate is used on the column (percent of
+      // the picture): only the cloud body, never the gate's bright edges,
+      // the water surface and light streaks at its top, or the sand at its foot.
+      paintCrop: { left: 39, right: 59.6, top: 11, bottom: 79 },
+      paintBlur: 1.6, // the painted clouds are softened this much (mip levels: 0 = sharp; 1.5 = smooth, no JPEG blocks)
+      paintFadeUp: [0.55, 0.92], // the painted clouds fade into live clouds between these shares of their height
+      paintFadeSide: [0.62, 0.95], // ...and toward the column's sides (share of the way from the front to the side)
       pulseSeconds: 6, // the gate breathes brighter and dimmer every N seconds (shared with the orb and the sand glow)
       pulseAmount: 0.18, // how much it breathes
       rim: 1.4, // the bright edge light where the column turns away from you
       drips: 1, // glowing drips sliding down its edges (0 = none)
+      dripLanes: 40, // how many drip lanes go around the column
+      dripSpeed: 0.45, // how fast they slide down
       topFade: 45, // the column fades into the water this far up (meters)
     },
 
@@ -150,6 +180,9 @@ const config = {
       coreColor: '#fffaf0', // the white-hot middle
       glow: 1.3, // brightness
       throughCloud: 0.7, // how much of it shows through the column's clouds (0 = hidden, 1 = fully)
+      throughSoftness: 0.45, // how softly that window fades out (smaller = wider, softer)
+      ring: 0.6, // the bright ring at the orb's edge (Run 2 was 1.1)
+      ringSharpness: 8, // how thin that ring is (Run 2 was 18: a hard line)
       floatAmount: 0.25, // how far it bobs (meters)
       floatSeconds: 5, // one bob takes this long
     },
@@ -222,11 +255,20 @@ const config = {
   performance: {
     targetFps: 60, // frames per second while things run well (never more)
     fallbackFps: 30, // the last step of the ladder: low quality at this rate (still evenly paced)
-    maxPixelRatio: 1.5, // sharpness cap on retina screens (1 = fastest, 2 = sharpest)
-    effectsResolution: 0.5, // the glow (bloom) is worked out at this fraction of the screen size
-    quality: 'auto', // 'auto' = start high and step down by itself if frames drop. Or force 'high', 'medium', 'low'
-    dropBelowFps: 52, // a step down when the frame rate stays under this (at a 60 target; scaled for 30)...
-    dropAfterSeconds: 2, // ...for this long
+    // The draw resolution comes first on the ladder: device pixels per CSS
+    // pixel (never above the screen's own; 2 on a retina Mac). Each step down
+    // draws fewer pixels before any effect is cut.
+    renderScales: [1.5, 1.25, 1, 0.85],
+    // Where the ladder starts, by the GPU the browser reports (gpu.js): the
+    // render scale to start at. Weak = Intel and other built-in graphics;
+    // unknown = a name we can't read (Safari says "Apple GPU" for all).
+    gpuStart: { strong: 1.5, unknown: 1.25, weak: 1 },
+    effectsResolution: 0.5, // the glow (bloom) is worked out at this fraction of the drawn size
+    quality: 'auto', // 'auto' = the ladder steps by itself. Or force 'high', 'medium', 'low'
+    dropBelowFps: 52, // a second is slow when the frame rate is under this (at a 60 target; scaled for 30)...
+    missedBeatShare: 0.15, // ...or when more than this share of its frames missed their beat (took 2+ refreshes)
+    dropAfterSeconds: 2, // this many slow seconds in a row → one step down
+    hitchMs: 250, // a single frame longer than this (a stall) is left out of the judging; the rest of that second still counts
     graceSeconds: 3, // after a quality change (or a pause), wait this long before judging again
     stepUpAfterSeconds: 90, // a step back up is tried only after this long fully smooth
     stepUpTrial: 12, // a step up that drops again within this many seconds is undone...
@@ -243,14 +285,82 @@ const config = {
   },
 
   // What each quality level does.
-  //  pixelRatio: sharpness. bloom: glow on/off. bloomLevels: glow softness.
+  //  (the draw resolution is its own ladder step: performance.renderScales)
+  //  bloom: glow on/off. bloomLevels: glow softness.
   //  detail: shader detail (2 = full, 1 = lighter, 0 = lightest).
   //  binary, bits, particles, columns, edges: share of those counts.
   //  sand: how finely the sand is cut into triangles (its ripples).
   qualityLevels: {
-    high: { pixelRatio: 1.5, bloom: true, bloomLevels: 5, detail: 2, binary: 1, bits: 1, sand: 200, particles: 1, columns: 1, edges: 1 },
-    medium: { pixelRatio: 1.25, bloom: true, bloomLevels: 4, detail: 1, binary: 0.65, bits: 0.55, sand: 140, particles: 0.5, columns: 0.65, edges: 0.6 },
-    low: { pixelRatio: 1, bloom: false, bloomLevels: 3, detail: 0, binary: 0.4, bits: 0.3, sand: 90, particles: 0.2, columns: 0.4, edges: 0.35 },
+    high: { bloom: true, bloomLevels: 5, detail: 2, binary: 1, bits: 1, sand: 200, particles: 1, columns: 1, edges: 1 },
+    medium: { bloom: true, bloomLevels: 4, detail: 1, binary: 0.65, bits: 0.55, sand: 140, particles: 0.5, columns: 0.65, edges: 0.6 },
+    low: { bloom: false, bloomLevels: 3, detail: 0, binary: 0.4, bits: 0.3, sand: 90, particles: 0.2, columns: 0.4, edges: 0.35 },
+  },
+
+  // ── FINDING YOUR WAY: the lantern lighthouse ─────────────────────────
+  // The lantern stands in Ring 1 slice 1 (sector 1), straight ahead across
+  // the Gate from where you land. Its light is a tall soft beam that blinks
+  // on the Gate's heartbeat and shows through most of the fog.
+  lighthouse: {
+    height: 34, // how tall the beam of light is (meters)
+    width: 2.6, // how wide it is at the bottom (meters)
+    color: '#ffd27a', // a lit slot (1)
+    startColor: '#bfe6ff', // the pale blue double flash that marks the start of a pattern
+    strength: 0.5, // how bright the beam is when lit (0 to 1; not too bright)
+    darkGlow: 0.08, // how much of it stays on when the slot is dark (so you still know where it is)
+    fogLeft: 0.12, // the beam sees the fog this much thinner (share of its density: 0 = ignores fog, 1 = normal), so it shows from the Gate (about half of it at 195 m)
+  },
+
+  // ── HOLOGRAMS: what a new or open sector shows before you walk in ─────
+  hologram: {
+    color: '#9fe6ff', // the glow
+    newColor: '#ffd27a', // a new sector's hologram glows gold
+    strength: 0.9, // brightness (0 to 1)
+    flicker: 0.35, // how much it flickers (0 = steady)
+    scanlines: 18, // bright bands per meter of height that slide up it
+    riseSeconds: 4, // how long it takes to rise out of the sand when it appears
+    solidSeconds: 1.2, // how long it takes to turn solid when you walk into it
+    enterRadius: 6, // walk this close to its middle (meters) and it turns solid
+    fogLeft: 0.15, // it sees the fog this much thinner (share of its density), so a new one shows from far away (about half of it at 150 m)
+    scale: 1, // size of the placeholder shapes
+    solidColor: '#6d6a5e', // a solid placeholder: plain stone
+  },
+
+  // ── USING THINGS: the center dot and what you look at ─────────────────
+  interact: {
+    reach: 3.2, // how far you can use things (meters)
+    key: 'e', // the use key (a click also works while looking around)
+    hoverGlow: 0.35, // how much a thing you can use glows when you look at it (0 to 1)
+    hz: 20, // how often what you look at is checked (times a second)
+  },
+
+  // ── LEVEL 1: THE LANTERN ─────────────────────────────────────────────
+  // The puzzle's rules are in src/levels/lantern.js (plain JavaScript).
+  lantern: {
+    beatSeconds: 0.75, // one heartbeat of the Gate (8 beats = one breath of the Gate's 6 s pulse)
+    learnBeats: 2, // Learn: each slot lasts this many beats (slow)
+    proveBeats: 1, // Prove: one slot per beat
+    masterBeats: 0.5, // Master: two slots per beat (double speed)
+    postHeight: 3.2, // the lantern post (meters)
+    stoneRadius: 0.42, // each flat stone (meters)
+    arcRadius: 5, // the stones stand in an arc this far in front of the lantern (meters)
+    arcDegrees: 84, // how wide the arc is (degrees)
+    litColor: '#ffc861', // a lit stone glows warm gold
+    stoneColor: '#4a4a46', // a dark stone
+    lampColor: '#ffd27a', // the lantern's lit flame
+    chime: 0.18, // the soft chime's loudness (0 = silent, 1 = loud)
+    flashSeconds: 1.2, // the stones flash this long when they match
+    masterPauseSeconds: 2.5, // after Prove, wait this long before Master's one showing
+  },
+
+  // ── ?dev: testing helpers (only with ?dev in the address) ─────────────
+  dev: {
+    dropOffset: 9, // a map jump lands you this far from a sector's middle, toward the Gate (its hologram or puzzle stands in the middle), facing the Gate
+  },
+
+  // ── SAVING ──────────────────────────────────────────────────────────
+  save: {
+    key: 'binarydroolgame.save', // the browser storage key (localStorage)
+    version: 1, // bump when the save's shape changes: an old save then starts a fresh game
   },
 
   // ── THE MAPS ─────────────────────────────────────────────────────────

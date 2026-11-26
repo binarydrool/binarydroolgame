@@ -132,11 +132,75 @@ body,
   z-index: 5;
   left: 50%;
   top: 50%;
-  width: 4px;
-  height: 4px;
-  margin: -2px 0 0 -2px;
+  width: 3px;
+  height: 3px;
+  margin: -1.5px 0 0 -1.5px;
   border-radius: 50%;
-  background: rgba(255, 241, 207, 0.55);
+  background: rgba(255, 241, 207, 0.4);
+  box-shadow: 0 0 4px rgba(255, 241, 207, 0.25);
+  pointer-events: none;
+  transition:
+    background 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+/* something you can use is under the dot */
+.crosshair.is-hot {
+  background: rgba(255, 214, 138, 0.9);
+  box-shadow: 0 0 8px rgba(255, 200, 97, 0.6);
+  transform: scale(1.5);
+}
+.frame.is-asleep {
+  display: none;
+}
+
+/* ?dev only */
+.dev-panel {
+  position: absolute;
+  z-index: 8;
+  left: 18px;
+  bottom: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(2, 20, 29, 0.78);
+  box-shadow: 0 0 0 1px rgba(255, 210, 122, 0.25);
+  font: 12px/1.3 var(--mono, monospace);
+  color: #d8e6e8;
+}
+.dev-panel b {
+  color: var(--gold, #ffd27a);
+  font-weight: 600;
+}
+.dev-panel button {
+  font: inherit;
+  padding: 4px 8px;
+  border: 1px solid rgba(255, 210, 122, 0.4);
+  border-radius: 5px;
+  background: rgba(255, 210, 122, 0.08);
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.dev-panel button:hover {
+  background: rgba(255, 210, 122, 0.2);
+}
+.dev-panel span {
+  opacity: 0.6;
+  max-width: 170px;
+}
+.legend-map.is-dev {
+  pointer-events: auto;
+}
+.is-dev .sec {
+  cursor: pointer;
+}
+.disc.is-dev .labels,
+.disc.is-dev .you,
+.disc.is-dev .disc-line,
+.disc.is-dev .disc-north {
   pointer-events: none;
 }
 @keyframes fade-in {

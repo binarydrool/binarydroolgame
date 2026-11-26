@@ -24,13 +24,20 @@ const num = (v) => Number(v).toFixed(4)
 const VERT = /* glsl */ `
 uniform float uDunes;
 varying vec3 vWorld;
+varying vec3 vNormal;
 ${NOISE}
+// the slow rolling mounds, flattened right at the gate's foot so the column stands cleanly
+float duneAt(vec2 xz) {
+  return (fbmN(xz * 0.045, 3) - 0.5) * 2.0 * uDunes * smoothstep(${config.world.gate.radius.toFixed(2)}, ${(config.world.gate.radius + 2.5).toFixed(2)}, length(xz));
+}
 void main() {
   vec4 wp = modelMatrix * vec4(position, 1.0);
-  // the slow rolling mounds, flattened right at the gate's foot so the column stands cleanly
-  float r = length(wp.xz);
-  float dunes = (fbmN(wp.xz * 0.045, 3) - 0.5) * 2.0 * uDunes;
-  wp.y += dunes * smoothstep(${config.world.gate.radius.toFixed(2)}, ${(config.world.gate.radius + 2.5).toFixed(2)}, r);
+  // a smooth normal from the mounds' own slope (not from the triangles:
+  // no facets, no blocky shading)
+  float e = 0.6;
+  vec2 g = vec2(duneAt(wp.xz + vec2(e, 0.0)) - duneAt(wp.xz - vec2(e, 0.0)), duneAt(wp.xz + vec2(0.0, e)) - duneAt(wp.xz - vec2(0.0, e))) / (2.0 * e);
+  vNormal = normalize(vec3(-g.x, 1.0, -g.y));
+  wp.y += duneAt(wp.xz);
   vWorld = wp.xyz;
   gl_Position = projectionMatrix * viewMatrix * wp;
 }
@@ -66,41 +73,65 @@ uniform vec3 uGateColor;
 uniform float uGateLight;
 uniform float uGateReach;
 uniform float uGateR;
+uniform vec2 uDetail;      // caustic iterations, caustic layers (by quality: uniforms, so a step never recompiles)
+uniform vec2 uCausticK;    // line sharpness near, far
+uniform float uCausticReach;
+uniform float uGrain;
+uniform vec4 uSparkle;     // strength, radius (m), share of cells, reach (m)
+uniform float uRippleReach;
 varying vec3 vWorld;
+varying vec3 vNormal;
 ${NOISE}
 ${WATER}
 #define TAU 6.28318530718
-// the portal's caustic (the classic tileable water caustic)
-float caustic(vec2 uv, float time) {
+// the portal's caustic (the classic tileable water caustic). 'sharp' sets
+// how thin its bright lines are: thinner up close, softer far away (thin
+// lines far away would be thinner than a pixel and flicker).
+float caustic(vec2 uv, float time, float sharp) {
   vec2 p = mod(uv * TAU, TAU) - 250.0;
   vec2 i = p;
   float c = 1.0;
   float inten = 0.005;
-  for (int n = 0; n < ITER; n++) {
+  int iter = int(uDetail.x);
+  for (int n = 0; n < 4; n++) {
+    if (n >= iter) break;
     float t = time * (1.0 - (3.5 / float(n + 1)));
     i = p + vec2(cos(t - i.x) + sin(t + i.y), sin(t - i.y) + cos(t + i.x));
     c += 1.0 / length(vec2(p.x / (sin(i.x + t) / inten), p.y / (cos(i.y + t) / inten)));
   }
-  c /= float(ITER);
+  c /= uDetail.x;
   c = 1.17 - pow(c, 1.4);
-  return pow(abs(c), 8.0);
+  return pow(abs(c), sharp);
 }
-// the fine ripples: long wavy ridges whose direction drifts across the floor
-// (worked out per pixel, so they stay crisp near you and never shimmer far away)
-float ripple(vec2 p) {
-  float warp = fbmN(p * 0.12 + 3.0, 2) * 6.0;
-  float r = sin(dot(p, vec2(0.83, 0.56)) * (6.2832 / uRippleSize) + warp);
-  r = 1.0 - abs(r);                       // sharper crests, rounder troughs
-  return (r - 0.5) * uRipple * (0.6 + 0.4 * vnoise(p * 0.2));
+// soft round glints: at most one per little cell, at a random spot in it,
+// each slowly breathing on its own beat (a whole number of breaths per 300 s,
+// so the clock's wrap never shows). Round and smooth: no squares, no snapping.
+float glints(vec2 p, float t, float px) {
+  float cellSize = 0.32;
+  vec2 cell = floor(p / cellSize);
+  float h = hash12(cell * 1.31 + 7.0);
+  if (h > uSparkle.z) return 0.0;
+  // its spot stays well inside the cell, so it is gone (smoothly) long before the cell's edge
+  vec2 at = (cell + 0.3 + 0.4 * vec2(hash12(cell + 3.1), hash12(cell + 9.7))) * cellSize;
+  float rad = max(uSparkle.y, px * 1.2);                      // never smaller than a pixel (no flicker)
+  float d = length(p - at) / rad;
+  float shape = exp(-d * d * 2.0) * (uSparkle.y / rad) * (uSparkle.y / rad);
+  float beats = 40.0 + floor(hash12(cell + 5.5) * 40.0);   // 40..79 breaths per 300 s (3.8 to 7.5 s each)
+  float tw = 0.5 + 0.5 * sin(t * TAU * beats / 300.0 + h * 50.0);
+  return shape * tw * tw * tw;
 }
 void main() {
-  // the mounds' slope, from how the surface changes across the screen
-  vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
-  if (n.y < 0.0) n = -n;
+  // the mounds' slope (smooth, from the vertex shader)
+  vec3 n = normalize(vNormal);
   float dist = length(vWorld - cameraPosition);
   vec2 p = vWorld.xz;
-  // tilt it by the ripples (fading them out with distance)
-  float rk = (1.0 - smoothstep(14.0, 40.0, dist)) * smoothstep(${config.world.gate.radius.toFixed(2)}, ${(config.world.gate.radius + 2.5).toFixed(2)}, length(p));
+  // meters per pixel here (worked out by every pixel: derivatives need that)
+  float px = max(length(fwidth(p)), 1e-4);
+  // tilt it by the ripples, fading them out with distance and before a
+  // pixel gets too coarse to show them (no moire shimmer far away)
+  float rk = (1.0 - smoothstep(uRippleReach * 0.35, uRippleReach, dist))
+           * (1.0 - smoothstep(uRippleSize * 0.08, uRippleSize * 0.22, px))
+           * smoothstep(${config.world.gate.radius.toFixed(2)}, ${(config.world.gate.radius + 2.5).toFixed(2)}, length(p));
   if (rk > 0.0) {
     float e = 0.04;
     float h0 = ripple(p);
@@ -125,10 +156,12 @@ void main() {
   float quiet = floorC.w;
   float pulse = mix(1.0, 0.3 + 0.7 * (0.5 + 0.5 * sin(uClock * uPulseW)), seamC.w);
 
-  // sand: brighter on the ridges, a fine grain, darker patches
-  float grain = hash12(floor(p * 60.0)) * 0.18 + vnoise(p * 7.0) * 0.12;
+  // sand: brighter on the ridges, a soft fine grain (smooth noise, faded out
+  // before it gets finer than a pixel, so it never sparkles or tiles), darker patches
+  float grain = (vnoise(p * 7.0) - 0.5) * uGrain * (1.0 - smoothstep(0.03, 0.08, px))
+              + (vnoise(p * 23.0) - 0.5) * uGrain * 0.8 * (1.0 - smoothstep(0.01, 0.03, px));
   float patches = smoothstep(0.25, 0.8, fbmN(p * 0.09 + 11.0, 2));
-  vec3 base = mix(uDark, uSand, clamp(0.25 + 0.5 * patches + grain, 0.0, 1.0));
+  vec3 base = mix(uDark, uSand, clamp(0.31 + 0.5 * patches + grain, 0.0, 1.0));
   // light from the surface above: ridges facing up are lit, slopes are shaded
   float sky = clamp(dot(n, normalize(vec3(0.25, 1.0, 0.35))), 0.0, 1.0);
   vec3 col = base * (0.10 + 0.30 * sky * sky);
@@ -139,12 +172,13 @@ void main() {
   // the moving caustic light (quieter in locked sectors)
   float t = uTime * ${num(CAUSTIC_RATE)} + 23.0;
   vec2 cuv = p / uCausticSize;
-#if CAUSTIC_LAYERS > 1
-  float c = caustic(cuv * 0.55, t) * 0.65 + caustic(cuv * 0.9 + 3.1, t * 0.8) * 0.45;
-#else
-  float c = caustic(cuv * 0.55, t);
-#endif
-  float near = 1.0 - smoothstep(8.0, 30.0, dist);          // far away it would only shimmer
+  float near = 1.0 - smoothstep(uCausticReach * 0.27, uCausticReach, dist);   // far away it would only shimmer
+  float sharp = mix(uCausticK.x, uCausticK.y, smoothstep(3.0, uCausticReach * 0.6, dist) * 0.7 + 0.3 * smoothstep(0.01, 0.05, px));
+  float c = 0.0;
+  if (near > 0.0) {
+    c = caustic(cuv * 0.55, t, sharp);
+    if (uDetail.y > 1.5) c = c * 0.65 + caustic(cuv * 0.9 + 3.1, t * 0.8, sharp) * 0.45;
+  }
   float calm = mix(1.0, uLockedCaustics, idx >= 0 ? quiet : 1.0);
   col += uCausticColor * clamp(c, 0.0, 1.5) * uCaustics * calm * (0.15 + 0.85 * sky) * 0.35 * near;
 
@@ -153,7 +187,6 @@ void main() {
 
   // the seams: ring circles and slice lines, a fine line and a soft halo,
   // fading out with distance from you (only worked out when near)
-  float px = max(length(fwidth(p)), 1e-4); // meters per pixel here (outside the branch: derivatives need every pixel)
   if (dist < uSeamReach) {
     float dS = 1e4;
     if (rr > GATE_R - RING_W * 0.5 && rr < EDGE + RING_W * 0.5) {
@@ -177,9 +210,10 @@ void main() {
   vec3 toGate = normalize(vec3(-p.x, 2.5, -p.y));
   float face = clamp(dot(n, toGate), 0.0, 1.0);
   float pool = exp(-(r - uGateR) / max(0.5, uGateReach)) * uGateLight * uPulse;
-  float sparkle = smoothstep(0.82, 1.0, hash12(floor(p * 25.0) + floor(uTime * 2.0))) * exp(-(r - uGateR) * 0.4);
   col += uGateColor * pool * (0.25 + 0.9 * face) * base * 2.2;
-  col += uGateColor * sparkle * 0.5 * uPulse;
+  // a few soft gold glints near the Gate, only close to you
+  float sk = uSparkle.x * exp(-(r - uGateR) * 0.4) * (1.0 - smoothstep(uSparkle.w * 0.5, uSparkle.w, dist));
+  if (sk > 0.002) col += uGateColor * glints(p, uClock, px) * sk * uPulse;
   col += uGateColor * exp(-(r - uGateR) * 1.6) * 0.5 * uPulse;   // the bright seam where the column meets the sand
 
   gl_FragColor = vec4(applyFog(col, vWorld), 1.0);
@@ -259,6 +293,12 @@ export default function Sand({ quality, water, sectors }) {
       uLockedCaustics: { value: L.lockedCaustics },
       uEdgeDark: { value: L.edgeDark },
       uPulseW: { value: (Math.PI * 2) / Math.max(0.1, L.newPulseSeconds) },
+      uDetail: { value: [4, 2] },
+      uCausticK: { value: [s.causticsSharpness, s.causticsSoftFar] },
+      uCausticReach: { value: s.causticsReach },
+      uGrain: { value: s.grain },
+      uSparkle: { value: [s.sparkle, s.sparkleSize, s.sparkleCount, s.sparkleReach] },
+      uRippleReach: { value: s.rippleReach },
     }),
     [water, s, g, L],
   )
@@ -270,10 +310,9 @@ export default function Sand({ quality, water, sectors }) {
     uniforms.uPlainSeam.value.copy(looks.plain)
   }, [uniforms, sectors])
 
-  const material = useMaterial(
-    { uniforms, vertexShader: VERT, fragmentShader: FRAG, defines: { ITER: quality.detail >= 2 ? 4 : 3, CAUSTIC_LAYERS: quality.detail >= 1 ? 2 : 1 } },
-    [uniforms, quality.detail],
-  )
+  // quality only changes uniforms (never the shader), so a ladder step never recompiles
+  uniforms.uDetail.value = [quality.detail >= 2 ? 4 : 3, quality.detail >= 1 ? 2 : 1]
+  const material = useMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG }, [uniforms])
   useFrame((state) => {
     const t = state.clock.elapsedTime
     uniforms.uTime.value = t * s.causticsSpeed

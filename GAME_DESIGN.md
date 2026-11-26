@@ -47,8 +47,11 @@ disagree, this file wins (or gets updated on purpose).
 - Sector borders are faint glowing seams in the sand along the ring circles
   and the 8 slice lines, like the UN map's lines: readable close up, gone in
   the fog far away.
-- Each sector has a **state**: locked (dark and quiet), new (pulses gold),
-  open (unlocked, a pale steady glow), solved (lit for good).
+- Each sector has a **state**: locked (dark and quiet), new (unlocked, not
+  visited yet: pulses gold), open (you have been in it, not solved: a pale
+  steady glow), solved (lit for good: gold for a 1 bit, cool blue for a 0
+  bit). The floor, the seams and both maps follow the real state (`?states`
+  still shows a preview mix instead).
 - **Each ring is one byte; each sector is one bit.** The rings spell **LOVE**
   in ASCII:
 
@@ -69,13 +72,34 @@ disagree, this file wins (or gets updated on purpose).
 ## 4. Flow
 
 - You **land at the Gate**: the opening glides you in there, facing north.
-- The **lantern blinks far out on Ring 1** (slice 1, straight ahead across
-  the Gate), so your first walk is **out to the edge**. Then you work
-  **inward**, ring by ring, back toward the Gate.
-- The **unlock order is fixed and designed**, never random.
-- A newly unlocked sector shows a **glowing hologram** of its scene rising
-  from the sand, visible through the fog. Walk into it and it turns solid:
-  that is the puzzle.
+- **The lantern is a lighthouse.** It stands on a post in Ring 1 slice 1
+  (sector 1), straight ahead across the Gate. Its tall soft beam blinks on
+  the Gate's heartbeat and sees the fog as if it were much thinner (about half
+  of it shows from the Gate, 195 m away), so your first walk is **out to the
+  edge**. Right at the landing spot the Gate column hides it; a few steps to
+  either side and it shows. Not too bright.
+- **The Gate's horizon glow**: a faint gold pillar of light over the horizon
+  in the Gate's direction, seen from anywhere on the disc (once you are more
+  than about 30 to 60 m out), so you can always find the center. It is part
+  of the water color itself, so fogged things along that line glow the same.
+- Then you work **inward**, ring by ring, back toward the Gate.
+- **The unlock chain** is one data table with a fixed, designed order
+  (`src/progress/progress.js`): levels 1 to 32 in number order (level n sits
+  in ring ceil(n / 8), slice ((n − 1) mod 8) + 1), then the Gate. A new game
+  starts with only the Lantern (level 1) new. Solving a sector's **Prove**
+  layer marks it solved and makes the next one in the chain new.
+- **Holograms**: a new or open sector shows a glowing, flickering shape of
+  its scene rising from the sand at its middle, seen through most of the fog
+  (new ones glow gold, open ones sea-glass blue). Every level has a simple
+  placeholder shape that hints at its puzzle (stones, a scale, a honeycomb,
+  jars, a ring lock ...; `src/levels/shapes.js`). **Walk into it and it turns
+  solid**: that is the puzzle. A level without a puzzle yet stays a plain,
+  quiet stone shape. One shared cheap hologram shader for all of them; they
+  hang on the nearby sectors hook (only near sectors, plus every new one, are
+  mounted), so far ones cost nothing.
+- **Using things**: a tiny soft dot marks the center of the view. Things you
+  can use glow softly when you look at them within reach (3.2 m), and the dot
+  brightens. E or a click uses them.
 - **Solved sectors stay lit.**
 
 ## 5. How it teaches and stays hard
@@ -162,6 +186,39 @@ light through the mirror network, up the pulley mirror, into the cube. The
 cube stops spinning and opens; a jar sinks through the water and lands at the
 Gate. The note inside says **"you won ♥"** in a handwriting style font.
 
+### Level 1 in detail: the Lantern
+
+- **Scene**: the lantern on its post (the lighthouse) and 8 flat stones in
+  a gentle arc in front of it, on the Gate's side. Each stone lights up or
+  goes dark when you look at it and press E or click. Lit stones glow warm
+  gold. Left to right = first slot to last.
+- **How the lantern talks**: it blinks on the Gate's heartbeat (0.75 s a
+  beat: 8 beats = one 6 s breath of the Gate). Each slot is one blink: light
+  = 1, dark = 0 (a short dark gap ends every slot, so two 1s in a row read
+  as two blinks). Before each pattern it gives a **short pale blue double
+  flash** that marks the start, then the slots, then it repeats.
+- **Learn**: only the middle 4 stones are awake. The pattern is 4 slots,
+  slow (2 beats a slot): `1011`. When the stones match, a soft chime plays,
+  they flash, and Prove starts (all stones go dark).
+- **Prove**: all 8 stones, 8 slots at the normal beat (1 beat a slot). The
+  pattern is `01001100`: L, the ring's own byte (never named). When the
+  stones match, the sector is solved: it glows cool blue (L's first bit is
+  0), the next sector (The Scale) becomes new and its hologram rises, and the
+  Codex gets "You just read a byte: 8 bits, each one on or off." (saved; the
+  Codex screen comes in M10).
+- **Master** (optional): a moment later the lantern shows a new random 8 bit
+  pattern **only once**, at double speed (half a beat a slot), when you are
+  near enough to see it. Getting it right pays **1 gem** (shown on the full
+  map). A small button stone by the lantern replays it, but **each replay
+  makes a new pattern** (never the last one, never what the stones already
+  show).
+- **Done**: the lantern keeps blinking L as the lighthouse; the stones are
+  free to play with.
+- Wrong answers just don't work; matching is checked whenever a stone
+  changes. No game over.
+- All the rules are plain JavaScript (`src/levels/lantern.js`); Node tests
+  solve every layer.
+
 ## 7. Mirrors and gems
 
 - **Mirrors**: one per ring as a reward (4) plus the **pulley mirror (5)**.
@@ -185,7 +242,12 @@ Gate. The note inside says **"you won ♥"** in a handwriting style font.
 - **The Workbench** at the Gate: a free play table with every tool unlocked so
   far.
 - **Ring save points**; replay rings for missed gems.
-- **Saves live in the browser**; later maybe a hex save code.
+- **Saves live in the browser** (from M3): sector states, which sectors have
+  turned solid, which layers are done, gems and codex entries, saved to
+  localStorage under one versioned key (`binarydroolgame.save`, version 1),
+  read and written inside try/catch, loaded on start. A broken, old or odd
+  save (or storage switched off) falls back to a fresh game. Later maybe a
+  hex save code.
 
 ## 10. The legend map
 
@@ -208,7 +270,7 @@ Gate. The note inside says **"you won ♥"** in a handwriting style font.
 | Esc | Free the mouse, or close the map |
 | W A S D or arrow keys | Walk |
 | Shift | Walk faster |
-| E or click | Use things |
+| E or click | Use what's under the center dot (within reach) |
 | M | Open or close the full map |
 | F | Frame rate meter (`?perf` for the full one) |
 
@@ -222,24 +284,50 @@ move. A click or any key starts it sooner. Browsers only lock the mouse after
 a click, so on landing a soft "click to look around" note (with the
 controls) shows until the first click.
 
-## 13. Performance
+## 13. Performance and testing
 
 - **60 fps, evenly paced**, driven by `requestAnimationFrame` and the
   display's own refresh (never `setTimeout`). A 60 Hz screen draws every
   frame; a 120 Hz screen (ProMotion) draws every other frame, so the pacing
   stays even. Never more than 60.
-- **Auto quality ladder**: high → medium → low, all at 60 fps. If frames stay
-  under about 52 fps for 2 s, it steps down one notch. Only at the lowest
-  quality and still struggling does it drop to 30 fps (evenly paced). It
-  steps back up only after a long smooth stretch, on trial, with no flip
-  flopping.
+- **Auto quality ladder, resolution first**: every step is a draw
+  resolution (device pixels per CSS pixel, never above the screen's own)
+  plus an effects level plus a frame rate. On a retina screen: 1.5x high →
+  1.25x high → 1x high → 0.85x high → 0.85x medium → 0.85x low (all at 60
+  fps) → 0.85x low at 30 fps, the very last step. A plain screen skips the
+  scales above 1x. Bloom works at half the drawn size.
+- **The GPU picks the starting step**: the browser is asked once which GPU
+  it got (every 3D canvas asks for the strong one: powerPreference
+  'high-performance', so a Mac with a Radeon can switch it on). Intel and
+  other built-in graphics start at 1x, unknown GPUs (Safari says "Apple
+  GPU") at 1.25x, strong GPUs at 1.5x (`performance.gpuStart`), so the first
+  seconds are already smooth.
+- **Stepping down**: a second is slow when the frame rate is under about 52
+  fps or more than 15% of its frames missed their beat. Two slow seconds in a
+  row → one step down. A single stall over 250 ms (a shader compiling) is left
+  out of the count, never the whole second. A slow GPU is never mistaken for
+  a slow screen: a slower refresh is only believed when its beat is as steady
+  as a real screen's. It steps back up only after a long smooth stretch, on
+  trial, with no flip flopping.
+- **No freeze on landing**: every shader (the whole world, the lantern,
+  holograms, the stones) is compiled while the painting is still up
+  (compileAsync), and a few hidden warm-up frames are drawn, before the auto
+  start may begin. Quality steps change only uniforms, never shader code, so
+  a step down doesn't recompile either (except bloom turning off at "low").
 - Every moving thing runs on real elapsed time; the animation clock is
   wrapped back by whole loops so nothing loses precision in a long session.
 - Fog hides distance; only nearby sectors are fully loaded, and far things
   (the Gate's column, binary and orb when you're far out) are not drawn.
 - Beams are math plus glowing lines (no physics engine).
-- A hidden `?perf` meter: target and real fps, frame pacing, quality level.
-  A hidden `?states` shows a sample mix of sector states.
+- A hidden `?perf` meter: target and real fps, frame pacing, missed beats,
+  stalls, the quality step and draw scale, the GPU the browser reports, the
+  screen's pixel ratio and the real drawn size in pixels. A hidden `?states`
+  shows a sample mix of sector states.
+- **`?dev`** (testing only; without it none of this exists): clicking any
+  sector on the corner map or the full map drops you near its middle (9 m
+  toward the Gate, so you don't land inside its hologram), facing the Gate;
+  clicking the Gate area drops you at the landing spot. A small panel:
+  reset progress, solve the sector you stand in, unlock everything.
 - The render loop stops when the tab is hidden.
 - A small window shows a "make the window bigger" note.
 
@@ -260,7 +348,7 @@ controls) shows until the first click.
 
 - [x] **M1**: walk the Gate area (the painted opening, the glide, the Gate column).
 - [x] **M2**: the full disc, the 33 sectors with their seams and state looks, the legend map and the full map.
-- [ ] **M3**: the sector system (unlocking), holograms and the Ring 1 lantern.
+- [x] **M3**: the sector system (unlocking, states, saving), holograms, using things, `?dev`, the lantern lighthouse and Level 1 (Lantern) playable. (Run 3: built and Node-tested; not yet seen in a browser by Claude.)
 - [ ] **M4**: the light, mirror and receiver system.
 - [ ] **M5**: the Ring 1 levels (Signal, L).
 - [ ] **M6**: the Ring 2 levels (Arithmetic, O).
@@ -280,6 +368,8 @@ controls) shows until the first click.
   the tab is hidden, nothing draws below 900 × 600.
 - Every look and feel number lives in `src/game.config.js` with a comment.
 - `npm test` (plain Node) must pass; every puzzle gets a solver test there.
+  Puzzle rules live in plain JavaScript (`src/levels/`, no three.js) so Node
+  can solve them; the 3D side only shows them.
 - Every run adds its section at the top of `SUMMARY.md`, with the model used.
 - `CLAUDE.md` holds the working rules for every run.
 

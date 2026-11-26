@@ -7,7 +7,8 @@ import { live } from './live.js'
 // Press F (performance.fpsMeterKey) to show or hide it. Add ?perf to the
 // address for the fuller meter, on from the start: the target and real frame
 // rate, the screen's refresh, frame pacing (how evenly the frames arrive),
-// the quality level, long tasks (the page busy for over 50 ms at a time:
+// missed beats, the quality step and draw resolution, the GPU the browser
+// reports, the screen's pixel ratio and the real drawn size, long tasks (the page busy for over 50 ms at a time:
 // each one is a stutter) and lost 3D contexts. It updates twice a second,
 // on the frame loop's own beat (no timers).
 const PERF = typeof location !== 'undefined' && /[?&]perf\b/.test(location.search)
@@ -57,7 +58,10 @@ export default function PerfMeter() {
           `target ${pace.targetFps} fps · real ${pace.fps.toFixed(1)} fps\n` +
           `screen ${Math.round(pace.refreshHz)} Hz · drawing every ${pace.divider === 1 ? 'refresh' : `${pace.divider} refreshes`}\n` +
           `pacing ${Math.round(pace.even * 100)}% on beat · jitter ${pace.jitterMs.toFixed(2)} ms\n` +
-          `quality ${pace.level} (step ${pace.step + 1} of ${pace.ladder.length})\n` +
+          `missed beats ${Math.round(pace.missed * 100)}% · stalls left out ${pace.stalls}\n` +
+          `quality ${pace.level} at ${pace.scale}x (step ${pace.step + 1} of ${pace.ladder.length})\n` +
+          `gpu ${pace.gpu} (${pace.gpuKind})\n` +
+          `pixels: screen ratio ${pace.dpr} · draw scale ${pace.scale}x · drawn ${pace.drawW} × ${pace.drawH}\n` +
           `sectors near: ${live.near ? `${live.near.full.length} full · ${live.near.cheap.length} cheap` : '—'}\n` +
           `clock ${pace.time.toFixed(0)} s${pace.drift ? ` (wrapped ${pace.drift.toFixed(0)} s)` : ''}\n` +
           `long tasks >50ms: ${lt}\ncontext lost: ${pace.contextLosses}`

@@ -1,0 +1,40 @@
+import { useSyncExternalStore } from 'react'
+import { freshProgress, loadProgress, saveProgress } from './progress.js'
+
+// The live progress for this visit: loaded from the browser at start, saved
+// after every change. React parts read it with useProgress(); the 3D world
+// reads getProgress() and changes it with updateProgress(fn), where fn gets
+// the current progress and returns the next one (progress.js).
+const storage = (() => {
+  try {
+    return typeof window !== 'undefined' ? window.localStorage : null
+  } catch {
+    return null // storage switched off: the game still runs, it just won't remember
+  }
+})()
+
+let current = loadProgress(storage)
+const subs = new Set()
+
+export const getProgress = () => current
+
+export function updateProgress(fn) {
+  const next = fn(current)
+  if (!next || next === current) return
+  current = next
+  saveProgress(storage, current)
+  for (const f of subs) f()
+}
+
+export function resetProgress() {
+  updateProgress(() => freshProgress())
+}
+
+const subscribe = (f) => {
+  subs.add(f)
+  return () => subs.delete(f)
+}
+
+export function useProgress() {
+  return useSyncExternalStore(subscribe, getProgress, getProgress)
+}

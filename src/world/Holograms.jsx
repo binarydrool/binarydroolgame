@@ -1,0 +1,94 @@
+import { useEffect, useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { BoxGeometry, ConeGeometry, CylinderGeometry, SphereGeometry, TorusGeometry } from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import config from '../game.config.js'
+import { SHAPES, shapeHeight } from '../levels/shapes.js'
+import { holoMaterial, solidMaterial } from './materials.js'
+
+// HOLOGRAMS: a new or open sector shows a glowing, flickering shape of its
+// scene rising from the sand at its middle (levels/shapes.js), seen through
+// most of the fog. Walk into it and it turns solid (progress: solid). A
+// level whose puzzle isn't built yet then stays a plain, quiet stone shape.
+// Level 1's real scene is LanternScene.jsx, so its hologram simply goes.
+// Mounted only for sectors near you (the nearby hook in World.jsx), plus
+// every new one (there are only ever one or two), so far ones cost nothing.
+// One draw call each (the shape's parts are merged).
+
+const DEG = Math.PI / 180
+const cache = new Map()
+
+function geometryFor(level) {
+  if (cache.has(level)) return cache.get(level)
+  const s = config.hologram.scale
+  const parts = SHAPES[level].map(([type, x, y, z, a, b, c, d]) => {
+    let g
+    if (type === 'box') g = new BoxGeometry(a, b, c).rotateY((d || 0) * DEG)
+    else if (type === 'cyl') g = new CylinderGeometry(a, a, b, 16)
+    else if (type === 'hex') g = new CylinderGeometry(a, a, b, 6)
+    else if (type === 'cone') g = new ConeGeometry(a, b, 14).rotateX(c ? Math.PI : 0)
+    else if (type === 'ball') g = new SphereGeometry(a, 14, 10)
+    else g = new TorusGeometry(a, b, 8, 28).rotateX(c ? Math.PI / 2 : 0)
+    return g.translate(x, y, z)
+  })
+  const geo = mergeGeometries(parts)
+  for (const p of parts) p.dispose()
+  geo.scale(s, s, s)
+  const out = { geo, height: shapeHeight(SHAPES[level]) * s }
+  cache.set(level, out)
+  return out
+}
+
+export default function Holograms({ sectors, progress, near, water }) {
+  // sectors that were already unlocked when the game loaded appear risen;
+  // ones that unlock now rise out of the sand
+  const atStart = useRef(null)
+  if (!atStart.current) atStart.current = new Set(sectors.filter((s) => progress.sectors[s.id]?.state !== 'locked').map((s) => s.id))
+  const show = sectors.filter((s) => {
+    const st = progress.sectors[s.id]
+    if (s.ring === 0 || !SHAPES[s.level] || !st || st.state === 'locked') return false
+    if (s.level === 1 && st.solid) return false // the real lantern scene takes over
+    return st.state === 'new' || near.has(s.id)
+  })
+  return show.map((s) => (
+    <Hologram key={s.id} sector={s} solid={progress.sectors[s.id].solid} isNew={progress.sectors[s.id].state === 'new'} rise={!atStart.current.has(s.id)} water={water} />
+  ))
+}
+
+function Hologram({ sector, solid, isNew, rise, water }) {
+  const H = config.hologram
+  const { geo, height } = geometryFor(sector.level)
+  const holo = useMemo(() => holoMaterial(water, isNew ? H.newColor : H.color), [water, isNew, H])
+  const stone = useMemo(() => solidMaterial(water, H.solidColor), [water, H])
+  useEffect(
+    () => () => {
+      holo.dispose()
+      stone.dispose()
+    },
+    [holo, stone],
+  )
+  const holoRef = useRef()
+  const stoneRef = useRef()
+  const k = useRef({ rise: rise ? 0 : 1, solid: solid ? 1 : 0 })
+  holo.uniforms.uHeight.value = height
+
+  useFrame((_, dt) => {
+    const v = k.current
+    v.rise = Math.min(1, v.rise + dt / Math.max(0.1, H.riseSeconds))
+    v.solid = solid ? Math.min(1, v.solid + dt / Math.max(0.1, H.solidSeconds)) : Math.max(0, v.solid - dt)
+    holo.uniforms.uRise.value = v.rise * v.rise * (3 - 2 * v.rise)
+    holo.uniforms.uFade.value = 1 - v.solid
+    stone.uniforms.uDissolve.value = v.solid * 1.05
+    holoRef.current.visible = v.solid < 1
+    stoneRef.current.visible = v.solid > 0
+  })
+
+  // the shape faces the Gate
+  const turn = Math.atan2(-sector.center.x, -sector.center.z)
+  return (
+    <group position={[sector.center.x, 0, sector.center.z]} rotation={[0, turn, 0]}>
+      <mesh ref={stoneRef} geometry={geo} material={stone} visible={solid} />
+      <mesh ref={holoRef} geometry={geo} material={holo} renderOrder={45} visible={!solid} />
+    </group>
+  )
+}

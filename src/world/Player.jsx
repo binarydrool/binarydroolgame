@@ -151,6 +151,7 @@ export default function Player({ onGlideDone, onLock }) {
         m.yaw = 0
         m.pitch = o.endPitch * DEG
         m.vel.set(0, 0)
+        live.landing = { x: st.man.x, z: st.man.z }
         glide.phase = 'world'
         onGlideDone?.()
       }
@@ -159,6 +160,15 @@ export default function Player({ onGlideDone, onLock }) {
 
     // 3. walking
     const m = me.current
+    // ?dev: a jump from the map (App.jsx), facing the Gate
+    if (live.teleport) {
+      const j = live.teleport
+      live.teleport = null
+      m.pos.set(j.x, P.eyeHeight, j.z)
+      m.yaw = j.yaw
+      m.pitch = 0
+      m.vel.set(0, 0)
+    }
     if (live.mapOpen) keys.current = {} // the map is open: walking slows to a stop
     const k = keys.current
     const R = config.world.gate.radius

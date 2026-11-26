@@ -3,6 +3,7 @@ import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
 import { TextureLoader } from 'three'
 import config from '../game.config.js'
 import FrameDriver from '../engine/FrameDriver.jsx'
+import { GL_OPTIONS } from '../engine/gpu.js'
 import ContextWatch from '../engine/ContextWatch.jsx'
 import { CAMERA_FOV, CAMERA_Z, LayerContext, PortalContext, computeLayout, overscanFor, usePortal } from './layout.js'
 import { glide, paintBox } from '../opening/align.js'
@@ -42,7 +43,8 @@ const PINNED = new Set(['scene', 'figure', 'orb'])
 // the opening switched off (an empty intro = every opening beat is done).
 const FRAME_CONFIG = { ...config.frame, intro: {}, performance: config.performance, reducedMotion: { parallax: true, timeScale: 1 } }
 
-export default function Frame({ quality, running, onReady }) {
+// After the glide it sleeps (asleep: hidden, never drawn) until App lets it go.
+export default function Frame({ quality, scale, running, asleep, onReady }) {
   const wrap = useRef(null)
   const [ready, setReady] = useState(false)
   const [vp, setVp] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }))
@@ -66,7 +68,7 @@ export default function Frame({ quality, running, onReady }) {
   }, [onReady])
 
   return (
-    <div ref={wrap} className="frame" aria-label="The painted gate. The way in opens on its own.">
+    <div ref={wrap} className={`frame ${asleep ? 'is-asleep' : ''}`} aria-label="The painted gate. The way in opens on its own.">
       <div className="frame-poster" style={{ left: box.left, top: box.top, width: box.W, height: box.H }}>
         <img src={cleanUrl} alt="" draggable="false" />
         <img src={figureUrl} alt="" draggable="false" />
@@ -77,9 +79,9 @@ export default function Frame({ quality, running, onReady }) {
         linear
         flat
         frameloop="never"
-        dpr={[1, Math.min(config.performance.maxPixelRatio, quality.pixelRatio)]}
+        dpr={scale}
         camera={{ position: [0, 0, CAMERA_Z], fov: CAMERA_FOV, near: 0.05, far: 100 }}
-        gl={{ antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false }}
+        gl={GL_OPTIONS}
         onCreated={({ gl }) => gl.setClearColor('#010a0f')}
       >
         <ContextWatch onLost={onLost} />

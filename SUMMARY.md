@@ -2,6 +2,360 @@
 
 ---
 
+## Run 3: speed, fixes, lantern, Milestone 3, Level 1
+
+**Model:** Claude Opus 5.5 (`claude-opus-5-5`).
+
+**Read this first:** I could not see any of it. No browser is allowed, so
+every shader change was checked by careful reading, `npm run build` and the
+Node tests only. If something comes up black or odd, open the console
+(Cmd+Option+J): a shader error is named there.
+
+### Why the ladder never stepped down (and the fix)
+
+- **What I checked.** I replayed your exact numbers through the Run 2 loop
+  code in Node: the real `loop.js`, fed by a fake clock. The frames each took
+  one or two refreshes of a 60 Hz screen (37 fps, 38% on beat, 8 ms jitter).
+  With exactly that pattern, the old code **did** step down after about 4 s.
+  So the rule "slow for 2 s, step down" itself was not what failed. I can't
+  see your Mac from here, so I can't say for certain which flaw hit you.
+- **The flaws I could prove** in the old code, any of which can hold the
+  ladder at the top:
+  1. **A slow GPU looked like a slow screen.** The ladder judged "slow"
+     against its own guess of the screen's refresh rate. It made that guess
+     from the very frames the slow GPU was producing. A GPU that steadily
+     needs about 20 ms a frame was read as a 50 Hz screen, and then 50 fps
+     counted as full speed. In the replay it stays at the top forever.
+     Small re-guesses (each within 6%) had no floor, so the guess could also
+     creep down along with the GPU.
+  2. **Each re-guess wiped the slow timer.** Every guess that changed by
+     more than 6% restarted the 3 s grace period, and grace also reset the
+     "slow for 2 s" count.
+  3. **One stall threw away a whole second.** Any single frame over 250 ms
+     made the ladder skip judging that whole second.
+  4. **Mixed clocks.** Grace was timed with `performance.now()`, but the
+     frames used the rAF timestamps.
+- **The fix** (`src/engine/loop.js`):
+  - The ladder now counts **missed beats** directly. A second is slow when
+    more than 15% of its frames took 1.5 beats or longer, *or* the frame
+    rate is under 52.
+  - A slower refresh is believed only when it is a real screen rate (47 Hz
+    or more) **and** its beat is as steady as a real screen's (gaps within
+    0.5% of each other). Re-guesses never go below 47 Hz, and they never
+    restart grace (only a change of the draw divider does).
+  - A stall over `hitchMs` (250 ms) is left out of the numbers. The rest of
+    that second still counts.
+  - Grace runs on the same clock as the frames.
+  - **Tests:** your 37 fps / 38% replay, a steady 20 ms GPU, a 1047 ms stall
+    in the middle of slow frames, smooth 60 Hz and 120 Hz, and a real 50 Hz
+    screen. All replays run through the real loop in `npm test`.
+- **`?perf` now also shows** missed beats, stalls left out, the screen's Hz,
+  the GPU, the draw scale and the drawn size. Next time we'll see exactly
+  what the ladder sees.
+
+### Speed on a weak GPU
+
+- **The strong GPU.** Every WebGL context (the painted frame, the world, and
+  the start-up check) asks for `powerPreference: 'high-performance'`. The
+  start-up check context is handed back right away. Your 15" 2018 MacBook
+  Pro also has a Radeon. About This Mac shows only the GPU in use at that
+  moment. `?perf` now prints which GPU the browser really got.
+- **Resolution comes first on the ladder** (`src/engine/ladder.js`). Every
+  step is a draw scale (device pixels per CSS pixel), an effects level and a
+  frame rate. On your retina screen it goes:
+  1. 1.5x high
+  2. 1.25x high
+  3. 1x high
+  4. 0.85x high
+  5. 0.85x medium
+  6. 0.85x low
+  7. 0.85x low at 30 fps (the very last step)
+
+  It never goes above the screen's own pixel ratio, so a plain screen skips
+  1.5x and 1.25x. Bloom works at half the drawn size.
+- **How a resolution change looks.** It is applied in one step, and the
+  canvas is redrawn in the same frame, so there is no black flash. Each step
+  is small (17% or less per side), so at most you'll see a slight softening
+  once. It is not a gradual blend.
+- **The GPU picks the starting step** (`performance.gpuStart`):
+  - Intel and other built-in graphics start at 1x. On your screen that's
+    about 2.2 times fewer pixels than Run 2's 1.5x.
+  - Unknown GPUs start at 1.25x. Safari calls every Mac GPU "Apple GPU", so
+    Safari counts as unknown.
+  - Strong GPUs (NVIDIA, Radeon, Apple M chips) start at 1.5x.
+  - It can still step up later, after 90 smooth seconds, on trial.
+- **No freeze on landing:**
+  - While the painting is up, the world now builds every shader first
+    (`renderer.compileAsync`, in the background where the browser can):
+    the whole world, the lantern, the stones and the holograms. One hidden
+    copy of each shared material is kept so the GPU keeps those programs.
+  - Then it draws 3 hidden warm-up frames. Only then is it "ready", and the
+    auto start waits for that.
+  - Quality steps now change only uniforms, never shader code (the sand,
+    column and orb used to recompile on every step). The one exception is
+    bloom turning off at the "low" step.
+  - After the glide, the painted frame's canvas no longer tears down at
+    once. It sleeps, hidden and not drawn, until the first quiet moment
+    (opening the map or hiding the tab). That was my best guess for the
+    1047 ms task right after landing. I can't confirm it; `?perf`'s long
+    task line will tell.
+
+### The column and the sea floor
+
+- **The column.**
+  - **What was wrong:** the column used the painting's whole gate strip.
+    The top of that strip is the water surface with its vertical light
+    streaks. It was mirrored up the column, so it showed as the **band of
+    vertical stripes**. The strip's hard bright edges were stretched at the
+    column's sides, and the clamped texture made streaks at each fold. The
+    painting's JPEG blocks were magnified too. On top of that, the light
+    drips were drawn as hard-edged cells (0.47 m by 1 m), which looked like
+    **rectangle patches**, and the edge flicker noise had a hard seam at the
+    back.
+  - **The fix:**
+    - It uses only the cloud body (`gate.paintCrop`), softened by a mip blur
+      (`paintBlur`, so no JPEG blocks).
+    - The painted clouds fade smoothly into the live clouds well before the
+      sides and the top (`paintFadeSide`, `paintFadeUp`), so no edge, fold
+      or clamp can ever show.
+    - Each drip is now a thin soft streak in its own lane.
+    - The edge noise wraps seamlessly around the column.
+    - Kept: the look, glow, pulse, edge light and drips.
+  - **The orb** still shows through, but its ring is softer and thinner
+    (`orb.ring` 0.6, `ringSharpness` 8, was 1.1 and 18). Its body edge is
+    softer, and the window through the clouds is wider and gentler
+    (`throughSoftness`).
+- **The sea floor.**
+  - **What was wrong:** the sparkle was a grid of 4 cm squares that jumped
+    to new random values twice a second (the "tiny square tiles"). The fine
+    grain was random 1.7 cm cells (blocky, and they shimmered as you
+    walked). The base light came from the triangles' screen-space slopes,
+    so it was faceted and blocky.
+  - **The fix:**
+    - Glints are now few (7% of 32 cm cells), small (3.5 cm), round and
+      soft. Each breathes smoothly on its own slow beat. They are never
+      smaller than a pixel, and they fade out by 7 m.
+    - The grain is smooth noise. It fades away before it would get finer
+      than a pixel.
+    - The mounds' light now uses a smooth normal worked out per vertex.
+    - The caustic lines are a little softer up close (sharpness 6, was 8),
+      and soften further with distance. They fade out by 30 m and move
+      smoothly on real time.
+    - The ripples now also fade by pixel size, not only by distance, so
+      there is no moire far away.
+
+### Finding your way
+
+- **The lantern lighthouse.** A lantern on a 3.2 m post at the middle of
+  Ring 1 slice 1 (sector 1), straight ahead across the Gate.
+  - Its tall soft beam (34 m) blinks the current pattern on the Gate's
+    heartbeat. It sees the fog as if it were 8 times thinner, so about half
+    of it shows from the Gate.
+  - It is drawn just before the column, so a faint blink even shows through
+    the clouds. Right at the landing spot the column hides it; a few steps
+    to the side and it appears.
+  - Strength 0.5, so not too bright.
+- **The Gate's horizon glow.** A faint gold pillar over the horizon in the
+  Gate's direction, seen from anywhere more than about 30 to 60 m out. It is
+  part of the water color itself, so fogged things along that line glow the
+  same.
+- **Fog** density 0.045 → 0.036 (20% thinner). The sand, rays and motes are
+  fixed sizes, so the frame cost is the same. The Gate column, binary and orb
+  are now drawn out to about 67 m instead of 54 m.
+- **Both maps:** the lantern's sector is "new" from the start, so it pulses
+  gold.
+
+### Milestone 3: unlocking, holograms, using things, saving
+
+- **The unlock chain** (`src/progress/progress.js`) is one table: levels 1
+  to 32 in order (level n = ring ceil(n/8), slice ((n−1) mod 8)+1), then the
+  Gate. A new game has only level 1 new. Solving a sector's Prove layer
+  marks it solved and makes the next one new.
+- **States:**
+  - locked
+  - new: pulses gold
+  - open: you've stepped into it
+  - solved: gold for a 1 bit, cool blue for a 0 bit
+
+  The floor, seams and both maps follow the real state. `?states` still
+  previews a mix (display only).
+- **Holograms** (`Holograms.jsx`, `materials.js`):
+  - One shared, cheap hologram shader. New ones glow gold, open ones blue.
+    They have rim light, bright bands sliding up, a soft flicker, and a
+    rising edge as they come out of the sand (4 s when a sector unlocks).
+    They see the fog much thinner, so a new one shows from far away.
+  - Each level has a placeholder shape (`src/levels/shapes.js`): stones and
+    a post, a scale, stepping stones, a carved tablet, a honeycomb, a row
+    with one liar, ring locks, an abacus, a pulley, a vault, crystals, jars,
+    a little bot, a maze ...
+  - **Walk within 6 m of its middle and it turns solid** (it dissolves in).
+    A level without a puzzle then stays a plain, quiet stone shape. Level
+    1's hologram gives way to the real stones.
+  - Mounted only for sectors on the nearby hook, plus any new sector (only
+    ever one or two), so far ones cost nothing. One draw call each.
+- **Using things** (`Interact.jsx`):
+  - The center dot is tiny and soft. It brightens when something usable is
+    under it, and that thing glows softly.
+  - Reach is 3.2 m. E, or a click while you're looking around, uses it.
+  - What you look at is checked 20 times a second.
+- **Saving:**
+  - What's saved: sector states, solid flags, finished layers, gems and
+    codex entries.
+  - Where: localStorage, key `binarydroolgame.save`, version 1. It's read
+    and written in try/catch and loaded on start.
+  - A bad, old or odd save, or storage switched off, starts a fresh game.
+- **`?dev`:**
+  - Click any sector on the corner map (press Esc first to free the mouse)
+    or the full map. You land 9 m from its middle toward the Gate
+    (`dev.dropOffset`, so you don't land inside its hologram), facing the
+    Gate.
+  - The Gate area drops you at the landing spot.
+  - A small panel (bottom left): reset progress, solve this sector,
+    unlock everything.
+  - Without `?dev`, none of it exists.
+
+### How to play Level 1 (the Lantern)
+
+1. From the landing spot, walk around the Gate and straight north (about
+   190 m; Shift hurries). Head for the blinking beam, or the gold-pulsing
+   sector on the map.
+2. Walk into the glowing hologram at the lantern. The 8 flat stones appear
+   in an arc in front of it.
+3. Watch the lantern:
+   - A short **pale blue double flash** marks the start of a pattern.
+   - Then each slot is one blink: lit = 1, dark = 0.
+   - Then the pattern repeats.
+4. **Learn:** only the middle 4 stones are awake. The pattern is 4 slow
+   slots (`1011`). Look at a stone and press E (or click) to light or
+   darken it. When they match, a chime plays, the stones flash, and Prove
+   starts.
+5. **Prove:** all 8 stones, 8 slots at the normal beat: `01001100` (L, never
+   named). When they match, the sector is solved. It glows cool blue, sector
+   2 (The Scale) becomes new and its hologram rises, and the Codex entry
+   "You just read a byte: 8 bits, each one on or off." is saved.
+6. **Master** (optional): a moment later the lantern shows a new random 8
+   bit pattern once, at double speed. Get it right for **1 gem** (shown on
+   the full map). The small button stone by the post replays, but each
+   replay is a new pattern.
+7. Wrong answers just don't work. There is no game over.
+
+### npm test
+
+**26 tests, 26 pass, 0 fail** (4 files). The 8 Run 2 tests still pass,
+plus:
+
+- **The ladder:** resolution first, effects only at the lowest resolution,
+  30 fps only last, never above the pixel ratio. The GPU kinds and starting
+  steps. The 5 replays above.
+- **Progress:**
+  - The chain covers levels 1 to 32 in order, then the Gate. Solving in
+    order reaches every sector exactly once, with no gaps or loops, and
+    exactly the next one is new each time.
+  - The states work as described.
+  - A save survives a round trip.
+  - 11 kinds of broken or old saves, a throwing storage and no storage all
+    fall back to a fresh game.
+- **The Lantern:**
+  - A solver reads each pattern off the lantern's light and solves Learn,
+    Prove and Master.
+  - Prove is L's byte.
+  - Matching works for all 256 patterns, and every one-stone-off pattern
+    fails.
+  - Inactive stones ignore you.
+  - Master patterns are always 8 bits, shown once, faster than Prove, and
+    200 replays always change them (even with a stuck random source).
+  - The start double flash is there, and two 1s in a row read as two
+    blinks.
+
+### Config knobs that matter most (`src/game.config.js`)
+
+- **performance:** `renderScales`, `gpuStart`, `dropBelowFps`,
+  `missedBeatShare`, `dropAfterSeconds`, `hitchMs`, `effectsResolution`
+- **world.fog.density** and **world.horizonGlow** (`strength`, `width`,
+  `height`, `fadeFrom`, `fadeTo`)
+- **world.gate:** `paintCrop`, `paintBlur`, `paintFadeUp`, `paintFadeSide`,
+  `dripLanes`, `dripSpeed`
+- **world.orb:** `ring`, `ringSharpness`, `throughSoftness`
+- **world.sand:** `sparkle`, `sparkleSize`, `sparkleCount`, `sparkleReach`,
+  `grain`, `causticsSharpness`, `causticsSoftFar`, `causticsReach`,
+  `rippleReach`
+- **lighthouse:** `strength`, `darkGlow`, `fogLeft`, `height`, `width`,
+  colors
+- **hologram:** colors, `strength`, `flicker`, `fogLeft`, `enterRadius`,
+  `riseSeconds`, `solidSeconds`
+- **interact:** `reach`, `key`, `hoverGlow`
+- **lantern:** `beatSeconds`, `learnBeats`, `proveBeats`, `masterBeats`,
+  the arc and stone sizes, `litColor`, `chime`, `masterPauseSeconds`
+- **save:** `key`, `version`
+- **dev:** `dropOffset`
+
+### How to test it
+
+1. In Terminal, in this folder: `npm run local`
+2. Open http://localhost:4173?perf. Read the `gpu`, `pixels`, `missed
+   beats` and `quality ... at 1x` lines.
+3. Open http://localhost:4173?perf&dev to jump around (Esc frees the mouse,
+   then click a sector on the corner map, or press M and click one) and to
+   reset or solve. `?states` still previews.
+4. Press Ctrl+C in Terminal to stop it.
+
+### Sizes
+
+- **Before:** one JavaScript chunk (also the first chunk), **1,334.71 kB
+  (371.87 kB gzipped)**. CSS was 6.92 kB (2.18 kB gzipped).
+- **After:** one JavaScript chunk (also the first chunk), **1,372.16 kB
+  (384.40 kB gzipped)**, +37.45 kB (+12.53 kB gzipped). CSS is 7.84 kB
+  (2.43 kB gzipped). The painting (443 kB) and the man's cutout (60 kB) are
+  unchanged.
+- The build has no warnings or errors.
+
+### Committed
+
+Yes, locally, as one commit with your existing git identity. No git config
+was changed, and nothing was pushed.
+
+### What I couldn't do, or what looks weak
+
+- **Nothing was seen running.** All the shader work (column, sand, horizon
+  glow, holograms, beam), the warm-up and the interaction were checked by
+  reading, the build and Node only.
+- **The stuck ladder's exact trigger on your Mac** is not proven (see
+  above). The fix removes every path I found, and `?perf` will now show
+  what it sees.
+- **The 1047 ms landing task:** its cause is a guess. Precompiling plus
+  letting the painted frame sleep should remove it. If it remains, the long
+  task line will say so.
+- **Resolution changes** are one small step, not a gradual blend.
+- **Bloom turning off** at the "low" step still builds one new shader at
+  that moment.
+- **Vignette and grain** run in the full-size final pass (cheap math). Only
+  bloom works at half size.
+- **Safari** reports "Apple GPU" for every Mac, so Safari always starts at
+  1.25x and steps from there.
+- **A genuine 50 Hz screen** in a browser whose frame times wobble more
+  than 0.5% would be treated as 60 Hz and step down needlessly. That's rare
+  on desktops.
+- **The lighthouse is hidden by the Gate column** at the exact landing spot.
+  A couple of steps sideways shows it.
+- **Master's one showing** waits until you are within 30 m of the lantern.
+  If you leave before it plays, it plays when you return.
+- **The placeholder shapes are rough.** The Codex entry is saved, but there
+  is no Codex screen yet (M10).
+- **M3 is ticked** in GAME_DESIGN.md with the note that it is built and
+  Node-tested but not yet seen in a browser.
+
+### Confirmations
+
+- No push, no remote (`.git/config` has no `[remote]` section), no GitHub,
+  no Vercel.
+- No keychain or git config changes, and no password or keychain prompts.
+- `/Users/pat/projects/binarydrool` was never read or changed. Nothing
+  outside this folder changed, except small replay scripts in the session's
+  scratch folder.
+- I never started a dev server or a preview, and nothing is left running.
+
+---
+
 ## Run 2: auto start, 60 fps, CLAUDE.md, Milestone 2
 
 **Model:** Claude Opus 5.5 (`claude-opus-5-5`).

@@ -31,10 +31,18 @@ JavaScript (no TypeScript). Tests: `node --test` (built in, no extra packages).
   orb, binary, rays, bits, water and dome, the player, post effects).
 - `src/sectors/`: the 33 sectors (`sectors.js`), the disc's math (`geometry.js`,
   shared by the world, the maps and the tests), what's near (`nearby.js`).
+- `src/progress/`: the unlock chain, sector states and saving (`progress.js`,
+  plain JS), the live store React reads (`store.js`).
+- `src/levels/`: each level's rules in plain JS (`lantern.js`) and the
+  placeholder hologram shapes (`shapes.js`). The 3D side is in `src/world/`
+  (`LanternScene.jsx`, `Holograms.jsx`, `Interact.jsx`, `materials.js`).
 - `src/map/`: the legend map and the full map (SVG).
-- `src/engine/`: the frame loop and quality ladder (`loop.js`), the canvas
-  hook (`FrameDriver.jsx`), live shared state (`live.js`), the `?perf` meter.
-- `test/`: Node tests (the start of the puzzle solver tests).
+- `src/engine/`: the frame loop (`loop.js`), the quality ladder and GPU kinds
+  (`ladder.js`, plain JS), the GPU check (`gpu.js`), the canvas hook
+  (`FrameDriver.jsx`), live shared state (`live.js`), the `?perf` meter,
+  `?dev` (`dev.js`), sound (`sound.js`).
+- `test/`: Node tests: sectors, the ladder (with replays of real frame
+  timings), progress and saving, and the puzzle solvers.
 - `artifacts/`: a reference shelf (the portal's code and art). **The game
   never imports from it.**
 
@@ -55,7 +63,26 @@ numbers in components. Code reads `config.*` directly.
   wrapped by whole 300 s loops).
 - Nothing draws while the tab is hidden, while a canvas is idle, or below a
   900 × 600 window. Far things are culled (fog hides them anyway).
-- Keep `?perf` (target fps, real fps, pacing, quality) working.
+- Resolution first on the ladder (`performance.renderScales`), then effects,
+  30 fps last. The GPU picks the start (`performance.gpuStart`).
+- Every shader is compiled under the painting (World.jsx warm-up). Quality
+  steps change uniforms, not shader code (no recompiles mid-game).
+- Keep `?perf` (target fps, real fps, pacing, missed beats, quality, GPU,
+  pixel ratio, draw scale and size) working.
+
+## Hidden switches
+
+- `?perf`: the full frame meter. `?states` / `?states=all`: preview sector
+  states (display only). `?dev`: click a sector on either map to jump there,
+  plus a panel (reset progress, solve this sector, unlock everything).
+  Without `?dev`, none of that exists for players.
+
+## Tests
+
+- `npm test` must pass with no failures. Every puzzle's rules live in plain
+  JS under `src/levels/` (no three.js) and get a Node solver test that
+  proves every layer can be solved. The unlock chain and saving have tests
+  too; keep them passing when they change.
 
 ## Hard rules (every run)
 

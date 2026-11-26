@@ -12,6 +12,7 @@ import { isUnlocked } from '../sectors/sectors.js'
 //  • LegendMap: small, bottom right, always on in the world.
 //  • FullMap (M): large and centered, with sector names (locked ones read
 //    "???"), gems and clues, and a layer kept for the beam path (M4).
+//  • ?dev: clicking a sector on either map jumps you there (onPick).
 // Both are SVG drawn once; only your dot, the arrow and the pulse change,
 // about 15 times a second (map.legendHz), on the frame loop's beat.
 // All angle math comes from sectors/geometry.js (the same as the world's).
@@ -61,7 +62,7 @@ function usePlayerMarker(svgRef, markerRef) {
   }, [svgRef, markerRef])
 }
 
-function Disc({ sectors, full }) {
+function Disc({ sectors, full, onPick }) {
   const svg = useRef(null)
   const marker = useRef(null)
   usePlayerMarker(svg, marker)
@@ -81,7 +82,7 @@ function Disc({ sectors, full }) {
   const north = mapPoint(0, MAP_R + 4.2)
 
   return (
-    <svg ref={svg} className="disc" viewBox={`${-VIEW} ${-VIEW} ${VIEW * 2} ${VIEW * 2}`} aria-hidden="true">
+    <svg ref={svg} className={`disc ${onPick ? 'is-dev' : ''}`} viewBox={`${-VIEW} ${-VIEW} ${VIEW * 2} ${VIEW * 2}`} aria-hidden="true">
       <defs>
         <radialGradient id={full ? 'sea-full' : 'sea-legend'} cx="0" cy="0" r={MAP_R} gradientUnits="userSpaceOnUse">
           <stop offset="0" stopColor="#0d4a57" />
@@ -97,7 +98,20 @@ function Disc({ sectors, full }) {
       <circle className="disc-rim-glow" r={MAP_R + 2.4} />
       <circle className="disc-sea" r={MAP_R} fill={`url(#${full ? 'sea-full' : 'sea-legend'})`} />
       {sectors.map((s) => (
-        <path key={s.id} className={stateClass(s)} d={wedgePath(s)} fill={s.ring === 0 ? `url(#${full ? 'gate-full' : 'gate-legend'})` : undefined} />
+        <path
+          key={s.id}
+          className={stateClass(s)}
+          d={wedgePath(s)}
+          fill={s.ring === 0 ? `url(#${full ? 'gate-full' : 'gate-legend'})` : undefined}
+          onClick={
+            onPick
+              ? (e) => {
+                  e.stopPropagation()
+                  onPick(s)
+                }
+              : undefined
+          }
+        />
       ))}
       {rings.map((r, i) => (
         <circle key={i} className={`disc-line ${i === DISC.rings ? 'is-edge' : ''}`} r={r} />
@@ -158,19 +172,19 @@ function SectorLabels({ sectors }) {
   )
 }
 
-export function LegendMap({ sectors, hidden }) {
+export function LegendMap({ sectors, hidden, onPick }) {
   const M = config.map
   return (
     <div
-      className={`legend-map ${hidden ? 'is-hidden' : ''}`}
+      className={`legend-map ${hidden ? 'is-hidden' : ''} ${onPick ? 'is-dev' : ''}`}
       style={{ width: M.legendSize, height: M.legendSize, right: M.legendMargin, bottom: M.legendMargin }}
     >
-      <Disc sectors={sectors} full={false} />
+      <Disc sectors={sectors} full={false} onPick={onPick} />
     </div>
   )
 }
 
-export function FullMap({ sectors, onClose, onLook }) {
+export function FullMap({ sectors, gems = 0, onClose, onLook, onPick }) {
   const M = config.map
   const size = `min(${M.fullSize * 100}vh, ${M.fullMaxSize}px)`
   const solved = sectors.filter((s) => s.ring > 0 && s.state === 'solved').length
@@ -178,14 +192,16 @@ export function FullMap({ sectors, onClose, onLook }) {
     <div className="full-map" onClick={onLook} role="dialog" aria-label="The map of the disc">
       <div className="full-map-inner" onClick={(e) => e.stopPropagation()}>
         <div className="full-map-disc" style={{ width: size, height: size }}>
-          <Disc sectors={sectors} full />
+          <Disc sectors={sectors} full onPick={onPick} />
         </div>
         <aside className="full-map-side">
           <h2>The Disc</h2>
           <dl>
             <div>
               <dt>gems</dt>
-              <dd>0 / {M.gems}</dd>
+              <dd>
+                {gems} / {M.gems}
+              </dd>
             </div>
             <div>
               <dt>clues</dt>
