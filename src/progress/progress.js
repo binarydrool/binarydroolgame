@@ -18,6 +18,9 @@ import { STATES } from '../sectors/sectors.js'
 //  Switchboard and held 9 s, the loop locks: a gem, and it opens the next
 //  sector (LOOP_OPENS: Honeycomb, Ring 1 slice 2). The rest of the chain
 //  follows the plan, one act after another, to the Gate.
+//  Act 2 (Run 10: the branch, beam/branch.js): the loop → Honeycomb (2) →
+//  The Liar (3) → First Words (4) → Ring Lock L (5) → The Abacus (13,
+//  Act 3) → Mirror Rails (14) → The Multiplier (15, Run 11's).
 // Each sector's floor still shows its own bit once solved (the floor reads
 // LOVE whatever order they're solved in).
 //
@@ -87,7 +90,7 @@ export function freshProgress() {
   const sectors = {}
   for (const id of ALL_IDS) sectors[id] = { state: 'locked', solid: false, layers: {} }
   sectors[START_ID].state = 'new'
-  return { v: config.save.version, sectors, gems: 0, codex: [], act1: freshAct1() }
+  return { v: config.save.version, sectors, gems: 0, codex: [], act1: freshAct1(), act2: freshAct2() }
 }
 
 // ACT 1's own state: the laser fired (the second byte), the loop locked,
@@ -98,7 +101,20 @@ export function freshAct1() {
 }
 export const SETTINGS = ['weights', 'turnA', 'turnB', 'turnC']
 
-const copy = (p) => ({ ...p, sectors: { ...p.sectors }, codex: [...p.codex], act1: { ...p.act1 } })
+// ACT 2 AND 3's machines (Run 10, save version 4): where each was left, so
+// a visit comes back to it. honeycomb: its 8 levers (a byte); words: what
+// the typewriter reads (up to 5 letters A to Z); lock: the letter wheel
+// (0 = A .. 25 = Z); abacus: row 3's beads (a byte); rails: the register
+// (a byte, 01011000 at the start). The Liar keeps nothing (a wrong flip
+// always clacks back; solved, its grid is true).
+export const RAILS_START = 0b01011000
+export function freshAct2() {
+  return { honeycomb: 0, words: '', lock: 0, abacus: 0, rails: RAILS_START }
+}
+const ACT2_BYTES = ['honeycomb', 'abacus', 'rails']
+const okWords = (w) => typeof w === 'string' && w.length <= 5 && /^[A-Z]*$/.test(w)
+
+const copy = (p) => ({ ...p, sectors: { ...p.sectors }, codex: [...p.codex], act1: { ...p.act1 }, act2: { ...p.act2 } })
 const withSector = (p, id, change) => {
   const out = copy(p)
   out.sectors[id] = { ...p.sectors[id], ...change, layers: { ...p.sectors[id].layers, ...(change.layers ?? {}) } }
@@ -138,6 +154,14 @@ export function finishLayer(p, id, layer) {
 export function setAct1(p, change) {
   const out = copy(p)
   for (const k of SETTINGS) if (Number.isInteger(change[k]) && change[k] >= 0 && change[k] <= 15) out.act1[k] = change[k]
+  return out
+}
+// Act 2 and 3: a machine's setting changed (any of freshAct2's keys, checked).
+export function setAct2(p, change) {
+  const out = copy(p)
+  for (const k of ACT2_BYTES) if (Number.isInteger(change[k]) && change[k] >= 0 && change[k] <= 255) out.act2[k] = change[k]
+  if (okWords(change.words)) out.act2.words = change.words
+  if (Number.isInteger(change.lock) && change.lock >= 0 && change.lock < 26) out.act2.lock = change.lock
   return out
 }
 // Act 1: the second byte fired the laser.
@@ -226,6 +250,11 @@ export function parseSave(text) {
   if (!a || typeof a !== 'object' || typeof a.laser !== 'boolean' || typeof a.loop !== 'boolean') return null
   for (const k of SETTINGS) if (!Number.isInteger(a[k]) || a[k] < 0 || a[k] > 15) return null
   out.act1 = { laser: a.laser, loop: a.loop, weights: a.weights, turnA: a.turnA, turnB: a.turnB, turnC: a.turnC }
+  const b = d.act2
+  if (!b || typeof b !== 'object') return null
+  for (const k of ACT2_BYTES) if (!Number.isInteger(b[k]) || b[k] < 0 || b[k] > 255) return null
+  if (!okWords(b.words) || !Number.isInteger(b.lock) || b.lock < 0 || b.lock > 25) return null
+  out.act2 = { honeycomb: b.honeycomb, words: b.words, lock: b.lock, abacus: b.abacus, rails: b.rails }
   out.gems = d.gems
   out.codex = [...new Set(d.codex)]
   // something must be playable: at least one sector new, open or solved

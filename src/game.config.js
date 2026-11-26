@@ -599,6 +599,140 @@ const config = {
   carve: '#ffcf7a', // carved numbers and arrows glow faintly in this warm color...
   carveGlow: 0.55, // ...this bright
 
+  // ── ACT 2'S BEAM: THE BRANCH (Run 10, src/beam/branch.js) ───────────
+  // When the Act 1 loop locks, a brass and glass prism rises beside the
+  // Switchboard (east of it, standing in the loop's last leg) and splits a
+  // second beam off the held loop: the branch. It runs high, over every
+  // machine, into each new sector's top mirror. An unsolved sector's mirror
+  // is turned away (its back, the receiver, catches the branch); solved, it
+  // turns and the branch reaches on, live, to the next sector's receiver.
+  branch: {
+    height: 2.9, // the branch's height above the sand (meters; every pad is flat at 0): over the machines, into their top mirrors
+    prismAlong: 5, // the prism stands in the loop's last leg (C back home), this far from where it meets the Switchboard (meters)
+    prismSeconds: 3.5, // once the loop locks, the prism takes this long to rise out of the sand before the branch fires
+    growSpeed: 40, // the branch reaches out at this many meters a second (a 150 m leg takes about 4 s)
+    turnSeconds: 1.4, // a solved sector's mirror takes this long to turn (or the Liar's shutters to slide down) before the branch moves on
+    mirrorDepth: 0.1, // each sector's top mirror is a plate this thick (meters; 0.5 wide and tall like a cube): the branch meets it at grazing angles
+    closedTurn: 8, // an unsolved sector's mirror is turned this many of its 16 steps away from sending the branch on (8 = its back to it)
+    receiverGlow: 2.6, // how bright a receiver's glass glows red while the branch ends in it
+    landChime: 0.2, // the soft chime when the branch lands on the next sector's receiver (its hologram rises there)
+  },
+  prism: {
+    side: 0.46, // the glass prism's triangle (meters a side)
+    height: 3.3, // how tall the whole prism stands (meters): the loop passes through its glass at 1.92 m, the branch leaves it at the branch's height
+    glass: '#ffd9b0', // the glass's warm tint
+    glow: 1.7, // how bright its glass glows while it splits the beam
+    blockRadius: 0.6, // you walk round it (meters)
+  },
+  // Ring Lock L (lesson 8): when its sector opens, Ring 1's byte shows on
+  // the Gate column as 8 tall bands of light, top to bottom (lit = 1)
+  gateBands: {
+    from: 13, // the lowest band's foot (meters up the column)...
+    to: 43, // ...the highest band's top
+    gap: 0.24, // the dark gap between bands (share of one band's height)
+    radius: 3.14, // the bands sit just outside the column's surface (meters)
+    color: '#ffe9b0', // a lit band's light (warm white gold)
+    strength: 2.4, // how bright a lit band is (over 1 blooms)
+    dark: 0.1, // a dark band still shows this faintly (so you can count 8)
+    fogLeft: 0.05, // they see the fog this much thinner (share of its density): readable from Ring 1, across the disc
+    riseSeconds: 3, // they fade in over this long when the sector opens
+  },
+
+  // ── ACT 2 AND 3'S MACHINES (Run 10; rules in src/levels/, where things
+  // stand in src/levels/act2Layout.js, shapes in src/world/act2Parts.js) ──
+  // Each faces the way you come in (the branch arrives over your head from
+  // behind you), local x left to right as you face it, z toward you.
+  // Meters unless said. Every one: two lanterns, steam, gears and gauges.
+  act2: {
+    mirrorZ: -0.35, // each machine's top mirror stands this far behind its middle (local z)
+    stepBack: 1.8, // after a solve, the close view glides back out after this long (seconds) so you see the branch move on
+    leverAngle: 34, // the machines' brass levers swing up or down by this much (degrees)
+    lit: '#ffb850', // the amber light of a lit lamp, cell or stone (Act 2's hive)
+    litGlow: 2.2, // ...how bright
+    lit3: '#7dffc0', // Act 3's counting house lamps (emerald)
+    lit3Glow: 2.0,
+    pieceSeconds: 0.3, // a stone flipping, a bead sliding, a key going down (seconds)
+  },
+  honeycomb: {
+    cell: 0.34, // a hex cell's radius (meters, middle to corner)
+    wallY: 0.4, // the lowest cell row's bottom above the sand (the top row's top then sits under the crystal)
+    wallZ: -0.25, // the comb's face (local z)
+    digit: { height: 0.2, stroke: 0.03, gap: 0.04 }, // each cell's carved digit (0 to F)
+    lamp: 0.024, // a bit lamp's radius under each digit
+    lampGap: 0.07, // between its 4 lamps
+    hornets: 5, // brass clockwork hornets crawling over the comb
+    hornetSize: 0.09, // a hornet's body length (meters)
+    hornetSpeed: 1, // how fast they crawl (1 = a slow crawl)
+    console: { z: 1.05, width: 1.9, height: 1.0, depth: 0.5 }, // the stone console with the 8 levers (local z of its middle)
+    leverGap: 0.16, // between levers in a group of 4...
+    groupGap: 0.42, // ...and between the two groups
+    leverY: 0.82, // the levers' pivots above the sand
+    plaque: { x: -1.45, z: 1.05, y: 1.6, width: 0.5, height: 0.34 }, // the plaque carved 4C (its middle: local x, z; y above the sand)
+    lanterns: [[-2.1, 1.6], [2.2, 1.5]], // two lanterns on the sand (local x, z)
+    view: { x: 0, distance: 3.6, height: 1.85, lookHeight: 1.45, seconds: 0.7 }, // the close view
+  },
+  liar: {
+    stone: 0.44, // a shutter stone (meters a side)
+    pitch: 0.5, // between stones
+    topY: 3.1, // the grid's top above the sand (the branch at 2.9 m strikes its top row)
+    z: 0.2, // the grid's face (local z)
+    slide: 1.25, // solved, the whole grid slides this far down into its stone sill (the branch then passes over; it takes branch.turnSeconds)
+    backSeconds: 1.1, // a wrong flip clacks back after this long
+    examples: [[-2.3, 1.4], [2.35, 1.2], [-1.7, -1.6]], // the three small example grids on plinths (local x, z)
+    exampleStone: 0.09, // their stones (meters a side)
+    mirrorZ: -1.0, // the fixed mirror behind the grid (local z)
+    lanterns: [[-1.75, 2.1], [1.8, 2.2]],
+    view: { x: 0, distance: 4.2, height: 2.05, lookHeight: 1.85, seconds: 0.7 },
+  },
+  firstWords: {
+    desk: { z: 0.55, width: 2.2, height: 0.86, depth: 0.8 }, // the oak desk the typewriter stands on
+    tapeY: [1.95, 1.5], // the two tapes' middles above the sand: the telegraph's DROOL, the typewriter's under it
+    tapeWidth: 0.3, // a tape's width (meters; its 8 holes run across it)
+    byteGap: 0.13, // between bytes along a tape
+    hole: 0.012, // a hole's radius
+    keyGap: 0.105, // between keys
+    keyRadius: 0.038,
+    carriageY: 1.16, // the carriage (its 5 letters show here)
+    telegraph: [-1.25, -0.2], // the telegraph mast (local x, z): its relay mirror at the branch's height
+    runStone: [3.6, 2.6], // room kept free at the pad's edge for the Run Stone (Run 16; local x, z: front right, clear of the branch)
+    maxLetters: 5, // the typewriter takes this many letters
+    lanterns: [[-2.0, 1.4], [2.0, 1.5]],
+    view: { x: 0.1, distance: 2.4, height: 1.75, lookHeight: 1.45, seconds: 0.7 },
+  },
+  ringLock: {
+    radius: 1.05, // the great brass ring's radius (meters)
+    y: 1.55, // its middle above the sand
+    wheel: 0.78, // the letter wheel's radius
+    turnSeconds: 0.35, // the wheel turns to its next letter in about this long
+    tone: 0.45, // the deep tone when it opens
+    lanterns: [[-2.0, 1.3], [2.0, 1.25]],
+    view: { x: 0, distance: 3.6, height: 1.75, lookHeight: 1.55, seconds: 0.7 },
+  },
+  abacus: {
+    width: 1.5, // the frame's inside width (8 rods)
+    rowY: [2.2, 1.6, 1.0], // each row's middle above the sand (row 1, row 2, row 3: the one you set)
+    rod: 0.44, // a rod's height (a bead rides up or down it)
+    bead: 0.06, // a bead's radius
+    beat: 0.75, // the small adder counts up by one each beat (seconds: the Gate's heartbeat)
+    ripple: 0.12, // ...a carry ripples across its rods this far apart (seconds)
+    adder: [1.75, 0.35], // the small working adder (local x, z)
+    lanterns: [[-1.95, 1.4], [2.35, 1.6]],
+    view: { x: 0.2, distance: 3.3, height: 1.8, lookHeight: 1.55, seconds: 0.7 },
+  },
+  rails: {
+    lampY: 1.25, // the register's 8 lamps above the sand
+    pitch: 0.2, // between lamps (and the comb's mirrors)
+    combY: 2.15, // the comb of mirrors riding the rail above them
+    shiftSeconds: 0.45, // the comb slides one place in this long
+    levers: [-1.45, 0.7], // the three big levers' stand (local x, z)
+    plaque: { x: 1.4, z: 0.8, y: 1.6, width: 0.46, height: 0.32 }, // the plaque carved 11 (eye level)
+    lanterns: [[-2.2, 1.5], [2.25, 1.35]],
+    view: { x: -0.2, distance: 3.4, height: 1.8, lookHeight: 1.5, seconds: 0.7 },
+  },
+  multiplier: {
+    receiver: 3.6, // The Multiplier's placeholder receiver post stands this far from its sector's middle, toward Mirror Rails (until Run 11)
+  },
+
   // ── MATERIALS: the CC0 textures and the HDR (Run 9, world/assets.js) ──
   // public/assets/: brass, patina, dark iron, rusty iron, stone, wood and
   // rock (one 2D array texture each for albedo, normal and AO/rough/metal),
@@ -731,7 +865,7 @@ const config = {
   // the nearest things that give off life (src/world/particles.js).
   particles: {
     pool: 1536, // particles in the pool (the quality ladder draws a share: qualityLevels.particles)
-    slots: 48, // emitter slots (slot 0: the laser's sparks)
+    slots: 48, // emitter slots (slot 0: the laser's sparks; slot 1: the branch's, Run 10)
     range: 70, // emitters further than this from you sleep (meters; the nearby sectors range, performance.cheapRange): far sectors cost nothing
     spark: { color: '#ffb36b', size: 0.028, speed: 2.6, seconds: 0.6, length: 0.12, strength: 2.4 }, // the laser's sparks (seconds: one burst)
     steam: { color: '#cfe4e8', size: 0.32, speed: 0.55, seconds: 2.5, strength: 0.16 }, // steam puffs from valves
@@ -748,7 +882,7 @@ const config = {
   // ── SAVING ──────────────────────────────────────────────────────────
   save: {
     key: 'binarydroolgame.save', // the browser storage key (localStorage)
-    version: 3, // bump when the save's shape changes: an old save then starts a fresh game (3 = Run 8's Act 1 settings and the loop)
+    version: 4, // bump when the save's shape changes: an old save then starts a fresh game (3 = Run 8's Act 1 settings and the loop; 4 = Run 10's Act 2 and 3 machines)
   },
 
   // ── THE MAPS ─────────────────────────────────────────────────────────

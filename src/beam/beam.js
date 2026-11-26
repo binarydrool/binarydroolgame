@@ -48,12 +48,16 @@ export function makeShape({ id = '', kind = 'circle', x = 0, z = 0, r = 0, hx = 
   s.y1 = y1
   return s
 }
-export function makeCube({ id = '', sector = 0, x = 0, z = 0, y = 0, size = 0.5, mirror = 0.15, step = 0.15, base = 0, angle0 = 0, turn = 0, height = 0, turnSteps = 16 }) {
-  const c = { id, sector, x: 0.5, z: 0.5, y: 0.5, size: 0.5, mirror: 0.5, step: 0.5, base: 0.5, angle0: 0.5, turn, height, turnSteps }
+// `depth` (Run 10): a mirror PLATE is thinner than it is wide (the
+// branch's mirrors: a beam striking at a grazing angle still meets the
+// front); a cube's depth is its size.
+export function makeCube({ id = '', sector = 0, x = 0, z = 0, y = 0, size = 0.5, depth = size, mirror = 0.15, step = 0.15, base = 0, angle0 = 0, turn = 0, height = 0, turnSteps = 16 }) {
+  const c = { id, sector, x: 0.5, z: 0.5, y: 0.5, size: 0.5, depth: 0.5, mirror: 0.5, step: 0.5, base: 0.5, angle0: 0.5, turn, height, turnSteps }
   c.x = x
   c.z = z
   c.y = y
   c.size = size
+  c.depth = depth
   c.mirror = mirror
   c.step = step
   c.base = base
@@ -200,7 +204,7 @@ function scanCubes(cubes, from) {
     const bottom = c.y + c.base + c.height * c.step
     if (y < bottom || y >= bottom + c.size) continue
     R.hx = c.size / 2
-    R.hz = R.hx
+    R.hz = (c.depth > 0 ? c.depth : c.size) / 2 // (a cube written as a plain object has no depth: its size)
     const a = c.angle0 + (c.turn * TAU) / c.turnSteps
     R.c = Math.cos(a)
     R.s = Math.sin(a)

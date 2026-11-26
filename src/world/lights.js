@@ -9,16 +9,19 @@ import config from '../game.config.js'
 //    written into uLightPos / uLightCol (the rest of the slots stay dark),
 //    flickering on a fixed sum of waves (never random). The machines and the
 //    sand read them.
-//  • THE BEAM: the laser's straight pieces (uBeamSeg, at most
-//    beam.maxBounces), its height and strength (uBeamInfo), and the point it
-//    hits (uBeamEnd). The machines, the mirrors and the sand read them: red
-//    light by distance to the beam, a soft red glow on the sand under it, a
-//    red spot where it hits.
+//  • THE BEAMS (Run 10: two lasers, the Act 1 loop and the branch, in
+//    fixed halves): each one's straight pieces (uBeamSeg: the loop's in
+//    the first beam.maxBounces slots, the branch's in the next), its pieces
+//    in use, height and strength (uBeamInfo, uBeamInfo2), and the point it
+//    hits (uBeamEnd[0], [1]). The machines, the mirrors and the sand read
+//    them: red light by distance to a beam, a soft red glow on the sand
+//    under it, a red spot where it hits.
 // The uniform values are plain typed arrays (three.js takes them as they
 // are), shared by every material that spreads LIGHT_UNIFORMS.
 
 export const LIGHT_SLOTS = config.lantern.slots
-export const BEAM_SEGS = config.beam.maxBounces
+export const BEAM_HALF = config.beam.maxBounces // each laser's pieces
+export const BEAM_SEGS = BEAM_HALF * 2 // both lasers' (fixed: changing it recompiles)
 
 const hex = (h) => {
   const n = parseInt(h.slice(1), 16)
@@ -29,8 +32,9 @@ export const LIGHT_UNIFORMS = {
   uLightPos: { value: new Float32Array(LIGHT_SLOTS * 4) }, // x, y, z, reach (0 = dark)
   uLightCol: { value: new Float32Array(LIGHT_SLOTS * 4) }, // r, g, b (color × strength × flicker), unused
   uBeamSeg: { value: new Float32Array(BEAM_SEGS * 4) }, // ax, az, bx, bz (meters)
-  uBeamInfo: { value: new Float32Array(4) }, // pieces in use, height (m), strength (0 = off), reach (m)
-  uBeamEnd: { value: new Float32Array(4) }, // where it hits: x, y, z, the spot's strength (0 = none)
+  uBeamInfo: { value: new Float32Array(4) }, // the loop's: pieces in use, height (m), strength (0 = off), reach (m)
+  uBeamInfo2: { value: new Float32Array(4) }, // the branch's: pieces in use, height (m), strength (0 = off), reach (m)
+  uBeamEnd: { value: new Float32Array(8) }, // where each hits (vec4 × 2): x, y, z, the spot's strength (0 = none)
   uBeamSpot: { value: new Float32Array([config.beam.spotReach, config.beam.sandGlow, config.beam.sandReach, 0]) }, // spot reach, sand glow, sand reach
   uBeamColor: { value: new Float32Array(hex(config.beam.color)) },
 }
@@ -114,34 +118,51 @@ export function stepLights(L, u = LIGHT_UNIFORMS) {
   }
 }
 
-// ── THE BEAM ────────────────────────────────────────────────────────────
-// Writes a trace (beam/beam.js) into the beam uniforms: its pieces, its
-// height, and the point it ends on (a red spot there, unless it left the
-// disc). `on` false darkens it all.
-export function writeBeam(trace, on, u = LIGHT_UNIFORMS) {
+// ── THE BEAMS ───────────────────────────────────────────────────────────
+// Writes a trace (beam/beam.js) into laser `which`'s beam uniforms (0: the
+// Act 1 loop, 1: the branch): its pieces (only the first `clip.shown`
+// meters of it, if a clip is given: the branch grows; the clip is an
+// object, so no number is handed over and boxed), its height, and the point
+// it ends on (a red spot there, unless it left the disc or is still
+// growing). `on` false darkens it.
+export function writeBeam(trace, on, u = LIGHT_UNIFORMS, which = 0, clip = null) {
   const B = config.beam
   const seg = u.uBeamSeg.value
-  const info = u.uBeamInfo.value
+  const info = which === 0 ? u.uBeamInfo.value : u.uBeamInfo2.value
   const end = u.uBeamEnd.value
-  const n = on ? Math.min(trace.n, BEAM_SEGS) : 0
-  for (let i = 0; i < n; i++) {
+  const o = which === 0 ? 0 : BEAM_HALF
+  const e = which === 0 ? 0 : 4
+  const max = on ? Math.min(trace.n, BEAM_HALF) : 0
+  let n = 0
+  let left = clip === null ? 1e9 : clip.shown
+  let whole = true
+  for (let i = 0; i < max && left > 0; i++) {
     const s = trace.segs[i]
-    seg[i * 4] = s.ax
-    seg[i * 4 + 1] = s.az
-    seg[i * 4 + 2] = s.bx
-    seg[i * 4 + 3] = s.bz
+    const dx = s.bx - s.ax
+    const dz = s.bz - s.az
+    const len = Math.sqrt(dx * dx + dz * dz)
+    const k = len > left ? left / len : 1
+    if (k < 1) whole = false
+    left -= len
+    const j = (o + i) * 4
+    seg[j] = s.ax
+    seg[j + 1] = s.az
+    seg[j + 2] = s.ax + dx * k
+    seg[j + 3] = s.az + dz * k
+    n++
   }
+  if (n < max) whole = false
   info[0] = n
   info[1] = trace.y
   info[2] = n > 0 ? B.lightStrength : 0
   info[3] = B.lightReach
-  if (n > 0 && trace.endKind !== 'edge') {
+  if (n > 0 && whole && trace.endKind !== 'edge') {
     const s = trace.segs[n - 1]
-    end[0] = s.bx
-    end[1] = trace.y
-    end[2] = s.bz
-    end[3] = B.spotStrength
-  } else end[3] = 0
+    end[e] = s.bx
+    end[e + 1] = trace.y
+    end[e + 2] = s.bz
+    end[e + 3] = B.spotStrength
+  } else end[e + 3] = 0
 }
 
 // The GLSL side: the uniforms and the light functions (spread LIGHT_UNIFORMS
@@ -149,11 +170,13 @@ export function writeBeam(trace, on, u = LIGHT_UNIFORMS) {
 export const LIGHTS = /* glsl */ `
 #define LIGHT_SLOTS ${LIGHT_SLOTS}
 #define BEAM_SEGS ${BEAM_SEGS}
+#define BEAM_HALF ${BEAM_HALF}
 uniform vec4 uLightPos[LIGHT_SLOTS];
 uniform vec4 uLightCol[LIGHT_SLOTS];
 uniform vec4 uBeamSeg[BEAM_SEGS];
 uniform vec4 uBeamInfo;
-uniform vec4 uBeamEnd;
+uniform vec4 uBeamInfo2;
+uniform vec4 uBeamEnd[2];
 uniform vec4 uBeamSpot;
 uniform vec3 uBeamColor;
 // the lanterns' warm light on a point p (normal n, toward the eye v):
@@ -175,44 +198,46 @@ vec3 lanternLight(vec3 p, vec3 n, vec3 v, float rough, inout vec3 spec) {
   }
   return sum;
 }
-// how near p is to the beam (0..1), and the nearest point on it (into q)
-float beamNear(vec3 p, out vec3 q) {
-  float best = 1e9;
-  q = vec3(0.0, -1e3, 0.0);
-  int n = int(uBeamInfo.x + 0.5);
+// the beams' red light on a surface (the nearest piece of either laser),
+// and the red spot where each hits
+vec3 beamLight(vec3 p, vec3 n) {
+  if (uBeamInfo.z <= 0.0 && uBeamInfo2.z <= 0.0) return vec3(0.0);
+  int n1 = int(uBeamInfo.x + 0.5);
+  int n2 = int(uBeamInfo2.x + 0.5);
+  float r = uBeamInfo.w;
+  float best = 0.0;
+  vec3 L = vec3(0.0, 1.0, 0.0);
   for (int i = 0; i < BEAM_SEGS; i++) {
-    if (i >= n) break;
+    bool two = i >= BEAM_HALF;
+    int j = two ? i - BEAM_HALF : i;
+    if (j >= (two ? n2 : n1)) continue;
     vec4 s = uBeamSeg[i];
     vec2 ab = s.zw - s.xy;
     float t = clamp(dot(p.xz - s.xy, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0);
-    vec3 c = vec3(s.x + ab.x * t, uBeamInfo.y, s.y + ab.y * t);
-    vec3 d = p - c;
-    float dd = dot(d, d);
-    if (dd < best) { best = dd; q = c; }
+    vec3 c = vec3(s.x + ab.x * t, two ? uBeamInfo2.y : uBeamInfo.y, s.y + ab.y * t);
+    vec3 d = c - p;
+    float k = (two ? uBeamInfo2.z : uBeamInfo.z) * exp(-dot(d, d) / (r * r));
+    if (k > best) { best = k; L = normalize(d + vec3(0.0, 1e-4, 0.0)); }
   }
-  return best;
-}
-// the beam's red light on a surface (and the red spot where it hits)
-vec3 beamLight(vec3 p, vec3 n) {
-  if (uBeamInfo.z <= 0.0) return vec3(0.0);
-  vec3 q;
-  float d2 = beamNear(p, q);
-  float r = uBeamInfo.w;
-  vec3 L = normalize(q - p + vec3(0.0, 1e-4, 0.0));
-  vec3 col = uBeamColor * uBeamInfo.z * exp(-d2 / (r * r)) * (0.25 + 0.75 * max(dot(n, L), 0.0));
-  if (uBeamEnd.w > 0.0) {
-    vec3 e = p - uBeamEnd.xyz;
-    col += mix(uBeamColor, vec3(1.0, 0.8, 0.6), 0.35) * uBeamEnd.w * exp(-dot(e, e) / (uBeamSpot.x * uBeamSpot.x));
+  vec3 col = uBeamColor * best * (0.25 + 0.75 * max(dot(n, L), 0.0));
+  for (int e = 0; e < 2; e++) {
+    vec4 end = uBeamEnd[e];
+    if (end.w <= 0.0) continue;
+    vec3 q = p - end.xyz;
+    col += mix(uBeamColor, vec3(1.0, 0.8, 0.6), 0.35) * end.w * exp(-dot(q, q) / (uBeamSpot.x * uBeamSpot.x));
   }
   return col;
 }
-// the soft red glow on the sand under the beam (the beam is about 2 m up)
+// the soft red glow on the sand under the beams (they run 2 to 3 m up)
 vec3 beamSand(vec3 p) {
-  if (uBeamInfo.z <= 0.0) return vec3(0.0);
+  if (uBeamInfo.z <= 0.0 && uBeamInfo2.z <= 0.0) return vec3(0.0);
+  int n1 = int(uBeamInfo.x + 0.5);
+  int n2 = int(uBeamInfo2.x + 0.5);
   float best = 1e9;
-  int n = int(uBeamInfo.x + 0.5);
   for (int i = 0; i < BEAM_SEGS; i++) {
-    if (i >= n) break;
+    bool two = i >= BEAM_HALF;
+    int j = two ? i - BEAM_HALF : i;
+    if (j >= (two ? n2 : n1)) continue;
     vec4 s = uBeamSeg[i];
     vec2 ab = s.zw - s.xy;
     float t = clamp(dot(p.xz - s.xy, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0);
@@ -221,9 +246,11 @@ vec3 beamSand(vec3 p) {
   }
   float r = uBeamSpot.z;
   vec3 col = uBeamColor * uBeamSpot.y * (exp(-best / (r * r)) + 0.6 * exp(-best / (r * r * 0.08)));
-  if (uBeamEnd.w > 0.0) {
-    vec3 e = p - uBeamEnd.xyz;
-    col += uBeamColor * uBeamEnd.w * 0.25 * exp(-dot(e, e) / 1.2);
+  for (int e = 0; e < 2; e++) {
+    vec4 end = uBeamEnd[e];
+    if (end.w <= 0.0) continue;
+    vec3 q = p - end.xyz;
+    col += uBeamColor * end.w * 0.25 * exp(-dot(q, q) / 1.2);
   }
   return col;
 }

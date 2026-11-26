@@ -4,15 +4,16 @@ import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, PlaneGeometry
 import config from '../game.config.js'
 import { note } from '../engine/busy.js'
 import { live } from '../engine/live.js'
-import { deepTone, ring } from '../engine/sound.js'
+import { chime, deepTone, ring } from '../engine/sound.js'
 import { LOOP_LOCKED } from '../beam/beam.js'
 import { CODEX_IDS, HIT_B, HIT_C, HIT_HOME, machine, stepMachine, syncMachine } from '../levels/act1.js'
+import { BRANCH_LANDED, branchMachine, branchOn, sectorOfStop, stepBranch, syncBranch } from '../levels/act2.js'
 import { LOOP_OPENS, addCodex, lockLoop } from '../progress/progress.js'
-import { updateProgress, veil } from '../progress/store.js'
+import { unveil, updateProgress, veil } from '../progress/store.js'
 import { act1Red, beamMaterial, shared } from './materials.js'
-import { writeBeam } from './lights.js'
+import { BEAM_HALF, writeBeam } from './lights.js'
+import { writeLaser } from './laserStrips.js'
 import { particleFx } from './particles.js'
-import { startSurge } from './Surges.jsx'
 import { WATER } from './shaders.js'
 
 // THE LASER, drawn: Act 1's machine (levels/act1.js, over the beam engine
@@ -30,7 +31,12 @@ import { WATER } from './shaders.js'
 // It fires once the Switchboard's second byte is matched (or from the dev
 // panel). Every frame the machine lights the receivers it reaches (a soft
 // ring), holds the loop and turns the machine red; held 9 s it locks: a
-// deep tone, a gem, the codex, and a surge to the next sector.
+// deep tone, a gem and the codex; the prism rises beside the Switchboard.
+// Run 10: THE BRANCH (levels/act2.js, beam/branch.js) is drawn by the same
+// mesh and material (the second half of its strips), growing live from
+// the prism and from each solved sector's mirror to the next receiver;
+// where it lands, that sector's hologram rises (the veil lifts). Its own
+// hot glow and sparks (the particle pool's slot 1) mark where it ends.
 
 const LASER_VERT = /* glsl */ `
 attribute vec3 aB;        // the piece's other end (position is its start)
@@ -132,53 +138,45 @@ function laserGeometry(max) {
   geo.setAttribute('aB', new BufferAttribute(b, 3))
   geo.setAttribute('aCorner', new BufferAttribute(corner, 2))
   geo.setIndex(new BufferAttribute(index, 1))
-  geo.setDrawRange(0, 0)
   return geo
-}
-
-// Writes the trace's pieces into the strips (only when the path changes).
-export function writeLaser(geo, trace) {
-  const pos = geo.attributes.position.array
-  const b = geo.attributes.aB.array
-  const y = trace.y
-  for (let i = 0; i < trace.n; i++) {
-    const s = trace.segs[i]
-    for (let c = 0; c < 4; c++) {
-      const j = (i * 4 + c) * 3
-      pos[j] = s.ax
-      pos[j + 1] = y
-      pos[j + 2] = s.az
-      b[j] = s.bx
-      b[j + 1] = y
-      b[j + 2] = s.bz
-    }
-  }
-  geo.attributes.position.needsUpdate = true
-  geo.attributes.aB.needsUpdate = true
-  geo.setDrawRange(0, trace.n * 6)
 }
 
 export default function Laser({ progress, water }) {
   const Bm = config.beam
-  const geo = useMemo(() => laserGeometry(Bm.maxBounces), [Bm])
+  const geo = useMemo(() => {
+    const g = laserGeometry(BEAM_HALF * 2)
+    const empty = { n: 0, y: 0, segs: [] }
+    writeLaser(g, empty, 0, false)
+    writeLaser(g, empty, 1, false)
+    return g
+  }, [])
   const mat = useMemo(() => laserMaterial(water), [water])
   const glowGeo = useMemo(() => new PlaneGeometry(1, 1), [])
   const glowMat = useMemo(() => beamMaterial(water, 1, Bm.hitGlowColor, Bm.hitGlowSize, Bm.hitGlowSize, Bm.fogLeft), [water, Bm])
+  const glow2Mat = useMemo(() => beamMaterial(water, 1, Bm.hitGlowColor, Bm.hitGlowSize, Bm.hitGlowSize, Bm.fogLeft), [water, Bm])
   useEffect(
     () => () => {
       geo.dispose()
       mat.dispose()
       glowGeo.dispose()
       glowMat.dispose()
+      glow2Mat.dispose()
     },
-    [geo, mat, glowGeo, glowMat],
+    [geo, mat, glowGeo, glowMat, glow2Mat],
   )
-  // the machine follows the saved progress (at load, and whenever it changes)
-  useEffect(() => syncMachine(machine, progress), [progress])
+  // the machine and the branch follow the saved progress (at load all at once, later live)
+  const first = useRef(true)
+  useEffect(() => {
+    syncMachine(machine, progress)
+    syncBranch(branchMachine, progress, first.current)
+    first.current = false
+  }, [progress])
   const ref = useRef()
   const glowRef = useRef()
+  const glow2Ref = useRef()
   const seen = useRef(-1)
   const wasOn = useRef(false)
+  const br = useRef({ traced: -1, shown: -1, on: false })
 
   useFrame((state, dt) => {
     const t0 = performance.now()
@@ -188,26 +186,30 @@ export default function Laser({ progress, water }) {
     act1Red.value = m.red
     const L = live.laser
     const mesh = ref.current
-    mesh.visible = m.on
     L.on = m.on
     L.held = m.loop.held
     L.locked = m.locked
     const sp = particleFx.spark
+    // the branch (Run 10): it grows, lands, and lights its own end
+    stepTheBranch(branchMachine, dt, geo, br.current, glow2Ref.current, glow2Mat, state.clock.elapsedTime)
+    mesh.visible = m.on || br.current.on
     if (!m.on) {
       if (wasOn.current) {
         wasOn.current = false
         seen.current = -1
         writeBeam(m.trace, false) // its light goes out with it
+        writeLaser(geo, m.trace, 0, false)
       }
       glowRef.current.visible = false
       sp.on = false
+      note('world: laser', performance.now() - t0)
       return
     }
     wasOn.current = true
     if (m.traced !== seen.current) {
       // the path changes only when the laser or the machines change
       seen.current = m.traced
-      writeLaser(geo, m.trace)
+      writeLaser(geo, m.trace, 0)
       writeBeam(m.trace, true)
       L.end = m.end
       // where it hits: the hot glow and the sparks (none if it leaves the disc)
@@ -234,24 +236,98 @@ export default function Laser({ progress, water }) {
     // the receivers it just reached ring softly
     if (m.rang & (HIT_B | HIT_C | HIT_HOME)) ring(Bm.ringVolume)
     if (r === LOOP_LOCKED) {
-      // held 9 s: it locks solid red with a deep tone, pays a gem and opens the next sector
+      // held 9 s: it locks solid red with a deep tone and pays a gem; the
+      // prism rises and the branch fires toward the next sector (Honeycomb),
+      // whose hologram rises where the branch lands (Run 10: no surge)
       deepTone(config.loop.toneVolume, config.loop.toneSeconds)
       veil(LOOP_OPENS)
-      startSurge('home-next', LOOP_OPENS)
       updateProgress((p) => addCodex(lockLoop(p), CODEX_IDS.loop))
     }
-    // a pixel's size 1 m away, so the beam never gets thinner than a few pixels
+    note('world: laser', performance.now() - t0)
+  })
+  // a pixel's size 1 m away, so the beams never get thinner than a few pixels
+  useFrame((state) => {
     const cam = state.camera
     mat.uniforms.uPixel.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / Math.max(1, state.size.height * state.viewport.dpr)
-    note('world: laser', performance.now() - t0)
   })
 
   return (
     <>
       <mesh ref={ref} geometry={geo} material={mat} visible={false} frustumCulled={false} renderOrder={48} />
       <mesh ref={glowRef} geometry={glowGeo} material={glowMat} visible={false} frustumCulled={false} renderOrder={49} />
+      <mesh ref={glow2Ref} geometry={glowGeo} material={glow2Mat} visible={false} frustumCulled={false} renderOrder={49} />
     </>
   )
+}
+
+// THE BRANCH'S FRAME (no garbage): its machine steps (the prism rising,
+// solved mirrors turning, the beam growing); its strips and light are
+// rewritten only while it grows or when its path changes; where it ends a
+// hot glow (at the growing tip too) and, once landed, sparks; landing on a
+// receiver lifts that sector's veil (its hologram rises) with a soft chime.
+function stepTheBranch(bm, dt, geo, seen, glow, glowMat, t) {
+  bm.dt = dt
+  const ev = stepBranch(bm)
+  const on = branchOn(bm)
+  const sp = particleFx.spark2
+  if (!on) {
+    if (seen.on) {
+      seen.on = false
+      seen.traced = -1
+      seen.shown = -1
+      writeLaser(geo, bm.trace, 1, false)
+      writeBeam(bm.trace, false, undefined, 1)
+    }
+    glow.visible = false
+    sp.on = false
+    return
+  }
+  seen.on = true
+  if (bm.traced !== seen.traced || bm.shown !== seen.shown) {
+    seen.traced = bm.traced
+    seen.shown = bm.shown
+    writeLaser(geo, bm.trace, 1, true, bm)
+    writeBeam(bm.trace, true, undefined, 1, bm)
+    // the tip: where the drawn branch ends now
+    const tr = bm.trace
+    let left = bm.shown
+    let x = tr.segs[0].ax
+    let z = tr.segs[0].az
+    let nx = 0
+    let nz = 0
+    for (let i = 0; i < tr.n && left > 0; i++) {
+      const s = tr.segs[i]
+      const dx = s.bx - s.ax
+      const dz = s.bz - s.az
+      const len = Math.sqrt(dx * dx + dz * dz) || 1
+      const k = Math.min(1, left / len)
+      x = s.ax + dx * k
+      z = s.az + dz * k
+      nx = -dx / len
+      nz = -dz / len
+      left -= len
+    }
+    const landed = bm.shown >= bm.total - 1e-6 && tr.endKind !== 'edge'
+    sp.on = landed
+    sp.x = x + nx * 0.03
+    sp.y = tr.y
+    sp.z = z + nz * 0.03
+    sp.nx = nx
+    sp.ny = 0.25
+    sp.nz = nz
+    glow.position.set(sp.x, sp.y, sp.z)
+  }
+  glow.visible = true
+  glowMat.uniforms.uIntensity.value = config.beam.hitGlow * (0.85 + 0.15 * Math.sin(t * 29) * Math.sin(t * 15.7))
+  if (ev === BRANCH_LANDED) {
+    unveilStop(bm.endStop)
+    chime(config.branch.landChime)
+    ring(config.beam.ringVolume)
+  }
+}
+// The branch landed on stop i's receiver: that sector's hologram rises (an event, never per frame).
+function unveilStop(i) {
+  unveil([sectorOfStop(i)])
 }
 
 // Every shader program this file builds, for the Node shader check (test/shaders.test.js).

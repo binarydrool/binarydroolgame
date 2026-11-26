@@ -4,8 +4,9 @@ import { sectorIdAt } from './sectors/geometry.js'
 import { CODEX_IDS, AFTER_PUZZLES, AIMED, machine, setLaser, setSettings, skipToLaser } from './levels/act1.js'
 import { REAL } from './levels/shapes.js'
 import { SPINE_IDS } from './beam/spine.js'
-import { addCodex, finishLayer, setAct1, unlockAll } from './progress/progress.js'
-import { getProgress, resetProgress, unveil, updateProgress } from './progress/store.js'
+import { addCodex, finishLayer, opensOf, setAct1, unlockAll } from './progress/progress.js'
+import { getProgress, resetProgress, unveil, updateProgress, veil } from './progress/store.js'
+import { branchMachine, branchOn, keyOfSector, skipToAct2, solveLevel } from './levels/act2.js'
 
 // ?dev only (on by default locally): a small panel to test with.
 //  reset progress: a fresh game
@@ -17,6 +18,10 @@ import { getProgress, resetProgress, unveil, updateProgress } from './progress/s
 //  fire the laser: the laser on (or off) whatever the progress says
 //  aim the mirrors: A, B and C set to the solver's answers (the beam loops
 //    home; held 9 s it locks), or back to where the first puzzles left them
+//  skip to Act 2 (Run 10): Act 1 solved and the loop locked: the prism
+//    rises and the branch fires toward Honeycomb
+//  (solve this sector on an Act 2 or 3 machine sets its real answer: its
+//  mirror turns and the branch reaches on to the next sector)
 // Clicking either map drops you on the exact spot under the click, facing
 // north (sectors/jump.js). Esc frees the mouse to click it.
 const NAME = { [SPINE_IDS.switchboard]: 'switchboard', [SPINE_IDS.A]: 'A', [SPINE_IDS.B]: 'B', [SPINE_IDS.C]: 'C' }
@@ -28,6 +33,13 @@ export default function DevPanel({ sectors }) {
     const id = sectorIdAt(live.x, live.z)
     const s = sectors.find((x) => x.id === id)
     if (!s || s.ring === 0) return
+    const key = keyOfSector(id)
+    if (key) {
+      // an Act 2 or 3 machine: its real answer; the next sector waits for the branch (if it fires)
+      if (getProgress().sectors[id].state !== 'solved' && branchOn(branchMachine)) veil(opensOf(id))
+      updateProgress((p) => solveLevel(p, key))
+      return
+    }
     updateProgress((p) => {
       let q = finishLayer(p, id, 'prove')
       if (REAL.has(s.level) && NAME[id]) q = addCodex(q, CODEX_IDS[NAME[id]])
@@ -51,6 +63,11 @@ export default function DevPanel({ sectors }) {
     updateProgress(skipToLaser)
     setAim(false)
   }
+  const skip2 = () => {
+    unveil()
+    updateProgress(skipToAct2)
+    setAim(true)
+  }
   return (
     <div className="dev-panel" onPointerDown={(e) => e.stopPropagation()}>
       <b>dev</b>
@@ -65,6 +82,9 @@ export default function DevPanel({ sectors }) {
       </button>
       <button type="button" onClick={skip}>
         skip to the laser
+      </button>
+      <button type="button" onClick={skip2}>
+        skip to Act 2
       </button>
       <button type="button" onClick={fire}>
         {laser ? 'stop the dev laser' : 'fire the laser'}

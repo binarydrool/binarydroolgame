@@ -1,6 +1,7 @@
 import { createTrace, traceBeam } from './beam.js'
 import { applySettings, makeSpine } from './spine.js'
 import { AFTER_PUZZLES, AIMED } from '../levels/act1.js'
+import { branchLegs } from './branch.js'
 
 // THE BEAM'S LEGS (Run 9), for keeping the world's furniture out of the
 // laser's way: every straight piece the Act 1 beam runs along, as the first
@@ -19,6 +20,12 @@ export function beamLegs(spine = makeSpine()) {
     }
   }
   return legs
+}
+
+// Every beam's legs (Run 10): Act 1's and the branch's (all of it open),
+// for keeping the crystals out of every beam's way.
+export function allBeamLegs() {
+  return [...beamLegs(), ...branchLegs()]
 }
 
 // Meters from (x, z) to the nearest leg (on the sand's map).

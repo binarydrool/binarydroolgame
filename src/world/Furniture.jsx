@@ -103,11 +103,13 @@ varying vec3 vSpinC;
 varying vec3 vAxis;
 varying float vPart;
 varying float vLever;
+varying float vGlow;
 ${NOISE}
 ${SAND_HEIGHT}
 void main() {
   vec2 xz = aRock.xy;
   float k = 1.0;
+  vGlow = 0.0;
   vPart = 18.0;
   vLever = -10.0;
   vSpinC = vec3(0.0);

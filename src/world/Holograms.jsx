@@ -6,6 +6,7 @@ import config from '../game.config.js'
 import { REAL, SHAPES, SPINNING, shapeHeight } from '../levels/shapes.js'
 import { holoMaterial, solidMaterial } from './materials.js'
 import { groundAt } from './ground.js'
+import { turnOfSector } from '../beam/branch.js'
 
 // HOLOGRAMS: a new or open sector shows a glowing, flickering shape of its
 // scene rising from the sand at its middle (levels/shapes.js), seen through
@@ -91,8 +92,8 @@ function Hologram({ sector, solid, isNew, rise, real, water }) {
     if (spin) spinRef.current.rotation.y += spin * Math.min(0.1, dt)
   })
 
-  // the shape faces the Gate, standing on the sand (its sector's flat pad)
-  const turn = Math.atan2(-sector.center.x, -sector.center.z)
+  // the shape faces the Gate (Run 10's machines: the way you come in), standing on the sand (its sector's flat pad)
+  const turn = turnOfSector(sector.id) ?? Math.atan2(-sector.center.x, -sector.center.z)
   return (
     <group position={[sector.center.x, groundAt(sector.center.x, sector.center.z), sector.center.z]} rotation={[0, turn, 0]}>
       <group ref={spinRef}>

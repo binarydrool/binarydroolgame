@@ -5,7 +5,6 @@ import { pace } from '../engine/loop.js'
 import { chime } from '../engine/sound.js'
 import { surgePath } from '../sectors/surge.js'
 import { SPINE_IDS } from '../beam/spine.js'
-import { LOOP_OPENS } from '../progress/progress.js'
 import { unveil } from '../progress/store.js'
 import { beamMaterial } from './materials.js'
 import { surgeMaterial } from './switchboardMaterials.js'
@@ -18,7 +17,8 @@ import { groundAt } from './ground.js'
 // opens shows only when the surge lands (the store's veil holds it back).
 //  A → B and A → C (the Pulley opens both mirrors)
 //  B → the Switchboard, C → the Switchboard (the second of them wakes it)
-//  the Switchboard → Honeycomb (the loop locked: the next sector)
+// (Run 10: the loop locked no longer sends a surge: the prism rises and
+// the branch itself reaches Honeycomb, Laser.jsx.)
 // Every ribbon is built once at load (under the black) and only shown
 // while it runs; nothing is made per frame.
 
@@ -27,7 +27,6 @@ export const SURGES = {
   'A-C': [SPINE_IDS.A, SPINE_IDS.C],
   'B-home': [SPINE_IDS.B, SPINE_IDS.switchboard],
   'C-home': [SPINE_IDS.C, SPINE_IDS.switchboard],
-  'home-next': [SPINE_IDS.switchboard, LOOP_OPENS[0]],
 }
 const queue = []
 // Starts a surge by name; when it lands, `unveilIds` are unveiled (and the

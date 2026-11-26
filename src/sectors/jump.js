@@ -3,6 +3,7 @@ import { DISC, mapScale } from './geometry.js'
 import { makeSectors } from './sectors.js'
 import { SPINE_IDS } from '../beam/spine.js'
 import { pulleyLayout, switchboardLayout, turntableLayout } from '../levels/layout.js'
+import { branchLayouts } from '../beam/branch.js'
 
 // EXACT MAP JUMPS (Run 9, dev tools): a click on the corner map or the
 // full map drops you on the exact spot of the sand under the click, always
@@ -20,7 +21,7 @@ export function worldToMapPoint(x, z) {
 }
 
 // What a jump must not land in: circles { x, z, r } (meters): the Gate
-// column (with the walking clearance), every Act 1 machine's footprint
+// column (with the walking clearance), every machine's footprint (Act 1's, and Run 10's prism and Act 2 and 3 machines)
 // (whether or not it stands yet), and `extra` (the Gate's furniture).
 export function jumpObstacles(sectors = makeSectors(), extra = []) {
   const at = (id) => sectors.find((s) => s.id === id).center
@@ -29,7 +30,9 @@ export function jumpObstacles(sectors = makeSectors(), extra = []) {
   const pa = pulleyLayout(at(SPINE_IDS.A))
   const tb = turntableLayout(at(SPINE_IDS.B))
   const tc = turntableLayout(at(SPINE_IDS.C))
-  for (const b of [...sb.blockers, ...pa.blockers, ...tb.blockers, ...tc.blockers, ...extra]) out.push({ x: b.x, z: b.z, r: b.r })
+  const br = branchLayouts(sectors) // Run 10: the prism and Act 2's and 3's machines
+  const more = [...br.prism.blockers, ...Object.values(br.stops).flatMap((s) => s.blockers)]
+  for (const b of [...sb.blockers, ...pa.blockers, ...tb.blockers, ...tc.blockers, ...more, ...extra]) out.push({ x: b.x, z: b.z, r: b.r })
   return out
 }
 

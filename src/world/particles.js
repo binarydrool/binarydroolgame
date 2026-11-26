@@ -59,6 +59,7 @@ export const particleFx = {
   now: 0.5,
   next: -1, // when the slots are next refilled (seconds)
   spark: { on: false, x: 0.5, y: 0.5, z: 0.5, nx: 0.5, ny: 0.5, nz: 0.5 },
+  spark2: { on: false, x: 0.5, y: 0.5, z: 0.5, nx: 0.5, ny: 0.5, nz: 0.5 }, // Run 10: where the branch hits (slot 1)
 }
 particleFx.next = -1
 
@@ -85,26 +86,33 @@ export function setGroup(P, group, on) {
 
 const SPARK = hex(config.particles.spark.color)
 
-// One frame: set P.now, P.camX, P.camZ, then stepEmitters(P, u). Slot 0
-// follows the sparks every frame; the other slots are refilled with the
-// nearest emitters that are on (within particles.range) ten times a second.
+// A spark slot (0: where the Act 1 laser hits, 1: the branch) from its spark.
+function writeSpark(s, j, A, B, C) {
+  A[j] = s.x
+  A[j + 1] = s.y
+  A[j + 2] = s.z
+  A[j + 3] = KIND.spark + 0.1
+  B[j] = s.nx
+  B[j + 1] = s.ny
+  B[j + 2] = s.nz
+  B[j + 3] = 0.85
+  C[j] = SPARK[0]
+  C[j + 1] = SPARK[1]
+  C[j + 2] = SPARK[2]
+  C[j + 3] = s.on ? 1 : 0
+}
+export const SPARK_SLOTS = 2
+
+// One frame: set P.now, P.camX, P.camZ, then stepEmitters(P, u). Slots 0
+// and 1 follow the two lasers' sparks every frame; the other slots are
+// refilled with the nearest emitters that are on (within particles.range)
+// ten times a second.
 export function stepEmitters(P, u = PARTICLE_UNIFORMS) {
   const A = u.uEmitA.value
   const B = u.uEmitB.value
   const C = u.uEmitC.value
-  const s = P.spark
-  A[0] = s.x
-  A[1] = s.y
-  A[2] = s.z
-  A[3] = KIND.spark + 0.1
-  B[0] = s.nx
-  B[1] = s.ny
-  B[2] = s.nz
-  B[3] = 0.85
-  C[0] = SPARK[0]
-  C[1] = SPARK[1]
-  C[2] = SPARK[2]
-  C[3] = s.on ? 1 : 0
+  writeSpark(P.spark, 0, A, B, C)
+  writeSpark(P.spark2, 4, A, B, C)
   if (P.now < P.next && P.next - P.now < 1) return // (the second test: the clock was wrapped back)
   P.next = P.now + 0.1
   const list = P.list
@@ -118,7 +126,7 @@ export function stepEmitters(P, u = PARTICLE_UNIFORMS) {
     e.d2 = dx * dx + dz * dz
     P.taken[i] = 0
   }
-  for (let slot = 1; slot < SLOTS; slot++) {
+  for (let slot = SPARK_SLOTS; slot < SLOTS; slot++) {
     let best = -1
     let bd = r2
     for (let i = 0; i < n; i++) {

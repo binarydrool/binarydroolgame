@@ -23,6 +23,10 @@ import Laser, { laserMaterial } from './Laser.jsx'
 import PulleyScene from './PulleyScene.jsx'
 import TurntableScene from './TurntableScene.jsx'
 import Surges from './Surges.jsx'
+import BranchScene from './BranchScene.jsx'
+import { Prism, Receiver } from './BranchExtras.jsx'
+import GateBands, { gateBandsMaterial } from './GateBands.jsx'
+import { BRANCH_IDS, MIRRORS } from '../beam/branch.js'
 import { mirrorMaterial } from './mirrorMaterial.js'
 import { SPINE_IDS } from '../beam/spine.js'
 import { machine, syncMachine } from '../levels/act1.js'
@@ -34,7 +38,7 @@ import { crystalPlan } from './crystals.js'
 import { FURNITURE } from './furniture.js'
 import { ambientEmitters } from './ambient.js'
 import { addEmitters } from './particles.js'
-import { beamLegs } from '../beam/legs.js'
+import { allBeamLegs } from '../beam/legs.js'
 import { lanterns, stepLights } from './lights.js'
 import { note } from '../engine/busy.js'
 import { beamMaterial, holoMaterial, shared, solidMaterial } from './materials.js'
@@ -97,9 +101,9 @@ function Scene({ quality, sectors, progress, veiled, compiled, onCompiled, onRea
     if (compiled && ++frames.current === 3) onReady?.()
   })
   const byId = (id) => sectors.find((s) => s.id === id)
-  // the crystals' places (and the clusters the motes rise over), once: the sectors never move
+  // the crystals' places (and the clusters the motes rise over), once: the sectors never move; out of every beam's legs (Act 1's and the branch's)
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const plan = useMemo(() => crystalPlan(sectors, beamLegs()), [])
+  const plan = useMemo(() => crystalPlan(sectors, allBeamLegs()), [])
   // every sector's ambient life (wisps, bubbles, motes), registered once
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => addEmitters(ambientEmitters(sectors, plan.clusters, FURNITURE.ruins)), [])
@@ -121,6 +125,12 @@ function Scene({ quality, sectors, progress, veiled, compiled, onCompiled, onRea
       <PulleyScene sector={byId(SPINE_IDS.A)} progress={progress} veiled={veiled} water={water} />
       <TurntableScene sector={byId(SPINE_IDS.B)} which="B" progress={progress} veiled={veiled} water={water} />
       <TurntableScene sector={byId(SPINE_IDS.C)} which="C" progress={progress} veiled={veiled} water={water} />
+      {MIRRORS.map((k) => (
+        <BranchScene key={k} stop={k} sector={byId(BRANCH_IDS[k])} progress={progress} veiled={veiled} water={water} />
+      ))}
+      <Prism progress={progress} water={water} />
+      <Receiver sector={byId(BRANCH_IDS.X)} progress={progress} veiled={veiled} water={water} />
+      <GateBands progress={progress} veiled={veiled} water={water} />
       <Holograms sectors={sectors} progress={progress} near={near} veiled={veiled} water={water} />
       <Surges sectors={sectors} water={water} />
       <Laser progress={progress} water={water} />
@@ -179,7 +189,7 @@ function WarmUp({ water, compiled, onCompiled }) {
   const camera = useThree((s) => s.camera)
   const group = useRef()
   const box = useMemo(() => new BoxGeometry(0.2, 0.2, 0.2), [])
-  const mats = useMemo(() => [holoMaterial(water, '#ffffff'), solidMaterial(water, '#ffffff'), beamMaterial(water, 0, '#ffffff', 1, 1, 1), laserMaterial(water), mirrorMaterial(water), ...switchboardWarmUp(water)], [water])
+  const mats = useMemo(() => [holoMaterial(water, '#ffffff'), solidMaterial(water, '#ffffff'), beamMaterial(water, 0, '#ffffff', 1, 1, 1), laserMaterial(water), mirrorMaterial(water), gateBandsMaterial(water), ...switchboardWarmUp(water)], [water])
   useEffect(() => {
     let gone = false
     const finish = () => {

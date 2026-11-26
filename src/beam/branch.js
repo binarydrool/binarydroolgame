@@ -1,0 +1,183 @@
+import config from '../game.config.js'
+import { sectorIdOf } from '../sectors/geometry.js'
+import { makeSectors } from '../sectors/sectors.js'
+import { TAU, createTrace, makeCube, makeShape, traceBeam } from './beam.js'
+import { applySettings, makeSpine } from './spine.js'
+import { AIMED } from '../levels/act1.js'
+import { abacusLayout, honeycombLayout, liarLayout, lockLayout, prismLayout, railsLayout, receiverLayout, wordsLayout } from '../levels/act2Layout.js'
+
+// ACT 2'S BEAM, THE BRANCH (Run 10), in plain JavaScript (no three.js): the
+// Node tests trace it; the 3D side draws it (world/Laser.jsx) and the
+// puzzles open it (levels/act2.js).
+//
+// When the Act 1 loop locks, a brass and glass PRISM rises beside the
+// Switchboard, standing in the loop's last leg (C back home, a few meters
+// before the Switchboard's face, on its east side), and splits a second
+// beam off the held loop: the branch. It leaves the prism high (at
+// branch.height, over every machine) toward Honeycomb, and runs from
+// sector to sector along the beam map (GAME_DESIGN.md section 6):
+//   prism → Honeycomb (R1 S2) → The Liar (R1 S3) → First Words (R1 S4)
+//   → Ring Lock L (R1 S5) → The Abacus (R2 S5) → Mirror Rails (R2 S6)
+//   → The Multiplier's placeholder receiver (R2 S7, until Run 11)
+// Each sector has one top mirror (a thin mirror plate in the beam engine:
+// the legs round a ring turn only 45°, so the branch strikes it at a
+// grazing 67°, which a cube would catch on its side): while
+// the sector is unsolved it is turned away (closedTurn) and its back, the
+// receiver, catches the branch; solving the sector turns it to its one
+// right turn (0) and the branch reaches on to the next sector's receiver.
+// The Liar's mirror never turns: its grid of shutters stands in front of it
+// (a target) until solved, then slides down so the branch passes.
+
+export const BRANCH_IDS = { H: sectorIdOf(1, 2), L: sectorIdOf(1, 3), W: sectorIdOf(1, 4), R: sectorIdOf(1, 5), A: sectorIdOf(2, 5), M: sectorIdOf(2, 6), X: sectorIdOf(2, 7) }
+export const STOPS = ['H', 'L', 'W', 'R', 'A', 'M', 'X'] // in the branch's order
+export const MIRRORS = ['H', 'L', 'W', 'R', 'A', 'M'] // the stops with a mirror (X is only a receiver)
+export const OPEN_TURN = 0 // every branch mirror's right turn (its angle0 is solved for it)
+const MAKERS = { H: honeycombLayout, L: liarLayout, W: wordsLayout, R: lockLayout, A: abacusLayout, M: railsLayout, X: receiverLayout }
+
+// Where the prism stands: in the aimed loop's last leg (C → the
+// Switchboard), branch.prismAlong meters back from where it meets the
+// Switchboard. { x, z, loopY (the loop's height there) }.
+export function prismPoint(spine = makeSpine()) {
+  applySettings(spine, AIMED)
+  const tr = traceBeam(spine.world, spine.laser, createTrace(config.beam.maxBounces))
+  const s = tr.segs[tr.n - 1]
+  const len = Math.hypot(s.bx - s.ax, s.bz - s.az)
+  const k = config.branch.prismAlong / len
+  return { x: s.bx + (s.ax - s.bx) * k, z: s.bz + (s.az - s.bz) * k, loopY: tr.y }
+}
+
+// Every stop's layout, in order (each faces the stop before it), and the
+// prism's. Worked out once (the sectors never move).
+let cached = null
+export function branchLayouts(sectors = makeSectors()) {
+  if (cached) return cached
+  const at = (id) => sectors.find((s) => s.id === id).center
+  const point = prismPoint()
+  const stops = {}
+  let from = point
+  for (const k of STOPS) {
+    stops[k] = MAKERS[k](at(BRANCH_IDS[k]), from)
+    from = stops[k].mirror
+  }
+  cached = { point, prism: prismLayout(point, stops.H.mirror), stops }
+  return cached
+}
+
+const norm = (x, z) => {
+  const l = Math.hypot(x, z) || 1
+  return { x: x / l, z: z / l }
+}
+
+// Builds the branch's world, its laser, its mirrors and receivers (fresh
+// objects: make once, then open and close stops in place: setOpen).
+export function makeBranch(lays = branchLayouts(), spine = makeSpine()) {
+  const K = config.beam.cube
+  const BY = config.branch.height
+  const cubes = {}
+  for (const k of MIRRORS) {
+    const m = lays.stops[k].mirror
+    cubes[k] = makeCube({ id: `${k} mirror`, sector: BRANCH_IDS[k], x: m.x, z: m.z, y: m.y, size: K.size, depth: config.branch.mirrorDepth, mirror: K.mirror, step: K.step, base: BY - K.size / 2, turnSteps: K.turnSteps })
+  }
+  // the Liar's shutters (a target while they stand), and the Multiplier's receiver
+  const lz = lays.stops.L
+  const gp = lz.toWorld(0, lz.grid.z)
+  const shutters = makeShape({ id: 'L shutters', kind: 'box', x: gp.x, z: gp.z, hx: lz.grid.hx, hz: 0.16, angle: lz.turn, y0: lz.grid.bottom, y1: lz.grid.top })
+  const xs = lays.stops.X
+  const receiver = makeShape({ id: 'X receiver', kind: 'box', x: xs.mirror.x, z: xs.mirror.z, hx: 0.24, hz: 0.12, angle: xs.turn, y0: BY - 0.45, y1: BY + 0.45 })
+  // the laser: out of the prism toward Honeycomb's crystal, at the branch's height
+  const p = lays.point
+  const d0 = norm(cubes.H.x - p.x, cubes.H.z - p.z)
+  const laser = { x: p.x, z: p.z, y: BY, dx: d0.x, dz: d0.z }
+  // each mirror's turn 0 so that OPEN_TURN aims it at the next stop (a
+  // fixed-point solve: the beam reflects where it meets the mirror's face,
+  // half a cube in front of its middle; see beam/spine.js)
+  let din = d0
+  let ox = p.x
+  let oz = p.z
+  MIRRORS.forEach((key, i) => {
+    const c = cubes[key]
+    const nk = STOPS[i + 1]
+    const next = nk === 'X' ? { x: receiver.x, z: receiver.z } : cubes[nk]
+    let n = norm(next.x - c.x - din.x, next.z - c.z - din.z)
+    let px = c.x
+    let pz = c.z
+    for (let it = 0; it < 8; it++) {
+      const qx = c.x + n.x * (c.depth / 2)
+      const qz = c.z + n.z * (c.depth / 2)
+      const t = ((qx - ox) * n.x + (qz - oz) * n.z) / (din.x * n.x + din.z * n.z)
+      px = ox + din.x * t
+      pz = oz + din.z * t
+      const dout = norm(next.x - px, next.z - pz)
+      n = norm(dout.x - din.x, dout.z - din.z)
+    }
+    c.angle0 = Math.atan2(n.x, n.z) - (OPEN_TURN * TAU) / K.turnSteps
+    din = norm(next.x - px, next.z - pz)
+    ox = px
+    oz = pz
+  })
+  // what stands in its way: Act 1's machines and the Switchboard, and the
+  // new machines' tall bodies (all of them under the branch: it passes over)
+  const blockers = [...spine.world.blockers, spine.board]
+  const A = config.abacus
+  const box = (id, lay, lx, lz, hx, hz, y1) => {
+    const w = lay.toWorld(lx, lz)
+    return makeShape({ id, kind: 'box', x: w.x, z: w.z, hx, hz, angle: lay.turn, y0: 0, y1 })
+  }
+  const S = lays.stops
+  blockers.push(box('H comb', S.H, 0, config.honeycomb.wallZ - 0.12, S.H.wall.hw + 0.2, 0.3, S.H.wall.top + 0.08))
+  blockers.push(box('L mast', S.L, 0, config.liar.mirrorZ, 0.08, 0.08, BY - K.size / 2))
+  blockers.push(box('W desk', S.W, 0, config.firstWords.desk.z, config.firstWords.desk.width / 2, config.firstWords.desk.depth / 2, config.firstWords.tapeY[0] + 0.25))
+  blockers.push(box('R ring', S.R, 0, 0, config.ringLock.radius + 0.1, 0.12, config.ringLock.y + config.ringLock.radius + 0.1))
+  blockers.push(box('A frame', S.A, 0, 0, A.width / 2 + 0.15, 0.12, A.rowY[0] + A.rod / 2 + 0.2))
+  blockers.push(box('M gantry', S.M, 0, 0, 1.25, 0.15, BY - K.size / 2 - 0.05))
+  const world = {
+    edge: spine.world.edge,
+    passes: spine.world.passes,
+    blockers,
+    targets: [shutters, receiver],
+    cubes: MIRRORS.map((k) => cubes[k]),
+  }
+  const branch = { world, laser, cubes, shutters, receiver, lays, receivers: null }
+  // each stop's receiver (what the branch ends in while that stop is closed)
+  branch.receivers = STOPS.map((k) => (k === 'L' ? shutters : k === 'X' ? receiver : cubes[k]))
+  for (const k of MIRRORS) setOpen(branch, STOPS.indexOf(k), false)
+  return branch
+}
+
+// Opens or closes stop i (its mirror turns; the Liar's shutters slide).
+export function setOpen(branch, i, open) {
+  const k = STOPS[i]
+  if (k === 'L') {
+    const g = branch.lays.stops.L.grid
+    branch.shutters.y1 = open ? g.top - config.liar.slide : g.top
+    branch.cubes.L.turn = OPEN_TURN
+  } else if (k !== 'X') branch.cubes[k].turn = open ? OPEN_TURN : (OPEN_TURN + config.branch.closedTurn) % config.beam.cube.turnSteps
+}
+
+// Which stop's receiver the branch ends in (its index in STOPS), or −1.
+export function endStop(branch, trace) {
+  const r = branch.receivers
+  for (let i = 0; i < r.length; i++) if (trace.end === r[i]) return i
+  return -1
+}
+
+// The branch's legs with every stop open (for keeping furniture and
+// crystals out of its way): { ax, az, bx, bz, y }.
+export function branchLegs(branch = makeBranch()) {
+  for (let i = 0; i < STOPS.length; i++) setOpen(branch, i, true)
+  const tr = traceBeam(branch.world, branch.laser, createTrace(config.beam.maxBounces))
+  const legs = []
+  for (let i = 0; i < tr.n; i++) {
+    const g = tr.segs[i]
+    legs.push({ ax: g.ax, az: g.az, bx: g.bx, bz: g.bz, y: tr.y })
+  }
+  for (let i = 0; i < STOPS.length; i++) setOpen(branch, i, false)
+  return legs
+}
+
+// The turn (three.js rotation.y) of the machine standing in sector `id`, if
+// it is on the branch (its hologram faces the same way), else null.
+export function turnOfSector(id) {
+  const k = STOPS.find((s) => BRANCH_IDS[s] === id)
+  return k && k !== 'X' ? branchLayouts().stops[k].turn : null
+}

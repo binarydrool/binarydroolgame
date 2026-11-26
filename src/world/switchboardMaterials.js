@@ -4,6 +4,7 @@ import { NOISE, WATER } from './shaders.js'
 import { act1Red, shared } from './materials.js'
 import { LIGHTS, LIGHT_UNIFORMS } from './lights.js'
 import { ASSET_UNIFORMS } from './assets.js'
+import { PIECES, SELECTS } from '../levels/pieces.js'
 
 // THE SWITCHBOARD'S MATERIALS (Level 1, SwitchboardScene.jsx). Five programs,
 // all compiled under the black (World.jsx's warm-up holds one of each):
@@ -50,10 +51,12 @@ varying vec3 vSpinC;
 varying vec3 vAxis;
 varying float vPart;
 varying float vLever;
+varying float vGlow;
 ${SPIN}
 void main() {
   vec3 q = position;
   vec3 nn = normal;
+  vGlow = 0.0;
   if (aSpin.w > -0.5) {
     float a = uSpin[int(aSpin.w + 0.5)];
     q = turnAbout(position - aSpin.xyz, aAxis, a) + aSpin.xyz;
@@ -85,7 +88,9 @@ varying vec3 vSpinC;
 varying vec3 vAxis;
 varying float vPart;
 varying float vLever;
+varying float vGlow;
 void main() {
+  vGlow = 0.0;
   float a = -uAngle[int(aLever + 0.5)];
   float c = cos(a);
   float s = sin(a);
@@ -101,6 +106,77 @@ void main() {
   vAxis = vec3(0.0, 0.0, 1.0);
   vPart = aPart;
   vLever = aLever;
+  gl_Position = projectionMatrix * viewMatrix * wp;
+}
+`
+
+// THE PIECES (Run 10): Act 2's and 3's machines, ONE draw each, body and
+// moving parts together. Each vertex may belong to a piece (aPiece, −1 =
+// still); a piece turns about its pivot and axis (aPivot, aTurn) by its
+// angle, slides along aSlide (and along aTurn × aSlide) and glows (a lit
+// lamp or stone: PART.lit), all from one fixed uniform array (uPiece: per
+// piece angle, slide, slide2, glow). A vertex may also be SHOWN only for
+// some values of a select channel (aShow: channel, mode, value; uSel):
+// mode 0 when the channel equals the value (a typed letter), 1 when the
+// channel's bit `value` is set (a punched hole, a lit lamp), 2 when it is
+// clear. Gears and gauge needles keep their spin channels. Never a define
+// or a count that changes: the arrays are fixed (PIECES, 16 selects).
+const PIECE_VERT = /* glsl */ `
+#define PIECES ${PIECES}
+attribute float aPart;
+attribute float aPiece;
+attribute vec3 aPivot;
+attribute vec3 aTurn;
+attribute vec3 aSlide;
+attribute vec3 aShow;
+uniform vec4 uPiece[PIECES];
+uniform float uSel[${SELECTS}];
+varying vec3 vWorld;
+varying vec3 vNormal;
+varying vec3 vLocal;
+varying vec3 vLocalN;
+varying vec3 vSpinC;
+varying vec3 vAxis;
+varying float vPart;
+varying float vLever;
+varying float vGlow;
+${SPIN}
+void main() {
+  vWorld = vec3(0.0);
+  vNormal = normal;
+  vLocal = position;
+  vLocalN = normal;
+  vSpinC = aSpin.xyz;
+  vAxis = aAxis;
+  vPart = aPart;
+  vLever = -10.0;
+  vGlow = 0.0;
+  if (aShow.x > -0.5) {
+    float s = floor(uSel[int(aShow.x + 0.5)] + 0.5);
+    bool on = aShow.y < 0.5 ? abs(s - aShow.z) < 0.5 : ((mod(floor(s / exp2(aShow.z) + 0.001), 2.0) > 0.5) == (aShow.y < 1.5));
+    if (!on) {
+      gl_Position = vec4(0.0, 0.0, 2.0, 1.0); // outside the view: the whole triangle is dropped
+      return;
+    }
+  }
+  vec3 q = position;
+  vec3 nn = normal;
+  if (aSpin.w > -0.5) {
+    float a = uSpin[int(aSpin.w + 0.5)];
+    q = turnAbout(position - aSpin.xyz, aAxis, a) + aSpin.xyz;
+    nn = turnAbout(normal, aAxis, a);
+  }
+  if (aPiece > -0.5) {
+    vec4 P = uPiece[int(aPiece + 0.5)];
+    q = turnAbout(q - aPivot, aTurn, P.x) + aPivot + aSlide * P.y + cross(aTurn, aSlide) * P.z;
+    nn = turnAbout(nn, aTurn, P.x);
+    vGlow = P.w;
+    vLever = aPiece;
+  }
+  vec4 wp = modelMatrix * vec4(q, 1.0);
+  vWorld = wp.xyz;
+  vNormal = normalize(mat3(modelMatrix) * nn);
+  vLocal = (aSpin.w > -0.5 || aPiece > -0.5) ? position : q; // a moving piece's texture moves with it
   gl_Position = projectionMatrix * viewMatrix * wp;
 }
 `
@@ -126,7 +202,8 @@ void main() {
 // the groove), 6 engraved and glowing (the Pulley's 11, B's and C's
 // arrows), 7 brass, 8 a lever, 9 a lantern's glass, 10 a flame, 11 dark
 // iron, 12 scorched iron (the backstop, burnt round uScorch), 13 patina,
-// 14 rusty iron, 15 wood, 16 a gauge's face, 17 polished brass, 18 rock.
+// 14 rusty iron, 15 wood, 16 a gauge's face, 17 polished brass, 18 rock,
+// 19 a lit glass (Run 10: uLit × its piece's glow), 20 paper.
 export const PART_FRAG = /* glsl */ `
 uniform highp sampler2DArray uMatColor;
 uniform highp sampler2DArray uMatNormal;
@@ -163,6 +240,7 @@ uniform vec3 uLanternGlass;
 uniform float uRed;       // the loop: how red the machine has turned (0..1)
 uniform vec3 uRedColor;
 uniform float uRedShare;
+uniform vec3 uLit;        // Run 10: a lit lamp's or stone's light (PART.lit, times the piece's glow)
 uniform mat4 modelMatrix;
 varying vec3 vWorld;
 varying vec3 vNormal;
@@ -172,6 +250,7 @@ varying vec3 vSpinC;
 varying vec3 vAxis;
 varying float vPart;
 varying float vLever;
+varying float vGlow;
 ${NOISE}
 ${WATER}
 ${LIGHTS}
@@ -316,6 +395,18 @@ void main() {
     metal = 0.0;
     rough = 0.25;
     glass = true; // a glass over it catches the light
+  } else if (part == 19.0) {
+    // Run 10: a lamp's or a stone's glass, lit by its piece (dark glass when its glow is 0)
+    glass = true;
+    albedo = vec3(0.02, 0.018, 0.015);
+    metal = 0.0;
+    rough = 0.12;
+    glow = uGlass * pow(1.0 - facing, 2.0) * 0.12 + uLit * vGlow * (0.6 + 0.4 * facing);
+  } else if (part == 20.0) {
+    // Run 10: paper (the telegraph's tapes, the typewriter's sheet): cream, matte
+    albedo = vec3(0.74, 0.68, 0.53) * (0.9 + 0.1 * vnoise(vLocal.xy * 40.0));
+    metal = 0.0;
+    rough = 0.9;
   }
 
   // the light
@@ -531,11 +622,25 @@ export function panelMaterial(water, lever = false) {
       uRedColor: { value: new Color(config.loop.red) },
       uRedShare: { value: config.loop.redShare },
       uSpin: { value: new Float32Array(8) }, // each spin channel's angle (radians): gears, needles, the pulley wheel
+      uLit: { value: new Color(config.act2.lit).multiplyScalar(config.act2.litGlow) },
       ...(lever ? { uAngle: { value: new Float32Array(8) } } : {}),
     },
     vertexShader: lever ? LEVER_VERT : PART_VERT,
     fragmentShader: PART_FRAG,
   })
+}
+
+// Run 10: an Act 2 or 3 machine (body and pieces, one draw). Its own
+// red (never the Act 1 loop's), its lit color, its pieces' and selects'
+// arrays (each scene's plain-JS look writes straight into them).
+export function pieceMaterial(water, lit = config.act2.lit, litGlow = config.act2.litGlow) {
+  const m = panelMaterial(water)
+  m.vertexShader = PIECE_VERT
+  m.uniforms.uRed = { value: 0 }
+  m.uniforms.uLit.value.set(lit).multiplyScalar(litGlow)
+  m.uniforms.uPiece = { value: new Float32Array(PIECES * 4) }
+  m.uniforms.uSel = { value: new Float32Array(SELECTS) }
+  return m
 }
 
 export function orbMaterial(water) {
@@ -602,13 +707,14 @@ export function surgeMaterial(water) {
 
 // One of each, for the warm-up under the black (World.jsx).
 export function switchboardWarmUp(water) {
-  return [panelMaterial(water), panelMaterial(water, true), orbMaterial(water), cableMaterial(water), surgeMaterial(water)]
+  return [panelMaterial(water), panelMaterial(water, true), pieceMaterial(water), orbMaterial(water), cableMaterial(water), surgeMaterial(water)]
 }
 
 // Every shader program this file builds, for the Node shader check (test/shaders.test.js).
 export const SHADERS = [
   { name: 'switchboard panel', vertexShader: PART_VERT, fragmentShader: PART_FRAG },
   { name: 'switchboard levers', vertexShader: LEVER_VERT, fragmentShader: PART_FRAG },
+  { name: 'act 2 pieces', vertexShader: PIECE_VERT, fragmentShader: PART_FRAG },
   { name: 'switchboard orb', vertexShader: ORB_VERT, fragmentShader: ORB_FRAG },
   { name: 'switchboard cables', vertexShader: CABLE_VERT, fragmentShader: CABLE_FRAG },
   { name: 'switchboard surge', vertexShader: SURGE_VERT, fragmentShader: SURGE_FRAG },
