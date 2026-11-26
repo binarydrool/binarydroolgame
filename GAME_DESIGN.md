@@ -206,10 +206,10 @@ disagree, this file wins (or gets updated on purpose).
   placeholder shape that hints at its puzzle, one per lesson, so it
   follows its lesson on the beam map (`src/levels/shapes.js`; A: the
   pulley frame; B and C: a mirror cube on its turntable, slowly turning;
-  Run 10: lessons 5 to 10 show their real scenes' shapes, facing the way
-  you come in). **Walk into it and it turns solid**: that is the puzzle
-  (the real machines, Act 1's and Run 10's, turn solid out of their
-  holograms). A level without a puzzle
+  Runs 10 and 11: lessons 5 to 16 show their real scenes' shapes, facing
+  the way you come in, at the machine's own middle). **Walk into it and it
+  turns solid**: that is the puzzle (the real machines, Act 1's and Runs
+  10 and 11's, turn solid out of their holograms). A level without a puzzle
   yet stays a plain, quiet stone shape. One shared cheap hologram shader for all of them; they hang on the
   nearby sectors hook (only near sectors, plus every new one, are mounted),
   so far ones cost nothing.
@@ -217,7 +217,7 @@ disagree, this file wins (or gets updated on purpose).
   can use glow softly when the dot is on them and they are within reach of
   your eyes (3.2 m), and the dot brightens. E or a click uses them. Every
   puzzle machine (the Switchboard, the Pulley, the two turntables, and
-  Run 10's six) has a **close view**: E or a click glides the camera in, frees the mouse (a
+  Run 10's and Run 11's twelve) has a **close view**: E or a click glides the camera in, frees the mouse (a
   visible cursor) and you click its parts (a note at the bottom says
   what); Esc, E or a step glides back out.
 - **Solved sectors stay lit.**
@@ -282,12 +282,12 @@ clockwise from the dome: S3 east, S5 south, S7 west).
 | **Act 3: Arithmetic** | | | | | | |
 | 13 (R2 S5) | 1 | The Abacus (built) | 9 adding with carries | 5 | 14 | receiver: its top mirror turns once row 3 holds the sum |
 | 14 (R2 S6) | 1 | Mirror Rails (built) | 10 shifting doubles and halves | 13 | 15 | mirror: the rails lock and send the branch on |
-| 15 (R2 S7) | 1 | The Multiplier | 11 shift and add | 14 | 16 | mirror (Run 10: a placeholder receiver post catches the branch until Run 11) |
-| 16 (R2 S8) | 1 | The Dark Ring | 12 negatives (two's complement) | 15 | 9 | blocker: shutters that flip every bit |
-| 9 (R2 S1) | 0 | Take Away | 13 subtract by adding a negative | 16 | 10 | blocker |
-| 10 (R2 S2) | 1 | Overflow | 14 past 255 wraps to 0 | 9 | 11 | receiver: a counter that wraps; gems are weights |
-| 11 (R2 S3) | 0 | The Vault | 15 solve for x in binary | 10 | 12 | none (the Wing Stone stands here) |
-| 12 (R2 S4) | 0 | Ring Lock (O) | 16 read O off the Gate | 11 | 19 | receiver; 1 gem |
+| 15 (R2 S7) | 1 | The Multiplier (built, Run 11) | 11 shift and add | 14 | 16 | receiver: its top mirror turns once the right rows are in |
+| 16 (R2 S8) | 1 | The Dark Ring (built) | 12 negatives (two's complement) | 15 | 9 | receiver: its ring's shutters flip every bit; its top mirror turns at −6 |
+| 9 (R2 S1) | 0 | Take Away (built) | 13 subtract by adding a negative | 16 | 10 | receiver; it stands off the held loop's first leg, which runs through this sector |
+| 10 (R2 S2) | 1 | Overflow (built) | 14 past 255 wraps to 0 | 9 | 11 | receiver: a counter that wraps; brass weights (no gems) |
+| 11 (R2 S3) | 0 | The Vault (built) | 15 solve for x in binary | 10 | 12 | blocker: its door stands in the branch; open, the mirror inside sends it on (the Wing Stone stands here) |
+| 12 (R2 S4) | 0 | Ring Lock (O) (built) | 16 read O off the Gate | 11 | 19 | receiver; its mirror sends the branch inward; 1 gem |
 | **Act 4: Logic and Light** | | | | | | |
 | 19 (R3 S3) | 0 | Doors | 17 NOT, AND, OR | 12 | 20 | blocker: gates of beams and crystals |
 | 20 (R3 S4) | 1 | Poppy Field | 18 XOR (lights out) | 19 | 21 | receiver |
@@ -314,7 +314,10 @@ clockwise from the dome: S3 east, S5 south, S7 west).
   never waits for sectors of later acts. L is the byte the Switchboard's
   second play already showed (never named).
 - **Gems (7 lift the pulley)**: the Act 1 loop and the four Ring Locks pay
-  one each (5); the last 2 come from optional Master layers. Hints cost gems.
+  one each (5); the last 2 come from optional Master layers. Hints cost
+  gems. By Ring Lock O (Run 11) the player has **3** (the loop, L, O).
+  Overflow (Run 11) no longer uses gems as its weights: it has its own 5
+  brass weights, so a gem is never spent to solve a lesson.
 - **The finale**: the 7 gems lift A's pulley to the top of its frame,
   where its mirror tips up: the Gate's processor sends the 4 ring bytes as
   light through the mirror network, onto the pulley mirror and up into the
@@ -335,11 +338,27 @@ clockwise from the dome: S3 east, S5 south, S7 west).
   over every machine, toward Honeycomb. It exists only while the loop is
   locked (and that is for good). Its path: prism → Honeycomb (R1 S2) →
   The Liar (R1 S3) → First Words (R1 S4) → Ring Lock L (R1 S5) → The
-  Abacus (R2 S5) → Mirror Rails (R2 S6) → The Multiplier's placeholder
-  receiver (R2 S7, until Run 11). Its legs are chords along Ring 1, one
-  step inward to Ring 2 at the south, and chords along Ring 2: never near
-  the Gate, never over another sector's pad, clear of Act 1's legs, the
-  machines and the crystals (all tested).
+  Abacus (R2 S5) → Mirror Rails (R2 S6) → (Run 11, all of Ring 2) The
+  Multiplier (R2 S7) → The Dark Ring (R2 S8) → Take Away (R2 S1) →
+  Overflow (R2 S2) → The Vault (R2 S3) → Ring Lock O (R2 S4) → inward to
+  **Doors' placeholder receiver** (R3 S3, a brass post at its pad's edge
+  toward Ring Lock O, until Run 12). Its 13 legs are chords along Ring 1,
+  one step inward to Ring 2 at the south, chords all the way round Ring
+  2, and one step inward to Ring 3 at the east: never near the Gate,
+  never over another sector's pad, clear of the machines, the crystals
+  and the lanterns (all tested).
+- **Take Away and the held loop (Run 11)**: Ring 2 slice 1 sits on Act
+  1's first leg (the loop's line x = 0, the Switchboard to A, at 1.92 m),
+  which runs right through the sector's middle, and near the loop's C to
+  Switchboard leg (about 24 m east of the middle). So Take Away stands
+  **4.5 m west of its sector's middle** (`takeAway.shift`), every piece at
+  least 3.7 m off every loop leg; its hologram rises (and you walk into
+  it) at the machine's own middle. The branch (2.9 m) crosses over a loop
+  leg only twice, both on the leg out of Take Away: 4 m behind its mirror
+  (over open sand, nothing within 2 m) and 40 m off its pad, where it
+  passes over the C to Switchboard leg. Tested: the held loop, traced with
+  every branch machine standing, still comes home, and with all of Ring 2
+  solved it stays locked.
 - **Each stop's top mirror is a thin mirror plate** (0.5 m, 10 cm thick:
   a chord round a ring turns only 45°, so the branch strikes at a grazing
   67°, which a cube would catch on its side). Unsolved, a sector's mirror
@@ -349,7 +368,8 @@ clockwise from the dome: S3 east, S5 south, S7 west).
   the next receiver; where it lands, that sector's hologram rises (the
   branch replaces the surge from here on). The Liar's mirror never turns:
   its grid of shutters stands in front of it until solved, then slides
-  down. Every machine **faces the way you come in** (toward the stop the
+  down; nor does the Vault's (Run 11): its great door stands in front of
+  it until solved, then swings open. Every machine **faces the way you come in** (toward the stop the
   branch arrives from), so the branch comes in over your head from behind
   you, into the top mirror.
 - **Ring Lock L's bands on the Gate**: when Ring Lock L's sector opens,
@@ -358,6 +378,22 @@ clockwise from the dome: S3 east, S5 south, S7 west).
   faint outline so you can count 8). They see very little of the fog, so
   they read from Ring 1, across the disc. They fade in when the sector
   opens and stay lit. Nobody names the letter.
+- **The bands plan (Run 11)**: each ring's byte has its own place on the
+  column, stacked upward in the order the Ring Locks open, each shorter
+  than the one below because you read it from nearer the Gate (the
+  middle of each range is under 60° up from its own Ring Lock; you can
+  look up 80°):
+
+  | Ring | Letter | Byte | Bands (m up the column) | Band height | Read from |
+  | --- | --- | --- | --- | --- | --- |
+  | 1 | L | 01001100 | 13 to 43 (kept from Run 10) | 3.75 m | Ring Lock L, 197 m out (about 8° up) |
+  | 2 | O | 01001111 | 46 to 70 | 3 m | Ring Lock O, 152 m out (about 20° up) |
+  | 3 | V | 01010110 | 73 to 91 | 2.25 m | Ring Lock V, 107 m out (about 37° up) |
+  | 4 | E | 01000101 | 94 to 106 | 1.5 m | Ring Lock E, 62 m out (about 57° up) |
+
+  All four are one draw (`world/GateBands.jsx`, `gateBands.rings`), so at
+  the finale the column reads L, O, V and E at once, bottom to top. Ring
+  Lock O's bands (Run 11) fade in when its sector opens.
 
 **The next runs** (every new level from Run 10 on is built in Run 9's
 look: its act's theme, crystals, materials and life; section 2b)
@@ -365,7 +401,7 @@ look: its act's theme, crystals, materials and life; section 2b)
 | Run | What |
 | --- | --- |
 | 10 | Lessons 5 to 10: Honeycomb, The Liar, First Words, Ring Lock L, The Abacus, Mirror Rails, including how Act 2's beam leaves the locked loop (**done**) |
-| 11 | Lessons 11 to 16: The Multiplier, The Dark Ring, Take Away, Overflow, The Vault, Ring Lock O |
+| 11 | Lessons 11 to 16: The Multiplier, The Dark Ring, Take Away, Overflow, The Vault, Ring Lock O, all of Ring 2 (**done**) |
 | 12 | Lessons 17 to 22: Doors, Poppy Field, Truth Stones, One Crystal, Half Adder, Full Adder |
 | 13 | Lessons 23 to 27: The Cipher, Ring Lock V, The Clock, Light Jars, Addresses |
 | 14 | Lessons 28 to 32: Instructions, Loops, Choices, The Broken Program, Ring Lock E |
@@ -396,7 +432,7 @@ look: its act's theme, crystals, materials and life; section 2b)
 | 11 | The Multiplier | Multiply with shift and add. |
 | 12 | The Dark Ring | Negative numbers (two's complement). |
 | 13 | Take Away | Subtract by adding a negative. |
-| 14 | Overflow | 8 bit overflow: past 255 wraps to 0; gems are weights. |
+| 14 | Overflow | 8 bit overflow: past 255 wraps to 0 (brass weights; Run 11: no gems). |
 | 15 | The Vault | A wall of equations; solve for x in binary. |
 | 16 | Ring Lock | O. |
 
@@ -656,6 +692,101 @@ pieces stand: `act2Layout.js`; shapes: `src/world/act2Parts.js`; scenes:
   is kept, so a visit comes back to it; the Liar keeps nothing (a wrong
   flip always clacks back). An older save starts a fresh game.
 
+### Lessons 11 to 16 in detail (Run 11: all of Ring 2)
+
+Built like Run 10's: Act 3's clockwork counting house (emerald crystals
+and emerald lamps), the shared machine materials with filigree, live
+gauges, turning gears, a steam valve and two lanterns each, and life from
+the particle pool. Each stands on its sand pad **facing the way you come
+in**, every piece on the sand (tested within 2 cm), turns solid out of
+its hologram, has a close view, completes by itself when right (wrong
+just doesn't work), and is ONE draw (the pieces shader). Each solve: a
+chime, its Codex entry, saved progress, its top mirror turns (1.4 s) and
+the branch reaches on live to the next receiver, where that sector's
+hologram rises. Rules in plain JS with Node solver tests
+(`src/levels/multiplier.js`, `darkRing.js`, `takeAway.js`,
+`overflow.js`, `vault.js`, `ringLock.js`; the adders' rippling sum rows:
+`ripple.js`; places: `act2Layout.js`; shapes: `src/world/act3Parts.js`;
+kits: `act3Kits.js`; tests: `test/run11.test.js`).
+
+- **11, The Multiplier** (sector 15, shift and add): a brass multiplying
+  engine. On top a **fixed carved register 00001011**; under it **4 rows
+  that hold it shifted 0, 1, 2 and 3 places left** (00001011, 00010110,
+  00101100, 01011000; each row's shift carved as small notches at its
+  left end), each with **a big lever** on the right post that drops it
+  into the sum (the row slides forward and its 1s glow) or lifts it out.
+  Under the rows a **running sum register** of 8 lamps, an adder like the
+  Abacus: when a row drops in, its carries ripple across from the right
+  (carry lamps light one after another, 0.09 s a column). An ornate
+  plaque carved **×0101**. Drop in **rows 0 and 2 only** (one row for
+  every 1 in 0101): the sum reads **00110111** (11 × 5 = 55) and it
+  completes. Only that choice of the 16 makes 1011 × 0101 (tested).
+  Codex: *"You just multiplied: shift and add, one row for every 1."*
+- **12, The Dark Ring** (sector 16, two's complement): a **dark iron ring
+  of 16 carved marks** round a brass hub with a pointer. The marks **0 to
+  7** are bright (patina, glowing digits); the marks **8 to 15** are dark
+  iron, carved **−8 to −1**, each with a small dark notch (the minus). The
+  pointer steps round one mark a beat (0.75 s, the Gate's heartbeat) with
+  its **4 bit pattern lit under the hub**, so the player sees 1111 (−1)
+  sit just before 0000. In front, on a stone console: **8 levers (up =
+  1)** with a lamp register over them, an **invert lever** (left: flips
+  all 8, and the ring's 16 shutters flip round with them, one after
+  another) and a **+1 lever** (right), and a plaque carved **−6**; a gauge
+  reads the byte signed. Set **11111010** any way (6 is 00000110: flip
+  every bit, add one) and it completes. Only that byte (tested, whatever
+  lever is pulled into it). Codex: *"You just made a negative number:
+  flip every bit, then add one."*
+- **13, Take Away** (sector 9): a brass adding engine like the Abacus,
+  with **no minus anywhere** (only a carved + and =): row 1 fixed and
+  carved **01011001** (89), **row 2 the player's 8 bead rods**, the sum
+  row worked by the engine (its beads ripple to each new sum, carry lamps
+  over them), and a carry that falls past the 8th rod drops as **a brass
+  ball into a little tray** with a clink. The Dark Ring's **invert and +1
+  levers** stand beside it (the lesson carries over). A plaque at eye
+  level carved **01011001** over **−00011101** (89 − 29). The engine only
+  adds, so set row 2 to −29, **11100011**: the sum reads **00111100** (60)
+  and it completes; the extra carry falls away into the tray. Only that
+  row 2 (tested; the sum equals 89 − 29). It stands **4.5 m west of its
+  sector's middle**, off the held loop (section 6). Codex: *"You just
+  subtracted by adding a negative: the extra carry falls away."*
+- **14, Overflow** (sector 10, 8 bit wrap): a tall brass **odometer of 8
+  bit wheels** (each shows 0 on one face and 1 on the other and rolls on
+  half a turn whenever its bit flips) reading **11111010** (250) to
+  start, and **5 hooks** under it for **5 brass weights, 16, 8, 4, 2 and
+  1** resting on an oak shelf (each carries as many studs as its value:
+  count them, like the Pulley's discs). Hanging a weight adds its value,
+  lifting it takes it away; the wheels roll a count at a time (9 a
+  second), and when they pass 11111111 they **roll over to 00000000** and
+  the 9th bit **drops a ball into a tray**. A plaque carved **3**. Hang
+  **8 and 1** (250 + 9 = 259, read in 8 bits as 00000011) and it
+  completes. Only 8 + 1 of the 32 choices (tested). **No gems.** Codex:
+  *"You just overflowed: 8 bits can't hold past 255, so it wraps round to 0."*
+- **15, The Vault** (sector 11, solve for x): **a great round vault
+  door** in a carved stone and brass frame (a handwheel, rivets, top and
+  bottom bolts), on a left hinge outside the frame. In front stand **three
+  stone lecterns**, each with **an equation plaque, its own lamp and a
+  row of 4 levers for x**: **x+0101=1100** (x = 0111), **x−0101=0110**
+  (x = 1011), **x×0010=1100** (x = 0110). A plaque's lamp lights when its
+  x is right. All three right and it completes: the **bolts slide back**,
+  the handwheel spins, **the door swings open** (100°, clear of the
+  lecterns: tested), and the **mirror inside** sends the branch to Ring
+  Lock O (the door, like the Liar's shutters, is what catches the branch
+  until then; the branch strikes a glass eye at its top). Each x is the
+  only 4 bits that fit its plaque, as whole numbers (tested). **Room is
+  kept at the pad's left edge for the Wing Stone** (Run 16; tested free,
+  clear of the door's swing). Codex: *"You just solved for x in binary:
+  the same algebra, in 1s and 0s."*
+- **16, Ring Lock O** (sector 12): like Ring Lock L. When its sector
+  opens, **Ring 2's byte 01001111 shows on the Gate column as its own 8
+  bands**, above L's (the bands plan, section 6). The same great brass
+  lock and letter wheel; set it to **O** (14 clicks on from A, or 12
+  back): a deep tone, its bolts slide back, **1 gem** (3 by now), and its
+  mirror sends the branch **inward to Doors' placeholder receiver** (R3
+  S3). Codex: *"You just read O off the machine: 01001111."*
+- **Saving** (version 5): each machine's state is kept (the rows in, the
+  Dark Ring's byte, row 2's beads, the weights hung, the Vault's 12
+  levers, the O wheel's letter). An older save starts a fresh game.
+
 ## 7. The beam, mirrors and gems
 
 - **The beam engine** (`src/beam/beam.js`, plain JS; the Node tests trace
@@ -681,6 +812,12 @@ pieces stand: `act2Layout.js`; shapes: `src/world/act2Parts.js`; scenes:
   machines' red light read both (a fixed 16 pieces), and each has its own
   red spot, hot glow and sparks where it ends (the particle pool's slots
   0 and 1). The branch grows from where it was to its new end.
+  **Run 11**: the branch runs 13 legs (prism to Doors), so the laser mesh
+  has 8 strips for the loop and 16 for the branch (`branch.maxLegs`); the
+  light uniforms keep their fixed 8 slots a laser, and the branch fills
+  its 8 with only the legs within 85 m of you (`branch.lightRange`),
+  chosen again whenever you have walked 6 m (a leg further off is fogged
+  out anyway). The shaders never change.
 - **Drawn** (`src/world/Laser.jsx`, Run 9) as a few straight pieces (one
   per bounce), one mesh, one shared material: **a thick glowing red beam
   you can see across the whole disc**: a bright core about 4 cm wide with
@@ -694,7 +831,8 @@ pieces stand: `act2Layout.js`; shapes: `src/world/act2Parts.js`; scenes:
   is brass and iron, scorched where the beam burns it.
 - **Gems**: **7 gems lift the pulley** at the finale. Gems come from the
   loop locking (Act 1 pays one), the Ring Locks (Ring Lock L pays one,
-  Run 10) and from optional Master layers. Hints cost gems.
+  Run 10; Ring Lock O one, Run 11: 3 by then) and from optional Master
+  layers. Hints cost gems.
 
 ## 8. Bonus puzzles (not on the main path)
 
@@ -730,8 +868,8 @@ pieces stand: `act2Layout.js`; shapes: `src/world/act2Parts.js`; scenes:
 - **Ring save points**; replay rings for missed gems.
 - **Saves live in the browser** (from M3): sector states, which sectors have
   turned solid, which layers are done, gems and codex entries, saved to
-  localStorage under one versioned key (`binarydroolgame.save`, version 4
-  since Run 10's Act 2 and 3 machines),
+  localStorage under one versioned key (`binarydroolgame.save`, version 5
+  since Run 11's Ring 2 machines),
   read and written inside try/catch, loaded on start. A broken, old or odd
   save (or storage switched off) falls back to a fresh game. Later maybe a
   hex save code.
@@ -874,7 +1012,9 @@ fine.
   answer, and the branch reaches on), unlock everything, **skip to the
   laser** (Act 1 solved up to the laser firing), **skip to Act 2** (Act 1
   solved and the loop locked: the prism rises and the branch fires toward
-  Honeycomb), fire the laser (on or off, whatever the progress says), aim
+  Honeycomb), **skip to Act 3 end** (Run 11: everything through Mirror
+  Rails solved, so the branch reaches The Multiplier and all of Ring 2 is
+  left to play), fire the laser (on or off, whatever the progress says), aim
   the mirrors (the machines set to the solver's answers: the beam loops
   back into the Switchboard and locks after 9 s; again: back to where the
   first puzzles left them);
@@ -910,8 +1050,9 @@ fine.
 - [x] **M4** (Runs 7 and 8): the beam engine, and **Act 1 playable start to finish** (Run 8): the Pulley, B and C with their 4 lever dials and arrows, the Switchboard's second byte firing the laser, live aiming with receivers, the 9 s red loop with its gem, Codex entry and the surge to Honeycomb; mirror metal cubes. Also Run 8: no man, no painting, a first person start; north facing dev jumps; the beam map (section 6).
 - [x] **Run 9**: the Run 8 fixes (a visible laser with red light and sparks, the 11 plaque, the lens side, lanterns at every machine, exact map jumps) and the graphics upgrade (CC0 materials and an HDR, richer machines, the act themes and crystals, life in every sector, a clearer Gate with light drips, furniture round the Gate; section 2b).
 - [x] **Run 10**: Act 2's beam (the prism splits the branch off the locked loop; the beam itself opens each next sector) and lessons 5 to 10: Honeycomb, The Liar (the 4 by 4 parity grid), First Words, Ring Lock L (its byte as 8 bands on the Gate, 1 gem), The Abacus, Mirror Rails; The Multiplier's placeholder receiver; save version 4; "skip to Act 2".
+- [x] **Run 11**: lessons 11 to 16, all of Ring 2: The Multiplier, The Dark Ring, Take Away (off the held loop's first leg), Overflow (its own weights, no gems), The Vault, Ring Lock O (its byte as its own 8 bands above L's, 1 gem: 3 by then); the branch round Ring 2 to Doors' placeholder receiver; the bands plan for all four rings; save version 5; "skip to Act 3 end".
 - [x] **M5**: the rest of the Signal lessons along the beam path (Run 10: lessons 5 to 8, and the first two of Arithmetic, 9 and 10).
-- [ ] **M6**: Arithmetic (O).
+- [x] **M6**: Arithmetic (O) (Runs 10 and 11: lessons 9 to 16).
 - [ ] **M7**: Logic and Light (V).
 - [ ] **M8**: The Machine (E).
 - [ ] **M9**: the Gate finale, the cube and the jar.

@@ -71,6 +71,18 @@ packages: `glslang-validator-prebuilt-predownloaded` (the shader check),
   for all six), `BranchExtras.jsx` (the prism, The Multiplier's
   placeholder receiver), `GateBands.jsx` (Ring 1's byte on the Gate),
   `laserStrips.js` (the laser's strips, both beams).
+- Run 11, all of Ring 2 (lessons 11 to 16): the branch goes on round
+  Ring 2 to Doors' placeholder receiver (`branch.js` STOPS: X, D, T, O, V,
+  K, then Z; RUN10 and RUN11 name each run's six). The rules:
+  `multiplier.js`, `darkRing.js`, `takeAway.js`, `overflow.js`,
+  `vault.js`, `ringLock.js` (L and O), `ripple.js` (the adders' rippling
+  sum rows); their places in `act2Layout.js`; the 3D side:
+  `src/world/act3Parts.js` (their shapes), `act3Kits.js` (their kits;
+  `kitTools.js` holds the kits' shared helpers), the same
+  `BranchScene.jsx`; `GateBands.jsx` shows all four rings' bytes on the
+  Gate (the bands plan, `gateBands.rings`). Take Away stands off its
+  sector's middle (`middleOfSector`): the held loop's first leg runs
+  through it.
 - `src/sectors/jump.js`: exact map jumps (map point → the sand, pushed to
   the nearest free spot). `src/beam/legs.js`: the beam's legs (furniture,
   crystals and tests keep out of them).
@@ -161,11 +173,16 @@ numbers in components. Code reads `config.*` directly.
   are ONE draw each (`pieceMaterial`: body and moving pieces together;
   each piece turns, slides, shows or glows by its slot in the fixed
   `uPiece` / `uSel` arrays, `src/levels/pieces.js`); new machines from
-  Run 11 on should use it too (`act2Parts.js` asPiece, showIf, finish).
+  Run 11 on use it too (`act2Parts.js` asPiece, showIf, finish; Run 11's
+  in `act3Parts.js`).
 - **Two lasers (Run 10)**: the Act 1 loop and the branch share the laser
   mesh, the beam's light uniforms (a fixed 8 pieces each) and the spark
   slots (0 and 1). A later act's beam extends the branch (more stops in
-  `branch.js`), never a third laser without fixed slots for it.
+  `branch.js`), never a third laser without fixed slots for it. Run 11:
+  the mesh has 8 strips for the loop and `branch.maxLegs` (16) for the
+  branch (`laserStrips.js`); the branch's 8 light slots take only its legs
+  near you (`writeBeam`'s `near`, `branch.lightRange`). More than 16 legs
+  needs `branch.maxLegs` raised (the mesh, never a shader).
 - **The particle pool (Run 9)**: one instanced draw, a fixed pool, a fixed
   number of emitter slots (`particles.js`). Never spawn particles on the
   CPU or grow the pool at runtime: register emitters once (`addEmitters`),
@@ -180,8 +197,9 @@ numbers in components. Code reads `config.*` directly.
 - **Locally** (`npm run local` → localhost or 127.0.0.1) the dev tools and
   the full `?perf` meter are on by default: click a sector on either map to
   jump there (always facing north), the dev panel (reset progress, solve
-  this sector, unlock everything, skip to the laser, fire the laser, aim
-  the mirrors), and `?states` /
+  this sector, unlock everything, skip to the laser, skip to Act 2, skip
+  to Act 3 end (the branch at The Multiplier), fire the laser, aim the
+  mirrors), and `?states` /
   `?states=all` previews. F hides or shows
   the meter. `?play` turns all of that off (test as a player).
 - **Any other host** (the public site): no dev tools at all (`?dev` does
@@ -189,10 +207,16 @@ numbers in components. Code reads `config.*` directly.
 
 ## Tests
 
-- `npm test` must pass with no failures. Run 10's tests (`test/run10.test.js`):
+- `npm test` must pass with no failures. Run 11's tests (`test/run11.test.js`):
+  a solver for each of Ring 2's six levels (each answer the only one),
+  the branch's new legs clear and live stop by stop to Doors, Take Away
+  and the branch off the held loop (it still comes home and stays locked
+  with Ring 2 solved), the unlock graph, 3 gems by Ring Lock O, the bands
+  plan, every piece on the sand, the Wing Stone's spot, save version 5 and
+  the heap check over the new frame code. Run 10's tests (`test/run10.test.js`):
   a solver for each of the six levels, the branch's legs clear and live
   (each solve extends it to the next receiver), the unlock graph through
-  Run 10, every piece on the sand, save version 4, and the heap check over
+  Run 10, every piece on the sand, the save, and the heap check over
   the new frame code. Run 9's tests (`test/run9.test.js`):
   the laser ends at the Pulley after it fires, map jumps, the act themes,
   crystals, the Gate's furniture and the scatter (on the sand, out of the

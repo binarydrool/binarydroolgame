@@ -2,6 +2,246 @@
 
 ---
 
+## Run 11: Ring 2, lessons 11 to 16
+
+**Model:** Claude Opus 5.5 (`claude-opus-5-5`).
+
+**Read this first:** I still can't run the game (no browser allowed), so
+**none of it has been seen**. Every rule, answer, path and placement
+below is proven by Node tests, every machine's geometry was built in Node
+to check it merges, the changed shader compiles and links, and the build
+is clean. How it looks on your screen needs your eyes.
+
+### The branch round Ring 2
+
+- It goes on from Mirror Rails: **The Multiplier (R2 S7) → The Dark Ring
+  (R2 S8) → Take Away (R2 S1) → Overflow (R2 S2) → The Vault (R2 S3) →
+  Ring Lock O (R2 S4) → inward to Doors' placeholder receiver** (R3 S3, a
+  brass post 3.6 m from Doors' middle toward Ring Lock O, until Run 12).
+- The Multiplier's placeholder post is gone: its machine stands there now.
+- The branch is now **13 legs**. The laser mesh has 8 strips for the loop
+  and 16 for the branch. The light uniforms keep their fixed 8 slots per
+  laser: the branch fills its 8 with only its legs within 85 m of you,
+  picked again each time you walk 6 m. No shader changed for this.
+- Unlock graph: **14 → 15 → 16 → 9 → 10 → 11 → 12 → 19** (tested).
+- The Vault works like the Liar: its closed door catches the branch (a
+  glass eye glows red at its top); solved, the door swings open and the
+  fixed mirror inside sends the branch on.
+
+### How Take Away stays off the loop
+
+- The held loop's first leg (x = 0, the Switchboard to A, at 1.92 m) runs
+  **right through sector 9's middle**. So Take Away stands **4.5 m west**
+  of it (`takeAway.shift`), facing the way you come in (from the Dark Ring).
+- Every piece, lantern and the mirror is at least **3.7 m off every loop
+  leg** (the C to Switchboard leg is about 24 m east of the middle).
+- The hologram rises at the machine's own middle, and walking into it
+  turns it solid there (`middleOfSector`).
+- The branch crosses a loop leg only twice, both on the leg out of Take
+  Away. One crossing is 4 m behind its mirror, over open sand; the other
+  is 40 m off its pad, over the C to Switchboard leg. Nothing stands
+  within 2 m of either.
+- Tested:
+  - the held loop, traced with every branch machine standing as a tall
+    post, still comes home;
+  - with all of Ring 2 solved, the loop is still locked and still lit home.
+
+### How to play each level (with the answers)
+
+All six are Act 3's clockwork counting house (emerald lamps and crystals).
+Each one:
+- is in the shared materials, with filigree, a live gauge, turning gears,
+  a steam valve and two lanterns;
+- turns solid out of its hologram (now its real shape) and has a close
+  view (E or a click);
+- completes by itself when right, with a chime, its Codex entry and saved
+  progress; then its mirror turns in 1.4 s and the branch reaches on;
+- is **one draw**.
+
+1. **The Multiplier** (sector 15, Ring 2 slice 7, west). The parts:
+   - a fixed register **00001011** carved on top;
+   - 4 rows under it holding it shifted 0, 1, 2 and 3 places, each with a
+     big lever on the right post (click the lever or the row);
+   - an 8 lamp sum register under them; its carries ripple across;
+   - a plaque carved **×0101**.
+   - **Answer: drop in rows 0 and 2** (the top row and the third one
+     down). The sum reads **00110111**.
+2. **The Dark Ring** (sector 16, Ring 2 slice 8, north west). The parts:
+   - a ring of 16 marks: 0 to 7 bright, −8 to −1 dark;
+   - a pointer that steps one mark a beat, with its 4 bits lit under the hub;
+   - 8 levers, the invert lever (left) and the +1 lever (right);
+   - a plaque carved **−6**.
+   - **Answer: 11111010.** Either set the levers up, up, up, up, up, down,
+     up, down, or set **00000110** then pull invert, then +1.
+3. **Take Away** (sector 9, Ring 2 slice 1, north, 4.5 m west of the
+   middle). The parts:
+   - row 1 fixed at **01011001**;
+   - row 2 is yours (click a rod);
+   - the sum row, worked by the engine;
+   - the invert and +1 levers on a stand to the left;
+   - a plaque carved **01011001** over **−00011101**.
+   - **Answer: row 2 = 11100011** (for example, set 00011101 then invert,
+     then +1). The sum reads **00111100**, and the carry ball drops into
+     its tray with a clink.
+4. **Overflow** (sector 10, Ring 2 slice 2, north east). The parts:
+   - an odometer of 8 bit wheels reading **11111010**;
+   - 5 brass weights on a shelf, **16, 8, 4, 2, 1** from the left (count
+     the studs), which you click to hang or lift;
+   - a plaque carved **3**.
+   - **Answer: hang the 8 and the 1** (the 2nd and 5th). The wheels roll
+     past 11111111 to **00000011**, and the 9th bit's ball drops into its
+     tray.
+   - No gems are used.
+5. **The Vault** (sector 11, Ring 2 slice 3, east). The parts:
+   - a great round door;
+   - three lecterns in front, each with a plaque, a lamp and 4 levers.
+   - **Answers, left to right:**
+     - x+0101=1100 → **0111**
+     - x−0101=0110 → **1011**
+     - x×0010=1100 → **0110**
+   - With all three lamps lit, the bolts slide back and the door swings
+     open.
+   - Room is kept at the pad's left for the Wing Stone.
+6. **Ring Lock O** (sector 12, Ring 2 slice 4, south east). It is Ring
+   Lock L's lock again.
+   - **Answer: O** (14 clicks right from A, or 12 left).
+   - It opens with a deep tone and **1 gem** (3 now).
+   - Its mirror sends the branch inward to Doors' receiver.
+   - When this sector opens, Ring 2's byte (01001111) shows on the Gate as
+     its own 8 bands above L's.
+
+### The bands plan
+
+Each ring gets its own height range on the Gate column, stacked upward in
+the order the Ring Locks open. Each range is shorter than the one below,
+because you read it from nearer the Gate. All four are **one draw**.
+
+| Ring | Letter | Bands (m up) | Read from (about) |
+| --- | --- | --- | --- |
+| 1 | L | 13 to 43 (unchanged) | Ring Lock L, 197 m out, 8° up |
+| 2 | O | 46 to 70 | Ring Lock O, 152 m out, 20° up |
+| 3 | V | 73 to 91 | Ring Lock V, 107 m out, 37° up |
+| 4 | E | 94 to 106 | Ring Lock E, 62 m out, 57° up (you can look up 80°) |
+
+The plan is written in GAME_DESIGN.md section 6.
+
+### Dev buttons (locally)
+
+- **skip to Act 3 end** (new): Act 1, the loop and lessons 5 to 10 are
+  solved, so the branch lands on The Multiplier and all of Ring 2 is left
+  to play. That's what you described; it really means "skip to the start
+  of Ring 2".
+- **solve this sector** works on every Ring 2 machine: it sets the real
+  answer (Ring Lock O pays its gem), and the branch reaches on.
+- The rest are as before.
+
+### Expected draw calls (scene draws; the glow and finish passes unchanged)
+
+- **At any Ring 2 machine:** about **15**, the same as Run 10:
+  - 4 world, 4 life;
+  - **1 for the machine**;
+  - 3 laser (one mesh for both beams, plus a hot glow each);
+  - 3 for the Switchboard's far orb, halo and beam;
+  - +1 for a near new hologram.
+- The Gate's bands are **still 1 draw** for all four rings (+1 wherever
+  they show).
+- No new shader programs. The Gate's bands program changed (one cylinder
+  from 13 to 106 m, the 4 ranges as uniforms) and is still warmed up
+  under the black.
+
+### Tests and sizes
+
+- `npm run build` passes with no warnings. `npm test`: **88 pass, 0 fail**
+  (Run 10: 77), and no warnings.
+- **New tests** (`test/run11.test.js`, 11):
+  - **The Multiplier:** only rows 0 and 2 of the 16 choices make
+    1011 × 0101 = 00110111, and the ripple and carry lamps work.
+  - **The Dark Ring:** the marks read 0..7 then −8..−1, and only
+    11111010 completes it, whatever lever is pulled into it (also via
+    6 → invert → +1).
+  - **Take Away:** only 11100011 of the 256 row 2s, the sum 00111100
+    equals 89 − 29, and the carry falls away.
+  - **Overflow:** only 8 + 1 of the 32 choices reads 3, the wrap event
+    fires, the wheels read each count, and the ball lands once.
+  - **The Vault:** each x is the only one of 16 that fits; only 1 of the
+    4096 settings lights all three lamps.
+  - **Ring Lock O and the bands plan:** the O wheel opens only at O, L's
+    lock still only at L, the 4 ranges are ordered and apart with L kept,
+    each is under 60° up from its Ring Lock, and the bands read LOVE.
+  - **The branch round Ring 2:** each stop opens on to the next receiver,
+    to Doors. Every leg stays far from the Gate and off other pads, more
+    than 3 m from other machines and lanterns. Every piece and lantern
+    sits on the sand within 2 cm.
+  - **Take Away and the held loop** (described above).
+  - **The live branch:** it lands stop by stop round Ring 2; the graph
+    is `[16, 9, 10, 11, 12, 19]`; there are **3 gems** by Ring Lock O
+    (paid once); each answer is saved.
+  - **The Vault's room:** the Wing Stone's spot is free and clear of the
+    door's swing, and the lecterns are clear of the swing.
+  - **The save:** version 5 round trips, a version 4 save starts fresh,
+    and bad values are refused. The real hologram shapes for lessons 11
+    to 16.
+  - **The heap check:** the branch with its near-leg light while you walk,
+    and all six new looks with their click events, 10,000 frames: **77.6
+    kB allocated, 8.7 kB kept** (limits 160 and 48).
+- **Run 10's tests** are now scoped to Run 10's six levels, and use the
+  new trace size and save version.
+- **Shader check:** the changed Gate bands program compiles and links.
+- **Sizes:**
+
+  | | Before (Run 10) | After |
+  | --- | --- | --- |
+  | first chunk (`index`) | 1,527.95 kB (gzip 439.31) | 1,565.32 kB (gzip 450.21) |
+  | `dist/` in all | 5.7 MB | 5.7 MB |
+
+  No assets were added and nothing was downloaded.
+
+### Weak or unseen
+
+- **All of it is unseen.** The likeliest things to need a tweak:
+  - **The O, V and E bands sit above where the column fades** (it fades
+    out by about 45 m up), so they may look like they float in the water.
+    E needs a steep look up from Ring 4.
+  - **The Vault's close view stands 5.4 m back** so you see the door and
+    the lecterns together; the lectern levers may be small to click.
+  - **Take Away's plaque text is small:** two lines of 7.5 cm digits.
+  - **The Dark Ring's flipping shutters are a flourish:** each spins once
+    round on an invert; they don't change what they show.
+  - **Overflow's wheels count 9 a second,** so hanging the 16 takes about
+    2 s to roll.
+  - **The Multiplier lights carry lamps only when a row drops in,** not
+    when one lifts out.
+- **The branch's light comes only from legs near you.** A far leg's red
+  glow on the sand could pop in as you walk, though it should be deep in
+  the fog.
+- **Sector 9's ambient life** (wisps, bubbles) still centers on its
+  middle, which is on the loop's line.
+- **The heap check allocates more than Run 10's** (77.6 kB vs 18.4 kB
+  over 10,000 frames). It's under the limit; most is likely the click
+  events I put in the loop, but I did not prove which.
+- **Each machine has 24k to 44k vertices.** Speed on the Intel UHD 630 is
+  unmeasured.
+- **The halfway commit came after all six levels, not after three.** I
+  built them in one pass, so part 1 holds all six levels and their tests,
+  and part 2 the docs.
+
+### Checks
+
+- **Committed** locally twice with the existing identity:
+  - `827d272`: part 1, the branch, all six levels and their tests;
+  - then the end: GAME_DESIGN.md, CLAUDE.md and this summary.
+- My first commit try was denied by the permission rules because the
+  command included a `git config user.name` read. I dropped that read and
+  committed. Nothing was changed in git config.
+- **No push. No remote** (`.git/config` has no `[remote]` section).
+- **No keychain or password prompts.**
+- **Internet:** not used.
+- **Nothing outside this folder changed,** apart from a few throwaway
+  check scripts in my session scratchpad, which I deleted.
+- **Nothing left running** (no server was ever started).
+
+---
+
 ## Run 10: Act 2 and lessons 5 to 10
 
 **Model:** Claude Opus 5.5 (`claude-opus-5-5`).
