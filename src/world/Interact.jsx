@@ -6,7 +6,8 @@ import { live, setReading } from '../engine/live.js'
 import { usables } from './usables.js'
 
 // USING THINGS: what's under the tiny center dot, within reach of your
-// eyes (config.interact.reach, first person), glows softly; E or a click (while looking
+// eyes (config.interact.reach, first person; Run 19: or the usable's own
+// reach, u.reach: the rabbit's 6 m), glows softly; E or a click (while looking
 // around) uses it. Checked a few times a second, not every frame. In a
 // free-mouse close view (the Switchboard) the center dot rests: the mouse
 // itself points.
@@ -25,14 +26,14 @@ export default function Interact() {
     let best = null
     if (live.started && !live.mapOpen && !live.codexOpen && !live.reading?.free && usables.length) {
       ray.setFromCamera(center, state.camera)
-      ray.far = I.reach // from your eyes
+      ray.far = Math.max(I.reach, config.jester.rabbit.useReach) // from your eyes (Run 19: a usable may reach farther: the rabbit, 6 m)
       let bestD = Infinity
       for (let i = 0; i < usables.length; i++) {
         const u = usables[i]
         if (!u.object || !u.enabled()) continue
         hits.length = 0
         ray.intersectObject(u.object, false, hits)
-        if (hits.length && hits[0].distance < bestD) {
+        if (hits.length && hits[0].distance < bestD && hits[0].distance <= (u.reach ?? I.reach)) {
           bestD = hits[0].distance
           best = u
         }

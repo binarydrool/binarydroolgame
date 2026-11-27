@@ -195,6 +195,43 @@ void main() {
 }
 `
 
+// (Run 19) THE JESTER: a SkinnedMesh with a small skeleton built in code
+// (critterParts.js buildJester): the machine family's look (PART_FRAG: his
+// brass, velvet and porcelain), each vertex moved by its bone (three.js's
+// own skinning chunks: the bone matrices in a texture). One draw; compiled
+// under the black (Critters.jsx shows him at the warm-up).
+const SKIN_VERT = /* glsl */ `
+attribute float aPart;
+varying vec3 vWorld;
+varying vec3 vNormal;
+varying vec3 vLocal;
+varying vec3 vLocalN;
+varying vec3 vSpinC;
+varying vec3 vAxis;
+varying float vPart;
+varying float vLever;
+varying float vGlow;
+#include <skinning_pars_vertex>
+void main() {
+  vec3 objectNormal = normal;
+  #include <skinbase_vertex>
+  #include <skinnormal_vertex>
+  vec3 transformed = position;
+  #include <skinning_vertex>
+  vec4 wp = modelMatrix * vec4(transformed, 1.0);
+  vWorld = wp.xyz;
+  vNormal = normalize(mat3(modelMatrix) * objectNormal);
+  vLocal = position; // (its texture rides with its bone)
+  vLocalN = normal;
+  vSpinC = vec3(0.0);
+  vAxis = vec3(0.0, 1.0, 0.0);
+  vPart = aPart;
+  vLever = -10.0;
+  vGlow = 0.0;
+  gl_Position = projectionMatrix * viewMatrix * wp;
+}
+`
+
 // THE MACHINE FAMILY'S LOOK (Run 9): one fragment shader for every
 // machine piece (the Switchboard, the Pulley, B and C, the Gate's sunken
 // furniture). Each vertex says what it is (aPart, switchboardParts.js
@@ -220,7 +257,8 @@ void main() {
 // 19 a lit glass (Run 10: uLit × its piece's glow), 20 paper; (Run 18)
 // 21 shell, 22 coral, 23 charred rock (ember cracks in uLit), 24 red
 // velvet, 25 black velvet, 26 porcelain, 27 fur; (Run 19) 28 a window's
-// glass (only its shine is drawn: the drums' odometer windows).
+// glass (only its shine is drawn: the drums' odometer windows), 29 pink skin
+// (the rabbit's inner ears and nose).
 export const PART_FRAG = /* glsl */ `
 uniform highp sampler2DArray uMatColor;
 uniform highp sampler2DArray uMatNormal;
@@ -496,11 +534,19 @@ void main() {
     rough = 0.16;
     glass = true;
   } else if (part == 27.0) {
-    // (Run 18) soft white fur (the rabbit): a fine fuzz, bright at its edges
-    albedo = vec3(0.86, 0.85, 0.82) * (0.86 + 0.14 * vnoise(vLocal.xy * 90.0 + vLocal.z * 70.0));
+    // (Run 18) soft white fur (the rabbit): a fine fuzz, bright at its edges.
+    // (Run 19) clearly white in the dark water: its own small brightness and
+    // a faint cool rim light (no light slot)
+    albedo = vec3(0.93, 0.92, 0.9) * (0.88 + 0.12 * vnoise(vLocal.xy * 90.0 + vLocal.z * 70.0));
     metal = 0.0;
     rough = 1.0;
-    glow = uAmbient * pow(1.0 - facing, 2.5) * 0.35;
+    glow = albedo * ${config.jester.rabbit.look.self.toFixed(3)} + vec3(0.78, 0.88, 1.0) * pow(1.0 - facing, 2.2) * ${config.jester.rabbit.look.rim.toFixed(3)};
+  } else if (part == 29.0) {
+    // (Run 19) soft pink skin (the rabbit's inner ears and nose), a little of its own light too
+    albedo = vec3(0.86, 0.52, 0.58);
+    metal = 0.0;
+    rough = 0.9;
+    glow = albedo * ${(config.jester.rabbit.look.self * 0.8).toFixed(3)};
   } else if (part == 20.0) {
     // Run 10: paper (the telegraph's tapes, the typewriter's sheet): cream, matte
     albedo = vec3(0.74, 0.68, 0.53) * (0.9 + 0.1 * vnoise(vLocal.xy * 40.0));
@@ -762,6 +808,14 @@ export function pieceMaterial(water, lit = config.act2.lit, litGlow = config.act
   return m
 }
 
+// (Run 19) the jester's: the machine family's look on a skinned mesh (its own red: never the loop's)
+export function skinnedMaterial(water) {
+  const m = panelMaterial(water)
+  m.vertexShader = SKIN_VERT
+  m.uniforms.uRed = { value: 0 }
+  return m
+}
+
 export function orbMaterial(water) {
   const O = B().orb
   return new ShaderMaterial({
@@ -834,6 +888,7 @@ export const SHADERS = [
   { name: 'switchboard panel', vertexShader: PART_VERT, fragmentShader: PART_FRAG },
   { name: 'switchboard levers', vertexShader: LEVER_VERT, fragmentShader: PART_FRAG },
   { name: 'act 2 pieces', vertexShader: PIECE_VERT, fragmentShader: PART_FRAG },
+  { name: 'the jester (skinned)', vertexShader: SKIN_VERT, fragmentShader: PART_FRAG, skinned: true },
   { name: 'switchboard orb', vertexShader: ORB_VERT, fragmentShader: ORB_FRAG },
   { name: 'switchboard cables', vertexShader: CABLE_VERT, fragmentShader: CABLE_FRAG },
   { name: 'switchboard surge', vertexShader: SURGE_VERT, fragmentShader: SURGE_FRAG },

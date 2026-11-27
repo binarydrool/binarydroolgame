@@ -16,6 +16,7 @@ import { useProgress, useVeiled } from './progress/store.js'
 import { FullMap, LegendMap } from './map/Maps.jsx'
 import DevPanel from './DevPanel.jsx'
 import Codex from './codex/Codex.jsx'
+import HintCard from './codex/HintCard.jsx'
 import CheatSheet from './codex/CheatSheet.jsx'
 import { flightTo } from './engine/fly.js'
 import { freeSpot } from './sectors/jump.js'
@@ -278,6 +279,7 @@ export default function App() {
       {inWorld && mapOpen && <FullMap sectors={sectors} gems={progress.gems} onClose={() => setMapOpen(false)} onLook={closeMapAndLook} onPick={DEV || progress.power?.fly ? pickOnFullMap : null} canFly={!!progress.power?.fly} dev={DEV} onCodex={openCodex} />}
       {inWorld && codexOpen && !sheetOpen && <Codex progress={progress} onClose={() => setCodexOpen(false)} onLook={closeCodexAndLook} onSheet={() => setSheetOpen(true)} />}
       {inWorld && codexOpen && sheetOpen && <CheatSheet progress={progress} onClose={() => setSheetOpen(false)} />}
+      {inWorld && <HintCard hidden={mapOpen || codexOpen || shot} />}
       {DEV && inWorld && !shot && !codexOpen && <DevPanel sectors={sectors} />}
       {small && (
         <div className="note">

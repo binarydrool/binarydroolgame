@@ -201,11 +201,11 @@ toward where it meets the sand (the machine shader, its first
 - small brass bells on every lantern's top, swinging a little (their own
   spin channels past the machine's 8: the shader swings them on the
   world's clock);
-- a jester's mask relief, half smiling and half sad, in a three pointed
+- (Run 18, removed in Run 19: section 2d) a jester's mask relief, half smiling and half sad, in a three pointed
   cap with brass bells, on each Ring Lock's face at the top of its ring
   (its bells stay under the branch).
 
-**The white rabbit** (`world/critters.js`, `critterParts.js`,
+**The white rabbit** (Run 18; Run 19 changed how it keeps you company and gave it hints: section 2d) (`world/critters.js`, `critterParts.js`,
 `Critters.jsx`): one small soft white rabbit (about 0.35 m, one draw, about
 1,650 vertices; its legs, ears, head and tail are pieces). It follows you
 a few meters behind and to one side, hopping in arcs, sits when you stop,
@@ -215,7 +215,7 @@ dot, a close view's look). Left over 25 m behind (a map jump, a flight)
 it pops back in behind you, out of view. No use, never saved, hidden in
 the final shot.
 
-**The clockwork jester**: a brass automaton about 1.4 m tall with his cap
+**The clockwork jester** (Run 18; Run 19 rebuilt him as a real walking character: section 2d): a brass automaton about 1.4 m tall with his cap
 (never over 1.7 m: always under the beams), in worn red and black velvet
 motley, a painted porcelain face (half glad, half sad), a three pointed
 cap with brass bells, a wind up key turning in his back (one draw, about
@@ -229,6 +229,122 @@ when you are over 60 m from every machine; hidden in the final shot.
 
 **The big map**: the `hills` layer (the sand's hills softly shaded, worked
 out once into a picture) and the `elements` layer (the four ring tints).
+
+## 2d. The column's light, the drums, the finale step, the jester, the rabbit's hints (Run 19)
+
+Fixes from the second browser test (Brave, the 2018 MacBook Pro).
+
+**The column as a ray of light.** From far away the Gate column reads as
+one tall ray of light (`gateBands.ray`: a pale white gold light that sees
+little of the fog, brighter in the column's core than at its sides). A lit
+bit is a **brighter, warmer stretch** of that same light (`gateBands.color`,
+`strength`: about 5× the ray); a dark bit is the ray's own light, never
+darker than it. Each bit fades into the next over 25% of a band's height
+(`gateBands.soft`); between bits there is only a very faint thin seam
+(`gateBands.line`, never thinner than 1.2 pixels; `gateBands.seam`: 20%
+dimmer near you, 13% far away), never a dark ring, still countable from
+each Ring Lock. Near the Gate the column's clouds are its own light and a
+lit bit glows warm in them. Readability (TEST_GUIDE.md, the Run 19 test):
+a band is about 21 px tall from Ring Lock L (195 m), 19 px from O, 15 px
+from V, 7 px from E (its bands are 1.5 m, 98 m up), with 88 to 99% of the
+light left; a lit bit is 5 to 7 times the ray.
+
+**The processor's flashes** rise up the column as **8 soft pulses of light
+in a short train** (the top one the high bit; `processor.flash`): each a
+glow with a soft vertical falloff about 1.5 m tall, a dark bit a faint
+pulse so you count 8; the train brightens in at the column's foot and fades
+out near `flashTo`. Never a hard edged ring.
+
+**The receiver ring's mount**: four fluted brass struts (`gateReceiver.mount`)
+from the collar at the column's foot up to the ring, each on a small carved
+stone plinth, with a riveted clamp where it meets the ring, a small brass
+gear pair and a turnbuckle; a thin cable runs up one strut to the ring
+(Act 5's organ and engine hall look). Part of the ring's one draw. They
+stand at 70°, 160°, 250° and 340°: clear of the loop's leg through the
+column (0° and 180°), the branch's landing (311°) and the processor's rods
+(122°) (tested).
+
+**The drums' odometer windows**: every upright program drum (the four
+program machines, the processor, the Workbench: all built by
+`programRoll`) sits in a brass housing back to the roll's face, its
+faceplate with **one window** that shows only the digit facing you
+(`program.window`; the drums' carved digits narrowed to odometer digits,
+`window.condense`, so a neighbor never shows through the window from the
+close view or well off to the side, tested at every turn). The window's
+glass is drawn only as a faint diagonal glint (PART.pane). Hit boxes stay
+15 cm.
+
+**The held loop, for good**: once the loop has locked its settings are the
+aimed ones for good. `setAct1` refuses any change to a locked loop (the
+dev panel's "skip to the laser" and "mirrors back to start" could leave it
+"LOCKED" but ending at the Pulley's backstop: the only ways found to get
+?perf's "ends at A backstop · LOCKED"; the saved progress itself stays
+aimed through all 40 steps), syncing a locked save always aims it, and if
+anything ever traced a locked loop not coming home, the frame sets it back
+home at once (?perf counts it: "re-aimed"). The crown mirror is never in
+the loop's beam world, so it can't block it.
+
+**The finale step**: ?dev's "next step" at step 37 opens the cube and lands
+the jar at once and opens its note's close view, wherever you stand; step
+38's label reads "The final shot: close the note". **For a player, no
+words**: once the processor is solved a soft gold chime, and the corner
+map's Gate pulses until the cube has opened; once the jar lands its glow
+pulses and the corner map shows a small jar mark beside the Gate until the
+note is read (`finale.cue`).
+
+**The jester, a real character** (the masks on the Ring Locks are gone; the
+harlequin bands and the lantern bells stay): a clockwork jester about 1.5 m
+tall with his cap (`jester.walker.height`, under 1.7 m), ONE SkinnedMesh on a
+small skeleton built in code (critters.js `JESTER_BONES`: hips, knees,
+ankles, shoulders, elbows, wrists, neck, head, his cap's three points with
+brass bells, his wind up key, his wrench, three juggling balls), polished
+brass ball joints at every joint, red and black velvet motley, a porcelain
+face (half glad, half sad), pointed shoes; drawn by the machine family's
+look (a skinned vertex shader, compiled under the black). **His walk**: a
+real gait (the legs bend through each stride, the arms swing opposite, the
+body bobs, the cap's points bounce), a light sneaky skip now and then, a
+quicker skip to catch up when you pull away, smooth turns. **His
+behavior**: he roams near you and stays findable, 12 to 35 m from you
+(`near`, `far`), often crossing ahead of you where you can see him (his
+spots are picked ahead of you, mostly on your other side). Sometimes he
+stops at a machine and fiddles at its side or back (sparks, a tiny tick
+near), juggles three brass balls on open sand, or peeks out from behind a
+machine at you, then skips off. You are a keep out to him: as you reach 9
+m he skips away (`flee` + `fleeMargin`), so you never get within 8 m.
+Never in a beam, on a machine's usable front, through a machine or the
+column, or in the landing spot's view north (squeezed there, he pops in
+elsewhere, out of view); after a jump or a flight he pops in 20 to 28 m
+away, out of view; hidden in the final shot; never saved.
+
+**The white rabbit and its hints**: clearly soft white (its own small
+brightness and a faint cool rim light, `rabbit.look`: no light slot), pink
+inner ears and nose (PART.skin), dark eyes. While you walk it hops
+alongside you, 2 to 4 m away, a little ahead or to one side (never
+straight behind), bounding longer hops when it has ground to make up. When
+you stop it hops to a spot about 3 m from you (2.4 m if a machine you face
+is in the way) inside a cone 100° wide round where you look, a little to
+one side (never under the center dot while you aim at a machine), else
+beside you, and sits facing you, ears twitching, now and then looking
+round or grooming. It stays until you have moved 1.5 m. After a jump or a
+flight it pops in nearby, out of view. Never in a close view or the final
+shot. **Click it** (the center dot on it within 6 m, E or a click): it sits
+up, its ears up, and a small paper card (the note's old paper, the Codex's
+Caveat title, a clear serif text, no new font) shows at the bottom middle
+of the screen for 8 s, or until you move or click again.
+**The hints** (`src/progress/hints.js`, every one listed in TEST_GUIDE.md
+section 7b): one entry per step of the game (each of the 33 sectors, the
+second byte, the loop's aiming, the cradle, the jar and its note, both
+stones), two levels each. Which: the sector you stand in, if its puzzle is
+not done and is there to do now (the first click a nudge, the next a
+stronger hint, then the stronger one again); otherwise the next step not
+done, as a way to go ("Head northeast. Look for …"). Plain short
+sentences under 20 words, warm and a little playful. **Free (no gems: all
+7 still come from the main path), never the answer** (never the byte, the
+setting or the letter itself: a test checks each against the real answers).
+
+**Speed**: one more ladder step before 30 fps, **0.7x low at 60 fps**
+(`performance.lowScale`; the draw size only, as the others); ?perf shows
+the game's own WebGL renderer string.
 
 ## 3. The map
 
@@ -379,10 +495,14 @@ out once into a picture) and the `elements` layer (the four ring tints).
   others (the Ring 1 key decodes the Ring 3 cipher).
 - **Real equations carved in stone**: 1011 + 0110 = ?, x + 0011 = 1010,
   multiply by shift and add, negative numbers.
-- **No hints at launch (Run 16's decision).** The game ships with no
-  hints: every gem comes from the main path (the loop, the four Ring
-  Locks, Choices and The Broken Program: 7). Hints (which would cost
-  gems) and Master layers (which would win them back) are after launch.
+- **Hints exist now, from the white rabbit (Run 19), free, never the
+  answer.** Click the rabbit and its little card nudges you (a second
+  click, a stronger hint); away from the next step it points the way (a
+  compass direction and what to look for). Hints cost nothing: every gem
+  still comes from the main path (the loop, the four Ring Locks, Choices
+  and The Broken Program: 7). A hint never gives the byte, the setting or
+  the letter itself (tested). Master layers are still after launch.
+  (Run 16 had decided on no hints at launch.)
 - **No game over.** Wrong answers just don't work.
 - **A puzzle gets a carved picture sign only if it needs one** (no words: a
   stone plaque at its site showing the rule as pictures, never the
@@ -460,8 +580,8 @@ clockwise from the dome: S3 east, S5 south, S7 west).
   second play already showed (never named).
 - **Gems (7 lift the pulley)**: the Act 1 loop and the four Ring Locks pay
   one each (5), and (Run 14) **Choices and The Broken Program one each**,
-  so **the main path pays all 7**. (Run 16: the game ships with no hints
-  and no Master layers; both are after launch.) By Ring Lock O (Run
+  so **the main path pays all 7**. (Run 16: no hints and no Master layers
+  at launch. Run 19: hints from the rabbit, free; Master layers still after launch.) By Ring Lock O (Run
   11) the player has **3** (the loop, L, O); Act 4's six lessons (Run 12)
   pay none, so still 3 until Ring Lock V, which (Run 13) makes **4**. The
   Cipher, The Clock, Light Jars, Addresses, Instructions and Loops pay
@@ -1632,7 +1752,8 @@ kits: `src/world/act5Parts.js`, `act5Kits.js`; tests:
   Run 10; Ring Lock O one, Run 11: 3 by then). Run 13: Ring Lock V pays
   the 4th. Run 14: Choices the 5th, The Broken Program the 6th and Ring
   Lock E the 7th, so the main path pays all 7. (Run 16: no hints and no
-  Master layers at launch; both after launch.)
+  Master layers at launch. Run 19: the rabbit's hints, free, never the
+  answer: section 2d; Master layers after launch.)
 
 ## 8. Bonus puzzles (not on the main path)
 
@@ -1794,8 +1915,8 @@ kits: `src/world/act5Parts.js`, `act5Kits.js`; tests:
   m), and **a faint gold glow runs along the sand under the branch's
   last leg for 6 s** (a band running toward the receiver; the sand's
   shader, by uniforms), so you know to look up and behind.
-- **Hints and Master layers are not built**: the game ships with no
-  hints, every gem comes from the main path; hints and Master layers are
+- **Hints (Run 19)**: the white rabbit's card (section 2d), free and never
+  the answer; every gem still comes from the main path. Master layers are
   after launch (section 5).
 
 ## 10. The legend map
@@ -1904,9 +2025,12 @@ fine.
 - **Auto quality ladder, resolution first**: every step is a draw
   resolution (device pixels per CSS pixel, never above the screen's own)
   plus an effects level plus a frame rate. On a retina screen: 1.5x high →
-  1.25x high → 1x high → 0.85x high → 0.85x medium → 0.85x low (all at 60
-  fps) → 0.85x low at 30 fps, the very last step. A plain screen skips the
-  scales above 1x. Bloom works at half the drawn size.
+  1.25x high → 1x high → 0.85x high → 0.85x medium → 0.85x low → (Run 19)
+  0.7x low (all at 60 fps: `performance.lowScale`) → 0.7x low at 30 fps,
+  the very last step. A plain screen skips the scales above 1x. Bloom works
+  at half the drawn size. (Run 19) ?perf also shows the game's own WebGL
+  context's renderer string (UNMASKED_RENDERER_WEBGL, if the browser gives
+  it), so you can see which GPU really draws.
 - **The GPU picks the starting step**: the browser is asked once which GPU
   it got (every 3D canvas asks for the strong one: powerPreference
   'high-performance', so a Mac with a Radeon can switch it on). Intel and
@@ -2071,7 +2195,8 @@ fine.
 - [x] **M10**: the Codex, the Workbench, saves and polish (Run 16).
 - [x] **Run 17**: the testing tools: the dev panel's "next step" button (`src/dev/walkthrough.js`: 40 steps from the real progress, standing you in front of each machine, facing it) and the big map (one canvas: every footprint, the live beams, zoom to 8×, pan, the dev crosshair and exact jumps; a click on the corner map opens it).
 - [x] **Run 18**: the Gate fixes (the bands inside the column, the receiver ring, the beam's red capped, the ruins never red, glassy pale gold crystals) and its speed pass (the column's clouds by distance and quality, the Workbench and processor within 40 m and their fine parts within 15 m, the binary rain culled, the ladder back up 20 s after leaving the Gate); the world upgrade (hills, sand drifts, contact shadows, the four elements one per ring, jester accents, the white rabbit, the clockwork jester; section 2c).
-- [ ] **Next**: testing from `TEST_GUIDE.md` on the 2018 MacBook Pro in Brave (its new "Run 18" checklist first), and fixes from what it finds.
+- [x] **Run 19**: the second browser test's fixes: the column's bands as one ray of light and the processor's flashes as soft pulses; the receiver ring's mount; odometer windows on every program drum; the held loop locked to its aim for good; step 37's note opened at once; the finale's cues; the jester a real walking character (the masks gone); the rabbit's new company and its hints; one more ladder step (section 2d).
+- [ ] **Next**: testing from `TEST_GUIDE.md` on the 2018 MacBook Pro in Brave (its new "Run 19" checklist first), and fixes from what it finds.
 
 ## 15. Standing rules for every run
 
@@ -2106,8 +2231,8 @@ fine.
 - ~~**Handwriting font** for the final note~~ **Answered in Run 15**: Caveat (SIL OFL 1.1, `@fontsource/caveat`).
 - **Hex save code**: wanted at launch, or later?
 - ~~**Power ups**~~ **Built in Run 16** (section 8).
-- **Hints and Master layers**: after launch (Run 16: the game ships with
-  none; every gem comes from the main path).
+- ~~**Hints**~~ **Answered in Run 19**: the white rabbit gives them, free,
+  never the answer (section 2d). **Master layers**: after launch.
 - ~~**How Act 2's beam leaves the locked loop**~~ **Answered in Run 10**:
   a brass and glass prism rises beside the Switchboard in the loop's last
   leg and splits the branch off the held loop; it runs high (2.9 m) to

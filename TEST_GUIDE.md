@@ -399,8 +399,10 @@ What one click does:
    - step 36: the processor solved (the word starts up the beam);
    - step 37: the cube opens and the jar sinks **at once** (fast
      forwarded): the jar is on the sand and **its note's close view
-     opens** ("you won ♥");
-   - step 38: **the final shot plays** (Esc or a step skips it);
+     opens** ("you won ♥"), wherever you stand when you click (Run 19:
+     it no longer waits for the scene);
+   - step 38 (its label: **"The final shot: close the note"**): **the
+     final shot plays** (Esc or a step skips it);
    - steps 39 and 40: each stone done: Run, then Fly unlocks (the
      stone shows itself done).
 
@@ -455,6 +457,67 @@ The skips don't unlock the power ups or touch the Workbench (it follows
 the lessons solved).
 
 ---
+
+## 7b. The rabbit's hints (Run 19)
+
+Click the white rabbit (the center dot on it, within 6 m; E or a click):
+it sits up, its ears go up, and a small paper card shows at the bottom
+middle of the screen for 8 s, or until you move or click again. Hints
+are **free** (no gems) and **never the answer** (no byte, setting or
+letter: the Node test checks every one against the real answers).
+
+**Which hint:** if you stand in a sector whose puzzle (or step) is not
+done and is there to do now, **its own hint**: the first click a nudge
+(titled "psst…"), the next click the stronger hint ("a bigger hint"),
+then the stronger one again. Otherwise **the way to the next step** not
+done (titled "this way"): "Head *compass direction*. Look for *what
+to look for*." (the last column below). With everything done: "You did everything! Wander, fly and enjoy the light."
+
+Every hint, by step (the step numbers are section 3's, then the two
+stones). All of them live in `src/progress/hints.js`.
+
+| Step | What | Nudge (first click) | Stronger hint (next clicks) | Look for (a way to go) |
+| --- | --- | --- | --- | --- |
+| 1 | The Switchboard | Watch the orb on top. A green flash means a byte is about to start. | After the green, each color is a bit: yellow means on, blue means off. Copy them onto the levers. | a stone panel with brass levers and a glowing orb on top |
+| 2 | The Pulley | Read the carved plaque. The mirror cube should ride up to that notch. | Each weight is worth double the next. Hang only the weights that add up to the plaque. | a tall brass frame with a mirror cube on a chain |
+| 3 | The West Mirror | Turn the cube until its mirror points the way the sand arrow points. | The levers count turns in binary, the left lever biggest. Count the turning steps to the arrow. | a stone drum with a mirror cube and an arrow in the sand |
+| 4 | The East Mirror | Same trick as the west mirror: line its mirror up with its arrow. | Count how many steps round the arrow sits, then write that count on the levers, left biggest. | another mirror cube on a drum, with its own carved arrow |
+| 5 | The Switchboard's second byte | The Switchboard woke up! Its orb has a new, faster byte to copy. | Same colors as before, just quicker. Wait for green, then catch each bit in order. | the Switchboard, its orb now flashing a faster byte |
+| 6 | Aim the laser and hold the loop | Bounce the laser home: the Pulley cube, the west mirror, the east mirror, then the Switchboard. | The Pulley's cube must hang at the laser's height. Then turn each mirror toward the next, and wait. | the Pulley, where the laser ends |
+| 7 | Honeycomb | The plaque shows a number in hex. Every cell shows a hex digit and its bits. | Find the plaque's digits on the comb. Copy each cell's little lamps onto its group of levers. | a honeycomb wall crawling with brass hornets |
+| 8 | The Liar | A stone in the grid is lying! The edge stones say whether each line should be even. | Find the row that breaks its edge stone, then the column. The liar sits where they cross. | a square grid of stones with extra stones round its edges |
+| 9 | First Words | The tape holds letters as holes. Each column of holes is a byte. | A hole means on. Read each column down from its biggest bit at the top, and type its letter. | a telegraph mast, a paper tape and a brass typewriter |
+| 10 | Ring Lock L | Look up at the Gate column. New bands of light just appeared on it! | Read the bands top to bottom as a byte, bright means on. Turn the wheel to that letter. | a great brass ring with a letter wheel |
+| 11 | The Abacus | The top rows are fixed numbers. The bottom row should hold their sum. | Add like in grade school: start at the small end and carry when a column overflows. | a counting frame with rows of beads |
+| 12 | Mirror Rails | The arrow levers slide every bit over at once. The plaque shows the goal. | Sliding the bits toward the small end halves the number. Slide until the lamps read the plaque. | a row of lamps and big levers carved with arrows |
+| 13 | The Multiplier | Multiplying in binary is just shifting and adding. Each row is the register, shifted. | Drop in the rows that match the plaque's lit bits. Added up, they make the product. | a register, shifted rows and a plaque with a times sign |
+| 14 | The Dark Ring | The dark marks are negative numbers. The plaque wants its minus number as a byte. | Set the plain number, pull the invert lever to flip every bit, then pull the plus lever. | a ring of marks, half of them dark, beside a bank of levers |
+| 15 | Take Away | This engine can only add. To take away, add a negative number instead. | Make the number you take away negative: flip all its bits, add the smallest bit, set the row. | an adding engine with a subtraction carved on its plaque |
+| 16 | Overflow | The odometer is almost full. Push it past the top and it rolls over! | Work out how far it is to the top, plus the extra to reach the plaque. Hang that much. | an odometer of wheels that is nearly full, with weights to hang |
+| 17 | The Vault | Each lectern hides a mystery number. Solve its little equation to find it. | Work backward: undo the adding, the taking away or the doubling, then set each answer. | a great round vault door with lecterns of equations |
+| 18 | Ring Lock O | Check the Gate column. A new byte of light glows above the older bands. | Read the new bands top to bottom, bright means on, and find that letter on the wheel. | another great brass ring with a letter wheel |
+| 19 | Doors | The target row lights only for some inputs. Each crystal changes what passes through. | Click a crystal to change its gate. Watch the inputs cycle until the lights match the row. | tall glass doors and a console of crystals |
+| 20 | Poppy Field | Pressing a poppy flips it and its neighbors. Can you light the whole field? | Order never matters, and pressing twice undoes it. Fix the field row by row from the far side. | rows of glass poppies, a few of them glowing |
+| 21 | Truth Stones | Each sealed stone hides a logic gate. Try its levers and watch when it lights. | Note which lever pairs light each stone, then click its cradle until its crystal matches. | a round stone door with sealed stones and crystal cradles |
+| 22 | One Crystal | Every crystal here is the same gate. Clever wiring makes it act like others. | A crystal fed the same input twice flips it. Chain crystals to build each board. | boards of crystals fed by little mirrors |
+| 23 | Half Adder | Adding a pair of bits makes a sum bit and a carry bit. Each socket needs a gate. | In the table, the sum lights when the bits differ, the carry when both are on. | two crystal sockets and a carved table of sums |
+| 24 | Full Adder | A carry must pass from station to station. Every socket and mirror plays a part. | A carry comes out if either path makes a carry. Set every carry socket alike, then link the mirrors. | stations with carry mirrors and lecterns of sums |
+| 25 | The Cipher | The key flips the coded bytes into a word. You have seen this key before! | The key is the byte you read on the Gate for the outer ring. Set it on the levers. | coded bytes, key levers and little type wheels |
+| 26 | Ring Lock V | Another byte of light just rose on the Gate column. Go have a look! | Read the newest bands top to bottom, bright means on, and turn the wheel to that letter. | a brass letter ring standing just off the beam |
+| 27 | The Clock | The lamp pulses with the Gate. The tick should land right on its beat. | The levers set the tick in eighths of a second. Count how many eighths fill a beat. | a beat lamp, a bell and a great shutter wheel |
+| 28 | Light Jars | The rail flashes bytes in turn. The write lever stores the byte that comes next. | Find the plaque's byte on the rail, then pull write just before it comes round. | a row of glass jars under a flashing rail |
+| 29 | Addresses | Each row of the wall has an address. Find the row holding Light Jars' byte. | Number the rows from the top, starting with the smallest number. Set that row's number on the dial. | a memory wall of rows with a little lever dial |
+| 30 | Instructions | The roll is a program. Each line's wheels say what it does and to what. | Follow the target's path cell by cell. Each line should move the little bot to the next cell. | a punched brass roll, a pixel board and a carved target |
+| 31 | Loops | This program should run forever, round and round the carved cycle. | Make the bot step along the carved path, then jump back up so it repeats. | a program roll beside a ring of tiny mirrors |
+| 32 | Choices | The bot must reach its nest without landing on a hornet. Some lines can choose. | Arrow wheels pick a direction. A conditional jump can stop the run once the bot is home. | a program roll with arrow wheels and hornets on its board |
+| 33 | The Broken Program | The board draws a letter with a mistake. Only a single line is wrong. | Watch which step draws the stray cell. Open that line's number and nudge its opcode. | a long program roll drawing a broken letter |
+| 34 | Ring Lock E | Look high up the Gate column: the very top bands are new. | Read the highest bands top to bottom, bright means on, and turn the wheel to that letter. | the last brass letter ring, near the Gate |
+| 35 | The gem cradle | Your gems belong in the cradle by the Pulley. Each gem lifts a mirror higher. | Click the cradle for each gem you carry. When it is full, the crown mirror tips over the top. | a stone pedestal with a ring of sockets beside the Pulley |
+| 36 | The processor | The processor flashes letters up the column. Make it spell the word the bands spell. | Load a letter's address, flash it, add your way to the next letter, and loop until done. | a brass console with a wall of letters at the Gate's foot |
+| 37 | The word goes up | Look way up at the black cube on the dome. Something wonderful is coming. | Wait for the cube to open, then find the glowing jar on the sand near where you landed. | the black cube high above the Gate |
+| 38 | The final shot | There is a jar on the sand! Click it and read what is inside. | Read the note, then step back out of it, and enjoy the view. | the glowing jar on the sand near the landing spot |
+| 39 | The Run Stone | The slab's brass strip spells a word in punched holes. Do what it says! | Stand on the round plate and keep turning the same way, quickly, without stopping. | a carved slab with a round brass plate in front of it |
+| 40 | The Wing Stone | Solve the slab's little sum to find the mystery number. | Take the added part away from the result, then light the small stones to spell it. | a carved slab with a little sum and a row of small stones |
 
 ## 8. The checklist (what to look for)
 
@@ -568,9 +631,27 @@ Tick each line, or note what is wrong (section 9). Grouped by place.
 - [ ] **The hills under the beams**: dunes and rolling hills up to about 4 m between the pads; every pad flat; the Gate's area still gentle; under the red loop and the branch the sand stays low (no hill near a beam); walking up and down feels smooth (Run 18).
 - [ ] The relay masts, Addresses' rods and posts, the surges, the crystals, the lanterns and the grass all sit on the hills' real sand (nothing floats or sinks) (Run 18).
 - [ ] **The drifts and shadows**: sand banked softly against every machine's, lantern's and stone's base and the column's foot; the sand darker under and round each machine, a little more on the side away from the light; machines darker where they meet the sand; small dark spots under the lanterns and round the crystal clusters (Run 18).
-- [ ] **The accents**: the harlequin band (red and black diamonds, or the act's lamp color, with brass lines) round every machine's stone base; small brass bells swinging on every lantern's top; the jester's mask (half smiling, half sad) at the top of each Ring Lock's ring, clear of the branch (Run 18).
-- [ ] **The rabbit**: it follows a few meters behind and to one side, hopping; it sits when you stop, twitches its ears, looks round; it never gets under the center dot or in a close view; after a map jump or a flight it pops back in behind you; it never walks through a machine or the column (Run 18).
+- [ ] **The accents**: the harlequin band (red and black diamonds, or the act's lamp color, with brass lines) round every machine's stone base; small brass bells swinging on every lantern's top (Run 18; Run 19 took the masks off the Ring Locks).
+- [ ] (Run 19 changed the rabbit and the jester: see the Run 19 group.) **The rabbit**: it follows a few meters behind and to one side, hopping; it sits when you stop, twitches its ears, looks round; it never gets under the center dot or in a close view; after a map jump or a flight it pops back in behind you; it never walks through a machine or the column (Run 18).
 - [ ] **The jester**: about 1.4 m, brass and worn velvet, a porcelain face, bells on his cap, his key turning; he creeps to a machine, crouches at its side or back and tinkers (sparks, a tiny tick near); come within 6 m and he scurries off; never in a beam, on a usable part or in the view north; gone far from every machine (Run 18).
+
+### Run 19: the column's light, the drums, the finale step, the jester, the rabbit's hints
+
+- [ ] **The column as a ray of light**: from Ring Lock L (197 m), O, V and E, and from across the disc, the column reads as one tall ray of light, not a stack of rings; a lit bit is a brighter, warmer stretch of it; a dark bit is just the ray's own light (never darker than it); bits fade into each other; between bits only a very faint thin seam, still enough to count 8 (Run 19).
+- [ ] Near the Gate (the landing spot, the processor) the clouds are the column's own light; a lit bit glows warm in them; the seams are faint lines, never dark rings (Run 19).
+- [ ] **The processor's flashes**: each byte rises up the column as 8 soft pulses of light in a short train (lit bits bright, dark bits faint), each a glow about 1.5 m tall that brightens in, travels up and fades out; no hard edged circles (Run 19).
+- [ ] **The receiver ring's mount**: four fluted brass struts from the collar at the column's foot up to the ring (riveted clamps where they meet it, a small gear pair and a turnbuckle on each, a thin cable up one); none in the red loop's way or where the branch lands (Run 19).
+- [ ] **The drums**: on every program machine, the processor and the Workbench, each drum sits behind a brass faceplate with one window: only the digit facing you shows (an odometer), with a faint glint on its glass; turning it shows the next digit in the window; clicks still work as before (Run 19).
+- [ ] The drums' digits are narrower (odometer digits): still easy to read at 2.5 m? (Run 19)
+- [ ] **The held loop**: through the whole game (and after the finale), ?perf's laser line says "ends at switchboard · LOCKED"; if it ever says "re-aimed", tell me what you did just before (Run 19).
+- [ ] **Step 37** ("next step"): the cube opens at once and the jar is down with its note open, wherever you stand. The label then reads "step 38 of 40: The final shot: close the note" (Run 19).
+- [ ] **The finale for a player**: once the processor is solved, a soft gold chime, and the corner map's Gate pulses gold until the cube opens; once the jar lands, its glow pulses and the corner map shows a small jar mark beside the Gate until you read the note (Run 19).
+- [ ] **The jester, a real character**: about 1.5 m, a clockwork body with ball joints, worn red and black velvet, a porcelain face, a cap with three bouncing bells, his key turning. He walks with a real gait (legs bend, arms swing, cap bounces), skips lightly now and then, turns smoothly (Run 19).
+- [ ] He is easy to find: usually 12 to 35 m from you, often crossing ahead of you; now and then he fiddles at a machine's side or back (sparks, a tiny tick near), juggles three brass balls on open sand, or peeks out from behind a machine at you, then skips off. Walk at him: he skips away before you get within 8 m. Never in a beam, on a machine's front, through a machine or the column, or in the landing spot's view north; gone in the final shot (Run 19).
+- [ ] No masks on the Ring Locks any more; the harlequin bands and the lantern bells are still there (Run 19).
+- [ ] **The rabbit**: soft white with a faint rim of light, readable in the dark water; pink inner ears, dark eyes. While you walk he hops alongside, 2 to 4 m away, a little ahead or to one side. Stop: he hops to about 3 m in front of you, a little to one side (never under the center dot while you aim at a machine), and sits facing you, ears twitching, now and then looking round or grooming; he stays until you have moved about 1.5 m. After a jump or a flight he pops in nearby, out of view. Never in a close view or the final shot (Run 19).
+- [ ] **His hints**: click him (within 6 m): he sits up, ears up, and a paper card shows at the bottom middle (Caveat title, serif text) for 8 s or until you move or click again. Check the hints in section 7b read well and never give an answer away (Run 19).
+- [ ] **Speed**: ?perf shows "webgl renderer: …" (the game's own context: Intel or Radeon?). The ladder now has a 0.7x low step at 60 fps before 30 fps: does it settle there instead of 30 fps? (Run 19)
 
 ### The power ups, the Codex, the sheet
 

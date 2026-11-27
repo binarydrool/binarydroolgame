@@ -1591,17 +1591,30 @@ const config = {
   jester: {
     // the small brass bells on every lantern's top (moving pieces of its machine's draw)
     bells: { count: 2, out: 0.055, y: 0.79, size: 1, swing: 0.22, swingSeconds: 3.2 }, // how many, how far out from the finial on their little arms (meters, × the lantern's size), how high, their size, how far they swing (radians), one swing (seconds)
-    // (Run 18) THE WHITE RABBIT (world/critters.js): no use, never saved
+    // (Run 18) THE WHITE RABBIT (world/critters.js): never saved. (Run 19) It keeps you company: alongside while you walk, sitting in front of you when you stop; click it for a hint (progress/hints.js)
     rabbit: {
       size: 0.35, // how tall it sits (meters)
-      behind: 3.2, // it keeps this far behind you...
-      side: 1.5, // ...and this far to one side (meters)
-      near: 0.9, // it hops only when its spot is farther than this (meters)
-      hopLength: 0.75, // a hop's length (meters)...
-      hopHeight: 0.16, // ...its arc's height...
-      hopSeconds: 0.3, // ...and how long it takes
+      look: { self: 0.2, rim: 0.5 }, // (Run 19) its own small brightness (share of its white: readable in the dark water, not a light slot) and its faint cool rim light
+      ahead: 0.9, // (Run 19) while you walk it hops alongside you, this far ahead of you...
+      side: 2.5, // ...and this far to one side (meters: 2 to 4 m from you, never straight behind)
+      near: 0.9, // it hops only when its spot is farther than this (meters)...
+      sitNear: 0.3, // (Run 19) ...but to its sit spot it hops until this near (so it sits where it meant to: off the dot)
+      hopLength: 0.75, // a hop's length (meters; Run 19: the shortest)...
+      hopMax: 2.1, // (Run 19) ...the longest, when it has ground to make up (it keeps up with your walk and jog)
+      hopGain: 0.7, // (Run 19) ...a hop covers this share of the way to its spot
+      hopHeight: 0.16, // ...a short hop's arc's height (longer hops arc higher)...
+      hopSeconds: 0.3, // ...and how long one takes
       restSeconds: 0.12, // the pause between hops (seconds)
-      stillSpeed: 0.15, // you count as stopped below this (meters a second): it sits
+      stillSpeed: 0.15, // you count as stopped below this (meters a second)...
+      settleAfter: 0.45, // (Run 19) ...this long: it hops to a spot in front of you and sits
+      sitDist: 3, // (Run 19) ...about this far from you...
+      sitDistNear: 2.4, // (Run 19) ...or this far, if a machine you face is in the way
+      sitAngles: [30, 42, 48], // (Run 19) ...this many degrees to one side of where you look (inside a cone 100° wide; never under the center dot), tried in turn, each side
+      besideDist: 2.2, // (Run 19) ...else beside you, this far (meters)
+      roundTurn: 60, // (Run 19) a hop pushed straight back by a machine's circle turns this far aside (degrees) to go round it
+      sitHops: 5, // (Run 19) after this many hops without getting there (a machine in the way) it sits where it is if that is 1.5 to 4.5 m from you and off the dot, else it tries the next spot
+      sitMove: 1.5, // (Run 19) it stays sitting until you have moved this far (meters)
+      aimRange: 8, // (Run 19) you aim at a machine when the center dot's line meets one within this far (meters): it never sits under the dot then
       radius: 0.25, // it keeps this far off the column, the machines and the wall (meters)
       sightClear: 1.1, // it keeps this far off the line from your eyes to the center dot (or a close view's look) (meters)
       sight: 7, // ...along the first this many meters of it
@@ -1610,32 +1623,63 @@ const config = {
       popBehind: 5, // ...it pops back in this far behind you, out of view
       earEvery: 3.5, // it twitches its ears about this often (seconds)
       lookEvery: 2.6, // ...and looks round about this often
-      lookTurn: 0.7, // ...this far (radians)
+      lookTurn: 0.45, // ...this far (radians)
+      groomEvery: 8, // (Run 19) sitting, it grooms (forepaws to its face) about this often (seconds)...
+      groomSeconds: 1.8, // ...for this long
+      turnRate: 5, // (Run 19) sitting, it turns to face you this fast (radians a second)
+      useReach: 6, // (Run 19) you can click it (the center dot on it, E or a click) within this far (meters)
+      alertSeconds: 2.4, // (Run 19) clicked: it sits up, its ears up, for this long...
+      alertTilt: 0.38, // ...its body tipped up this far (radians)...
+      alertUp: 0.045, // ...its head and ears this much higher (meters)
+      cardSeconds: 8, // (Run 19) its hint card stays this long (or until you move or click again)...
+      cardMove: 0.6, // ...you moving this far (meters) puts it away
+      cardChime: 0.1, // ...a tiny chime as it shows (0 = silent)
     },
-    // (Run 18) THE CLOCKWORK JESTER (world/critters.js): never changes a puzzle, never saved
+    // (Run 18) THE CLOCKWORK JESTER (world/critters.js): never changes a puzzle, never saved. (Run 19) a real walking character:
+    // one SkinnedMesh with a small skeleton built in code (critterParts.js); he roams near you and stays findable
     walker: {
-      height: 1.4, // how tall, cap and all (meters: never over 1.7, so always under the beams)
-      range: 60, // he works on the machines shown within this far of you; farther from every machine he is gone (meters)
-      prefer: 18, // ...liking those about this far from you
-      wander: 14, // ...with this much chance in his choice (meters of score)
-      flee: 6, // come this near and he scurries off to another machine (meters)
-      creep: 1.1, // his creeping walk (meters a second)
-      scurry: 4.2, // his scurry (faster than your walk)
+      height: 1.5, // how tall, cap and all (meters: never over 1.7, so always under the beams)
+      near: 12, // he keeps at least this far from you...
+      far: 35, // ...and at most this far (meters); farther and he heads back toward you
+      prefer: [16, 28], // he picks spots this far from you (meters)...
+      cross: 60, // ...within this many degrees of where you look, mostly on your other side (so he crosses ahead of you, where you can see him)
+      flee: 8, // come this near and he skips away (meters; never runs into you: you are a keep out to him)...
+      fleeMargin: 1, // ...he starts as you reach this much farther, so you never get within flee
+      fleeTo: [18, 28], // ...to a spot this far from you
+      walk: 1.7, // his sneaky walk (meters a second)...
+      skip: 2.6, // ...a light skip now and then...
+      skipChance: 0.35, // ...this often (chance at each new leg)
+      skipAway: 5.4, // ...his skip away (faster than your jog)
+      catchUp: 3.8, // ...and a quicker skip when you pull away from him (faster than your walk: he stays findable)
+      recheck: 1.5, // walking, he checks this often (seconds) that his spot is still within his range of you (you moved on: another)
+      machineChance: 0.55, // a new spot is a machine near you this often, ahead of you first (to fiddle with or peek from behind; else open sand)
+      turnRate: 3.2, // he turns this fast at most (radians a second: smooth turns)
       stride: 5.5, // his steps (radians of stride a meter)
-      atBase: 0.45, // he crouches this far out from a machine's footprint, at its side or back (meters)
+      machineNear: 8, // a spot this near a machine becomes a visit to it (to fiddle or peek); else he juggles there, on open sand...
+      openClear: 3, // ...at least this far off any machine
+      fiddleChance: 0.55, // at a machine he fiddles with it (else he peeks out from behind it at you)
+      fiddleSeconds: [8, 13], // he fiddles this long (seconds, at random between)...
+      juggleSeconds: [6, 10], // ...juggles three brass balls this long...
+      peekSeconds: [3, 5], // ...peeks this long, then skips off
+      atBase: 0.45, // he fiddles this far out from a machine's footprint, at its side or back (meters)
       beamClear: 1.2, // ...never nearer a beam's leg than this (meters)
       radius: 0.3, // he keeps this far off the column, the machines and the wall (meters)
-      workSeconds: 9, // he tinkers about this long at a machine (seconds)
-      tickEvery: 0.55, // a tiny tick of his wrench this often...
+      tickEvery: 0.55, // fiddling: a tiny tick of his wrench this often...
       hear: 9, // ...heard only within this far (meters)
       tickVolume: 0.035, // ...this loud
       sparkRange: 30, // his wrench's sparks are lit within this far of you (meters)
-      stuckSeconds: 3, // held up this long, he picks another machine
+      stuckSeconds: 2.5, // held up this long, he picks another spot
       keyTurns: 0.35, // his wind up key turns this many times a second
-      crouchDrop: 0.36, // crouched, he drops this far (meters)...
-      crouchLean: 0.3, // ...and leans in this far (radians)
+      crouch: 1.05, // fiddling he crouches: his hips bend this far (radians; the knees twice, the feet stay flat)...
+      crouchLean: 0.3, // ...and his body leans in this far (radians)
+      juggle: { period: 1.1, high: 0.34, wide: 0.17, out: 0.3, ball: 0.034 }, // three brass balls: one round in this long (seconds), how high above his hands, how wide, how far in front of him (meters), a ball's radius
+      peekLean: 0.38, // peeking, he leans out this far (radians)
+      popFar: 60, // farther than this from you (a jump, a flight) he pops in again...
+      popDist: [20, 28], // ...this far away, out of your view (meters)
+      warmPicks: 300, // at load he tries this many choices of a spot, so V8 optimizes them before he walks (rare calls run unoptimized: every number boxed)...
+      warmMachines: 16, // ...and the stand-in rabbit stands in front of this many machines (its rare turns: wedged, going round, giving up a spot)...
+      warmFrames: 2000, // ...and a stand-in rabbit and jester walk this many frames through every situation (a stop, aiming at a machine, a jump, a flight, a click)
     },
-    mask: 0.17, // the jester's mask (half smiling, half sad) on each Ring Lock's face, at the top of its ring: its height (meters, under the branch)
     // the harlequin band round every machine's carved stone base (drawn by the machines' shader: no vertices)
     inlay: {
       from: 0.24, // its foot over the sand (meters; above the drift)...

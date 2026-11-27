@@ -218,6 +218,31 @@ packages: `glslang-validator-prebuilt-predownloaded` (the shader check),
   `critterParts.js` their shapes, `Critters.jsx`); the big map's layers
   (`map/mapLayers.js`); `tools/gate-counts.mjs` (the Gate's draws and
   vertices, run by hand).
+- Run 19, the second browser test's fixes (GAME_DESIGN.md 2d): the Gate
+  column's bands as one ray of light and the processor's flashes as soft
+  pulses (`GateColumn.jsx` bands() and flashes(), `config.gateBands.ray`
+  and `seam`, `processor.flash`; `processor.js` writeFlash); the receiver
+  ring's mount (`act5Parts.js` gateRingMount, `gateRingStruts`,
+  `gateReceiver.mount`); the drums' odometer windows (`act5Parts.js`
+  drumHousing, `drumWindow`, `drumLabel`, `program.window`; PART.pane, a
+  window's glint only); the held loop locked to its aim for good
+  (`progress.js` setAct1 refuses a locked loop, `act1.js` syncMachine and
+  the frame's re-aim, `machine.reaimed` in ?perf); step 37's note opened
+  from plain JS (`finale.js` jarReading, `JAR_OWNER`) and the finale's cues
+  (`finale.js` finaleCue: the corner map's Gate pulse and jar mark in
+  `Maps.jsx`, the chime and the jar's pulse in `Finale.jsx`,
+  `finale.cue`); **the jester as a real character** (`critters.js`
+  JESTER_BONES, his walker and jesterPose; `critterParts.js` buildJester:
+  one SkinnedMesh; `switchboardMaterials.js` skinnedMaterial, SKIN_VERT;
+  `Critters.jsx` binds the skeleton; the Ring Locks' masks removed);
+  **the rabbit and its hints** (`critters.js` stepRabbit: alongside, the
+  sit cone, rabbitAlert; `src/progress/hints.js`: every step's hint and
+  hintFor; `src/progress/hintCard.js` and `src/codex/HintCard.jsx`: the
+  paper card; Interact.jsx's per-usable `reach`); `warmCritters` (their
+  rare branches run once at load, under the black, so V8 optimizes them
+  before you see them); one more ladder step (`performance.lowScale`,
+  0.7x low at 60 fps) and the game's own WebGL renderer string in ?perf
+  (`gpu.js` rendererOf, `pace.webglRenderer`).
 - `src/sectors/`: the 33 sectors (`sectors.js`), the disc's math (`geometry.js`,
   shared by the world, the maps and the tests), what's near (`nearby.js`),
   the surge's straight path to the sector it opens (`surge.js`).
@@ -371,7 +396,22 @@ numbers in components. Code reads `config.*` directly.
 
 ## Tests
 
-- `npm test` must pass with no failures. Run 18's tests (`test/run18.test.js`):
+- `npm test` must pass with no failures. Run 19's tests (`test/run19.test.js`):
+  the bands' readability from each Ring Lock (and the processor) as a
+  ray of light, the pulses (8 soft, fading at both ends), the ring's four
+  struts clear of every beam and the processor's rods, every drum's window
+  showing only its front digit at every turn (from the close view and 25°
+  off), the held loop home and locked after every walkthrough step (and
+  nothing can un-aim it), the state after step 37, the finale's cues, the
+  renderer string and the ladder's new step, the jester (no masks; one
+  SkinnedMesh; his gait; over a long walk his 12 to 35 m range, never
+  within 8 m, his acts, every keep out), the rabbit (alongside you; the sit
+  cone, never under the dot while aiming, it stays until you move 1.5 m,
+  it sits up when clicked), the hints (one entry a step, two levels, under
+  20 words, none with its answer, each step's own hint at its machine,
+  free, all listed in TEST_GUIDE.md section 7b), and the heap check over
+  the new frame code (with a long warm up: rare branches tier up late).
+  Run 18's tests (`test/run18.test.js`):
   the bands inside the column (no shell), the receiver ring and the
   beam's cap, the glass crystals, the column's level of detail (no pop),
   the baked legs equal the live ones, the hills (every pad flat, the
