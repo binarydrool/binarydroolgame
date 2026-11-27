@@ -53,6 +53,7 @@ uniform float uTime;
 uniform float uGlow;
 uniform float uPulseRuns; // pulses per 300 s (whole: the clock's wrap never shows)
 uniform float uFogLeft;
+uniform vec4 uGlassK;     // (Run 18) how much water shows through, the edge light, the facets' play, the reflection
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec3 vColor;
@@ -66,14 +67,20 @@ void main() {
   vec3 V = normalize(cameraPosition - vWorld);
   float facing = abs(dot(N, V));
   float pulse = 0.78 + 0.22 * sin(uTime * 6.2832 * uPulseRuns / 300.0 + vPhase);
-  // the body: a dark glassy shell that reflects the water, with bright edges
+  // (Run 18) GLASS: the water seen through it (bent by the facet), the
+  // water and a highlight reflected off it (more at grazing angles), each
+  // facet a little different, a soft glow deep inside and light along its edges
   vec3 R = reflect(-V, N);
+  vec3 T = refract(-V, N, 0.7);
   vec3 spec = vec3(0.0);
-  vec3 lit = lanternLight(vWorld, N, V, 0.15, spec);
-  vec3 body = vColor * 0.06 + waterColor(R) * 0.35 * (0.3 + 0.7 * pow(1.0 - facing, 3.0)) + spec * 1.2 + vColor * lit * 0.15;
-  body += vec3(1.0) * pow(max(dot(R, normalize(vec3(0.3, 1.0, 0.2))), 0.0), 60.0) * 0.4;
-  // the glow inside: strongest where you look into a face, brighter up high
-  vec3 glow = vColor * uGlow * pulse * (0.25 + 0.75 * facing) * (0.45 + 0.75 * vH) + vColor * pow(1.0 - facing, 2.0) * 0.5 * pulse;
+  vec3 lit = lanternLight(vWorld, N, V, 0.12, spec);
+  float fres = 0.05 + 0.95 * pow(1.0 - facing, 4.0);
+  float facet = 1.0 + uGlassK.z * (fract(sin(dot(floor(N * 3.0 + 0.5), vec3(12.9898, 78.233, 37.719))) * 43758.5453) - 0.5);
+  vec3 behind = waterColor(T) * uGlassK.x * mix(vec3(1.0), vColor, 0.55) * facet;
+  vec3 refl = waterColor(R) * uGlassK.w + vec3(1.0) * pow(max(dot(R, normalize(vec3(0.3, 1.0, 0.2))), 0.0), 70.0) * 0.45 + spec * 1.2;
+  vec3 body = mix(behind, refl, fres) + vColor * lit * 0.12;
+  vec3 glow = vColor * uGlow * pulse * pow(facing, 1.6) * (0.2 + 0.7 * vH) * facet
+            + vColor * pow(1.0 - facing, 3.0) * uGlassK.y * pulse;
   float dist = length(vWorld - cameraPosition);
   float d = uFogDensity * uFogLeft * dist;
   gl_FragColor = vec4(applyFog(body, vWorld) + glow * exp(-d * d), 1.0);
@@ -82,7 +89,7 @@ void main() {
 
 // One obelisk: a six sided shaft and a pointed tip, 1 tall and 1 wide at
 // the foot (scaled per instance), flat faceted.
-function obelisk() {
+export function obelisk() {
   const shaft = new CylinderGeometry(0.82, 1, 0.82, 6, 1, true).translate(0, 0.41, 0)
   const tip = new ConeGeometry(0.82, 0.18, 6, 1, true).translate(0, 0.91, 0)
   const g = mergeGeometries([shaft.toNonIndexed(), tip.toNonIndexed()])
@@ -102,6 +109,7 @@ export function crystalMaterial(water) {
       uGlow: { value: C.glow },
       uPulseRuns: { value: Math.max(1, Math.round(300 / C.pulseSeconds)) },
       uFogLeft: { value: C.fogLeft },
+      uGlassK: { value: [C.glass.see, C.glass.edge, C.glass.facets, C.glass.reflect] },
       uCull: { value: fogClear() / Math.max(0.2, C.fogLeft) }, // past this even their glow is lost in the fog
     },
     vertexShader: VERT,

@@ -26,7 +26,7 @@ import Surges from './Surges.jsx'
 import BranchScene from './BranchScene.jsx'
 import { Prism, Receiver, Relay } from './BranchExtras.jsx'
 import { hasKit } from './act2Kits.js'
-import GateBands, { gateBandsMaterial } from './GateBands.jsx'
+import GateBands from './GateBands.jsx'
 import FinaleScene from './FinaleScene.jsx'
 import Finale from './Finale.jsx'
 import { loadNote, noteMaterial } from './note.js'
@@ -138,7 +138,7 @@ function Scene({ quality, sectors, progress, veiled, compiled, onCompiled, onRea
       {RELAYS.map((r) => (
         <Relay key={r.id} relay={r} progress={progress} veiled={veiled} water={water} />
       ))}
-      <GateBands progress={progress} veiled={veiled} water={water} />
+      <GateBands progress={progress} veiled={veiled} />
       <FinaleScene which="cradle" progress={progress} veiled={veiled} water={water} />
       <FinaleScene which="processor" progress={progress} veiled={veiled} water={water} />
       <FinaleScene which="runStone" progress={progress} veiled={veiled} water={water} />
@@ -204,7 +204,7 @@ function WarmUp({ water, compiled, onCompiled }) {
   const camera = useThree((s) => s.camera)
   const group = useRef()
   const box = useMemo(() => new BoxGeometry(0.2, 0.2, 0.2), [])
-  const mats = useMemo(() => [holoMaterial(water, '#ffffff'), solidMaterial(water, '#ffffff'), beamMaterial(water, 0, '#ffffff', 1, 1, 1), laserMaterial(water), mirrorMaterial(water), gateBandsMaterial(water), noteMaterial(water), ...switchboardWarmUp(water)], [water])
+  const mats = useMemo(() => [holoMaterial(water, '#ffffff'), solidMaterial(water, '#ffffff'), beamMaterial(water, 0, '#ffffff', 1, 1, 1), laserMaterial(water), mirrorMaterial(water), noteMaterial(water), ...switchboardWarmUp(water)], [water])
   useEffect(() => {
     let gone = false
     const finish = () => {

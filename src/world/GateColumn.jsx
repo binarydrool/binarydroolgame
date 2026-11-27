@@ -3,6 +3,8 @@ import { useFrame } from '@react-three/fiber'
 import { Color, CylinderGeometry, Vector2 } from 'three'
 import config from '../game.config.js'
 import { CLOUDS, NOISE, WATER, WORLD_VERT, gatePulse, nearGate, useMaterial } from './shaders.js'
+import { BAND_UNIFORMS, bandsShowing } from './GateBands.jsx'
+import { columnOctaves } from './gateLod.js'
 
 // THE GATE: the portal's glowing doorway, now a tall round column you can
 // walk all the way around. Its clouds are the portal's recipe (gateSky in
@@ -14,6 +16,14 @@ import { CLOUDS, NOISE, WATER, WORLD_VERT, gatePulse, nearGate, useMaterial } fr
 // far above. Run 9: a little more see-through (a column of light and
 // water), with random drips of light running down its whole surface on top
 // of the edge drips. Settings: config.world.gate (and config.world.orb)
+// (Run 18) THE RINGS' BANDS are drawn here, as light inside the column's
+// own clouds (no shell round it: GateBands.jsx only fades them in): a lit
+// band is a soft warm glow with soft top and bottom edges, a dark one a
+// faint thin outline; the processor's flashed bytes the same, low down.
+// THE SPEED PASS: the clouds' octaves follow how much of the screen the
+// column fills (gateLod.js: fewer the nearer you stand, fractional so
+// nothing pops) and the quality (uniforms only: no recompile), and a pixel
+// deep in the fog skips the clouds altogether.
 
 // The part of the painted gate used on the column (0..1, y up): only the
 // cloud body (config.world.gate.paintCrop), never the gate's bright edges,
@@ -49,6 +59,15 @@ uniform vec2 uOpacity;    // how solid: its thin pockets, its thick clouds (Run 
 uniform vec4 uRain;       // random light drips: lanes round it, share lit at once, fewest and most runs per 300 s
 uniform vec4 uRain2;      // ...where they start (m up), their tail (m), how bright, how thin (share of a lane)
 uniform float uClock;     // seconds (wraps by whole 300 s loops)
+// (Run 18) the rings' bands and the processor's flashed byte (GateBands.jsx BAND_UNIFORMS)
+uniform float uBits[32];
+uniform vec2 uRings[4];
+uniform float uRise[4];
+uniform vec3 uBandColor;
+uniform vec4 uBandK;      // a lit band's brightness, a dark band's outline, the fog they see, their soft edges
+uniform vec4 uBandLine;   // the outline's width, how much the clouds show in a lit band, how solid it makes the column
+uniform vec4 uFlash;      // the flashed byte: its lowest band's bottom (m), a band's height, how bright
+uniform float uFlashBits[8];
 varying vec2 vUv;
 varying vec3 vWorld;
 varying vec3 vNormal;
@@ -74,18 +93,54 @@ vec3 clouds(vec2 p, float t, out float n, out float body, out vec2 r) {
   return mix(fresh, uBright, smoothstep(0.58, 0.88, n));
 }
 
+// (Run 18) one band at f (0 at its top .. 1 at its bottom): x a lit band's
+// soft glow, y a dark band's thin outline (fw: a pixel, in bands)
+vec2 band(float f, float bit, float fw) {
+  if (bit > 0.5) {
+    float s = uBandK.w;
+    return vec2(smoothstep(0.0, s, f) * (1.0 - smoothstep(1.0 - s, 1.0, f)), 0.0);
+  }
+  float w = max(uBandLine.x, fw * 1.5);
+  return vec2(0.0, max(1.0 - smoothstep(0.0, w, f), 1.0 - smoothstep(0.0, w, 1.0 - f)));
+}
+vec2 bands(float y) {
+  vec2 k = vec2(0.0);
+  float fy = fwidth(y);
+  for (int i = 0; i < 4; i++) {
+    vec2 g = uRings[i];
+    if (uRise[i] <= 0.0 || y < g.x || y > g.y) continue;
+    float h = (g.y - g.x) / 8.0;
+    float u = (g.y - y) / h; // 0 at the top: the byte's first bit
+    float b = clamp(floor(u), 0.0, 7.0);
+    k += band(u - b, uBits[i * 8 + int(b)], fy / h) * uRise[i];
+  }
+  if (uFlash.z > 0.0) {
+    float u = (uFlash.x + 8.0 * uFlash.y - y) / uFlash.y;
+    if (u >= 0.0 && u < 8.0) {
+      float b = floor(u);
+      k += band(u - b, uFlashBits[int(b)], fy / uFlash.y) * uFlash.z * 1.3;
+    }
+  }
+  return k;
+}
+
 void main() {
   float y = vWorld.y;
   float t = uTime;
   float circ = 6.2832 * uRadius;
+  float camD = length(vWorld - cameraPosition);
+  float deep = fogAmount(camD); // (Run 18) deep in the fog the clouds are never seen: skip them
   // clouds are laid out in "gate widths" (2 x radius), like the painted gate
   float W = 2.0 * uRadius;
   vec2 p = vec2(vUv.x * circ, y) / W;
-  float n, body; vec2 r;
-  vec3 fresh = clouds(p, t, n, body, r);
+  float n = 0.5;
+  float body = 0.5;
+  vec2 r = vec2(0.5);
+  vec3 fresh = mix(uDeep, uGold, 0.5);
+  if (deep < 0.995) fresh = clouds(p, t, n, body, r);
   // the seam at the back: blend into the copy one turn around, so it never shows
   float seam = smoothstep(0.86, 1.0, vUv.x);
-  if (seam > 0.0) {
+  if (seam > 0.0 && deep < 0.995) {
     float n2, b2; vec2 r2;
     vec3 f2 = clouds(vec2((vUv.x - 1.0) * circ, y) / W, t, n2, b2, r2);
     fresh = mix(fresh, f2, seam); n = mix(n, n2, seam); body = mix(body, b2, seam); r = mix(r, r2, seam);
@@ -98,7 +153,7 @@ void main() {
   vec2 dir = normalize(vWorld.xz);
   float across = 0.5 + 0.5 * dir.x;
   float up = max(y, 0.0) / uPaintH;
-  float keep = (1.0 - smoothstep(uFadeUp.x, uFadeUp.y, up)) * (1.0 - smoothstep(uFadeSide.x, uFadeSide.y, abs(dir.x)));
+  float keep = (1.0 - smoothstep(uFadeUp.x, uFadeUp.y, up)) * (1.0 - smoothstep(uFadeSide.x, uFadeSide.y, abs(dir.x))) * step(deep, 0.995);
   vec3 painted = fresh;
   if (keep > 0.0) {
     vec2 stir = (r - 0.5) * 0.06;
@@ -122,7 +177,8 @@ void main() {
   float yd = y * 0.35 + uTime * uDripSpeed * (0.8 + 0.4 * h) + h * 17.0;
   float u = fract(yd);
   float drip = smoothstep(0.0, 0.05, u) * exp(-u * 7.0) * exp(-across2 * across2) * smoothstep(0.45, 0.75, h) * uDrips * 1.6;
-  float broken = 0.45 + 0.75 * vnoiseWrap(vec2(y * 1.3 - uTime * 0.6, vUv.x * 30.0), 30.0);
+  // (Run 18) the broken edge light's noise only where there is edge light (most of the column faces you)
+  float broken = edge * uRimK > 0.004 ? 0.45 + 0.75 * vnoiseWrap(vec2(y * 1.3 - uTime * 0.6, vUv.x * 30.0), 30.0) : 1.0;
   vec3 lc = mix(uGold, uBright, 0.75) * 2.0;
   col += lc * edge * uRimK * (broken + drip) * uPulse;
   // a bright glowing foot where it meets the sand
@@ -160,9 +216,19 @@ void main() {
   a *= 1.0 - uThrough * win * 0.7;
   col += mix(uGold, uBright, 0.5) * win * uThrough * 0.45 * uPulse;
 
+  // (Run 18) the rings' bands: light inside the clouds, seeing little of the fog
+  vec2 bk = bands(y);
+  vec3 bandL = vec3(0.0);
+  if (bk.x + bk.y > 0.0) {
+    float inCloud = mix(1.0, 0.55 + 0.9 * smoothstep(0.25, 0.8, n), uBandLine.y);
+    float bd = uFogDensity * uBandK.z * camD;
+    bandL = uBandColor * (bk.x * uBandK.x * inCloud + bk.y * uBandK.y) * exp(-bd * bd);
+    a = mix(a, 1.0, min(1.0, bk.x) * uBandLine.z);
+  }
+
   // it fades into the water far above
   a *= 1.0 - smoothstep(uTopFade.x, uTopFade.y, y);
-  col = applyFog(col, vWorld);
+  col = applyFog(col, vWorld) + bandL;
   gl_FragColor = vec4(col, a);
 }
 `
@@ -191,6 +257,7 @@ export default function GateColumn({ quality, water, image }) {
   const uniforms = useMemo(
     () => ({
       ...water,
+      ...BAND_UNIFORMS,
       uImage: { value: image },
       uPaint: { value: [PAINT.x0, PAINT.x1, PAINT.y0, PAINT.y1] },
       uPaintH: { value: paintH },
@@ -221,8 +288,11 @@ export default function GateColumn({ quality, water, image }) {
     }),
     [water, image, paintH, g, o],
   )
-  // the quality only changes uniforms (never the shader), so a ladder step never recompiles
-  uniforms.uOct.value = quality.detail >= 2 ? [3, 3, 4] : quality.detail >= 1 ? [2, 2, 3] : [2, 1, 2]
+  // the quality only changes uniforms (never the shader), so a ladder step never recompiles;
+  // (Run 18) the frame thins the octaves further the more of the screen the column fills
+  const lod = useMemo(() => ({ base: new Float32Array(3), out: new Float32Array(3), d: 0.5 }), [])
+  lod.base.set(quality.detail >= 2 ? [3, 3, 4] : quality.detail >= 1 ? [2, 2, 3] : [2, 1, 2])
+  uniforms.uOct.value = lod.out
   const material = useMaterial(
     {
       uniforms,
@@ -239,8 +309,10 @@ export default function GateColumn({ quality, water, image }) {
     uniforms.uTime.value = t * g.speed
     uniforms.uClock.value = t
     water.uPulse.value = gatePulse(t)
-    // far out on the disc the fog hides it completely: skip it
-    ref.current.visible = nearGate(state.camera, g.radius)
+    lod.d = Math.hypot(state.camera.position.x, state.camera.position.z) - g.radius
+    columnOctaves(lod)
+    // far out on the disc the fog hides it completely: skip it (Run 18: unless its bands show: they read across the disc)
+    ref.current.visible = nearGate(state.camera, g.radius) || bandsShowing()
   })
 
   // drawn after the orb (which sits inside it), so the orb glows through

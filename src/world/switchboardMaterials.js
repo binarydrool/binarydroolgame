@@ -1,4 +1,4 @@
-import { AdditiveBlending, Color, ShaderMaterial, Vector3 } from 'three'
+import { AdditiveBlending, Color, ShaderMaterial, Vector3, Vector4 } from 'three'
 import config from '../game.config.js'
 import { NOISE, WATER } from './shaders.js'
 import { act1Red, shared } from './materials.js'
@@ -131,6 +131,7 @@ attribute vec3 aSlide;
 attribute vec3 aShow;
 uniform vec4 uPiece[PIECES];
 uniform float uSel[${SELECTS}];
+uniform vec2 uFine;       // (Run 18) x: farther than this from the machine's middle (m) its fine parts (lamps, carved digits) are not drawn (0 = always drawn)
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec3 vLocal;
@@ -151,6 +152,13 @@ void main() {
   vPart = aPart;
   vLever = -10.0;
   vGlow = 0.0;
+  if (uFine.x > 0.0) {
+    float fp = floor(aPart + 0.5);
+    if ((fp == 3.0 || fp == 5.0 || fp == 6.0 || fp == 19.0) && distance(cameraPosition, modelMatrix[3].xyz) > uFine.x) {
+      gl_Position = vec4(0.0, 0.0, 2.0, 1.0); // too far to see: the whole triangle is dropped
+      return;
+    }
+  }
   if (aShow.x > -0.5) {
     float s = floor(uSel[int(aShow.x + 0.5)] + 0.5);
     bool on = aShow.y < 0.5 ? abs(s - aShow.z) < 0.5 : ((mod(floor(s / exp2(aShow.z) + 0.001), 2.0) > 0.5) == (aShow.y < 1.5));
@@ -226,6 +234,7 @@ uniform float uShine;
 uniform vec3 uAmbient;    // the water's soft light from above
 uniform vec3 uLamp;       // the lamp's light (black = dark glass)
 uniform vec3 uEmitter;    // the laser emitter's light (black = dark glass)
+uniform vec4 uEmitAt;     // (Run 18) if w > 0: the emitter's glass glows only round this world point (x, y, z), this far (m), a faint rest elsewhere (the Gate's receiver)
 uniform vec3 uHoverColor;
 uniform float uHover;     // the frame's usable glow
 uniform vec3 uOutline;
@@ -345,6 +354,10 @@ void main() {
   } else if (part == 3.0 || part == 4.0) {
     glass = true;
     vec3 e = part < 3.5 ? uLamp : uEmitter;
+    if (part > 3.5 && uEmitAt.w > 0.0) {
+      vec3 eq = vWorld - uEmitAt.xyz;
+      e *= 0.04 + 0.96 * exp(-dot(eq, eq) / (uEmitAt.w * uEmitAt.w));
+    }
     albedo = vec3(0.012, 0.016, 0.02);
     metal = 0.0;
     rough = 0.08;
@@ -414,7 +427,10 @@ void main() {
   vec3 lit = uAmbient * (0.18 + 0.82 * sky) * ao;
   lit += lampLight(vWorld, N) * 1.5;
   lit += lanternLight(vWorld, N, V, rough, spec);
-  lit += beamLight(vWorld, N);
+  // (Run 18) the beams' red: on metal mostly a warm hot spot in its own color (brass stays brass), never a red coat
+  vec3 bl = beamLight(vWorld, N);
+  lit += bl * (1.0 - metal * (1.0 - uBeamCap.y));
+  spec += bl * metal * uBeamCap.z;
   vec3 R = reflect(-V, N);
   float ry = R.y;
   vec3 water = ry > 0.0 ? mix(uWaterHorizon, uWaterTop, sqrt(ry)) : mix(uWaterHorizon, uWaterBottom, sqrt(-ry));
@@ -610,6 +626,7 @@ export function panelMaterial(water, lever = false) {
       uShine: { value: S.panel.shine },
       uLamp: { value: new Color(0, 0, 0) },
       uEmitter: { value: new Color(0, 0, 0) },
+      uEmitAt: { value: new Vector4(0, 0, 0, 0) },
       uHoverColor: { value: new Color(config.interact.hoverColor) },
       uHover: { value: 0 },
       uOutline: { value: new Color(S.levers.outline) },
@@ -640,6 +657,7 @@ export function pieceMaterial(water, lit = config.act2.lit, litGlow = config.act
   m.uniforms.uLit.value.set(lit).multiplyScalar(litGlow)
   m.uniforms.uPiece = { value: new Float32Array(PIECES * 4) }
   m.uniforms.uSel = { value: new Float32Array(SELECTS) }
+  m.uniforms.uFine = { value: new Float32Array(2) }
   return m
 }
 

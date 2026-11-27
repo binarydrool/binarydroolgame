@@ -144,17 +144,35 @@ export function nearGate(camera, reach) {
 // each a noise layer stirred by the one before. p is in "gate widths", t in
 // seconds, oct the three layers' octaves (by quality). Returns the wisps
 // (n); body = the middle clouds' bulk, r = the middle layer itself.
+// (Run 18) The layers' octaves may be fractional: the last one fades in by
+// its fraction (fbmF), so the column's detail can follow how much of the
+// screen it fills (GateColumn.jsx) with no pop. Whole numbers give exactly
+// fbmN's clouds.
 export const CLOUDS = /* glsl */ `
 mat2 rot(float a) { float c = cos(a); float s = sin(a); return mat2(c, -s, s, c); }
+float fbmF(vec2 p, float n) {
+  float v = 0.0;
+  float a = 0.5;
+  float w = 0.0;
+  mat2 r = mat2(0.8, -0.6, 0.6, 0.8);
+  for (int i = 0; i < 6; i++) {
+    float k = clamp(n - float(i), 0.0, 1.0);
+    if (k <= 0.0) break;
+    v += a * k * vnoise(p);
+    w += a * k;
+    p = r * p * 2.03 + 17.1;
+    a *= 0.5;
+  }
+  return v / max(w, 1e-4);
+}
 float cloudLayers(vec2 p, float t, float swirl, vec3 oct, out float body, out vec2 r) {
   p = rot(swirl * 0.35 * sin(t * 0.054 + p.y * 0.3)) * p;
   vec2 pa = rot(t * 0.03) * p;
-  int qo = int(oct.x); int ro = int(oct.y); int no = int(oct.z);
-  vec2 q = vec2(fbmN(pa * 1.8 + vec2(0.0, -t * 0.07), qo), fbmN(pa * 1.8 + vec2(5.2, 1.3 - t * 0.06), qo));
+  vec2 q = vec2(fbmF(pa * 1.8 + vec2(0.0, -t * 0.07), oct.x), fbmF(pa * 1.8 + vec2(5.2, 1.3 - t * 0.06), oct.x));
   vec2 pm = rot(-t * 0.05) * p;
-  r = vec2(fbmN(pm * 2.3 + 2.6 * q + vec2(1.7 + t * 0.16, 9.2), ro), fbmN(pm * 2.3 + 2.6 * q + vec2(8.3 - t * 0.13, 2.8 + t * 0.05), ro));
+  r = vec2(fbmF(pm * 2.3 + 2.6 * q + vec2(1.7 + t * 0.16, 9.2), oct.y), fbmF(pm * 2.3 + 2.6 * q + vec2(8.3 - t * 0.13, 2.8 + t * 0.05), oct.y));
   vec2 pw = rot(t * 0.08) * p;
-  float n = fbmN(pw * 3.4 + 3.0 * r + vec2(-t * 0.28, t * 0.1), no);
+  float n = fbmF(pw * 3.4 + 3.0 * r + vec2(-t * 0.28, t * 0.1), oct.z);
   body = smoothstep(0.3, 0.75, r.x);
   return n;
 }

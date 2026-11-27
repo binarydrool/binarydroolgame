@@ -178,6 +178,8 @@ const config = {
       topFade: [108, 122], // the column fades into the water between these heights (meters; Run 16: from 108, was from 15.75 to 45, so its look holds past the top of Ring 4's bands at 106 m and the O, V and E bands sit on it)
       opacity: [0.62, 0.9], // how solid it is: its thin pockets, its thick clouds (0..1; Run 8 was 0.86 to 1). A column of light and water
       // random drips of light running down its whole surface (many thin lanes, seeded: they look random but cost nothing and repeat on the clock's 300 s loop)
+      // (Run 18) the clouds' level of detail: standing nearer than `near` meters to the column's surface (it fills the screen), each cloud layer drops `cut` octaves (easing back to the quality's own by `far`), never below `min`
+      lod: { near: 6, far: 30, cut: [1.5, 1.5, 2], min: [1, 1, 1.5] },
       rain: { lanes: 150, share: 0.3, runsMin: 18, runsMax: 60, top: 30, tail: 1.8, strength: 1.5, width: 0.16 }, // lanes round it; share lit at once; fewest and most runs per 300 s; where they start (m up); their tail (m); brightness; how thin (share of a lane)
     },
 
@@ -297,6 +299,7 @@ const config = {
     graceSeconds: 3, // after a quality change (or the map closing), wait this long before judging again
     resumeGraceSeconds: 3, // ...and after the tab comes back (the first frames are never typical)
     stepUpAfterSeconds: 90, // a step back up is tried only after this long fully smooth
+    stepUpAwaySeconds: 20, // (Run 18) ...but a step down taken at the Gate (gateLod.gateZone) is tried back after only this long smooth once you are elsewhere (still on trial)
     stepUpTrial: 12, // a step up that drops again within this many seconds is undone...
     stepUpBackoff: 4, // ...and the next try at that step waits this many times longer
     stepUpTries: 2, // after this many failed tries at a step, it is not tried again this visit
@@ -320,8 +323,8 @@ const config = {
   //  counts; texBias: texture detail (a mip bias: 0 = full, 1 = half, 2 = a quarter).
   qualityLevels: {
     high: { bloom: true, bloomLevels: 5, detail: 2, binary: 1, bits: 1, sand: 200, particles: 1, columns: 1, edges: 1, crystals: 1, grass: 1, scatter: 1, texBias: 0 },
-    medium: { bloom: true, bloomLevels: 4, detail: 1, binary: 0.65, bits: 0.55, sand: 140, particles: 0.5, columns: 0.65, edges: 0.6, crystals: 0.75, grass: 0.6, scatter: 0.6, texBias: 0.6 },
-    low: { bloom: false, bloomLevels: 3, detail: 0, binary: 0.4, bits: 0.3, sand: 90, particles: 0.25, columns: 0.4, edges: 0.35, crystals: 0.5, grass: 0.3, scatter: 0.35, texBias: 1.4 },
+    medium: { bloom: true, bloomLevels: 4, detail: 1, binary: 0.5, bits: 0.55, sand: 140, particles: 0.5, columns: 0.65, edges: 0.6, crystals: 0.75, grass: 0.6, scatter: 0.6, texBias: 0.6 },
+    low: { bloom: false, bloomLevels: 3, detail: 0, binary: 0.3, bits: 0.3, sand: 90, particles: 0.25, columns: 0.4, edges: 0.35, crystals: 0.5, grass: 0.3, scatter: 0.35, texBias: 1.4 },
   },
 
   // ── FINDING YOUR WAY: the lantern lighthouse ─────────────────────────
@@ -503,6 +506,9 @@ const config = {
     // its red light on what is near it (the sand under it, the machines, the posts it passes)
     lightReach: 1.3, // how far its red light reaches from the beam (meters)
     lightStrength: 1.6, // how strong that light is on the machines
+    lightCap: 0.38, // (Run 18) ...but never stronger than this on any surface (a tint and a hot spot, never a red plastic coat)
+    metalShare: 0.35, // (Run 18) ...metal takes this share of it as light (brass stays brass)...
+    metalSpot: 0.5, // (Run 18) ...and this much as a warm hot spot in its own color
     sandGlow: 0.55, // ...and on the sand under it (the beam is about 2 m up, so it is soft)
     sandReach: 2.2, // the soft red glow on the sand reaches this far either side (meters)
     // where it hits something: a red spot, a small hot glow and sparks
@@ -655,12 +661,16 @@ const config = {
   // (L from Ring 1, 197 m out; E from Ring 4, 62 m out): one draw for all four.
   gateBands: {
     rings: [[13, 43], [46, 70], [73, 91], [94, 106]], // each ring's bands, from foot to top (meters up the column): L (Ring 1, kept from Run 10), O, V, E
-    gap: 0.24, // the dark gap between bands (share of one band's height)
-    radius: 3.14, // the bands sit just outside the column's surface (meters)
+    gap: 0.24, // (before Run 18: the hard dark gap between bands; Run 18's bands have soft edges instead: soft)
+    radius: 3.14, // the bands' reach round the Gate's axis (meters: the column's surface, 3, and a little): what keeps clear of them (Run 18: drawn inside the column's own shader, no shell)
     color: '#ffe9b0', // a lit band's light (warm white gold)
-    strength: 2.4, // how bright a lit band is (over 1 blooms)
-    dark: 0.1, // a dark band still shows this faintly (so you can count 8)
+    strength: 2.1, // how bright a lit band glows in the column's clouds (over 1 blooms)
+    dark: 0.32, // a dark band is only a faint thin outline this bright (so you can still count 8)
     fogLeft: 0.05, // they see the fog this much thinner (share of its density): readable from Ring 1, across the disc
+    soft: 0.2, // (Run 18) a lit band's top and bottom edges fade over this share of its height (no hard black gaps)
+    line: 0.035, // (Run 18) a dark band's outline: this share of a band's height (never thinner than a pixel and a half)
+    cloud: 0.45, // (Run 18) how much of the column's own clouds shows in a lit band's glow (0 = flat light, 1 = only in the bright clouds)
+    solid: 0.35, // (Run 18) a lit band makes the column this much more solid (0..1), so it reads against the water behind
     riseSeconds: 3, // they fade in over this long when the sector opens
   },
 
@@ -1114,8 +1124,11 @@ const config = {
   relayI: [0, 86], // Instructions' branch goes first to a second fixed relay mirror on the open sand here (world x, z: south of the Pulley's backstop), then on to Loops: a straight Ring 4 chord would pass 4 m outside the Gate area and cross the loop twice
   gateReceiver: {
     radius: 3.12, // the brass ring round the Gate column (meters from its middle), at the branch's height: the branch ends in it (Run 15 builds the finale on it)
-    band: 0.16, // its glass band's height (it glows when the branch lands)
-    glow: 3.0, // ...how bright
+    band: 0.2, // (Run 18) its slim brass band's height (meters)
+    lip: 0.012, // ...its polished lips top and bottom (tube radius, meters)
+    strip: { height: 0.045, out: 0.006 }, // ...the narrow glass strip in it: its height, how far it stands proud of the brass (meters)
+    glow: 2.2, // the strip's warm red where the branch lands (Run 18: was 3.0, the whole band)
+    glowReach: 0.55, // (Run 18) ...only this far round the spot it lands on (meters), softly; a faint rest elsewhere
   },
 
   // ── THE GATE FINALE (Run 15: sector 33) ─────────────────────────────
@@ -1282,7 +1295,7 @@ const config = {
     act3: { theme: 'a clockwork counting house', crystal: '#2fdc8c' }, // emerald (Arithmetic)
     act4: { theme: 'a glass and optics observatory', crystal: '#a46bff' }, // violet (Logic and Light)
     act5: { theme: 'an organ and engine hall', crystal: '#90dcff' }, // ice blue (The Machine)
-    gate: { theme: 'the Gate', crystal: '#fff1cc' }, // pale gold and white
+    gate: { theme: 'the Gate', crystal: '#e8c47a' }, // pale gold (Run 18: was '#fff1cc', which read as flat white)
   },
   crystals: {
     clusters: 3, // clusters round each sector's pad
@@ -1297,7 +1310,8 @@ const config = {
     sink: 0.07, // their feet sink this far into the sand (so no edge floats)
     gateClusters: 9, // the Gate's own clusters (pale gold and white)...
     gateRing: [11, 32], // ...this far from its middle (meters)
-    glow: 1.15, // how brightly they glow inside
+    glow: 0.62, // how brightly they glow inside (Run 18: dimmer, was 1.15: a soft glow deep in the glass)
+    glass: { see: 0.55, edge: 0.55, facets: 0.35, reflect: 0.6 }, // (Run 18) their glass: how much water shows through them, the light along their edges, how much the facets differ, how much water they reflect
     pulseSeconds: 6, // their slow inner pulse (seconds; rounded to whole loops per 300 s)
     fogLeft: 0.55, // they see the fog this much thinner (their glow shows a little further)
   },
@@ -1447,6 +1461,13 @@ const config = {
     board: { x: 2.5, y: 1.45, z: -0.55 }, // its little pixel board on its own stand, beside the roll
     boardCell: 0.07, // that board's cell (meters)
     keep: 3.2, // the Gate's furniture and crystals keep this far off its middle (meters)
+  },
+
+  // ── (Run 18) THE GATE'S LEVEL OF DETAIL (world/gateLod.js): the speed pass ─
+  gateLod: {
+    machine: 40, // the Workbench and the processor are drawn only within this far of you (meters)...
+    fine: 15, // ...and their fine parts (lamps, carved digits) only within this far (the pieces shader drops them past it)
+    gateZone: 45, // you are "at the Gate" within this far of its middle (meters): a quality step down there may step back up 20 s after you leave (performance.stepUpAwaySeconds)
   },
 
   // ── ?dev: testing helpers (only locally, see engine/env.js) ──────────

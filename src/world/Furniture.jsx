@@ -144,7 +144,7 @@ void main() {
 `
 
 // One rock: an icosphere pushed about by seeded noise, its foot flattened.
-function rockGeometry() {
+export function rockGeometry() {
   let g = new IcosahedronGeometry(1, 2)
   g.deleteAttribute('normal')
   g.deleteAttribute('uv')
@@ -167,7 +167,7 @@ function rockGeometry() {
 }
 
 // THE SUNKEN OLD WORLD (world coordinates), merged into one geometry.
-function ruinsGeometry(ruins) {
+export function ruinsGeometry(ruins) {
   const parts = []
   // a fluted carved column: its drums' flutes cut round it (radius r0..r1, h tall)
   const fluted = (r0, r1, h) => {
@@ -261,13 +261,22 @@ export function grassMaterial(water) {
 
 export function rockMaterial(water) {
   const m = panelMaterial(water) // (only for its uniforms: the machine family's look)
-  const uniforms = { ...m.uniforms, ...LIGHT_UNIFORMS, ...ASSET_UNIFORMS, uDunes: { value: config.world.sand.dunes }, uRange: { value: config.furniture.rocks.scatterRange }, uGateRing: { value: config.furniture.rocks.gateRing[1] + 1 } }
+  const uniforms = { ...m.uniforms, ...LIGHT_UNIFORMS, ...ASSET_UNIFORMS, uRed: { value: 0 }, uDunes: { value: config.world.sand.dunes }, uRange: { value: config.furniture.rocks.scatterRange }, uGateRing: { value: config.furniture.rocks.gateRing[1] + 1 } }
   m.dispose()
   return new ShaderMaterial({ uniforms, vertexShader: ROCK_VERT, fragmentShader: PART_FRAG })
 }
 
+// (Run 18) The sunken old world's material: the machine family's look, but
+// its own uRed (never the Act 1 machines' shared one: the held loop turned
+// the Gate's brass pipes and stones red, a glossy red plastic coat).
+export function ruinsMaterial(water) {
+  const m = panelMaterial(water)
+  m.uniforms.uRed = { value: 0 }
+  return m
+}
+
 // The instanced grass: the Gate's blades (mode 0) and the scatter's (mode 1), shuffled together.
-function grassGeometry() {
+export function grassGeometry() {
   const G = config.furniture.grass
   const blade = new PlaneGeometry(1, 1, 1, 4).translate(0, 0.5, 0)
   const g = new InstancedBufferGeometry()
@@ -305,7 +314,7 @@ function grassGeometry() {
   return g
 }
 
-function rocksGeometry() {
+export function rocksGeometry() {
   const K = config.furniture.rocks
   const base = rockGeometry()
   const g = new InstancedBufferGeometry()
@@ -340,7 +349,7 @@ function rocksGeometry() {
 
 export default function Furniture({ quality, water }) {
   const geo = useMemo(() => ({ grass: grassGeometry(), rocks: rocksGeometry(), ruins: ruinsGeometry(FURNITURE.ruins) }), [])
-  const mats = useMemo(() => ({ grass: grassMaterial(water), rocks: rockMaterial(water), ruins: panelMaterial(water) }), [water])
+  const mats = useMemo(() => ({ grass: grassMaterial(water), rocks: rockMaterial(water), ruins: ruinsMaterial(water) }), [water])
   useEffect(
     () => () => {
       for (const g of Object.values(geo)) g.dispose()

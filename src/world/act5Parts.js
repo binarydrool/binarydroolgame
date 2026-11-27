@@ -817,16 +817,19 @@ export function buildBroken(lay, openAngle) {
 // between its two rims (it glows when the branch lands: the receiver's
 // glass), brass brackets round it. Built round the Gate's middle.
 export function buildGateRing(lay) {
+  // (Run 18) a slim brass band round the column with a narrow glass strip
+  // in it (no bright red tube): the strip glows warm red only where the
+  // branch lands (BranchExtras.jsx Receiver: uEmitAt), softly
   const R = config.gateReceiver
   const y = BY() - lay.center.y
   const parts = []
-  for (const sy of [-1, 1]) parts.push(tag(new TorusGeometry(R.radius, 0.035, 8, 96).rotateX(Math.PI / 2).translate(0, y + (sy * R.band) / 2, 0), PART.brass))
-  parts.push(tag(new CylinderGeometry(R.radius, R.radius, R.band, 96, 1, true).translate(0, y, 0), PART.emitter))
-  parts.push(tag(new TorusGeometry(R.radius + 0.01, 0.01, 6, 96).rotateX(Math.PI / 2).translate(0, y, 0), PART.polished))
-  for (let k = 0; k < 12; k++) {
-    const a = (k / 12) * TAU
-    parts.push(box(0.05, R.band + 0.12, 0.05, 0, 0, 0, PART.polished).translate(Math.sin(a) * (R.radius + 0.02), y, Math.cos(a) * (R.radius + 0.02)))
-    parts.push(ball(0.025, Math.sin(a) * (R.radius + 0.04), y + R.band / 2 + 0.07, Math.cos(a) * (R.radius + 0.04), PART.brass, 8))
+  parts.push(tag(new CylinderGeometry(R.radius, R.radius, R.band, 96, 1, true).translate(0, y, 0), PART.brass))
+  parts.push(tag(new CylinderGeometry(R.radius - 0.02, R.radius - 0.02, R.band, 96, 1, true).translate(0, y, 0), PART.patina))
+  for (const sy of [-1, 1]) parts.push(tag(new TorusGeometry(R.radius, R.lip, 6, 96).rotateX(Math.PI / 2).translate(0, y + (sy * R.band) / 2, 0), PART.polished))
+  parts.push(tag(new CylinderGeometry(R.radius + R.strip.out, R.radius + R.strip.out, R.strip.height, 96, 1, true).translate(0, y, 0), PART.emitter))
+  for (let k = 0; k < 24; k++) {
+    const a = (k / 24) * TAU
+    for (const sy of [-1, 1]) parts.push(ball(R.lip * 0.9, Math.sin(a) * (R.radius + 0.004), y + sy * (R.band / 2 - R.lip * 2.2), Math.cos(a) * (R.radius + 0.004), PART.polished, 6))
   }
   return finish(parts)
 }

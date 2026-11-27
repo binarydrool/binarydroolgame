@@ -72,7 +72,12 @@ export function Receiver({ progress, veiled, water }) {
   const id = BRANCH_IDS.E // (shown once Ring Lock E's sector is open)
   const unlocked = progress.sectors[id].state !== 'locked' && !veiled.includes(id)
   const geo = useMemo(() => buildGateRing(lay), [lay])
-  const mat = useMemo(() => pieceMaterial(water), [water])
+  const mat = useMemo(() => {
+    const m = pieceMaterial(water)
+    // (Run 18) its glass strip glows only round where the branch lands (its mirror point: the side facing Ring Lock E)
+    m.uniforms.uEmitAt.value.set(lay.mirror.x, lay.center.y + config.branch.height, lay.mirror.z, config.gateReceiver.glowReach)
+    return m
+  }, [water, lay])
   useEffect(
     () => () => {
       geo.dispose()

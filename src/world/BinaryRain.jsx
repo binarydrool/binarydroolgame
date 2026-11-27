@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { AdditiveBlending, Color, InstancedBufferAttribute, InstancedBufferGeometry, PlaneGeometry } from 'three'
+import { AdditiveBlending, Color, InstancedBufferAttribute, InstancedBufferGeometry, PlaneGeometry, Sphere, Vector3 } from 'three'
 import config from '../game.config.js'
 import { makeDigitAtlas, clusterShare } from './digits.js'
 import { NOISE, WATER, nearGate, rand, useMaterial } from './shaders.js'
@@ -100,7 +100,7 @@ export default function BinaryRain({ quality, water }) {
   useEffect(() => () => atlas.dispose(), [atlas])
 
   const geometry = useMemo(() => {
-    const n = Math.max(4, Math.round(b.columns * quality.binary))
+    const n = Math.max(4, Math.round(b.columns))
     const r = rand(4242)
     const base = []
     const col = []
@@ -114,6 +114,16 @@ export default function BinaryRain({ quality, water }) {
       base.push(Math.sin(ang) * rad, Math.cos(ang) * rad, b.height * (0.55 + 0.45 * r()))
       col.push(b.speed * (0.6 + r()), r() * 100, (0.45 + 0.55 * r()) * (0.55 + 0.45 * nearGate), b.digitSize * (0.7 + 0.6 * r()))
     }
+    // (Run 18) shuffled (seeded), so the quality's share (an instance count, no rebuild) still spreads all round
+    for (let i = n - 1; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1))
+      for (const [arr, w] of [[base, 3], [col, 4]])
+        for (let k = 0; k < w; k++) {
+          const t = arr[i * w + k]
+          arr[i * w + k] = arr[j * w + k]
+          arr[j * w + k] = t
+        }
+    }
     const plane = new PlaneGeometry(1, 1)
     const geo = new InstancedBufferGeometry()
     geo.index = plane.index
@@ -122,8 +132,13 @@ export default function BinaryRain({ quality, water }) {
     geo.setAttribute('aBase', new InstancedBufferAttribute(new Float32Array(base), 3))
     geo.setAttribute('aCol', new InstancedBufferAttribute(new Float32Array(col), 4))
     geo.instanceCount = n
+    geo.userData.total = n
+    // (Run 18) a real bounding sphere round the whole rain, so it is frustum culled (looking away from the Gate)
+    const reach = R + b.innerGap + b.spread + 1
+    geo.boundingSphere = new Sphere(new Vector3(0, b.height / 2, 0), Math.hypot(reach, b.height / 2 + 1))
     return geo
-  }, [b, R, quality.binary])
+  }, [b, R])
+  geometry.instanceCount = Math.max(4, Math.round(geometry.userData.total * quality.binary))
   useEffect(() => () => geometry.dispose(), [geometry])
 
   const uniforms = useMemo(
@@ -150,7 +165,7 @@ export default function BinaryRain({ quality, water }) {
     uniforms.uTime.value = state.clock.elapsedTime
     ref.current.visible = nearGate(state.camera, R + b.innerGap + b.spread)
   })
-  return <mesh ref={ref} geometry={geometry} material={material} renderOrder={30} frustumCulled={false} />
+  return <mesh ref={ref} geometry={geometry} material={material} renderOrder={30} />
 }
 
 // Every shader program this file builds, for the Node shader check (test/shaders.test.js).

@@ -37,6 +37,8 @@ export const LIGHT_UNIFORMS = {
   uBeamEnd: { value: new Float32Array(8) }, // where each hits (vec4 × 2): x, y, z, the spot's strength (0 = none)
   uBeamSpot: { value: new Float32Array([config.beam.spotReach, config.beam.sandGlow, config.beam.sandReach, 0]) }, // spot reach, sand glow, sand reach
   uBeamColor: { value: new Float32Array(hex(config.beam.color)) },
+  // (Run 18) the beams' red light on a surface is capped (a tint, never a red coat: brass stays brass): the cap, metal's share of it, its hot spot on metal
+  uBeamCap: { value: new Float32Array([config.beam.lightCap, config.beam.metalShare, config.beam.metalSpot, 0]) },
 }
 
 // ── LANTERNS ────────────────────────────────────────────────────────────
@@ -196,6 +198,7 @@ uniform vec4 uBeamInfo2;
 uniform vec4 uBeamEnd[2];
 uniform vec4 uBeamSpot;
 uniform vec3 uBeamColor;
+uniform vec4 uBeamCap;    // (Run 18) the cap on a beam's light on a surface, metal's share, metal's hot spot
 // the lanterns' warm light on a point p (normal n, toward the eye v):
 // diffuse, plus a highlight added to spec (sharper for smaller rough)
 vec3 lanternLight(vec3 p, vec3 n, vec3 v, float rough, inout vec3 spec) {
@@ -236,7 +239,8 @@ vec3 beamLight(vec3 p, vec3 n) {
     float k = (two ? uBeamInfo2.z : uBeamInfo.z) * exp(-dot(d, d) / (r * r));
     if (k > best) { best = k; L = normalize(d + vec3(0.0, 1e-4, 0.0)); }
   }
-  vec3 col = uBeamColor * best * (0.25 + 0.75 * max(dot(n, L), 0.0));
+  // (Run 18) capped: a tint by the beam, never a coat
+  vec3 col = uBeamColor * min(best, uBeamCap.x) * (0.25 + 0.75 * max(dot(n, L), 0.0));
   for (int e = 0; e < 2; e++) {
     vec4 end = uBeamEnd[e];
     if (end.w <= 0.0) continue;

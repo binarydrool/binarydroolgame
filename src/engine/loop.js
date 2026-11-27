@@ -1,6 +1,7 @@
 import config from '../game.config.js'
 import { buildLadder } from './ladder.js'
 import { frameGap, note } from './busy.js'
+import { live } from './live.js'
 
 // THE FRAME LOOP: one requestAnimationFrame loop for the whole page. Every
 // 3D canvas (the painted frame, the world) registers here and is drawn on the
@@ -103,11 +104,15 @@ let winFrames = 0
 let graceUntil = 0
 let slowFor = 0
 let smoothFor = 0
+let smoothAway = 0 // (Run 18) smooth seconds in a row away from the Gate
 let trial = null // { target, until }
 let quietUntil = 0 // no slow seconds counted until then (a stall just happened)
 const holds = new Set()
 const tries = ladder.map(() => 0)
 const waitMul = ladder.map(() => 1)
+// (Run 18) where each step down was taken: 1 at the Gate (gateLod.gateZone), by the step it left
+const droppedAtGate = new Uint8Array(ladder.length)
+const atGate = () => Math.hypot(live.x, live.z) < config.gateLod.gateZone
 const rafGaps = []
 const drawGaps = []
 
@@ -193,6 +198,7 @@ export function grace(seconds = P.graceSeconds) {
   graceUntil = Math.max(graceUntil, base + seconds * 1000)
   slowFor = 0
   smoothFor = 0
+  smoothAway = 0
 }
 
 // Hold the ladder (no judging) for a reason ('landing', 'map' ...), and let
@@ -219,6 +225,7 @@ function setStep(i, now, why) {
   graceUntil = now + P.graceSeconds * 1000
   slowFor = 0
   smoothFor = 0
+  smoothAway = 0
   note('quality step')
   for (const fn of stepListeners) fn(i)
 }
@@ -269,6 +276,7 @@ function judge(now) {
   if (pace.held || now < graceUntil) {
     slowFor = 0
     smoothFor = 0
+    smoothAway = 0
     return
   }
   if (n < 8 && !stall) return // too few frames to judge (and not a slow machine's stalls)
@@ -287,12 +295,14 @@ function judge(now) {
   if (why) {
     slowFor += 1
     smoothFor = 0
+    smoothAway = 0
   } else {
     slowFor = 0
     // smooth (for a step up): the real rate on target (the mean: the gaps add
     // up exactly, so timestamp wobble can't fool it) and hardly a beat missed
     const rate = (n * 1000) / Math.max(1, total)
     smoothFor = !stall && rate >= expected * 0.97 && missedShare < P.missedBeatShare * 0.25 ? smoothFor + total / 1000 : 0
+    smoothAway = smoothFor > 0 && !atGate() ? smoothAway + total / 1000 : 0
   }
   if (trial && now > trial.until) trial = null // it held: keep it
   if (slowFor >= P.dropAfterSeconds && pace.step < ladder.length - 1) {
@@ -302,13 +312,16 @@ function judge(now) {
       waitMul[pace.step] *= P.stepUpBackoff
     }
     trial = null
-    setStep(pace.step + 1, now, `${undo ? 'a step up that did not hold: ' : ''}${why} for ${slowFor} s in a row`)
+    droppedAtGate[pace.step] = atGate() ? 1 : 0
+    setStep(pace.step + 1, now, `${undo ? 'a step up that did not hold: ' : ''}${why} for ${slowFor} s in a row${droppedAtGate[pace.step] ? ' (at the Gate)' : ''}`)
     return
   }
   const up = pace.step - 1
-  if (up >= 0 && !trial && tries[up] < P.stepUpTries && smoothFor >= P.stepUpAfterSeconds * waitMul[up]) {
+  // (Run 18) a step down taken at the Gate steps back up sooner once you are elsewhere (still on trial)
+  const away = up >= 0 && droppedAtGate[up] === 1 && smoothAway >= P.stepUpAwaySeconds
+  if (up >= 0 && !trial && tries[up] < P.stepUpTries && (away || smoothFor >= P.stepUpAfterSeconds * waitMul[up])) {
     trial = { target: up, until: now + P.stepUpTrial * 1000 }
-    setStep(up, now, `smooth for ${Math.round(smoothFor)} s (on trial)`)
+    setStep(up, now, `smooth for ${Math.round(smoothFor)} s${away ? ' away from the Gate' : ''} (on trial)`)
   }
 }
 

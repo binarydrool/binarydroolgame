@@ -38,8 +38,12 @@ import { lightsOn, useLanterns } from './useLanterns.js'
 //  • its solve: a chime, its codex, the progress saved.
 // Nothing is made per frame: the kit's plain-JS look writes the pieces.
 
+// (Run 18) the Gate's big machines: drawn only within gateLod.machine, their fine parts within gateLod.fine
+const LOD = new Set(['processor', 'workbench'])
+
 export default function FinaleScene({ which, progress, veiled, water }) {
   const kit = useMemo(() => makeGateKit(which), [which])
+  const range = LOD.has(which) ? config.gateLod.machine : config.performance.cheapRange
   const lay = kit.lay
   const shows = kit.shows(progress, veiled)
   const solid = kit.solid(progress)
@@ -59,8 +63,9 @@ export default function FinaleScene({ which, progress, veiled, water }) {
     const m = pieceMaterial(water, kit.lit[0], kit.lit[1])
     m.uniforms.uLamp.value.set(kit.lit[0]).multiplyScalar(kit.lit[1])
     m.uniforms.uEngrave.value.set(config.carve).multiplyScalar(config.machine.engraveGlow)
+    if (LOD.has(which)) m.uniforms.uFine.value[0] = config.gateLod.fine // (Run 18) its lamps and carved digits only near
     return m
-  }, [water, kit])
+  }, [water, kit, which])
   // the processor's hologram (its real shape), rising at the Gate's foot
   const holo = useMemo(() => (which === 'processor' ? { ...shapeGeometry(processorShape()), mat: holoMaterial(water, config.hologram.newColor) } : null), [which, water])
   useEffect(
@@ -143,7 +148,7 @@ export default function FinaleScene({ which, progress, veiled, water }) {
     if (holo && shows && !solidRef.current && Math.hypot(live.x - lay.center.x, live.z - lay.center.z) < config.processor.enterRadius) updateProgress((p) => makeSolid(p, GATE_ID))
     f.dissolve = solidRef.current && shows ? Math.min(1, f.dissolve + dt / Math.max(0.1, config.hologram.solidSeconds)) : 0
     f.rise = shows ? Math.min(1, f.rise + dt / Math.max(0.1, config.hologram.riseSeconds)) : 0
-    const inRange = shows && near < config.performance.cheapRange
+    const inRange = shows && near < range
     root.current.visible = inRange && f.dissolve > 0
     if (holo) {
       holoRef.current.visible = inRange && f.dissolve < 1
