@@ -40,11 +40,11 @@ export function jumpObstacles(sectors = makeSectors(), extra = []) {
   const run16 = [...runStoneLayout(br).blockers, ...wingStoneLayout(br).blockers, ...workbenchLayout().blockers] // (Run 16: the power ups' stones, the Workbench)
   const j = jarSpot()
   const run15 = [...processorLayout().blockers, ...cradleLayout().blockers, { x: j.x, z: j.z, r: config.finale.jar.block }] // (Run 17: the Gate's machines too)
-  // (Run 20) the sector gates: every fence's posts (a shut fence's whole ring is added by its state: fences.js fenceBlockers), each gate machine, its little jester and his stool
+  // (Run 20) the sector gates: each gate machine, its little jester and where he sits (Run 22: no posts; a shut wall's whole wedge is added by its state: fences.js fenceBlockers)
   const run20 = FENCED.flatMap((k) => {
     const f = fenceAt(k)
     const D = config.fences
-    return [...f.open, ...f.machine.blockers, { x: f.dwarf.x, z: f.dwarf.z, r: D.dwarfKeep }, { x: f.seat.x, z: f.seat.z, r: D.dwarfKeep }] // (Run 21: where he sits, no stool)
+    return [...f.machine.blockers, { x: f.dwarf.x, z: f.dwarf.z, r: D.dwarfKeep }, { x: f.seat.x, z: f.seat.z, r: D.dwarfKeep }] // (Run 21: where he sits, no stool)
   })
   for (const b of [...sb.blockers, ...pa.blockers, ...tb.blockers, ...tc.blockers, ...more, ...run16, ...run15, ...run20, ...extra]) out.push({ x: b.x, z: b.z, r: b.r })
   return out

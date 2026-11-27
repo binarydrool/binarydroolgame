@@ -58,12 +58,12 @@ function usePlayerMarker(svgRef, markerRef) {
   }, [svgRef, markerRef])
 }
 
-// (Run 20) each fence on the map (Run 21: its wedge's line, through its posts; a short mark out of its arch)
+// (Run 20) each fence on the map (Run 22: its wall's line on the seams, every 2 m of it; a short mark out of its gate spot)
 function fenceMarks() {
   const M = config.map.fence
   return FENCED.map((key) => {
     const fc = fenceAt(key)
-    const pts = fc.posts.map((p) => worldToMap(p.x, p.z))
+    const pts = fc.line.path.filter((_, i, all) => i % 8 === 0 || i === all.length - 1).map((p) => worldToMap(p.x, p.z))
     const d = `M ${pts.map((q) => `${q.x.toFixed(2)} ${q.y.toFixed(2)}`).join(' L ')}${fc.line.closed ? ' Z' : ''}`
     const a = fc.arch
     const a0 = worldToMap(a.x, a.z)
@@ -90,7 +90,7 @@ function Disc({ sectors }) {
     return out
   }, [])
   const north = mapPoint(0, MAP_R + 4.2)
-  // (Run 20) the sector gates' fences: a thin line in the act's lamp color round its sector (Run 21), its arch marked; dashed once open; shown once it has risen
+  // (Run 20) the sector gates' walls: a thin line in the act's lamp color round its sector (Run 21), its gate spot marked; (Run 22) gone once open; shown once it has risen
   const fences = useMemo(() => fenceMarks(), [])
   const progress = getProgress()
   const jar = worldToMap(config.finale.jar.at[0], config.finale.jar.at[1])
@@ -126,9 +126,9 @@ function Disc({ sectors }) {
       {spokes.map(([a, b], i) => (
         <line key={i} className="disc-line" x1={a.x} y1={a.y} x2={b.x} y2={b.y} />
       ))}
-      {fences.map((f) => fenceUp(progress, f.key) && (
+      {fences.map((f) => fenceUp(progress, f.key) && !fenceOpen(progress, f.key) && (
         <g key={f.key} className="fence-mark">
-          <path d={f.d} fill="none" stroke={f.color} strokeDasharray={fenceOpen(progress, f.key) ? config.map.fence.dash : undefined} />
+          <path d={f.d} fill="none" stroke={f.color} />
           <line x1={f.ax0} y1={f.ay0} x2={f.ax1} y2={f.ay1} stroke={f.color} />
         </g>
       ))}

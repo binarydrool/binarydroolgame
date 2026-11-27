@@ -1740,46 +1740,52 @@ const config = {
     },
   },
 
-  // ── (Run 20) THE SECTOR GATES: 8 sectors fenced (levels/gates/fences.js), each with a gate machine that teaches electricity ─
-  // When one of these sectors opens, its hologram rises inside a ring of fence round its pad; you can't walk, fly or
-  // be jumped in until its gate machine (beside the arch, outside) is solved. The branch flies over (it is at 2.9 m).
+  // ── (Run 20) THE SECTOR GATES (levels/gates/): each fenced sector has a gate machine that teaches electricity ─
+  // (Run 22) WALLS OF LIGHT: a shut sector is closed by a curtain of light standing exactly on its seam lines
+  // (levels/gates/walls.js the plan, world/wallParts.js the draws): no posts, no wire, no arch. You can't walk, fly or
+  // be jumped in until its gate machine (outside, where the branch comes in) is solved; then the light drains into the
+  // sand and it is gone for good. The beams pass over (the held loop at 1.92 m, the branch at 2.9 m).
   fences: {
     keys: ['H', 'W', 'A', 'G', 'N', 'J', 'Lp'], // the fenced sectors (beam/branch.js stops): Honeycomb, First Words, The Abacus, Doors, One Crystal, Light Jars, Loops (Run 21: 7 gates, The Vault's removed: a prism's 7 colors, the 7 SI base units, the 7 gems)
-    // (Run 21) each fence runs round its WHOLE sector, along its wedge's outline (levels/gates/fences.js)
-    inset: 0.6, // ...this far inside the sector's edge (meters: two fenced neighbours stand side by side, 1.2 m apart)
-    wallGap: 0.4, // a Ring 1 fence's slice lines stop this short of the disc's wall (meters; no fence along the wall)
-    postEvery: 4, // a post about this far apart along the line (meters)
-    legClear: 1, // no post within this far (in plan, meters) of any held loop, branch or finale leg: the beams pass over
-    rodClear: 0.6, // ...nor this near Addresses' glass rods (they run under the lowest strand)
-    cornerClear: 1.5, // the arch stands at least this far (meters, past its own half width) from a corner of the line
-    top: 2.3, // nothing of a fence reaches higher than this over the sand (meters: the arch's crest; its posts 1.6 m; the held loop passes at 1.92, the branch at 2.9)
-    post: { radius: 0.045, height: 1.42, foot: 0.13, footHeight: 0.2, sink: 0.06, insulator: 0.05, finial: 0.05 }, // a brass post: its radius, its shaft's height (m: with its insulator and finial it tops out at 1.6 m); its carved stone foot (half width, height, sunk this far into the sand); the glass insulator on top; the brass finial
-    strands: [0.45, 0.8, 1.15, 1.5], // the 4 strands of light between the posts, this high over the sand (meters: the top one under the held loop's 1.92 m)
-    strandRadius: 0.011, // ...this thick (meters)
-    strandGrow: [0.00045, 0.05], // ...far off a strand swells (meters of radius per meter past 8 m, at most this much), so it reads as a soft line of light from afar
-    fine: 25, // a post's fine parts (its brass rings, its finial's ball, the strands' clips) are drawn only within this far (meters; the pieces shader drops them past it, post by post)
-    sag: 0.05, // ...sagging this much in the middle of a span (meters)
-    lamp: { 2: '#ffb850', 3: '#46e6a0', 4: '#c79cff', 5: '#9fe6ff' }, // the strands' light by act (the act's lamp color)
-    glow: 2.6, // ...how bright (over 1 blooms)
-    shimmer: 0.22, // ...a gentle shimmer running along them (share of their light)
-    fogLeft: 0.7, // ...they see the fog this much (share of the distance: they read a little farther in the dark)
-    crackle: { reach: 3.2, volume: 0.03, every: [0.6, 2.4] }, // near a live fence (meters) the strands crackle: a faint flicker of brighter light and a tiny tick this loud, every this many seconds
-    arch: { width: 1.7, height: 2.02, post: 0.085, crest: 0.26, doorHeight: 1.5, doorBars: 5, offset: [2.6, 3.2, 4, 5, 6.5, 8, 10, 13, 16] }, // the brass gate arch where the branch comes in: its opening's width, its posts' height, their radius, its scrolled crest (meters over the posts), the doors' height, their bars; how far along the edge from the branch's crossing it may stand (meters, the first clear)
-    fadeGroups: 38, // solved, the strands fade out from the arch round both ways in this many steps (the pieces shader's slots: 40, the two doors take 2)
-    fade: { delay: 0.12, seconds: 0.7 }, // ...a step this long after the one before it (seconds), each over this long
-    doorSeconds: 1.8, // ...the arch's doors swing open over this long...
-    doorOpen: 1.8, // ...this far (radians)
-    riseSeconds: 1.6, // its sector opens: the fence rises out of the sand over this long (seconds)
-    keep: 0.35, // a shut fence keeps you (and the critters) this far outside its line (meters)
-    postKeep: 0.22, // an open fence's posts: you walk round them, this far off (meters)
+    wallGap: 0.4, // a Ring 1 wall's slice lines stop this short of the disc's wall (meters; no wall along the wall itself: the disc's wall closes it)
+    cornerClear: 1.5, // the gate spot stands at least this far (meters, past its own half width) from a corner of the seams
+    gate: { width: 2.2, offset: [2.6, 3.2, 4, 5, 6.5, 8, 10, 13, 16] }, // (Run 22) the gate spot (where Run 21's arch stood): a stretch of seam this wide clear of every beam (meters), this far along the seam from where the branch's last leg in crosses it (meters, the first clear); the gate machine and the little jester stand outside it
+    legClear: 1, // the gate spot's stretch stays this far (in plan, meters) off every held loop, branch and finale leg
+    top: 1.5, // the wall's light rises at most this high over the sand (meters: the held loop passes at 1.92, the branch at 2.9)
+    wall: {
+      beamReach: 1.6, // where a beam crosses (in plan, within this far: meters)...
+      beamGap: 0.3, // ...the wall stays at least this far under it (meters)
+      rayEvery: 0.42, // a soft vertical ray of light about every this far along the seam (meters)...
+      rayJitter: 0.45, // ...moved along by up to this share of that (seeded: the same every visit)
+      rayWidth: 0.026, // ...its half width up close (meters: thin, so a wall is rays with dark between, never a slab)
+      rayHeight: [0.62, 1], // ...its height, a share of the wall's (seeded, between)
+      strength: 0.6, // its light at its foot (additive; fading softly to nothing at its top and its edges; capped: never brighter)
+      farPixels: 1.25, // far off a ray is never thinner than this many pixels: its light spreads (never brighter), so a far wall reads as one soft band
+      pixelAngle: 0.0014, // ...one pixel's angle (radians: the game's 68° view over about 850 pixels)
+      near: [1.1, 3.6], // up close a ray is gone within the first (meters from your eyes, in plan) and fades in by the second: never a slab beside you
+      shimmer: 0.24, // a slow shimmer running along the wall (share of its light)...
+      shimmerSpeed: 1.6, // ...how fast it runs (radians a second)...
+      shimmerScale: 0.8, // ...its waves along the wall (radians a meter)
+      rayBreath: 0.28, // each ray breathes slowly on its own (share of its light; its own seeded 3 to 7 s)
+      fogLeft: 0.5, // it sees the fog this much (share of the distance: a wall reads from afar as a soft band of light)
+      range: 170, // drawn within this far of you (meters; past it the fog has it anyway)
+      drainSeconds: 4, // solved: the light drains down into the sand in a ripple running both ways from the gate machine along the whole wall, over this long (seconds)...
+      drainSoft: 0.07, // ...its front this soft (share of the way round)...
+      flare: 0.9, // ...a brief brighter swell riding the front (share of its light)
+    },
+    studs: { every: 3, radius: 0.06, height: 0.035, sink: 0.09, sinkSeconds: 1.4, glow: 0.32 }, // small flush brass emitter studs along the seam: about every this far (meters), their radius, how far they stand out of the sand (a hand's height at most), how far they sink once the wall is gone (meters, over this long after the drain), their glow where the light rises (additive, × the wall's strength)
+    lamp: { 2: '#ffb850', 3: '#46e6a0', 4: '#c79cff', 5: '#9fe6ff' }, // the wall's light by act (the act's lamp color)
+    shimmer: 0.22, // (Run 20's strands in the machine family's shader, part 32: kept for it) a gentle shimmer
+    fogLeft: 0.7, // ...and the fog they see
+    crackle: { reach: 3.2, volume: 0.03, every: [0.6, 2.4] }, // near a live wall (meters) a faint crackle: a tiny tick this loud, every this many seconds
+    riseSeconds: 1.6, // its sector opens: the wall rises out of the sand over this long (seconds)
+    keep: 0.35, // a shut wall keeps you (and the critters, the spider) this far outside its seam (meters: two walls on either side of a shared seam overlap, so no gap)
     dwarfKeep: 0.3, // a jump never lands on a little jester (meters)
-    machine: { side: [1, -1], along: [2.5, 3.0, 3.6, 4.4], out: [1.25, 1.6, 2.0] }, // the gate machine beside the arch, outside: which side first, how far along the edge (m), how far out past the line (m): the first spot clear of the crystals, the held loop and every fence
-    dwarf: { along: 1.45, out: 0.75 }, // the little jester stands on the arch's other side, this far along and out (meters)...
-    seat: { along: 2.2, out: 1.3 }, // ...and sits down on the sand here for good once you solve the gate (no stool)
-    stand: 2.6, // a map jump or a flight into a shut fence lands you this far out in front of its arch (meters)
-    range: 150, // a fence is drawn within this far of you (meters: its strands read as soft lines of light from afar)
-    openRange: 70, // ...an open one (its strands dark) only within this far (meters: the Gate's late game stays light)
-    clearLoop: 3, // (tested) every fence and gate machine stays this far off every held loop leg (meters)
+    machine: { side: [1, -1], along: [2.5, 3.0, 3.6, 4.4], out: [1.25, 1.6, 2.0] }, // the gate machine beside the gate spot, outside: which side first, how far along the seam (m), how far out past it (m): the first spot clear of the crystals, the held loop and every wall
+    dwarf: { along: 1.45, out: 0.75 }, // the little jester stands on the gate spot's other side, this far along and out (meters)...
+    seat: { along: 2.2, out: 1.3 }, // ...and sits down on the sand here once you solve the gate (waiting to be collected: Run 22)
+    stand: 2.6, // a map jump or a flight into a shut wall lands you this far out in front of its gate spot (meters)
+    clearLoop: 3, // (tested) every gate machine stays this far off every held loop leg (meters)
   },
   // the gate machines (levels/gates/*.js the rules, world/circuitParts.js the shapes): small brass and stone machines, ONE draw each
   circuit: {
@@ -1905,7 +1911,7 @@ const config = {
     fullMaxSize: 760, // ...but never more than this (pixels)
     key: 'm', // opens and closes the full map (Esc closes it too)
     gems: 7, // gems needed to lift the pulley (shown as 0 / 7 for now)
-    fence: { dash: '1.2 1', arch: 1.6 }, // (Run 20) a fence on the corner map: its dash once open (map units), its arch's mark's half length (meters)
+    fence: { arch: 1.6 }, // (Run 20) a wall on the maps: its gate spot's mark's half length (meters; Run 22: an open wall is gone from the maps)
     // (Run 17) THE BIG MAP (the full map, one canvas): zoom, pan, the dev crosshair, its look
     big: {
       room: 9, // room round the disc's edge at zoom 1 (meters), for the rim and the N

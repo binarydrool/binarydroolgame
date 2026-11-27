@@ -1799,7 +1799,61 @@ kits: `src/world/act5Parts.js`, `act5Kits.js`; tests:
   beat after the pull's own beat (however late it is landed), and the
   kit lands it from the Gate's clock every frame, drawn or not (tested).
 
-## 6b. The sector gates (Run 20; changed in Run 21)
+## 6b. The sector gates (Run 20; changed in Runs 21 and 22)
+
+**(Run 22) Walls of light** (where this and the Run 20 and 21 text below
+disagree, this wins):
+- **A shut gate is a curtain of light standing exactly on its sector's
+  seams** (no setback: `levels/gates/walls.js` the plan,
+  `world/wallParts.js` the draws): thin soft vertical rays rising up to
+  1.5 m off the sand (`fences.top`), brightest at their foot, fading softly
+  to nothing at their tops and along their edges, a slow shimmer running
+  along the wall, each ray breathing on its own (3 to 7 s), in the act's
+  lamp color (`fences.lamp`), a faint crackle near it. Additive, seeing the
+  fog thinner (`fences.wall.fogLeft`), so a far wall reads as a soft band
+  of light. **Never a slab**: a ray is 5 cm wide up close with dark between
+  (one about every 42 cm), gone within 1.1 m of your eyes and fading in by
+  3.6 m (`wall.near`), its brightness capped (`wall.strength`); far off it
+  is never thinner than 1.25 pixels, its light spread over that width
+  (never brighter), so far rays merge into one soft band. Along the seam,
+  small flush brass emitter studs (3.5 cm out of the sand, about every 3 m),
+  a soft glow on each where the light rises. **No posts, no wire, no
+  insulators, no arch, no doors.**
+- **One wall where two share a seam**: One Crystal's inner arc is Loops'
+  outer arc, drawn once and lit while either is shut; their keep outs
+  overlap across it (`fences.keep` 0.35 m past the seam each), and at the
+  point where Doors' and Light Jars' corners touch, so there is no gap
+  anywhere (tested with a walker along every seam and corner). Ring 1
+  still has no wall along the disc's edge. Under the held loop (1.92 m)
+  and the branch (2.9 m) a ray stays at least 0.3 m under the beam
+  (`wall.beamGap`, within `wall.beamReach` of a crossing); the beams'
+  traces are unchanged.
+- **Its gate machine and its little jester** stand just outside the wall
+  where the branch comes in (Run 21's arch spot, now the gate spot:
+  `fences.gate`, a 2.2 m stretch of seam clear of every beam), clear of
+  every beam.
+- **Opened**: the light drains down into the sand in a ripple running both
+  ways from the gate machine along the whole wall (`wall.drainSeconds`, 4
+  s, a brief swell riding its front), the studs sink into the sand after
+  it, and the glowing seam on the sand is all that is left. Gone for good
+  (saved): you walk in anywhere. An already open gate loads with no wall.
+  The maps draw a shut wall as its line in its act's color with its gate
+  spot marked; an open one not at all.
+- **The keep out** as in Run 21, on the seam: a shut wall's wedge, for you
+  at every height, the rabbit, the big jester and the spider, jumps,
+  flights and "next step" spots; open, nothing. **Every step's machine is
+  reachable on foot from the start at every gate state the walkthrough
+  passes through** (a grid path search round every shut wall, the column
+  and every blocker: tested).
+- **Its cost** (`node tools/wall-cost.mjs`, 1280 × 800, every sector open
+  and every gate shut): beside a shut wall, Run 21 drew 3 fences (92,914
+  vertices, 104,099 fragments of the machine family's full look: textures,
+  normals, lights); Run 22 draws 2 (the light, 17,436 vertices, about
+  40,000 fragments of a tiny additive shader with no textures; the studs,
+  11,792 vertices, a few hundred fragments). At a gate machine: 3 draws,
+  79,042 vertices, 112,137 fragments before; 2 draws, 29,228 vertices,
+  about 43,000 fragments after. Building them under the black takes about
+  0.2 s (Run 21's fences: 0.6 s).
 
 **(Run 21) What changed** (where this and the Run 20 text below disagree, this wins):
 - **7 gates**, not 8 (a prism splits light into 7 colors; there are 7 SI

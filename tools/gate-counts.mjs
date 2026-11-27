@@ -11,7 +11,7 @@
 // its full count; the ring fences of Light Jars and Loops within 70 m, at
 // Run 20's 22,176 vertices each), "after" this run's (the fine parts their
 // own draw only within gateLod.fine, the rain at high's share, the wedge
-// fences within 150 m of their wedge (every sector open: the late game),
+// fences within 150 m of their wedge (every sector open: the late game; Run 22: walls of light, gone once open: none),
 // the Gate's 3 crystal braziers, the halos' and the shafts' draws).
 // Nothing here is used by the game.
 import fs from 'node:fs'
@@ -31,7 +31,6 @@ export { ruinsGeometry, rocksGeometry, grassGeometry } from '${ROOT}/src/world/F
 export { obelisk } from '${ROOT}/src/world/Crystals.jsx'
 export { PROP_SHAPES } from '${ROOT}/src/world/Props.jsx'
 export { FENCED, fenceAt } from '${ROOT}/src/levels/gates/fences.js'
-export { buildFence } from '${ROOT}/src/world/fenceParts.js'
 export { installPlan, haloList, shaftList } from '${ROOT}/src/world/installs.js'
 export { installGeometry } from '${ROOT}/src/world/installParts.js'
 export { splitByPart, FINE_PARTS } from '${ROOT}/src/world/splitGeo.js'
@@ -113,13 +112,7 @@ const props = M.propPlan ? M.propPlan(plan.clusters) : null // (Run 21: with the
 
 // the draws at the Gate (late game): { name, v (vertices handed over), t (triangles), sphere (null: never culled), near (drawn within m of `at`), at, fine }
 const split = Object.fromEntries(['processor', 'workbench'].map((k) => [k, M.splitByPart(kits[k].geo, (p) => M.FINE_PARTS.has(p))]))
-const fences = M.FENCED.map((k) => {
-  const fc = M.fenceAt(k)
-  const g = M.buildFence(fc)
-  g.computeBoundingSphere()
-  return { k, fc, v: verts(g), t: tris(g), sphere: new Sphere(new Vector3(g.boundingSphere.center.x + fc.center.x, g.boundingSphere.center.y, g.boundingSphere.center.z + fc.center.z), g.boundingSphere.radius) }
-})
-const wedgeDist = (b, x, z) => Math.max(0, b.lo - (x * b.c0 + z * b.s0), b.lo + (x * b.c1 + z * b.s1), b.rIn - Math.hypot(x, z), Math.hypot(x, z) - b.rOut)
+const fences = M.FENCED.map((k) => ({ k, fc: M.fenceAt(k) })) // (Run 22: an open wall is gone: the late game draws none; tools/wall-cost.mjs measures a shut one)
 const inst = M.installPlan().list
 const halos = M.haloList()
 const shafts = M.shaftList()
@@ -148,7 +141,6 @@ function draws(after, cam) {
     // Run 20's ring fences: 22,176 vertices each, drawn within 70 m of the machine's middle (Light Jars and Loops at the Gate)
     for (const f of fences) if (['J', 'Lp'].includes(f.k)) add(`the ${f.k} ring fence (Run 20)`, 22176, 22176 * 1.6, new Sphere(new Vector3(lays.stops[f.k].center.x, 1, lays.stops[f.k].center.z), 8), { near: 70, at: lays.stops[f.k].center })
   } else {
-    for (const f of fences) if (wedgeDist(f.fc.closed, cam.position.x, cam.position.z) < config.fences.openRange) add(`the ${f.k} wedge fence (open: the late game)`, f.v, f.t, f.sphere)
     const R2 = config.installs.range ** 2
     const byKind = {}
     for (const q of inst) if ((q.x - cam.position.x) ** 2 + (q.z - cam.position.z) ** 2 < R2) byKind[q.kind] = (byKind[q.kind] ?? 0) + 1

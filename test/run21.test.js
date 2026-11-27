@@ -206,88 +206,22 @@ const shut = async () => {
   return unlockAll(freshProgress())
 }
 
-test('7 gates; each fence runs round its whole sector (its wedge\'s outline, no fence on the wall), posts 1.6 m and strands up to 1.5 m, about every 4 m, no post within 1 m of any beam leg; one draw under 45,000 vertices', async () => {
-  const { FENCED, fenceAt, wedgeOf, fenceLegs } = await import('../src/levels/gates/fences.js')
-  const { buildFence } = await import('../src/world/fenceParts.js')
-  const { legDistance } = await import('../src/beam/legs.js')
-  const { groundAt } = await import('../src/world/ground.js')
+// (Run 22: the posts, the strands and one draw a fence are gone: the walls of light stand exactly on the seams, run22.test.js; this keeps the 7 gates and the whole outline)
+test('7 gates; each fence runs round its whole sector (its wedge\'s outline, Run 22: on its seams; no fence on the wall)', async () => {
+  const { FENCED, fenceAt, wedgeOf } = await import('../src/levels/gates/fences.js')
   const { DISC } = await import('../src/sectors/geometry.js')
   const { PUZZLES } = await import('../src/levels/gates/index.js')
-  const { lays, rods } = await (async () => {
-    const { branchLayouts } = await import('../src/beam/branch.js')
-    const l = branchLayouts()
-    const r = l.stops.Y.rodPath
-    return { lays: l, rods: r.slice(1).map((p, i) => ({ ax: r[i].x, az: r[i].z, bx: p.x, bz: p.z })) }
-  })()
   const F = config.fences
   assert.deepEqual(FENCED, ['H', 'W', 'A', 'G', 'N', 'J', 'Lp'])
   assert.equal(Object.keys(PUZZLES).length, 7)
-  const legs = fenceLegs()
   for (const k of FENCED) {
     const fc = fenceAt(k)
     const w = wedgeOf(fc.id)
-    // every post on the wedge's line, inset: on a slice line or a ring edge, never along the wall
-    for (const p of fc.posts) {
-      const rr = Math.hypot(p.x, p.z)
-      const d0 = p.x * Math.cos(w.a0) + p.z * Math.sin(w.a0)
-      const d1 = -(p.x * Math.cos(w.a1) + p.z * Math.sin(w.a1))
-      const onLine = Math.abs(d0 - F.inset) < 0.05 || Math.abs(d1 - F.inset) < 0.05 || Math.abs(rr - (w.r0 + F.inset)) < 0.05 || (!w.wall && Math.abs(rr - (w.r1 - F.inset)) < 0.05)
-      assert.ok(onLine && d0 > F.inset - 0.05 && d1 > F.inset - 0.05, `${k}: a post on its wedge's line`)
-      assert.ok(rr < DISC.edge - config.world.wallInset, `${k}: inside the wall`)
-      assert.ok(legDistance(legs.all, p.x, p.z) > F.legClear, `${k}: no post within 1 m of a beam leg`)
-      assert.ok(legDistance(rods, p.x, p.z) > F.rodClear, `${k}: no post on Addresses' rods`)
-      assert.ok(Math.abs(p.y - groundAt(p.x, p.z)) < 1e-6, `${k}: on the sand`)
-    }
-    // its line covers the whole outline: the inner arc, both slice lines (and the outer arc, but not the wall)
     const L = fc.line.length
-    const expect = (w.r0 + F.inset) * (w.a1 - w.a0) + 2 * ((w.wall ? DISC.edge - config.world.wallInset - F.wallGap : w.r1 - F.inset) - (w.r0 + F.inset)) + (w.wall ? 0 : (w.r1 - F.inset) * (w.a1 - w.a0))
+    const expect = w.r0 * (w.a1 - w.a0) + 2 * ((w.wall ? DISC.edge - config.world.wallInset - F.wallGap : w.r1) - w.r0) + (w.wall ? 0 : w.r1 * (w.a1 - w.a0))
     assert.ok(Math.abs(L - expect) < 3, `${k}: its line ${L.toFixed(0)} m, the outline ${expect.toFixed(0)} m`)
     assert.equal(fc.line.closed, !w.wall, `${k}: a Ring 1 fence stops at the wall`)
-    for (const sp of fc.spans) {
-      const a = fc.posts[sp.a]
-      const b = fc.posts[sp.b]
-      const d = Math.hypot(a.x - b.x, a.z - b.z)
-      assert.ok(d > 1.5 && d < 7, `${k}: a span of ${d.toFixed(2)} m (about 4 m)`)
-    }
-    // heights over the sand: the posts 1.6 m, the strands up to 1.5 m; the held loop (1.92 m) and the branch (2.9 m) pass over
-    const geo = buildFence(fc)
-    const pos = geo.attributes.position.array
-    const part = geo.attributes.aPart.array
-    const piece = geo.attributes.aPiece.array
-    let postTop = 0
-    for (let i = 0; i < pos.length / 3; i++) {
-      const x = pos[i * 3] + fc.center.x
-      const z = pos[i * 3 + 2] + fc.center.z
-      const h = pos[i * 3 + 1] - groundAt(x, z)
-      const doors = piece[i] >= fc.groups
-      const nearArch = Math.hypot(x - fc.arch.x, z - fc.arch.z) < 1.4
-      if (Math.round(part[i]) !== 32 && !doors && !nearArch) postTop = Math.max(postTop, h)
-    }
-    // the strands: up to 1.5 m over their posts' feet; where a beam crosses a span the top strand is well under it
-    const strandTop = Math.max(...F.strands)
-    for (const sp of fc.spans) {
-      const a = fc.posts[sp.a]
-      const b = fc.posts[sp.b]
-      for (const l of [...legs.loop, ...legs.branch]) {
-        const den = (b.x - a.x) * (l.bz - l.az) - (b.z - a.z) * (l.bx - l.ax)
-        if (Math.abs(den) < 1e-9) continue
-        const t = ((l.ax - a.x) * (l.bz - l.az) - (l.az - a.z) * (l.bx - l.ax)) / den
-        const u = ((l.ax - a.x) * (b.z - a.z) - (l.az - a.z) * (b.x - a.x)) / den
-        if (t < 0 || t > 1 || u < 0 || u > 1) continue
-        const cx = a.x + (b.x - a.x) * t
-        const cz = a.z + (b.z - a.z) * t
-        const top = Math.min(a.y + (b.y - a.y) * t, groundAt(cx, cz)) + strandTop // (the strands follow the sand)
-        assert.ok(top < l.y - 0.1, `${k}: a beam (${l.y.toFixed(2)} m) crosses a span over its top strand (${top.toFixed(2)} m)`)
-        t21.crossings.push(`${k}: ${l.y > 2.5 ? 'the branch' : 'the held loop'} over a span`)
-      }
-    }
-    assert.ok(postTop <= 1.6 + 0.01, `${k}: posts ${postTop.toFixed(2)} m`)
-    assert.ok(strandTop <= 1.5 + 0.02, `${k}: strands up to ${strandTop.toFixed(2)} m`)
-    assert.ok(legs.loop.every((l) => l.y > 1.5 + 0.3) && legs.branch.every((l) => l.y > 1.6 + 1), 'the beams pass over: the held loop at 1.92 m, the branch at 2.9 m')
-    const v = geo.attributes.position.count
-    assert.ok(v < 45000, `${k}: ${v} vertices`)
-    assert.ok(fc.groups + 2 <= 40, `${k}: its fade groups and doors fit the pieces' slots`)
-    t21.fences[k] = { spans: fc.spans.length, posts: fc.posts.length, vertices: v, length: L }
+    t21.fences[k] = { length: L }
   }
 })
 
@@ -304,14 +238,14 @@ test('the arch where the branch comes in (clear of every beam), the gate machine
   const legs = fenceLegs()
   assert.equal(branchLegs().length, 31, 'the branch: 31 legs, as before')
   assert.equal(beamLegs().length, legs.loop.length)
-  const zones = FENCED.map((k) => wedgeZone(wedgeOf(fenceAt(k).id), F.inset, 0))
+  const zones = FENCED.map((k) => wedgeZone(wedgeOf(fenceAt(k).id), 0, 0)) // (Run 22: on the seams)
   for (const k of FENCED) {
     const fc = fenceAt(k)
     const m = lays.stops[k].mirror
     const inLeg = legs.branch.find((l) => Math.hypot(l.bx - m.x, l.bz - m.z) < 0.3)
     // the arch is near where that leg crosses the line, and clear of it
     assert.ok(legDistance([inLeg], fc.arch.x, fc.arch.z) < 17, `${k}: its arch near the branch's way in`)
-    for (const p of fc.posts.filter((q) => q.arch)) assert.ok(legDistance(legs.all, p.x, p.z) > F.legClear, `${k}: its arch's posts clear of the beams`)
+    for (const e of [-1, 1]) assert.ok(legDistance(legs.all, fc.arch.x + fc.arch.tx * e * (F.gate.width / 2), fc.arch.z + fc.arch.tz * e * (F.gate.width / 2)) > F.legClear, `${k}: its gate spot clear of the beams`) // (Run 22: no arch posts; its gate spot's stretch)
     // the receiver inside, the gate machine, its jester and his seat outside (and outside every other fence)
     assert.ok(inWedge(zones[FENCED.indexOf(k)], m.x, m.z, -1), `${k}: its receiver inside`)
     for (const b of fc.machine.blockers) {
@@ -538,7 +472,7 @@ test('the heap check: the changed frame code (the fences\' looks and their risin
   v8.setFlagsFromString('--expose-gc')
   const gc = vm.runInNewContext('gc')
   const { FENCED, fenceAt, fenceBlockers } = await import('../src/levels/gates/fences.js')
-  const { createFenceLook, stepFenceLook, nearLiveRing } = await import('../src/levels/gates/fenceLook.js')
+  const { createWallLook: createFenceLook, stepWallLook: stepFenceLook, nearLiveRing } = await import('../src/levels/gates/walls.js') // (Run 22: the walls' look)
   const { createDwarf, dwarfPose, stepDwarf } = await import('../src/world/dwarves.js')
   const { POSE } = await import('../src/world/critters.js')
   const { newPieces } = await import('../src/levels/pieces.js')
@@ -547,7 +481,7 @@ test('the heap check: the changed frame code (the fences\' looks and their risin
   const bl = fenceBlockers(p)
   const fs7 = FENCED.map((k) => {
     const fc = fenceAt(k)
-    return { fc, d: createDwarf(fc, config.dwarves.styles[k]), pose: new Float32Array(POSE.length), look: createFenceLook(newPieces(), fc.groups, false, false), out: { x: 0.5, z: 0.5, pad: config.fences.crackle.reach + 1, d: 0.5 } }
+    return { fc, d: createDwarf(fc, config.dwarves.styles[k]), pose: new Float32Array(POSE.length), look: createFenceLook(false, false), out: { x: 0.5, z: 0.5, pad: config.fences.crackle.reach + 1, d: 0.5 } }
   })
   const fc = fenceAt('A')
   const w = createWalker(fc.stand.x, fc.stand.z)

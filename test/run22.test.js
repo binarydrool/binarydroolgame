@@ -119,3 +119,345 @@ test('the start: on open sand near the far south wall (200 to 210 m out), at lea
   assert.ok(Math.abs(wb.x + 8.1953) < 1e-3 && Math.abs(wb.z - 6.4029) < 1e-3, 'the Workbench where it was')
   assert.ok(Math.abs(pr.x - 8.1413) < 1e-3 && Math.abs(pr.z - 5.0872) < 1e-3, 'the processor where it was')
 })
+
+// ── PART B ──────────────────────────────────────────────────────────────
+const shutAll = async () => {
+  const { freshProgress, unlockAll } = await import('../src/progress/progress.js')
+  return unlockAll(freshProgress())
+}
+
+test('the walls of light stand exactly on the seams (no setback, none along the disc\'s wall); a seam two fenced sectors share is ONE wall; no posts, no wire, no arch; under the held loop and the branch with room to spare', async () => {
+  const { FENCED, fenceAt, wedgeOf, fenceLegs } = await import('../src/levels/gates/fences.js')
+  const { wallPlan } = await import('../src/levels/gates/walls.js')
+  const { DISC, ringBounds } = await import('../src/sectors/geometry.js')
+  const { legDistance } = await import('../src/beam/legs.js')
+  const { groundAt } = await import('../src/world/ground.js')
+  const F = config.fences
+  const plan = wallPlan()
+  const wallR = DISC.edge - config.world.wallInset - F.wallGap
+  // every ray on a seam of each of its owners' wedges: on a slice line (distance 0 to it) or on a ring circle
+  for (const r of plan.rays) {
+    for (const fi of r.own.filter((i) => i >= 0)) {
+      const w = wedgeOf(fenceAt(FENCED[fi]).id)
+      const rr = Math.hypot(r.x, r.z)
+      const d0 = r.x * Math.cos(w.a0) + r.z * Math.sin(w.a0)
+      const d1 = -(r.x * Math.cos(w.a1) + r.z * Math.sin(w.a1))
+      const onSlice = (Math.abs(d0) < 1e-6 || Math.abs(d1) < 1e-6) && rr >= w.r0 - 1e-6 && rr <= (w.wall ? wallR : w.r1) + 1e-6
+      const onRing = (Math.abs(rr - w.r0) < 1e-6 || (!w.wall && Math.abs(rr - w.r1) < 1e-6)) && d0 > -1e-6 && d1 > -1e-6
+      assert.ok(onSlice || onRing, `a ray of ${FENCED[fi]} exactly on its seam`)
+      assert.ok(!(w.wall && Math.abs(rr - w.r1) < 0.5 && !onSlice), 'none along the disc\'s wall')
+    }
+    assert.ok(Math.abs(r.y - groundAt(r.x, r.z)) < 1e-9, 'standing on the sand')
+    assert.ok(r.h > 0 && r.h <= F.top + 1e-9, `up to ${F.top} m`)
+  }
+  // ONE wall where two share a seam: One Crystal's inner arc is Loops' outer arc, one piece with both owners; no two pieces overlap
+  const shared = plan.pieces.filter((p) => p.owners.length > 1)
+  assert.deepEqual(shared.map((p) => p.owners.map((i) => FENCED[i]).sort()), [['Lp', 'N']])
+  assert.ok(Math.abs(shared[0].at(0.5).x ** 2 + shared[0].at(0.5).z ** 2 - ringBounds(3).inner ** 2) < 1e-6, 'on the ring circle between them')
+  const cells = new Map()
+  plan.rays.forEach((r, i) => {
+    const key = `${Math.round(r.x * 10)} ${Math.round(r.z * 10)}`
+    for (const dx of [-1, 0, 1]) for (const dz of [-1, 0, 1]) {
+      const j = cells.get(`${Math.round(r.x * 10) + dx} ${Math.round(r.z * 10) + dz}`)
+      if (j !== undefined && Math.hypot(plan.rays[j].x - r.x, plan.rays[j].z - r.z) < 0.08) assert.fail('two rays on the same spot: a seam drawn twice')
+    }
+    cells.set(key, i)
+  })
+  const sum = FENCED.reduce((a, k) => a + fenceAt(k).line.length, 0)
+  assert.ok(Math.abs(plan.length - (sum - shared[0].len)) < 2, `${plan.length.toFixed(0)} m of wall: the lines less the shared seam once`)
+  // under the beams: within wall.beamReach of a held loop or branch leg, a ray's top stays beamGap under it
+  const legs = fenceLegs()
+  let near = 0
+  for (const l of [...legs.loop, ...legs.branch]) {
+    for (const r of plan.rays) {
+      if (legDistance([l], r.x, r.z) > 1) continue
+      near++
+      assert.ok(r.y + r.h <= l.y - F.wall.beamGap + 1e-6, `a ray's top ${(r.y + r.h).toFixed(2)} m under a beam at ${l.y.toFixed(2)} m`)
+    }
+  }
+  assert.ok(near > 20, `the beams cross the walls (${near} rays under them)`)
+  assert.ok(legs.loop.every((l) => l.y > F.top + F.wall.beamGap) && legs.branch.every((l) => l.y > F.top + 1), 'the held loop at 1.92 m and the branch at 2.9 m pass over')
+  // no posts, no strands, no arch, no doors
+  assert.ok(!fs.existsSync(path.join(ROOT, 'src/world/fenceParts.js')) && !fs.existsSync(path.join(ROOT, 'src/levels/gates/fenceLook.js')))
+  for (const k of FENCED) assert.ok(!fenceAt(k).posts && fenceAt(k).open.length === 0, `${k}: no posts`)
+  for (const key of ['post', 'strands', 'arch', 'postEvery', 'doorSeconds', 'inset']) assert.equal(F[key], undefined, `no fences.${key}`)
+  // the studs: flush (a hand's height at most), every few meters, on the seams
+  assert.ok(F.studs.height <= 0.1 && F.studs.every <= 4)
+  assert.ok(plan.studs.length > plan.length / (F.studs.every + 1))
+})
+
+test('the walls\' draws: one additive draw of light for every wall and one pieces draw of every stud, cheap (far under Run 21\'s 22,000 to 37,000 vertices a fence); never a slab (thin rays, gone up close, capped, spread far off, never brighter); compiled and drawn at the warm up', async () => {
+  const { buildWalls, buildStuds, SHADERS, FENCES } = await import('../src/world/wallParts.js')
+  const { FENCED } = await import('../src/levels/gates/fences.js')
+  const A = config.fences.wall
+  const g = buildWalls()
+  const st = buildStuds()
+  const v = g.attributes.position.count + st.attributes.position.count
+  assert.ok(v < 40000, `${v} vertices for all 7 walls (Run 21: 195,100 for the 7 fences)`)
+  assert.ok(FENCED.length <= FENCES)
+  assert.equal(SHADERS.length, 1)
+  const src = read('src/world/wallParts.js')
+  assert.match(src, /blending: AdditiveBlending/)
+  assert.match(src, /depthWrite: false/)
+  assert.ok(A.rayWidth <= 0.03 && A.rayEvery >= 8 * A.rayWidth, 'thin rays with dark between')
+  assert.ok(A.near[0] >= 1 && A.near[1] > A.near[0], 'gone up close, fading in')
+  assert.ok(A.strength <= 0.8, 'its brightness capped')
+  assert.match(src, /float w = max\(aRay\.w, d \* uSpread\); \/\/ far off its light spreads \(never brighter: energy\)\n    energy = aRay\.w \/ w;/)
+  assert.doesNotMatch(src, /uStrand|swell/, 'no swelling')
+  // the fragment fades to nothing at its top and its edges
+  assert.match(src, /a = x \* x \* pow\(1\.0 - v, 1\.7\)/)
+  // mounted in Fences.jsx (one mesh each), hidden at the start: the warm up shows and draws them under the black
+  const fj = read('src/world/Fences.jsx')
+  assert.equal((fj.match(/<mesh ref=\{light\}/g) ?? []).length, 1)
+  assert.equal((fj.match(/<mesh ref=\{studs\}/g) ?? []).length, 1)
+  assert.match(read('src/world/shaderNames.js'), /SHADERS as walls/)
+})
+
+test('the drain: solved, the light drains into the sand in a ripple running both ways from the gate machine along the whole wall (about 4 s), the studs sink after it; it stays gone (saved); an already open gate loads with no wall at all', async () => {
+  const { FENCED, fenceAt } = await import('../src/levels/gates/fences.js')
+  const { wallPlan, createWallLook, stepWallLook, rayLevel, writeWalls } = await import('../src/levels/gates/walls.js')
+  const { newPieces } = await import('../src/levels/pieces.js')
+  const plan = wallPlan()
+  const fi = FENCED.indexOf('A')
+  const fc = fenceAt('A')
+  const rays = plan.rays.filter((r) => r.own[0] === fi)
+  const L = createWallLook(false, true)
+  L.now = 10
+  stepWallLook(L)
+  assert.ok(rays.every((r) => rayLevel(L, r.rip[0]) === 1), 'shut: all lit')
+  L.open = 1
+  stepWallLook(L) // solved now (t = 0)
+  const at = (t) => {
+    L.now = 10 + t
+    stepWallLook(L)
+    return rays.map((r) => rayLevel(L, r.rip[0]))
+  }
+  // the ripple's place: 0 at the gate spot, both ways round (a closed wall: the same either side), 1 at the far side
+  const nearGate = rays.filter((r) => Math.hypot(r.x - fc.arch.x, r.z - fc.arch.z) < 4)
+  assert.ok(nearGate.length > 4 && nearGate.every((r) => r.rip[0] < 0.05), 'the ripple starts at the gate machine')
+  const s = (r) => { const d = Math.abs(rays.indexOf(r)); return d }
+  void s
+  const mid = at(2)
+  const drained = rays.filter((r, i) => mid[i] === 0)
+  const lit = rays.filter((r, i) => mid[i] === 1)
+  assert.ok(drained.length > rays.length * 0.3 && lit.length > rays.length * 0.3, 'halfway: drained near the gate, lit far off')
+  assert.ok(Math.max(...drained.map((r) => r.rip[0])) < Math.min(...lit.map((r) => r.rip[0])), 'a front running out from the gate')
+  // both ways: drained rays on both sides of the gate spot along the wall
+  const side = (r) => Math.sign((r.x - fc.arch.x) * fc.arch.tx + (r.z - fc.arch.z) * fc.arch.tz)
+  assert.ok(drained.some((r) => side(r) > 0) && drained.some((r) => side(r) < 0), 'both ways from the gate machine')
+  assert.ok(at(3.9).some((x) => x > 0) && at(config.fences.wall.drainSeconds * (1 + config.fences.wall.drainSoft) + 0.05).every((x) => x === 0), 'about 4 s')
+  // the studs sink after the drain
+  const looks = FENCED.map(() => createWallLook(false, true))
+  looks[fi] = L
+  const u = new Float32Array(32)
+  const piece = newPieces()
+  for (const l of looks) if (l !== L) { l.now = 20; stepWallLook(l) }
+  writeWalls(looks, u, piece, plan.slots)
+  const slot = plan.slots.findIndex((o) => o.length === 1 && o[0] === fi)
+  at(config.fences.wall.drainSeconds + config.fences.studs.sinkSeconds + 0.1)
+  writeWalls(looks, u, piece, plan.slots)
+  assert.ok(piece[slot * 4 + 1] < -config.fences.studs.height, 'its studs sank into the sand')
+  // a shared seam's studs stay while the other wall is shut
+  const sharedSlot = plan.slots.findIndex((o) => o.length === 2)
+  const nl = FENCED.indexOf('N')
+  const n = createWallLook(false, true)
+  n.now = 30
+  stepWallLook(n)
+  n.open = 1
+  stepWallLook(n)
+  n.now = 60
+  stepWallLook(n)
+  looks[nl] = n
+  writeWalls(looks, u, piece, plan.slots)
+  assert.equal(piece[sharedSlot * 4 + 1], 0, "the shared seam stands while Loops' wall is shut")
+  // an already open gate: no wall at all, at once
+  const o = createWallLook(true, true)
+  stepWallLook(o)
+  assert.ok(rays.every((r) => rayLevel(o, r.rip[0]) === 0) && o.sunk === 1)
+  const allOpen = FENCED.map(() => { const q = createWallLook(true, true); stepWallLook(q); return q })
+  assert.equal(writeWalls(allOpen, u, piece, plan.slots), 0, 'nothing drawn')
+})
+
+test('the keep out on the seam: a shut wall keeps you out at every height (the rabbit and the big jester: Run 21\'s check, now on the seams); no gap between neighbours or at the points where seams meet (a walker along every seam and corner); an opened wall leaves no keep out (you walk in anywhere)', async () => {
+  const { FENCED, fenceAt, fenceBlockers, inWedge, wedgeOf } = await import('../src/levels/gates/fences.js')
+  const { openFence } = await import('../src/progress/progress.js')
+  const { createWalker, stepWalker } = await import('../src/engine/fly.js')
+  const { pointAt } = await import('../src/sectors/geometry.js')
+  const p = await shutAll()
+  const bl = fenceBlockers(p)
+  const inside = (x, z) => FENCED.some((k) => inWedge(fenceAt(k).closed, x, z, -config.fences.keep - 0.01))
+  let tries = 0
+  for (const k of FENCED) {
+    const fc = fenceAt(k)
+    const w = wedgeOf(fc.id)
+    // along its whole line every 3 m and at every corner: walk straight in from 3 m outside, and at a slant both ways, walking and flying
+    const P = fc.line.path
+    const spots = P.filter((_, i) => i % 12 === 0)
+    for (const c of fc.line.corners) spots.push(P.reduce((b, q) => (Math.abs(q.s - c) < Math.abs(b.s - c) ? q : b), P[0]))
+    for (const q of spots) {
+      const mid = pointAt((w.a0 + w.a1) / 2, (w.r0 + (w.wall ? 210 : w.r1)) / 2)
+      const ix = mid.x - q.x
+      const iz = mid.z - q.z
+      const il = Math.hypot(ix, iz)
+      for (const slant of [0, 0.7, -0.7]) {
+        for (const fly of [0, 1]) {
+          const w0 = createWalker(q.x - (ix / il) * 3, q.z - (iz / il) * 3)
+          if (inside(w0.x, w0.z)) continue // (a corner's outside is another shut wedge)
+          const yaw = Math.atan2(-ix, -iz) + slant
+          w0.fly = fly
+          w0.hold = fly
+          w0.jump = fly
+          for (let i = 0; i < 240; i++) {
+            w0.dt = 1 / 60
+            w0.yaw = yaw
+            stepWalker(w0, { f: true, jog: true }, bl)
+            assert.ok(!inside(w0.x, w0.z), `${k}: through the wall at s ${q.s.toFixed(1)} (${fly ? 'flying' : 'walking'})`)
+          }
+          tries++
+        }
+      }
+    }
+  }
+  // the points where seams meet, diagonally (Doors' and Light Jars' corners touch at one point; One Crystal and Loops share an arc)
+  for (const [a, b] of [['G', 'J'], ['N', 'Lp']]) {
+    const A = fenceAt(a).closed
+    const B = fenceAt(b).closed
+    const wa = wedgeOf(fenceAt(a).id)
+    const c = pointAt(wa.a0, wa.r0) // Doors' corner on the slice line it shares with Light Jars' corner
+    for (let ang = 0; ang < 8; ang++) {
+      const t = (ang / 8) * Math.PI * 2
+      const w0 = createWalker(c.x + Math.sin(t) * 3, c.z + Math.cos(t) * 3)
+      if (inside(w0.x, w0.z)) continue
+      for (let i = 0; i < 200; i++) {
+        w0.dt = 1 / 60
+        w0.yaw = Math.atan2(-(c.x - w0.x) * 2 + Math.sin(t), -(c.z - w0.z) * 2 + Math.cos(t))
+        stepWalker(w0, { f: true }, bl)
+        assert.ok(!inWedge(A, w0.x, w0.z, -config.fences.keep - 0.01) && !inWedge(B, w0.x, w0.z, -config.fences.keep - 0.01), `${a}/${b}: through the point`)
+      }
+      tries++
+    }
+  }
+  assert.ok(tries > 300)
+  // opened: no keep out at all; you walk straight in anywhere
+  for (const k of FENCED) {
+    const q = openFence(p, k)
+    assert.ok(!fenceBlockers(q).includes(fenceAt(k).closed), `${k}: open: nothing in the way`)
+    const fc = fenceAt(k)
+    const s = fc.line.path[Math.floor(fc.line.path.length * 0.37)]
+    const w = wedgeOf(fc.id)
+    const mid = pointAt((w.a0 + w.a1) / 2, (w.r0 + (w.wall ? 210 : w.r1)) / 2)
+    const w0 = createWalker(s.x - (mid.x - s.x) * 0.05, s.z - (mid.z - s.z) * 0.05)
+    const bq = fenceBlockers(q)
+    for (let i = 0; i < 200; i++) {
+      w0.dt = 1 / 60
+      w0.yaw = Math.atan2(-(mid.x - w0.x), -(mid.z - w0.z))
+      stepWalker(w0, { f: true }, bq)
+    }
+    assert.ok(inWedge(fc.closed, w0.x, w0.z, -1), `${k}: open: walked in across its seam`)
+  }
+})
+
+// a grid path search on foot (no Fly) from the start round every shut wall, the column and every blocker
+async function footPaths() {
+  const { allObstacles } = await import('../src/sectors/obstacles.js')
+  const { FENCED, fenceAt, inWedge, fenceShut } = await import('../src/levels/gates/fences.js')
+  const { DISC } = await import('../src/sectors/geometry.js')
+  const C = 0.5
+  const N = Math.ceil((DISC.edge * 2) / C)
+  const at = (i) => -DISC.edge + (i + 0.5) * C
+  const cell = (x, z) => Math.floor((x + DISC.edge) / C) + Math.floor((z + DISC.edge) / C) * N
+  const base = new Uint8Array(N * N)
+  const wall = DISC.edge - config.world.wallInset
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const r = Math.hypot(at(i), at(j))
+    if (r > wall || r < config.world.gate.radius + config.player.gateClearance) base[i + j * N] = 1
+  }
+  for (const o of allObstacles()) {
+    const i0 = Math.max(0, Math.floor((o.x - o.r + DISC.edge) / C))
+    const i1 = Math.min(N - 1, Math.ceil((o.x + o.r + DISC.edge) / C))
+    const j0 = Math.max(0, Math.floor((o.z - o.r + DISC.edge) / C))
+    const j1 = Math.min(N - 1, Math.ceil((o.z + o.r + DISC.edge) / C))
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (Math.hypot(at(i) - o.x, at(j) - o.z) < o.r) base[i + j * N] = 1
+  }
+  const wedges = FENCED.map((k) => {
+    const m = new Uint8Array(N * N)
+    const b = fenceAt(k).closed
+    const i0 = Math.max(0, Math.floor((b.x - b.r + DISC.edge) / C))
+    const i1 = Math.min(N - 1, Math.ceil((b.x + b.r + DISC.edge) / C))
+    const j0 = Math.max(0, Math.floor((b.z - b.r + DISC.edge) / C))
+    const j1 = Math.min(N - 1, Math.ceil((b.z + b.r + DISC.edge) / C))
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (inWedge(b, at(i), at(j), 0)) m[i + j * N] = 1
+    return m
+  })
+  const seen = new Int32Array(N * N)
+  const queue = new Int32Array(N * N)
+  let stamp = 0
+  // from (x0, z0) with progress p: is (x1, z1) reachable? (the nearest free cell within 1 m of each end)
+  const masks = new Map()
+  const reach = (p, x0, z0, targets) => {
+    const shut = FENCED.map((k) => fenceShut(p, k))
+    const key = shut.map(Number).join('')
+    let mask = masks.get(key)
+    if (!mask) {
+      mask = base.slice()
+      wedges.forEach((m, i) => {
+        if (shut[i]) for (let c = 0; c < m.length; c++) mask[c] |= m[c]
+      })
+      masks.set(key, mask)
+    }
+    const blocked = (c) => mask[c] === 1
+    const free = (x, z) => {
+      for (let r = 0; r <= 2; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
+        const c = cell(x + di * C, z + dj * C)
+        if (!blocked(c)) return c
+      }
+      return -1
+    }
+    stamp++
+    const s = free(x0, z0)
+    let h = 0
+    let t = 0
+    queue[t++] = s
+    seen[s] = stamp
+    while (h < t) {
+      const c = queue[h++]
+      const i = c % N
+      const j = (c - i) / N
+      if (i + 1 < N && seen[c + 1] !== stamp && mask[c + 1] === 0) { seen[c + 1] = stamp; queue[t++] = c + 1 }
+      if (i > 0 && seen[c - 1] !== stamp && mask[c - 1] === 0) { seen[c - 1] = stamp; queue[t++] = c - 1 }
+      if (j + 1 < N && seen[c + N] !== stamp && mask[c + N] === 0) { seen[c + N] = stamp; queue[t++] = c + N }
+      if (j > 0 && seen[c - N] !== stamp && mask[c - N] === 0) { seen[c - N] = stamp; queue[t++] = c - N }
+    }
+    return targets.map((g) => {
+      const c = free(g.x, g.z)
+      return c >= 0 && seen[c] === stamp
+    })
+  }
+  return { reach }
+}
+
+test('every step reachable on foot from the start (no Fly): at every gate state the walkthrough passes through, a grid path search round every shut wall, the column and every blocker finds a way to the step\'s machine', async () => {
+  const { STEPS, runNextStep } = await import('../src/dev/walkthrough.js')
+  const { freshProgress, unlockAll } = await import('../src/progress/progress.js')
+  const { allObstacles } = await import('../src/sectors/obstacles.js')
+  const { START } = await import('../src/sectors/start.js')
+  const { FENCED, fenceShut } = await import('../src/levels/gates/fences.js')
+  const { reach } = await footPaths()
+  const obs = allObstacles()
+  let p = freshProgress()
+  const states = []
+  for (let i = 0; i < STEPS.length; i++) {
+    const r = runNextStep(p, obs)
+    // where you must walk to for this step, with the walls as they stand before it
+    const [ok] = reach(p, START.x, START.z, [r.stand])
+    assert.ok(ok, `step ${i + 1} (${r.step.name}): reachable on foot from the start (shut: ${FENCED.filter((k) => fenceShut(p, k)).join(' ') || 'none'})`)
+    states.push(FENCED.filter((k) => fenceShut(p, k)).join(''))
+    p = r.p
+  }
+  assert.ok(new Set(states).size >= 5, 'through many gate states')
+  // the worst case: every sector open, every gate shut: still every gate machine reachable
+  const all = unlockAll(freshProgress())
+  const gates = STEPS.filter((s) => s.fence)
+  const { standFor } = await import('../src/dev/walkthrough.js')
+  assert.ok(reach(all, START.x, START.z, gates.map((s) => standFor(s, obs, all))).every(Boolean), 'every gate machine with every wall shut')
+})

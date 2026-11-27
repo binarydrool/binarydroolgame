@@ -418,22 +418,20 @@ function drawPlan(ctx, st) {
   ctx.arc(0, 0, config.world.gate.radius, 0, TAU)
   ctx.fill()
 }
-// (Run 20) the sector gates' fences: (Run 21) a thin line round its sector in the act's lamp color, the arch marked; dashed once open (every other span: no dash arrays); not drawn before it rises
+// (Run 20) the sector gates' walls: (Run 21) a thin line round its sector in the act's lamp color, its gate spot marked; (Run 22) gone once open; not drawn before it rises
 function drawFences(ctx, st) {
   const C = B()
   const px = 1 / st.view.k
   const list = FENCE_MARKS()
   for (let i = 0; i < list.length; i++) {
     const f = list[i]
-    if (st.fenceOpen[i] === 2) continue
+    if (st.fenceOpen[i] !== 0) continue // (2: not risen yet; 1: open, Run 22: gone)
     const P = f.pts
     const n = P.length / 2
     ctx.strokeStyle = f.color
     ctx.lineWidth = C.fenceWidth * px
     ctx.beginPath()
-    const open = st.fenceOpen[i] === 1
     for (let k = 0; k + 1 < n + f.closed; k++) {
-      if (open && k % 2 === 1) continue
       const j = (k + 1) % n
       ctx.moveTo(P[k * 2], P[k * 2 + 1])
       ctx.lineTo(P[j * 2], P[j * 2 + 1])
@@ -467,15 +465,16 @@ const FENCE_MARKS = () =>
   (MARKS = FENCED.map((key) => {
     const fc = fenceAt(key)
     const k = config.map.fence.arch * 2
-    // (Run 21) its wedge's line through its posts (x, z pairs, a plain typed array: no garbage in a redraw), its arch's mark out of it
-    const pts = new Float64Array(fc.posts.length * 2)
-    fc.posts.forEach((p, i) => {
+    // (Run 22) its wall's line on the seams, every 2 m (x, z pairs, a plain typed array: no garbage in a redraw), its gate spot's mark out of it
+    const line = fc.line.path.filter((_, i, all) => i % 8 === 0 || i === all.length - 1)
+    const pts = new Float64Array(line.length * 2)
+    line.forEach((p, i) => {
       pts[i * 2] = p.x
       pts[i * 2 + 1] = p.z
     })
     return { key, pts, closed: fc.line.closed ? 1 : 0, color: fc.lamp, ax0: fc.arch.x, az0: fc.arch.z, ax1: fc.arch.x + fc.arch.nx * k, az1: fc.arch.z + fc.arch.nz * k }
   }))
-// (Run 20) the fences as the progress has them (open: dashed)
+// (Run 20) the fences as the progress has them (Run 22: open ones are gone)
 export function setFences(st, p) {
   for (let i = 0; i < FENCED.length; i++) st.fenceOpen[i] = !fenceUp(p, FENCED[i]) ? 2 : fenceOpen(p, FENCED[i]) ? 1 : 0 // (Run 21: 2 = not risen yet: not drawn)
   st.dirty = true

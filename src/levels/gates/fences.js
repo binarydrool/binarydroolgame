@@ -11,27 +11,23 @@ import { crystalPlan } from '../../world/crystals.js'
 // (Run 20) THE SECTOR GATES' FENCES, in plain JavaScript (no three.js):
 // where each one stands, worked out once, so the scenes, the walker, the
 // jumps, the maps and the Node tests agree.
-// (Run 21) EACH FENCE RUNS ROUND ITS WHOLE SECTOR: along its wedge's
-// outline (sectors/geometry.js), fences.inset inside it, so two fenced
-// neighbours (One Crystal and Loops share an edge) stand side by side: its
-// two slice lines and its ring edges; a Ring 1 wedge has no fence on the
-// wall side (the disc's wall closes it). Posts about every fences.postEvery,
-// never within fences.legClear (in plan) of any held loop, branch or
-// finale leg (the beams pass over: posts 1.6 m, strands up to 1.5 m, the
-// loop at 1.92 m, the branch at 2.9 m), nor within rodClear of Addresses'
-// glass rods (they run under the lowest strand). Its brass arch stands on
-// the wedge's edge where the branch comes in (fences.arch.offset along the
-// edge from where the branch's last leg in crosses it, so the arch is clear
-// of the beam), the gate machine just outside it on one side, the little
-// jester on the other (and where he sits on the sand once solved).
-//  path    the fence's line: [{ x, z, s (meters along it) }], every 0.25 m
-//  posts   every post in order along the line: { x, y, z, s, arch, corner }
-//  spans   between each pair of neighbouring posts: { a, b (post indexes), group (its fade's piece) }
+// (Run 22) EACH IS A WALL OF LIGHT STANDING EXACTLY ON ITS SECTOR'S SEAMS
+// (sectors/geometry.js: its two slice lines and its ring edges, no setback;
+// a Ring 1 wedge has none along the disc's wall: the disc's wall closes
+// it). Two fenced neighbours that share a seam share ONE wall (walls.js
+// draws it once, lit while either is shut). No posts, no wire, no arch: its
+// gate spot (where Run 21's arch stood) is a stretch of seam where the
+// branch comes in, fences.gate.offset along it from where the branch's last
+// leg in crosses it, clear of every beam; the gate machine stands just
+// outside it on one side, the little jester on the other (and where he
+// sits on the sand once solved, waiting to be collected).
+//  line    the wall's line: [{ x, z, s (meters along it) }], every 0.25 m
+//  arch    the gate spot on it: { x, z, y, s, tx, tz (along), nx, nz (out), turn }
 //  closed  the keep out while it stands shut: the wedge (a polar shape: wedgeOut, inWedge)
-//  open    the posts' circles once it is open (you walk in through the arch)
-// The fence stands only once its sector is open (state not 'locked'): it
+//  open    [] (Run 22: an opened wall is gone: nothing in the way)
+// The wall stands only once its sector is open (state not 'locked'): it
 // rises then (and if you stand inside it then, you are set outside its
-// arch: riseCheck), and stays shut until its gate machine is solved.
+// gate spot: riseCheck), and stays shut until its gate machine is solved.
 
 const F = () => config.fences
 export const FENCED = config.fences.keys
@@ -171,12 +167,12 @@ export function insideBlocker(b, x, z, pad = 0) {
 }
 
 // ── THE FENCE'S LINE ────────────────────────────────────────────────────
-// Its wedge's outline, inset: a Ring 1 wedge an open line from the wall
+// Its wedge's outline (Run 22: on the seams): a Ring 1 wedge an open line from the wall
 // down its first slice line, round the inner arc and back up to the wall;
 // the others a closed loop (inner arc, the second slice line out, the
 // outer arc back, the first slice line in). Corners marked.
 function fenceLine(w) {
-  const i = F().inset
+  const i = 0 // (Run 22: exactly on the seams)
   const wallR = DISC.edge - config.world.wallInset - F().wallGap
   const R0 = w.r0 + i
   const R1 = w.wall ? wallR : w.r1 - i
@@ -260,12 +256,6 @@ export function fenceLegs() {
   LEGS.all = [...LEGS.loop, ...LEGS.branch, ...LEGS.finale]
   return LEGS
 }
-function rodLegs(lays) {
-  const r = lays.stops.Y?.rodPath ?? []
-  const out = []
-  for (let i = 1; i < r.length; i++) out.push({ ax: r[i - 1].x, az: r[i - 1].z, bx: r[i].x, bz: r[i].z })
-  return out
-}
 // where a leg crosses the line (arc lengths), nearest its end b first
 function crossings(line, leg) {
   const out = []
@@ -292,7 +282,7 @@ export function fencePlan() {
   const sectors = makeSectors()
   const lays = branchLayouts(sectors)
   const crystals = crystalPlan(sectors, allBeamLegs()).clusters
-  const zones = FENCED.map((k) => wedgeZone(wedgeOf(BRANCH_IDS[k]), F().inset, F().keep))
+  const zones = FENCED.map((k) => wedgeZone(wedgeOf(BRANCH_IDS[k]), 0, F().keep))
   const out = {}
   for (const key of FENCED) out[key] = fenceOf(key, lays, sectors, crystals, zones)
   PLAN = out
@@ -302,29 +292,25 @@ export const fenceAt = (key) => fencePlan()[key]
 
 function fenceOf(key, lays, sectors, crystals, zones) {
   const C = F()
-  const A = C.arch
+  const A = C.gate
   const id = BRANCH_IDS[key]
   const sector = sectors.find((s) => s.id === id)
   const act = actOf(sector.level)
   const w = wedgeOf(id)
   const line = fenceLine(w)
   const legs = fenceLegs()
-  const rods = rodLegs(lays)
-  const lay = lays.stops[key]
-  // a spot on the line no post may stand on: within legClear of a beam, within rodClear of the rods
-  const free = (p) => legDistance(legs.all, p.x, p.z) > C.legClear && (!rods.length || legDistance(rods, p.x, p.z) > C.rodClear)
-  // THE ARCH: where the branch's last leg in crosses the line, moved along the edge until the arch (its whole width) is clear of every beam
-  const m = lay.mirror
+  // THE GATE SPOT: where the branch's last leg in crosses the seam, moved along it until its whole width is clear of every beam
+  const m = lays.stops[key].mirror
   const inLeg = legs.branch.find((l) => Math.hypot(l.bx - m.x, l.bz - m.z) < 0.3)
   const cross = inLeg ? crossings(line, inLeg)[0] : null
   const sc = cross ? cross.s : line.length / 2
-  const half = A.width / 2 + A.post
+  const half = A.width / 2
   const nearCorner = (s) => line.corners.some((c) => Math.abs(c - s) < half + C.cornerClear) || (!line.closed && (s < half + C.cornerClear || s > line.length - half - C.cornerClear))
   const outward = (p) => {
     // the outward normal: perpendicular to the line, pointing out of the wedge
     let nx = -p.tz
     let nz = p.tx
-    const zone = wedgeZone(w, C.inset, 0)
+    const zone = wedgeZone(w, 0, 0)
     if (inWedge(zone, p.x + nx * 0.4, p.z + nz * 0.4, 0)) {
       nx = -nx
       nz = -nz
@@ -354,76 +340,9 @@ function fenceOf(key, lays, sectors, crystals, zones) {
     }
     if (arch) break
   }
-  if (!arch) throw new Error(`${key}: no place for its arch`)
+  if (!arch) throw new Error(`${key}: no place for its gate spot`)
   const aS = arch.s
-  // THE POSTS: the arch's two, the corners, the line's ends, then about every postEvery between, each moved off a beam
-  const fixed = [aS - half, aS + half]
-  for (const c of line.corners) if (!fixed.some((f) => Math.abs(f - c) < 1.2)) fixed.push(c)
-  if (!line.closed) fixed.push(0, line.length)
-  const norm = (s) => (line.closed ? ((s % line.length) + line.length) % line.length : s)
-  const ss = [...new Set(fixed.map((s) => +norm(s).toFixed(4)))].sort((a, b) => a - b)
-  // the stretches between fixed posts (the arch's own gap is no stretch)
-  const archA = norm(aS - half)
-  const archB = norm(aS + half)
-  const posts = []
-  const addPost = (s, kind) => {
-    const p = along(line, s)
-    posts.push({ x: p.x, z: p.z, y: groundAt(p.x, p.z), s: p.s, arch: kind === 'arch', corner: kind === 'corner' })
-  }
-  // walk the line from the arch's far post round to its near post (both directions meet at the arch)
-  const order = []
-  const startS = +archB.toFixed(4)
-  const total = line.closed ? line.length : null
-  const rel = (s) => {
-    if (!line.closed) return s
-    const r = (((s - startS) % total) + total) % total
-    return r > total - 1e-3 ? 0 : r // (the arch's far post itself: 0, not the whole way round)
-  }
-  const fixedRel = ss.map((s) => ({ s, r: rel(s) })).sort((a, b) => a.r - b.r)
-  if (line.closed) {
-    // fixed posts in order from the arch's far post (r 0) round to its near post (the last)
-    for (const f of fixedRel) order.push(f)
-  } else {
-    for (const f of ss.map((s) => ({ s, r: s }))) order.push(f)
-  }
-  const kindOf = (s) => (Math.abs(s - archA) < 1e-3 || Math.abs(s - archB) < 1e-3 ? 'arch' : line.corners.some((c) => Math.abs(c - s) < 1e-3) ? 'corner' : 'post')
-  const archGap = (a, b) => (Math.abs(a - archA) < 1e-3 && Math.abs(b - archB) < 1e-3) || (Math.abs(a - archB) < 1e-3 && Math.abs(b - archA) < 1e-3)
-  for (let k = 0; k < order.length; k++) {
-    const a = order[k]
-    let ks = kindOf(a.s)
-    // a fixed post on a beam moves off it (along the line, the nearest free spot)
-    let s0 = a.s
-    if (!free(along(line, s0)) && ks !== 'arch') s0 = nearestFree(line, s0, free, 3)
-    addPost(s0, ks)
-    const b = order[k + 1] ?? (line.closed ? { s: order[0].s, r: line.length } : null)
-    if (!b) break
-    if (archGap(a.s, b.s)) continue
-    const len = (b.r ?? rel(b.s)) - a.r
-    const n = Math.max(1, Math.round(len / C.postEvery))
-    for (let j = 1; j < n; j++) {
-      let s = norm(a.s + (len * j) / n)
-      if (!free(along(line, s))) s = nearestFree(line, s, free, (len / n) * 0.8)
-      if (s == null) continue
-      addPost(s, 'post')
-    }
-  }
-  // drop a post doubled by the moves
-  for (let k = posts.length - 1; k > 0; k--) if (Math.hypot(posts[k].x - posts[k - 1].x, posts[k].z - posts[k - 1].z) < 0.8) posts.splice(k, 1)
-  // THE SPANS: between neighbours (on a closed line the last post back to the first: that is the arch's own gap, no span)
-  const spans = []
-  for (let k = 0; k + 1 < posts.length; k++) if (!(posts[k].arch && posts[k + 1].arch)) spans.push({ a: k, b: k + 1 })
-  // where each span is from the arch, both ways round: its fade's order (the two nearest it first)
-  const dist = (sp) => {
-    const m = (posts[sp.a].s + posts[sp.b].s) / 2
-    const d = Math.abs(m - aS)
-    return line.closed ? Math.min(d, line.length - d) : d
-  }
-  const ranked = [...spans].sort((p, q) => dist(p) - dist(q))
-  ranked.forEach((sp, k) => (sp.order = k >> 1))
-  const orders = Math.max(...spans.map((sp) => sp.order)) + 1
-  const groups = Math.min(orders, C.fadeGroups)
-  for (const sp of spans) sp.group = Math.min(groups - 1, Math.floor((sp.order * groups) / orders))
-  // THE GATE MACHINE, THE LITTLE JESTER, WHERE HE SITS, WHERE A JUMP LANDS: just outside the arch
+  // THE GATE MACHINE, THE LITTLE JESTER, WHERE HE SITS, WHERE A JUMP LANDS: just outside the gate spot
   const t = { x: arch.tx, z: arch.tz }
   const nrm = { x: arch.nx, z: arch.nz }
   const at = (along, out) => {
@@ -432,13 +351,13 @@ function fenceOf(key, lays, sectors, crystals, zones) {
     return { x, z, y: groundAt(x, z) }
   }
   const other = -pick.side
-  const turnOut = Math.atan2(nrm.x, nrm.z) // facing out of the arch (three's rotation.y: +z out)
+  const turnOut = Math.atan2(nrm.x, nrm.z) // facing out of the gate spot (three's rotation.y: +z out)
   const dwarf = { ...at(other * C.dwarf.along, C.dwarf.out), turn: turnOut }
   const seat = { ...at(other * C.seat.along, C.seat.out), turn: turnOut }
   const stand = at(0, C.stand)
   const machine = gateMachineLayout(key, pick.c, nrm, pick.side, t)
-  const zone = wedgeZone(w, C.inset, C.keep)
-  // the fence's own frame: the wedge's middle on the sand (the mesh sits there, its pieces in world meters round it)
+  const zone = wedgeZone(w, 0, C.keep)
+  // the wedge's middle on the sand
   const mid = pointAt((w.a0 + w.a1) / 2, (w.r0 + (w.wall ? DISC.edge : w.r1)) / 2)
   return {
     key,
@@ -448,9 +367,6 @@ function fenceOf(key, lays, sectors, crystals, zones) {
     wedge: w,
     center: { x: mid.x, z: mid.z, y: 0 },
     line: { path: line.path, length: line.length, closed: line.closed, corners: line.corners },
-    posts,
-    spans,
-    groups,
     arch: { x: arch.x, z: arch.z, y: groundAt(arch.x, arch.z), s: aS, tx: t.x, tz: t.z, nx: nrm.x, nz: nrm.z, turn: turnOut },
     stand,
     dwarf,
@@ -458,21 +374,10 @@ function fenceOf(key, lays, sectors, crystals, zones) {
     side: pick.side,
     machine,
     closed: zone,
-    open: posts.map((p) => ({ x: p.x, z: p.z, r: (p.arch ? A.post : C.post.foot) + C.postKeep })),
+    open: [],
   }
 }
-// the nearest spot along the line within reach of s that `free` allows (null: none)
-function nearestFree(line, s, free, reach) {
-  for (let d = 0.1; d <= reach; d += 0.1) {
-    for (const sg of [1, -1]) {
-      const q = s + sg * d
-      if (!line.closed && (q < 0 || q > line.length)) continue
-      if (free(along(line, q))) return line.closed ? ((q % line.length) + line.length) % line.length : q
-    }
-  }
-  return null
-}
-// the gate machine's spot beside the arch: the first clear of the crystals, the held loop, every fenced wedge and the wall
+// the gate machine's spot beside the gate spot: the first clear of the crystals, the held loop, every fenced wedge and the wall
 function machineSpot(arch, n, crystals, zones, legs) {
   const C = F()
   const M = C.machine
@@ -537,16 +442,16 @@ export const fenceUp = (p, key) => !!p.sectors?.[BRANCH_IDS[key]] && p.sectors[B
 // ...and keeps you out while it stands shut
 export const fenceShut = (p, key) => fenceUp(p, key) && fenceClosed(p, key)
 
-// What the walker (you), the rabbit and the jester can't pass, for these
-// gates as the progress has them: a shut fence is one keep out (its whole
-// wedge); an open one, its posts; one not risen yet, nothing.
+// What the walker (you), the rabbit, the jester and the spider can't pass,
+// for these gates as the progress has them: a shut wall is one keep out
+// (its whole wedge); (Run 22) an open one, nothing (it is gone); one not
+// risen yet, nothing.
 export function fenceBlockers(p) {
   const out = []
   for (const key of FENCED) {
     if (!fenceUp(p, key)) continue
     const fc = fenceAt(key)
     if (fenceClosed(p, key)) out.push(fc.closed)
-    else out.push(...fc.open)
   }
   return out
 }
@@ -577,7 +482,6 @@ export function loopClearance(key) {
   const fc = fenceAt(key)
   const legs = beamLegs()
   let best = Infinity
-  for (const p of fc.posts) best = Math.min(best, legDistance(legs, p.x, p.z))
   for (const b of fc.machine.blockers) best = Math.min(best, legDistance(legs, b.x, b.z) - b.r)
   return best
 }
@@ -598,7 +502,7 @@ export function fenceLineDistance(x, z) {
 // (the props and the installations) is (x, z) within `clear` of any fence's line? (its wedge's band: quick, no sampling)
 let LINES = null
 export function nearFenceLine(x, z, clear) {
-  if (!LINES) LINES = FENCED.map((k) => wedgeZone(wedgeOf(BRANCH_IDS[k]), F().inset, 0))
+  if (!LINES) LINES = FENCED.map((k) => wedgeZone(wedgeOf(BRANCH_IDS[k]), 0, 0))
   for (const zn of LINES) if (inWedge(zn, x, z, clear) && !inWedge(zn, x, z, -clear)) return true
   return false
 }

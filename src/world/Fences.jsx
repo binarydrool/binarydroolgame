@@ -8,21 +8,23 @@ import { live } from '../engine/live.js'
 import { click } from '../engine/sound.js'
 import { finalShot, shotOn } from '../levels/finale.js'
 import { FENCED, fenceAt, fenceBlockers, fenceOpen, fenceUp, riseCheck } from '../levels/gates/fences.js'
-import { createFenceLook, nearLiveRing, stepFenceLook } from '../levels/gates/fenceLook.js'
+import { createWallLook, nearLiveRing, stepWallLook, wallPlan, writeWalls } from '../levels/gates/walls.js'
 import { newPieces } from '../levels/pieces.js'
 import { groundContact, pieceMaterial, skinnedMaterial } from './switchboardMaterials.js'
-import { buildFence } from './fenceParts.js'
+import { buildStuds, buildWalls, wallMaterial } from './wallParts.js'
 import { buildDwarf, dwarfScale } from './dwarfParts.js'
 import { DWARF_BONES, createDwarf, dwarfPose, seatDwarf, stepDwarf } from './dwarves.js'
 import { JB, POSE } from './critters.js'
 
-// (Run 20) THE SECTOR GATES' FENCES AND THEIR LITTLE JESTERS, in 3D. Each
-// fence is ONE draw (the pieces material, its strands in its act's lamp
-// color), drawn within fences.range; its look (levels/gates/fenceLook.js)
-// fades its strands post by post and swings its doors once its gate is
-// solved. Its keep out goes into live.blockers (you walking and flying,
-// the rabbit, the big jester): a shut fence's whole ring, an open one's
-// posts. Near a live fence its strands crackle (a tiny tick now and then).
+// (Run 20) THE SECTOR GATES AND THEIR LITTLE JESTERS, in 3D. (Run 22)
+// The walls of light: ONE additive draw for every wall's light and ONE
+// pieces draw for every wall's studs (world/wallParts.js; the plan in
+// levels/gates/walls.js); each wall's look (walls.js createWallLook) rises
+// with its sector and drains once its gate is solved, written into the
+// light's uniforms and the studs' pieces each frame. Its keep out goes into
+// live.blockers (you walking and flying, the rabbit, the big jester, the
+// spider): a shut wall's whole wedge; an open one, nothing. Near a live
+// wall a faint crackle (a tiny tick now and then).
 // Each little jester is ONE SkinnedMesh (the big jester's skinned
 // material: the same shader, his own motley in its uniforms), drawn only
 // within dwarves.range, moved by his plain-JS walker (world/dwarves.js).
@@ -33,13 +35,7 @@ export default function Fences({ progress, water }) {
     () =>
       FENCED.map((key) => {
         const fc = fenceAt(key)
-        const mat = pieceMaterial(water, fc.lamp, config.fences.glow)
-        groundContact(mat, -100, false) // (Run 21: a fence's posts stand on their own feet: no machine contact band)
-        mat.uniforms.uFine.value[1] = config.fences.fine // (Run 21) its posts' fine parts only near each post
-        mat.uniforms.uStrand.value.set(config.fences.strandGrow) // ...its strands swell a little far off
-        const piece = newPieces()
-        mat.uniforms.uPiece.value = piece
-        const look = createFenceLook(piece, fc.groups, fenceOpen(progress, key), fenceUp(progress, key))
+        const look = createWallLook(fenceOpen(progress, key), fenceUp(progress, key))
         // his little jester: his own bones (the big jester's family, his proportions), bound once at rest
         const style = config.dwarves.styles[key]
         const dmat = skinnedMaterial(water)
@@ -61,16 +57,33 @@ export default function Fences({ progress, water }) {
         mesh.visible = false
         const dwarf = createDwarf(fc, style)
         if (fenceOpen(progress, key)) seatDwarf(dwarf)
-        return { key, fc, geo: buildFence(fc), mat, look, near: { x: 0.5, z: 0.5, pad: config.fences.crackle.reach + 1, d: 0.5 }, dwarf: { mesh, bones, k, mat: dmat, d: dwarf, pose: new Float32Array(POSE.length) } }
+        return { key, fc, look, near: { x: 0.5, z: 0.5, pad: config.fences.crackle.reach + 1, d: 0.5 }, dwarf: { mesh, bones, k, mat: dmat, d: dwarf, pose: new Float32Array(POSE.length) } }
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [water],
   )
+  // (Run 22) THE WALLS: one draw of light, one of studs (every wall)
+  const walls = useMemo(() => {
+    const plan = wallPlan()
+    const studMat = pieceMaterial(water)
+    groundContact(studMat, -100, false) // (flush in the sand: no machine contact band)
+    const piece = newPieces()
+    studMat.uniforms.uPiece.value = piece
+    const light = wallMaterial(water)
+    return { plan, geo: buildWalls(plan), studs: buildStuds(plan), light, studMat, piece, u: light.uniforms.uWall.value, looks: items.map((it) => it.look) }
+  }, [items, water])
+  useEffect(
+    () => () => {
+      walls.geo.dispose()
+      walls.studs.dispose()
+      walls.light.dispose()
+      walls.studMat.dispose()
+    },
+    [walls],
+  )
   useEffect(
     () => () => {
       for (const it of items) {
-        it.geo.dispose()
-        it.mat.dispose()
         it.dwarf.mesh.geometry.dispose()
         it.dwarf.mesh.skeleton.dispose()
         it.dwarf.mat.dispose()
@@ -100,7 +113,8 @@ export default function Fences({ progress, water }) {
       it.look.up = fenceUp(progress, it.key) ? 1 : 0
     })
   }, [items, progress])
-  const roots = useRef([])
+  const light = useRef()
+  const studs = useRef()
   const fx = useRef({ nextTick: 0 })
   useFrame((state, dt) => {
     const t0 = performance.now()
@@ -111,22 +125,8 @@ export default function Fences({ progress, water }) {
     for (let i = 0; i < items.length; i++) {
       const it = items[i]
       const fc = it.fc
-      const dx = live.x - fc.center.x
-      const dz = live.z - fc.center.z
-      const d2 = dx * dx + dz * dz
-      const root = roots.current[i]
       it.look.now = now
-      stepFenceLook(it.look)
-      // (Run 21) how far you are from its wedge (its nearest edge; inline: no call, no boxed number)
-      const b = fc.closed
-      const rr = Math.sqrt(live.x * live.x + live.z * live.z)
-      const out = Math.max(0, b.lo - (live.x * b.c0 + live.z * b.s0), b.lo + (live.x * b.c1 + live.z * b.s1), b.rIn - rr, rr - b.rOut)
-      const shown = it.look.up === 1 && out < (it.look.open === 1 && it.look.now - it.look.since > 8 ? F.openRange : F.range) // (an open fence, once its strands have faded: nearer only)
-      void d2
-      if (root) {
-        root.visible = shown
-        root.position.y = it.look.y // (Run 21) rising out of the sand once its sector opens
-      }
+      stepWallLook(it.look)
       it.near.x = live.x
       it.near.z = live.z
       nearLiveRing(fc, it.look.open === 1 || it.look.up === 0, it.near)
@@ -158,7 +158,11 @@ export default function Fences({ progress, water }) {
         B[JB.ball0 + b].scale.setScalar(P[POSE.ballsOn] > 0 ? P[POSE.ballsOn] : 1e-4)
       }
     }
-    // near a live fence, a faint crackle now and then
+    // (Run 22) the walls' light and studs: each wall's rise and drain into the uniforms, each stud slot's slide
+    const on = writeWalls(walls.looks, walls.u, walls.piece, walls.plan.slots)
+    if (light.current) light.current.visible = (on & 1) === 1
+    if (studs.current) studs.current.visible = (on & 2) === 2
+    // near a live wall, a faint crackle now and then
     const C = F.crackle
     if (nearest < C.reach && now >= fx.current.nextTick && !shot) {
       click(C.volume * (1 - nearest / C.reach))
@@ -168,11 +172,8 @@ export default function Fences({ progress, water }) {
   })
   return (
     <>
-      {items.map((it, i) => (
-        <group key={it.key} ref={(g) => (roots.current[i] = g)} position={[it.fc.center.x, 0, it.fc.center.z]} visible={false}>
-          <mesh geometry={it.geo} material={it.mat} />
-        </group>
-      ))}
+      <mesh ref={light} geometry={walls.geo} material={walls.light} frustumCulled={false} renderOrder={45} visible={false} />
+      <mesh ref={studs} geometry={walls.studs} material={walls.studMat} frustumCulled={false} visible={false} />
       {items.map((it) => (
         <primitive key={`dwarf ${it.key}`} object={it.dwarf.mesh} />
       ))}
