@@ -103,6 +103,7 @@ export default function DevPanel({ sectors }) {
     setLaserShown(machine.devFire)
   }
   const aimMirrors = () => {
+    if (machine.locked) return // (Run 19) the loop holds them: never off their aim once locked
     const next = !aim
     const s = next ? AIMED : AFTER_PUZZLES
     setSettings(machine, s, true)

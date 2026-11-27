@@ -5,11 +5,10 @@ import config from '../game.config.js'
 import { pace } from '../engine/loop.js'
 import { note } from '../engine/busy.js'
 import { live, onReading, setReading } from '../engine/live.js'
-import { chime, deepChord } from '../engine/sound.js'
+import { chime, deepChord, success } from '../engine/sound.js'
 import { setGate, winGate } from '../progress/progress.js'
 import { getProgress, updateProgress } from '../progress/store.js'
-import { LANDED, TAKEN, finalShot, finaleGeometry, finaleMachine, shotOn, startShot, stepFinale, syncFinale } from '../levels/finale.js'
-import { frameToward } from '../levels/act2Layout.js'
+import { JAR_OWNER, LANDED, TAKEN, finalShot, finaleGeometry, finaleMachine, jarFrameOf, jarReading, shotOn, startShot, stepFinale, syncFinale } from '../levels/finale.js'
 import { laserGeometry, laserMaterial } from './Laser.jsx'
 import { beamMaterial } from './materials.js'
 import { pieceMaterial } from './switchboardMaterials.js'
@@ -17,7 +16,6 @@ import { CUBE_PIECES, JAR_PIECES, buildCube, buildJar } from './gateParts.js'
 import { noteMaterial } from './note.js'
 import { KIND, addEmitters, makeEmitter, particleFx, setGroup } from './particles.js'
 import { addUsable } from './usables.js'
-import { groundAt } from './ground.js'
 import { useBlockers } from './useBlockers.js'
 
 // THE GATE FINALE, drawn (Run 15; its rules: levels/finale.js):
@@ -40,8 +38,7 @@ import { useBlockers } from './useBlockers.js'
 //    (Player.jsx flies it; Sand.jsx and the fog follow how far up it is).
 // Nothing is made per frame.
 
-const JAR_OWNER = 'gate jar'
-const JAR_HINT = ' ' // (no words: only the note's)
+// (the jar's close view: levels/finale.js jarReading, owner JAR_OWNER; no words: only the note's)
 
 export default function Finale({ progress, water }) {
   const F = config.finale
@@ -50,10 +47,14 @@ export default function Finale({ progress, water }) {
   const camera = useThree((s) => s.camera)
   // the save: at load all at once, later live (a gem set, the processor solved, ?dev's replay)
   const first = useRef(true)
+  const ran = useRef(progress.gate.ran)
   useEffect(() => {
     syncFinale(finaleMachine, progress.gate, first.current)
     first.current = false
-  }, [progress])
+    // (Run 19) the processor just solved: a soft gold chime (and the corner map's Gate pulses until the cube opens: Maps.jsx)
+    if (progress.gate.ran && !ran.current && !progress.gate.won) success(F.cue.chime, F.cue.chimeDelay)
+    ran.current = progress.gate.ran
+  }, [progress, F])
 
   // the beam: two strips (the column to the top beam or the crown; the crown to the cube)
   const beam = useMemo(() => {
@@ -90,7 +91,7 @@ export default function Finale({ progress, water }) {
     [beam, spot, spotGeo, cube, jar],
   )
   // the jar's frame: its close view looks at it from the landing spot's side
-  const jf = useMemo(() => frameToward({ x: F.jar.at[0], z: F.jar.at[1] }, { x: 0, z: config.player.startDistance }), [F])
+  const jf = jarFrameOf()
   // sparks where the beam burns the top beam, bubbles off the sinking jar (the particle pool)
   const em = useMemo(() => {
     const s = makeEmitter({ kind: KIND.spark, x: g.spot.x, y: g.spot.y, z: g.spot.z + 0.03, dx: 0, dy: 0.25, dz: 1, spread: 0.85, color: config.particles.spark.color, group: 'gate spot', on: false })
@@ -140,10 +141,7 @@ export default function Finale({ progress, water }) {
   useEffect(() => {
     const s = st.current
     const openNote = () => {
-      const V = F.view
-      const cam = jf.toWorld(V.x, V.distance)
-      const y0 = groundAt(F.jar.at[0], F.jar.at[1])
-      setReading({ x: cam.x, y: y0 + V.height, z: cam.z, lookX: F.jar.at[0], lookY: y0 + V.lookHeight, lookZ: F.jar.at[1], free: true, owner: JAR_OWNER, hint: JAR_HINT, seconds: V.seconds, since: performance.now() })
+      setReading(jarReading(performance.now()))
       if (document.pointerLockElement) document.exitPointerLock?.()
     }
     live.openNote = openNote // (Run 17: ?dev's "next step" button opens it too)
@@ -164,7 +162,7 @@ export default function Finale({ progress, water }) {
       if (live.openNote === openNote) live.openNote = null
       if (live.reading?.owner === JAR_OWNER) setReading(null)
     }
-  }, [f, F, jf, camera])
+  }, [f, camera])
 
   useFrame((state, dt) => {
     const t0 = performance.now()
@@ -239,7 +237,9 @@ export default function Finale({ progress, water }) {
       s.open = Math.max(0, Math.min(1, s.open + (ready ? 1 : -2.5) * (dt / Math.max(0.1, F.unrollSeconds))))
       const JP = jar.piece
       JP[JAR_PIECES.lid * 4 + 1] = s.lid * F.lidLift
-      JP[JAR_PIECES.glow * 4 + 3] = 1 + 0.15 * Math.sin(now * 1.3)
+      // (Run 19) landed and its note not read yet: its glow pulses (the cue: no words)
+      const cue = f.landed && !getProgress().gate.shot ? F.cue.jarPulse * (0.5 + 0.5 * Math.sin((now * Math.PI * 2) / F.cue.jarPulseSeconds)) : 0
+      JP[JAR_PIECES.glow * 4 + 3] = 1 + 0.15 * Math.sin(now * 1.3) + cue
       jar.sel[0] = s.open > 0.02 ? 1 : 0 // (the rolled note is out of the jar)
       const nr = noteRef.current
       nr.visible = s.open > 0.02

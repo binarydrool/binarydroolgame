@@ -21,7 +21,7 @@ export const live = {
   // the laser, for ?perf (world/Laser.jsx writes it from Act 1's machine,
   // levels/act1.js): on, where it ends, how long the loop has been held
   // (seconds) and whether it locked
-  laser: { on: false, end: '', held: 0, locked: false },
+  laser: { on: false, end: '', held: 0, locked: false, reaimed: 0 },
   // a close view (set with setReading, eased in by Player.jsx): a puzzle
   // machine's close view. { x, y, z (camera), lookX, lookY, lookZ, seconds
   // (the glide), free (the mouse is freed: click what you see), owner,

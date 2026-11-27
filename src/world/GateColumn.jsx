@@ -66,8 +66,14 @@ uniform float uRise[4];
 uniform vec3 uBandColor;
 uniform vec4 uBandK;      // a lit band's brightness, a dark band's outline, the fog they see, their soft edges
 uniform vec4 uBandLine;   // the outline's width, how much the clouds show in a lit band, how solid it makes the column
-uniform vec4 uFlash;      // the flashed byte: its lowest band's bottom (m), a band's height, how bright
+uniform vec4 uFlash;      // (Run 19) the flashed byte: its top pulse's middle (m), between pulses (m), how bright
 uniform float uFlashBits[8];
+uniform vec4 uFlashK;     // (Run 19) a pulse's soft height (m, its falloff), a dark bit's share, where the train fades in and out (m)
+// (Run 19) THE RAY OF LIGHT: far away the column reads as one tall ray (its own light: a dark bit), a lit bit a brighter, warmer stretch of it
+uniform vec3 uRayColor;
+uniform vec4 uRay;        // its light, how solid it makes the column, the seam between bits near and far (how much dimmer)
+uniform vec4 uRay2;       // it shows from this far (m), fully from this far, the seam fades from near to far between these (m)
+uniform vec4 uRay3;       // how much brighter its core than its sides (a power of the facing), how much the seam dims the clouds near
 varying vec2 vUv;
 varying vec3 vWorld;
 varying vec3 vNormal;
@@ -93,35 +99,51 @@ vec3 clouds(vec2 p, float t, out float n, out float body, out vec2 r) {
   return mix(fresh, uBright, smoothstep(0.58, 0.88, n));
 }
 
-// (Run 18) one band at f (0 at its top .. 1 at its bottom): x a lit band's
-// soft glow, y a dark band's thin outline (fw: a pixel, in bands)
-vec2 band(float f, float bit, float fw) {
-  if (bit > 0.5) {
-    float s = uBandK.w;
-    return vec2(smoothstep(0.0, s, f) * (1.0 - smoothstep(1.0 - s, 1.0, f)), 0.0);
-  }
-  float w = max(uBandLine.x, fw * 1.5);
-  return vec2(0.0, max(1.0 - smoothstep(0.0, w, f), 1.0 - smoothstep(0.0, w, 1.0 - f)));
+// (Run 19) A ring's bit b (0 its top .. 7), 0 past its ends.
+float bitAt(int i, int b) {
+  return (b < 0 || b > 7) ? 0.0 : uBits[i * 8 + b];
 }
+// (Run 19) THE BANDS AS A RAY OF LIGHT. x: how lit here (0 dark .. 1 lit,
+// each bit fading into the next over uBandK.w of a band's height), y: the
+// very faint thin seam between bits (and at a byte's ends: you count 8),
+// never thinner than a pixel and a bit. (Each times its ring's rise.)
 vec2 bands(float y) {
   vec2 k = vec2(0.0);
   float fy = fwidth(y);
+  float s = uBandK.w * 0.5;
   for (int i = 0; i < 4; i++) {
     vec2 g = uRings[i];
-    if (uRise[i] <= 0.0 || y < g.x || y > g.y) continue;
+    if (uRise[i] <= 0.0 || y < g.x - 1.0 || y > g.y + 1.0) continue;
     float h = (g.y - g.x) / 8.0;
     float u = (g.y - y) / h; // 0 at the top: the byte's first bit
-    float b = clamp(floor(u), 0.0, 7.0);
-    k += band(u - b, uBits[i * 8 + int(b)], fy / h) * uRise[i];
-  }
-  if (uFlash.z > 0.0) {
-    float u = (uFlash.x + 8.0 * uFlash.y - y) / uFlash.y;
-    if (u >= 0.0 && u < 8.0) {
-      float b = floor(u);
-      k += band(u - b, uFlashBits[int(b)], fy / uFlash.y) * uFlash.z * 1.3;
-    }
+    float b = floor(u);
+    float f = u - b;
+    int bi = int(b);
+    float v = bitAt(i, bi);
+    if (f > 1.0 - s) v = mix(v, bitAt(i, bi + 1), smoothstep(1.0 - s, 1.0 + s, f));
+    else if (f < s) v = mix(bitAt(i, bi - 1), v, smoothstep(-s, s, f));
+    float w = max(uBandLine.x, fy * 1.2 / h);
+    float seam = (u > -w && u < 8.0 + w) ? 1.0 - smoothstep(0.0, w, min(f, 1.0 - f)) : 0.0;
+    k.x += v * uRise[i];
+    k.y = max(k.y, seam * uRise[i]);
   }
   return k;
+}
+// (Run 19) THE FLASHED BYTE: 8 soft pulses of light in a short train,
+// rising up the column (the top one the high bit), each a glow with a soft
+// vertical falloff (never a hard edged ring); a dark bit a faint pulse, so
+// you count 8. The train brightens in and fades out at both ends.
+float flashes(float y) {
+  if (uFlash.z <= 0.0) return 0.0;
+  float sg = uFlashK.x;
+  if (y > uFlash.x + 3.0 * sg || y < uFlash.x - 7.0 * uFlash.y - 3.0 * sg) return 0.0;
+  float k = 0.0;
+  for (int j = 0; j < 8; j++) {
+    float d = (y - (uFlash.x - float(j) * uFlash.y)) / sg;
+    k += exp(-d * d) * mix(uFlashK.y, 1.0, uFlashBits[j]);
+  }
+  float ends = smoothstep(uFlashK.z, uFlashK.z + 1.2, y) * (1.0 - smoothstep(uFlashK.w - 2.5, uFlashK.w, y));
+  return k * ends * uFlash.z;
 }
 
 void main() {
@@ -216,14 +238,26 @@ void main() {
   a *= 1.0 - uThrough * win * 0.7;
   col += mix(uGold, uBright, 0.5) * win * uThrough * 0.45 * uPulse;
 
-  // (Run 18) the rings' bands: light inside the clouds, seeing little of the fog
+  // (Run 19) the rings' bands as ONE RAY OF LIGHT: far away the column is a
+  // tall ray (its own light; a dark bit is just that), a lit bit a brighter,
+  // warmer stretch of it, each bit fading into the next, a very faint thin
+  // seam between them (it fades with distance, never a dark ring). Near you
+  // the clouds are the column's own light and a lit bit glows in them. The
+  // processor's flashes: soft pulses rising. All see little of the fog.
   vec2 bk = bands(y);
+  float fl = flashes(y);
+  float on = clamp(uRise[0] + uRise[1] + uRise[2] + uRise[3], 0.0, 1.0);
+  float show = smoothstep(uRay2.x, uRay2.y, camD) * on;
   vec3 bandL = vec3(0.0);
-  if (bk.x + bk.y > 0.0) {
+  if (show + bk.x + bk.y + fl > 0.0) {
+    float core = pow(max(facing, 0.0), uRay3.x);
     float inCloud = mix(1.0, 0.55 + 0.9 * smoothstep(0.25, 0.8, n), uBandLine.y);
+    float seamK = mix(uRay.z, uRay.w, smoothstep(uRay2.z, uRay2.w, camD)) * bk.y;
     float bd = uFogDensity * uBandK.z * camD;
-    bandL = uBandColor * (bk.x * uBandK.x * inCloud + bk.y * uBandK.y) * exp(-bd * bd);
-    a = mix(a, 1.0, min(1.0, bk.x) * uBandLine.z);
+    bandL = (uRayColor * uRay.x * show + uBandColor * (bk.x * uBandK.x * inCloud)) * core * (1.0 - seamK) * exp(-bd * bd);
+    bandL += uBandColor * fl * uBandK.x * (0.35 + 0.65 * core) * exp(-bd * bd);
+    col *= 1.0 - uRay3.y * bk.y * (1.0 - show); // near: the seam a faint line in the clouds too
+    a = mix(a, 1.0, min(1.0, show * uRay.y + min(1.0, bk.x) * uBandLine.z + fl * 0.5));
   }
 
   // it fades into the water far above

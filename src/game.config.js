@@ -296,6 +296,7 @@ const config = {
     // pixel (never above the screen's own; 2 on a retina Mac). Each step down
     // draws fewer pixels before any effect is cut.
     renderScales: [1.5, 1.25, 1, 0.85],
+    lowScale: 0.7, // (Run 19) one more step before 30 fps: low quality drawn at this scale, still at the target rate (device pixels per CSS pixel)
     // Where the ladder starts, by the GPU the browser reports (gpu.js): the
     // render scale to start at. Weak = Intel and other built-in graphics;
     // unknown = a name we can't read (Safari says "Apple GPU" for all).
@@ -680,14 +681,17 @@ const config = {
     rings: [[13, 43], [46, 70], [73, 91], [94, 106]], // each ring's bands, from foot to top (meters up the column): L (Ring 1, kept from Run 10), O, V, E
     gap: 0.24, // (before Run 18: the hard dark gap between bands; Run 18's bands have soft edges instead: soft)
     radius: 3.14, // the bands' reach round the Gate's axis (meters: the column's surface, 3, and a little): what keeps clear of them (Run 18: drawn inside the column's own shader, no shell)
-    color: '#ffe9b0', // a lit band's light (warm white gold)
-    strength: 2.1, // how bright a lit band glows in the column's clouds (over 1 blooms)
-    dark: 0.32, // a dark band is only a faint thin outline this bright (so you can still count 8)
+    color: '#ffd994', // a lit bit's light (Run 19: warmer than the ray's own, a warm gold; was #ffe9b0)
+    strength: 2.1, // how bright a lit bit glows, on top of the ray (over 1 blooms)
+    dark: 0.32, // (before Run 19: a dark band's thin outline's brightness; Run 19: a dark bit is the ray's own light, the seams count 8)
     fogLeft: 0.05, // they see the fog this much thinner (share of its density): readable from Ring 1, across the disc
-    soft: 0.2, // (Run 18) a lit band's top and bottom edges fade over this share of its height (no hard black gaps)
-    line: 0.035, // (Run 18) a dark band's outline: this share of a band's height (never thinner than a pixel and a half)
+    soft: 0.25, // (Run 19) each bit fades into the next over this share of a band's height (Run 18: a lit band's soft edges, 0.2)
+    line: 0.035, // (Run 19) the very faint thin seam between bits: this share of a band's height (never thinner than 1.2 pixels; Run 18: a dark band's outline)
     cloud: 0.45, // (Run 18) how much of the column's own clouds shows in a lit band's glow (0 = flat light, 1 = only in the bright clouds)
     solid: 0.35, // (Run 18) a lit band makes the column this much more solid (0..1), so it reads against the water behind
+    // (Run 19) THE RAY OF LIGHT: far away the column reads as one tall ray of light; a dark bit is this light, a lit bit a brighter, warmer stretch (color, strength above)
+    ray: { color: '#fff1d2', strength: 0.5, solid: 0.6, showFrom: 22, showTo: 80, core: 0.55 }, // its light (pale white gold), how bright (a lit bit adds `strength` on top: about 5× brighter), how solid it makes the column (0..1), it shows from this far (meters: near you the clouds are the column's own light)... to fully this far, how much brighter its core than its sides (a power of the facing: 0 = flat)
+    seam: { near: 0.2, far: 0.13, fadeFrom: 30, fadeTo: 200, cloud: 0.1 }, // the very faint seam between bits: this much dimmer near you, this much far away (it fades between these distances, meters, but stays countable from each Ring Lock), how much it dims the clouds near you
     riseSeconds: 3, // they fade in over this long when the sector opens
   },
 
@@ -1082,6 +1086,10 @@ const config = {
     row: { pointer: -0.5, number: -0.4, op: -0.25, arg: -0.02, lamps: 0.12, lampGap: 0.047 }, // each line's parts along it (local x from the roll's middle): the pointer lamp, the carved line number, the opcode wheel, the operand wheel, the first of its 8 byte lamps (Run 16: wider apart for the bigger drums)
     wheel: { radius: 0.1, length: 0.075, digit: 0.048 }, // a hex wheel (a 16 sided brass drum on an upright axle, a hex digit carved on each face, along the axle; Run 16: digits 4.8 cm, were 3 cm on 8.5 cm drums turning on a level axle)
     hit: 0.15, // every wheel's (and line number's) invisible hit box (meters across: at least 12 cm)
+    // (Run 19) THE ODOMETER WINDOW: every drum sits behind a brass faceplate with ONE window showing only the digit facing you (the drum's other faces hidden in a brass housing back to the roll)
+    paneStripes: 22, // (Run 19) the window glass's glint: thin diagonal streaks, this many to a meter...
+    paneShine: 0.7, // ...this bright (only the glint is drawn: the digit shows through)
+    window: { gap: 0.004, width: 0.031, stepWidth: 0.08, over: 0.012, margin: 0.026, plate: 0.004, bezel: 0.003, condense: 0.72 }, // the plate's gap in front of the drum's corners (meters), the window's width (meters; a step wheel's: stepWidth), its height (the digit and this much), the plate this much wider and taller than the drum, the plate's and its polished bezel's thickness (meters), the drums' carved digits narrowed to this share of their width (odometer digits: the neighbors stay hidden from an angle)
     cell: 0.13, // the board's cell (meters)
     tilt: 0.32, // the board leans back this far (radians)
     botGlow: [0.3, 1.7], // the bot's eye glows this much while it runs, and while it rests at the end
@@ -1120,6 +1128,7 @@ const config = {
     shutter: { z: -0.35, width: 1.1, height: 1.0, depth: 0.08, lift: 1.2 }, // the great iron shutter in the branch (its glass eye at the branch's height); solved it lifts this far
     frame: { x: 0.74, top: 4.75 }, // its frame's two posts (local x either side) reach over the branch (it passes between them), the lifted shutter under their top beam
     stepWheel: 0.07, // the step wheels' radius (4 sided drums)
+    stepLabels: { digitX: -0.021, arrowX: 0.022, arrow: 0.026 }, // (Run 19) on each face: its digit's middle and its arrow's (local x, meters, across the face) and the arrow's size (so both fit the odometer window)
     mirrorZ: -0.9, // the fixed mirror behind the shutter
     lanterns: [[-2.5, 1.85], [2.4, 1.6]],
     view: { x: -0.05, distance: 2.5, height: 1.75, lookHeight: 1.45, seconds: 0.7 },
@@ -1146,6 +1155,21 @@ const config = {
     strip: { height: 0.045, out: 0.006 }, // ...the narrow glass strip in it: its height, how far it stands proud of the brass (meters)
     glow: 2.2, // the strip's warm red where the branch lands (Run 18: was 3.0, the whole band)
     glowReach: 0.55, // (Run 18) ...only this far round the spot it lands on (meters), softly; a faint rest elsewhere
+    // (Run 19) ITS MOUNT: four fluted brass struts from the collar at the column's foot up to the ring (Act 5's organ and engine hall look), part of its one draw
+    mount: {
+      bearings: [70, 160, 250, 340], // where the struts stand round the column (degrees clockwise from north): clear of the loop's leg through the column (0 and 180), the branch's landing (311) and the processor's rods (122)
+      foot: 3.24, // a strut's foot, this far from the Gate's middle (meters: on the collar, just off the column's surface at 3)
+      plinth: 0.36, // ...on a small carved stone plinth this tall (a little over the collar's 0.32, so it stands before the collar rises too)
+      radius: 0.034, // a strut's radius (meters); fluted: 12 flutes, each this share deep...
+      flutes: 12,
+      flute: 0.2,
+      clamp: 0.075, // the riveted clamp round the ring where a strut meets it: its half width along the ring (meters)
+      gearAt: 0.95, // a small brass gear pair on each strut this high (meters)...
+      gear: 0.075, // ...the larger one's radius
+      turnbuckleAt: 1.7, // a turnbuckle on each strut this high (meters)
+      turnbuckle: { length: 0.22, radius: 0.046 }, // ...its barrel
+      cable: 3, // a thin cable runs up this strut (its index in bearings) to the ring
+    },
   },
 
   // ── THE GATE FINALE (Run 15: sector 33) ─────────────────────────────
@@ -1197,8 +1221,8 @@ const config = {
     footRing: { radius: 3.3, height: 0.32 }, // the brass and carved stone collar round the column's foot the rods feed
     flashSeconds: 2.2, // a flashed byte's light runs up the column in this long
     flashFrom: 0.7, // ...from this high (meters)...
-    flashTo: 11.5, // ...to this high
-    flashBand: 0.32, // each of its 8 bands is this tall (meters)
+    flashTo: 11.5, // ...to this high (Run 19: the train fades in over its first 1.2 m and out over its last 2.5 m)
+    flash: { soft: 0.32, dark: 0.18, spacing: 0.8 }, // (Run 19) its 8 bits as soft pulses of light in a short train: a pulse's soft height (meters: its falloff, about 1.5 m top to bottom), a dark bit's pulse this share of a lit one's, between pulses (meters)
     shutterOpen: 1.2, // a flashed row's brass shutter swings up this far (radians)
     shutterSeconds: 0.3, // ...in about this long
     lanterns: [[-2.45, 0.95], [2.55, 0.85]],
@@ -1232,6 +1256,8 @@ const config = {
     unrollSeconds: 1.4, // then the note rises and unrolls in this long
     note: { width: 0.5, height: 0.3, rise: 0.36, paper: '#e9d9b0', ink: '#4a2412', px: 1024 }, // the note (meters), how far over the jar it floats, its old paper and warm ink, its texture's width (pixels)
     view: { x: 0, distance: 1.25, height: 1.15, lookHeight: 0.62, seconds: 0.9 }, // the jar's close view
+    // (Run 19) THE PLAYER'S CUES, no words: once the processor is solved a soft gold chime, and the corner map's Gate pulses until the cube has opened; once the jar lands its glow pulses and the corner map shows a small jar mark until the note is read
+    cue: { chime: 0.22, chimeDelay: 1.2, jarPulse: 0.9, jarPulseSeconds: 1.8, mapJar: 3.2 }, // the chime's loudness and how long after the solve (seconds), the jar's glow pulse (extra share) and its period (seconds), the map's jar mark's size (map units)
   },
   shot: {
     top: 220, // the final shot rises to this height over the Gate (meters: under the dome, under the open cube)

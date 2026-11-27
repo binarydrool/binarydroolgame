@@ -21,6 +21,12 @@ import { sectorIdOf } from '../sectors/geometry.js'
 // BAND_UNIFORMS), lit ones a soft warm glow with soft top and bottom
 // edges, dark ones a faint thin outline. No draw of their own; this
 // component only fades each ring's bands in (uRise).
+// (Run 19) THE RAY OF LIGHT: far away the column reads as one tall ray of
+// light (config.gateBands.ray); a dark bit is that light, a lit bit a
+// brighter, warmer stretch of it; each bit fades into the next over 25% of
+// a band; between bits only a very faint thin seam (gateBands.seam: it
+// fades with distance, stays countable from each Ring Lock). The
+// processor's flashes are 8 soft pulses rising in a short train.
 
 // Each ring's letter (LOVE) and the sector of its Ring Lock.
 export const BAND_RINGS = [
@@ -34,7 +40,9 @@ export const BAND_RINGS = [
 // processor's scene writes where it is and its bits (FLASH_UNIFORMS: x the
 // lowest band's bottom, y a band's height, z how bright; its 8 bits, the
 // top band the high bit). (Run 18: drawn by the column's shader too.)
-export const FLASH_UNIFORMS = { uFlash: { value: new Float32Array(4) }, uFlashBits: { value: new Float32Array(8) } }
+// (Run 19: x the top pulse's middle, y between pulses, z how bright; uFlashK: a pulse's soft height, a dark bit's share, where the train fades in and out)
+const PF = config.processor.flash
+export const FLASH_UNIFORMS = { uFlash: { value: new Float32Array(4) }, uFlashBits: { value: new Float32Array(8) }, uFlashK: { value: [PF.soft, PF.dark, config.processor.flashFrom, config.processor.flashTo] } }
 // All 32 bands' bits (ring r's 8 in [8r, 8r + 8), top to bottom).
 export const BAND_BITS = BAND_RINGS.flatMap((r) => [...byteOf(r.letter)].map(Number))
 
@@ -46,7 +54,12 @@ export const BAND_UNIFORMS = {
   uRise: { value: new Float32Array(4) },
   uBandColor: { value: new Color(G.color) },
   uBandK: { value: [G.strength, G.dark, G.fogLeft, G.soft] }, // a lit band's brightness, a dark band's outline, how little fog they see, their soft edges (share of a band)
-  uBandLine: { value: [G.line, G.cloud, G.solid, 0] }, // the outline's width (share of a band), how much the clouds show through a lit band, how solid a lit band makes the column
+  uBandLine: { value: [G.line, G.cloud, G.solid, 0] }, // the seam's width (share of a band), how much the clouds show through a lit band, how solid a lit band makes the column
+  // (Run 19) the ray of light
+  uRayColor: { value: new Color(G.ray.color) },
+  uRay: { value: [G.ray.strength, G.ray.solid, G.seam.near, G.seam.far] },
+  uRay2: { value: [G.ray.showFrom, G.ray.showTo, G.seam.fadeFrom, G.seam.fadeTo] },
+  uRay3: { value: [G.ray.core, G.seam.cloud, 0, 0] },
   ...FLASH_UNIFORMS,
 }
 // Is any band (or a flashed byte) showing? (the column is drawn from anywhere then, so they read across the disc)

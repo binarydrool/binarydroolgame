@@ -277,7 +277,11 @@ export function finishLayer(p, id, layer) {
 }
 
 // Act 1: change the machines' settings (any of SETTINGS, each 0..15).
+// (Run 19) Never once the loop has locked: a locked loop's settings are
+// the aimed ones for good (nothing may move A, B or C off them again:
+// the dev panel's "skip to the laser" or "mirrors back to start" used to).
 export function setAct1(p, change) {
+  if (p.act1.loop) return p
   const out = copy(p)
   for (const k of SETTINGS) if (Number.isInteger(change[k]) && change[k] >= 0 && change[k] <= 15) out.act1[k] = change[k]
   return out

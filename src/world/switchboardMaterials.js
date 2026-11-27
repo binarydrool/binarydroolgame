@@ -219,7 +219,8 @@ void main() {
 // 14 rusty iron, 15 wood, 16 a gauge's face, 17 polished brass, 18 rock,
 // 19 a lit glass (Run 10: uLit × its piece's glow), 20 paper; (Run 18)
 // 21 shell, 22 coral, 23 charred rock (ember cracks in uLit), 24 red
-// velvet, 25 black velvet, 26 porcelain, 27 fur.
+// velvet, 25 black velvet, 26 porcelain, 27 fur; (Run 19) 28 a window's
+// glass (only its shine is drawn: the drums' odometer windows).
 export const PART_FRAG = /* glsl */ `
 uniform highp sampler2DArray uMatColor;
 uniform highp sampler2DArray uMatNormal;
@@ -323,6 +324,16 @@ void main() {
   if (!gl_FrontFacing) N = -N;
   vec3 V = normalize(cameraPosition - vWorld);
   float part = floor(vPart + 0.5);
+  if (part == 28.0) {
+    // (Run 19) an odometer window's glass: only its shine is drawn (a thin
+    // diagonal glint, brighter at a grazing look), so the digit shows through
+    float st = fract((vLocal.x * 0.8 + vLocal.y) * ${config.program.paneStripes.toFixed(1)});
+    float sd = (st - 0.5) / 0.09;
+    float sh = exp(-sd * sd) * (0.45 + 0.55 * pow(1.0 - abs(dot(N, V)), 1.5));
+    if (sh < 0.25) discard;
+    gl_FragColor = vec4(applyFog(mix(uWaterHorizon, vec3(1.0), 0.55) * sh * ${config.program.paneShine.toFixed(2)}, vWorld), 1.0);
+    return;
+  }
 
   // what the part is made of: its texture layer and tint, or none
   float layer = -1.0;

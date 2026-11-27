@@ -4,7 +4,7 @@ import { BoxGeometry, TextureLoader } from 'three'
 import config from '../game.config.js'
 import FrameDriver from '../engine/FrameDriver.jsx'
 import ContextWatch from '../engine/ContextWatch.jsx'
-import { GL_OPTIONS } from '../engine/gpu.js'
+import { GL_OPTIONS, rendererOf } from '../engine/gpu.js'
 import { pace } from '../engine/loop.js'
 import cleanUrl from '../assets/clean-desktop.jpg'
 import { makeWaterUniforms } from './shaders.js'
@@ -84,7 +84,10 @@ export default function World({ quality, scale, sectors, progress, veiled, runni
       dpr={scale}
       camera={{ position: [0, config.player.eyeHeight, config.player.startDistance], fov: config.player.fov, near: 0.05, far: 400 }}
       gl={GL_OPTIONS}
-      onCreated={({ gl }) => gl.setClearColor(config.world.water.bottom)}
+      onCreated={({ gl }) => {
+        gl.setClearColor(config.world.water.bottom)
+        pace.webglRenderer = rendererOf(gl.getContext()) // (Run 19) for ?perf: which GPU really draws
+      }}
     >
       <ContextWatch />
       <FrameDriver running={running && compiled} name="world" />

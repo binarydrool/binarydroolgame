@@ -4,6 +4,7 @@ import { SPINE_IDS } from '../beam/spine.js'
 import { pulleyLayout } from './layout.js'
 import { WORD } from './processor.js'
 import { groundAt } from '../world/ground.js'
+import { frameToward } from './act2Layout.js'
 
 // THE GATE FINALE (Run 15), in plain JavaScript (no three.js): the Node
 // tests run it, the 3D side shows it (world/Finale.jsx, CradleScene in
@@ -320,6 +321,32 @@ export function stepFinale(f) {
   }
   f.spin = (f.spin + f.rate * dt) % (Math.PI * 2)
   return ev
+}
+
+// (Run 19) THE JAR'S CLOSE VIEW (the note): its reading, for live.reading
+// (Finale.jsx opens it on a click; ?dev's "next step" opens it at step 37
+// wherever you stand, without waiting for the scene). Its owner is JAR_OWNER.
+export const JAR_OWNER = 'gate jar'
+let jarFrame = null
+export function jarFrameOf() {
+  const F = config.finale
+  return jarFrame ?? (jarFrame = frameToward({ x: F.jar.at[0], z: F.jar.at[1] }, { x: 0, z: config.player.startDistance }))
+}
+export function jarReading(now = 0) {
+  const F = config.finale
+  const V = F.view
+  const cam = jarFrameOf().toWorld(V.x, V.distance)
+  const y0 = jarGround()
+  return { x: cam.x, y: y0 + V.height, z: cam.z, lookX: F.jar.at[0], lookY: y0 + V.lookHeight, lookZ: F.jar.at[1], free: true, owner: JAR_OWNER, hint: ' ', seconds: V.seconds, since: now }
+}
+// (Run 19) What the player's cue is now (no words; the corner map and the
+// chime read it): 'gate' once the processor is solved until the cube has
+// opened, 'jar' once the jar is on the sand until its note has been read
+// (the final shot starts when its close view closes), else ''.
+export function finaleCue(gate, f) {
+  if (gate.ran && !gate.won) return 'gate'
+  if (gate.won && !gate.shot && f.landed) return 'jar'
+  return ''
 }
 
 // ── THE FINAL SHOT ──────────────────────────────────────────────────────

@@ -27,3 +27,18 @@ export function probeGpu() {
   }
   return out
 }
+
+// (Run 19) The renderer string of a live WebGL context (the game's own,
+// World.jsx): UNMASKED_RENDERER_WEBGL if the browser gives it (Brave and
+// Safari may not), else what RENDERER says, marked. For ?perf: is a Mac
+// with two GPUs drawing on the Intel or the Radeon?
+export function rendererOf(gl) {
+  try {
+    const ext = gl.getExtension('WEBGL_debug_renderer_info')
+    const u = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '') : ''
+    if (u) return u
+    return `not given (RENDERER says "${String(gl.getParameter(gl.RENDERER) || '')}")`
+  } catch {
+    return 'not given'
+  }
+}

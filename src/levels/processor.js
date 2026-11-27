@@ -125,7 +125,11 @@ export function stepProcessorFx(fx) {
 export const runEnded = (fx) => fx.board.run.status === END
 
 // The flashed byte's light up the column, for GateBands.jsx's uniforms
-// (fl: [its lowest band's bottom, a band's height, how bright, −]; bits: its 8 bits, the top band first).
+// (Run 19: 8 soft pulses in a short train rising, the top one the high
+// bit; fl: [the top pulse's middle, between pulses, how bright, −]; bits:
+// its 8 bits, the top pulse first). The train starts with its top pulse at
+// flashFrom (the rest below it, unseen) and rises until its last pulse has
+// passed flashTo; the column's shader fades it in and out at both ends.
 export function writeFlash(fx, fl, bits) {
   const C = config.processor
   const up = fx.up
@@ -134,8 +138,9 @@ export function writeFlash(fx, fl, bits) {
     return
   }
   const e = up[1]
-  fl[0] = C.flashFrom + (C.flashTo - C.flashFrom) * e * (2 - e)
-  fl[1] = C.flashBand
+  const gap = C.flash.spacing
+  fl[0] = C.flashFrom + (C.flashTo + 7 * gap + 1 - C.flashFrom) * e * (1.5 - 0.5 * e)
+  fl[1] = gap
   fl[2] = Math.min(1, (1 - e) * 4) * Math.min(1, e * 12)
   for (let j = 0; j < 8; j++) bits[j] = (up[0] >> (7 - j)) & 1
 }

@@ -99,9 +99,10 @@ export default function PerfMeter() {
           `quality ${pace.level} at ${pace.scale}x (step ${pace.step + 1} of ${pace.ladder.length})${pace.held ? ' · held' : ''} · typical ${pace.typicalFps.toFixed(0)} fps\n` +
           `${drop}\n` +
           `gpu ${pace.gpu} (${pace.gpuKind})\n` +
+          `webgl renderer: ${pace.webglRenderer || '—'}\n` +
           `pixels: screen ratio ${pace.dpr} · draw scale ${pace.scale}x · drawn ${pace.drawW} × ${pace.drawH}\n` +
           `sectors near: ${live.near ? `${live.near.full.length} full · ${live.near.cheap.length} cheap` : '—'}\n` +
-          `laser: ${live.laser.on ? `ends at ${live.laser.end}${live.laser.locked ? ' · LOCKED' : live.laser.held > 0 ? ` · loop held ${live.laser.held.toFixed(1)} s` : ''}` : 'off'}\n` +
+          `laser: ${live.laser.on ? `ends at ${live.laser.end}${live.laser.locked ? ' · LOCKED' : live.laser.held > 0 ? ` · loop held ${live.laser.held.toFixed(1)} s` : ''}${live.laser.reaimed ? ` · re-aimed ${live.laser.reaimed}×` : ''}` : 'off'}\n` +
           `clock ${pace.time.toFixed(0)} s${pace.drift ? ` (wrapped ${pace.drift.toFixed(0)} s)` : ''}\n` +
           `long tasks >50ms: ${ltText}\n` +
           `long frames came from: ${causes.length ? causes.join(' · ') : 'none yet'}\n` +

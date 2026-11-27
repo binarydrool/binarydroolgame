@@ -267,6 +267,34 @@ body,
   fill: #6f9fd0;
   fill-opacity: 0.5;
 }
+/* (Run 19) the finale's cues on the corner map (no words): the Gate pulses, the jar's mark */
+.gate-cue,
+.jar-mark {
+  display: none;
+}
+.disc[data-cue='gate'] .gate-cue {
+  display: inline;
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 1.6;
+  stroke-opacity: calc(0.25 + 0.75 * var(--pulse));
+}
+.disc[data-cue='gate'] .sec.is-gate {
+  fill-opacity: calc(0.6 + 0.4 * var(--pulse));
+}
+.disc[data-cue='jar'] .jar-mark {
+  display: inline;
+}
+.jar-glow {
+  fill: var(--gold);
+  fill-opacity: calc(0.12 + 0.35 * var(--pulse));
+}
+.jar-body {
+  fill: #fff1c4;
+  stroke: rgba(2, 20, 29, 0.85);
+  stroke-width: 0.45;
+  stroke-linejoin: round;
+}
 .disc-line {
   fill: none;
   stroke: rgba(255, 241, 207, 0.34);

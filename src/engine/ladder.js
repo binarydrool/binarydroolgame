@@ -8,6 +8,8 @@
 //  fps:   the frame rate aimed for
 // Resolution comes first: every render scale at 'high', then the effect
 // steps at the lowest scale, and 30 fps only as the very last step.
+// (Run 19) One more step before 30 fps: low at perf.lowScale (0.7x), still
+// at the target rate (uniforms and the draw size only, as every other step).
 
 export const LEVELS = ['high', 'medium', 'low']
 
@@ -28,7 +30,9 @@ export function buildLadder(perf, dpr = 1) {
   const last = steps[steps.length - 1].scale
   steps.push({ scale: last, level: 'medium', fps: perf.targetFps })
   steps.push({ scale: last, level: 'low', fps: perf.targetFps })
-  steps.push({ scale: last, level: 'low', fps: perf.fallbackFps })
+  const lowest = perf.lowScale ? fit(perf.lowScale) : last
+  if (lowest < last) steps.push({ scale: lowest, level: 'low', fps: perf.targetFps })
+  steps.push({ scale: Math.min(last, lowest), level: 'low', fps: perf.fallbackFps })
   return steps
 }
 

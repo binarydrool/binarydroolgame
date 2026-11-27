@@ -460,12 +460,59 @@ function drumGeo(x, y, z, faces, labels, R = PG().wheel.radius) {
   const W = PG().wheel
   const half = Math.PI / faces
   const g = [tag(new CylinderGeometry(R, R, W.length, faces, 1, false, -half).translate(x, y, z), PART.patina)]
-  for (const sy of [-1, 1]) g.push(tag(new CylinderGeometry(R * 1.07, R * 1.07, 0.008, faces, 1, false, -half).translate(x, y + sy * (W.length / 2 + 0.004), z), PART.polished))
-  const flat = R * Math.cos(half)
-  for (const [text, slot, dy = 0, h = W.digit, rotZ = 0, dx = 0] of labels) {
-    for (const s of carveText(text, h, h * 0.16, PART.engrave, 0.006)) g.push(s.rotateZ(rotZ).translate(dx, dy, flat + 0.002).rotateY((-slot * TAU) / faces).translate(x, y, z))
-  }
+  for (const sy of [-1, 1]) g.push(tag(new CylinderGeometry(R, R, 0.008, faces, 1, false, -half).translate(x, y + sy * (W.length / 2 + 0.004), z), PART.polished)) // (Run 19: flush, so they turn inside the housing)
+  for (const label of labels) for (const s of drumLabel(faces, R, label)) g.push(s.translate(x, y, z))
   return g
+}
+// One label carved on a drum's face (the drum's middle at 0, not turned): [text, slot, dy, h, rotZ, dx].
+// (Run 19: odometer digits, narrowed (window.condense), so the window shows only the one facing you.)
+export function drumLabel(faces, R, [text, slot, dy = 0, h = PG().wheel.digit, rotZ = 0, dx = 0]) {
+  const flat = R * Math.cos(Math.PI / faces)
+  const narrow = PG().window.condense
+  return carveText(text, h, h * 0.16, PART.engrave, 0.006).map((s) => s.scale(narrow, 1, 1).rotateZ(rotZ).translate(dx, dy, flat + 0.002).rotateY((-slot * TAU) / faces))
+}
+// (Run 19) the step wheels' faces (Choices): each its digit and its arrow
+export const stepLabels = () => {
+  const S = config.choices.stepLabels
+  return STEP_FACES.flatMap(([d, rot], k) => [[d, k, 0, PG().wheel.digit, 0, S.digitX], ['>', k, 0, S.arrow, rot, S.arrowX]])
+}
+// (Run 19) THE ODOMETER WINDOW: every upright drum (the four program
+// machines, the processor, the Workbench: all through programRoll) sits in
+// a brass housing back to the roll's face, its faceplate with ONE window
+// that shows only the digit facing you (a slight glass shine on it: PART.pane
+// draws only its shine). The window's sizes, in the drum's frame (x across,
+// y up, z out of the roll; the plate's back face at z = plate from the axle):
+// { plate, ww, wh (the window), pw, ph (the plate), face (one face's width) }.
+export function drumWindow(faces, R = PG().wheel.radius) {
+  const W = PG().wheel
+  const D = PG().window
+  const face = 2 * R * Math.sin(Math.PI / faces)
+  return { plate: R + D.gap, ww: faces <= 4 ? D.stepWidth : D.width, wh: W.digit + D.over, pw: 2 * R + D.margin, ph: W.length + D.margin, face }
+}
+// The housing round a drum at (x, y, z) (its axle), back to the roll's face at rz.
+function drumHousing(parts, x, y, z, rz, faces, R) {
+  const D = PG().window
+  const H = drumWindow(faces, R)
+  const t = D.plate
+  const zf = z + H.plate
+  const zc = zf + t / 2
+  const side = (H.pw - H.ww) / 2
+  const cap = (H.ph - H.wh) / 2
+  parts.push(box(H.pw, cap, t, x, y + H.wh / 2 + cap / 2, zc, PART.brass))
+  parts.push(box(H.pw, cap, t, x, y - H.wh / 2 - cap / 2, zc, PART.brass))
+  for (const sx of [-1, 1]) parts.push(box(side, H.wh, t, x + sx * (H.ww / 2 + side / 2), y, zc, PART.brass))
+  // its cheeks and caps back to the roll (the drum's other faces hidden)
+  const d = zf - rz
+  for (const sx of [-1, 1]) parts.push(box(t, H.ph, d, x + sx * (H.pw / 2 - t / 2), y, rz + d / 2, PART.brass))
+  for (const sy of [-1, 1]) parts.push(box(H.pw, t, d, x, y + sy * (H.ph / 2 - t / 2), rz + d / 2, PART.patina))
+  // the polished bezel round the window, a little proud, and four rivets
+  const b = D.bezel
+  const zb = zf + t + b / 2
+  for (const sy of [-1, 1]) parts.push(box(H.ww + 2 * b, b, b, x, y + sy * (H.wh / 2 + b / 2), zb, PART.polished))
+  for (const sx of [-1, 1]) parts.push(box(b, H.wh, b, x + sx * (H.ww / 2 + b / 2), y, zb, PART.polished))
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) parts.push(ball(0.0045, x + sx * (H.pw / 2 - 0.009), y + sy * (H.ph / 2 - 0.009), zf + t, PART.polished, 6))
+  // the glass in it: only its shine is drawn (the digit shows through)
+  parts.push(box(H.ww, H.wh, 0.0008, x, y, zf + t * 0.5, PART.pane))
 }
 const HEXES = '0123456789ABCDEF'
 // A hex wheel: piece `piece` turns it (digit d shows when turned d / 16 of the way round); only the
@@ -481,7 +528,7 @@ function punchedWheel(parts, digit, x, y, z) {
 }
 function wheelPin(parts, x, y, z, ch = -1, bit = 0) {
   const W = PG().wheel
-  const py = y + W.length / 2 + 0.016
+  const py = y + drumWindow(16).ph / 2 + 0.012 // (Run 19: on top of its housing)
   const pz = z + W.radius * 0.55
   const g = [rod(V3(x - W.radius * 0.85, py, pz), V3(x + W.radius * 0.85, py, pz), 0.007, PART.polished, 8), ball(0.013, x + W.radius * 0.85, py, pz, PART.brass, 8)]
   parts.push(...(ch >= 0 ? showIf(g, ch, 1, bit) : g))
@@ -490,13 +537,7 @@ function wheelPin(parts, x, y, z, ch = -1, bit = 0) {
 const STEP_FACES = [['1', 0], ['4', -Math.PI / 2], ['C', Math.PI / 2], ['F', Math.PI]]
 function stepWheel(parts, piece, x, y, z) {
   const R = config.choices.stepWheel
-  const W = PG().wheel
-  const labels = []
-  STEP_FACES.forEach(([d, rot], k) => {
-    labels.push([d, k, 0, W.digit, 0, -0.03])
-    labels.push(['>', k, 0, 0.03, rot, 0.035])
-  })
-  parts.push(...asPiece(drumGeo(x, y, z, 4, labels, R), piece, { pivot: [x, y, z], turn: [0, 1, 0] }))
+  parts.push(...asPiece(drumGeo(x, y, z, 4, stepLabels(), R), piece, { pivot: [x, y, z], turn: [0, 1, 0] }))
 }
 
 // THE ROLL. lines: [{ op: { piece, value, step }, arg: { ... } }, ...] (a
@@ -555,6 +596,9 @@ export function programRoll(parts, lay, lines, opt = {}) {
         hexWheel(parts, w.piece, wx, y, R.wz, w.digits)
         if (opt.pins) wheelPin(parts, wx, y, R.wz, SEL_PUNCHED, i)
       }
+      // (Run 19) its housing: one window, only the digit facing you
+      if (w.step) drumHousing(parts, wx, y, R.wz, R.z, 4, config.choices.stepWheel)
+      else drumHousing(parts, wx, y, R.wz, R.z, 16, W.radius)
     }
     // its 8 byte lamps
     for (let j = 0; j < 8; j++) lineLamp(parts, lineChannel(i), lineBit(i, j), R.rowX('lamps') + j * G.row.lampGap, y, z + 0.008, 0.017)
@@ -831,5 +875,94 @@ export function buildGateRing(lay) {
     const a = (k / 24) * TAU
     for (const sy of [-1, 1]) parts.push(ball(R.lip * 0.9, Math.sin(a) * (R.radius + 0.004), y + sy * (R.band / 2 - R.lip * 2.2), Math.cos(a) * (R.radius + 0.004), PART.polished, 6))
   }
+  // (Run 19) its mount: four fluted brass struts up from the collar at the column's foot
+  gateRingMount(parts, lay, y)
   return finish(parts)
+}
+
+// (Run 19) THE RING'S MOUNT, in the world (the Gate's middle, y up from
+// the sand there): each strut { bearing (degrees), foot, top } (meters). The
+// tests check them against the beams and the processor's rods.
+export function gateRingStruts() {
+  const R = config.gateReceiver
+  const M = R.mount
+  const y = BY()
+  return M.bearings.map((b, i) => {
+    const a = (b * Math.PI) / 180
+    const at = (r, h) => ({ x: Math.sin(a) * r, y: h, z: -Math.cos(a) * r })
+    return { i, bearing: b, foot: at(M.foot, M.plinth), top: at(R.radius + R.lip + M.radius + 0.004, y - R.band / 2 - 0.01), cable: i === M.cable }
+  })
+}
+// A fluted rod along y (its flutes: every other side of a 2 × flutes sided cylinder sunk in by flute).
+function fluted(r, len, flutes, depth, part) {
+  const g = new CylinderGeometry(r, r, len, flutes * 2, 1, false)
+  const p = g.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i)
+    const z = p.getZ(i)
+    const rr = Math.hypot(x, z)
+    if (rr < 1e-6) continue
+    const k = Math.round((Math.atan2(x, z) / TAU) * flutes * 2 + flutes * 4) % 2 === 1 ? 1 - depth : 1
+    p.setX(i, x * k)
+    p.setZ(i, z * k)
+  }
+  g.computeVertexNormals()
+  return tag(g, part)
+}
+function gateRingMount(parts, lay, y) {
+  const R = config.gateReceiver
+  const M = R.mount
+  const base = lay.center.y
+  for (const s of gateRingStruts()) {
+    // built in the strut's own frame (the column's axis at x = z = 0, the strut out along +z), then turned to its bearing (and back by the ring's own turn)
+    const g = []
+    const zf = M.foot
+    const zt = Math.hypot(s.top.x, s.top.z)
+    const y0 = M.plinth + 0.05
+    const y1 = s.top.y - base
+    const len = y1 - y0
+    const lean = Math.atan2(zf - zt, len)
+    const zAt = (h) => zf + ((h - y0) / len) * (zt - zf)
+    // its plinth on the sand (carved stone, a brass shoe)
+    g.push(box(0.17, M.plinth, 0.17, 0, M.plinth / 2, zf, PART.stone))
+    g.push(box(0.19, 0.03, 0.19, 0, M.plinth - 0.015, zf, PART.brass))
+    g.push(cyl(0.062, 0.07, 0.05, 0, M.plinth + 0.025, zf, PART.polished, 14))
+    // the fluted strut, a polished collar at each end
+    g.push(fluted(M.radius, len, M.flutes, M.flute, PART.brass).rotateX(-lean).translate(0, (y0 + y1) / 2, (zf + zt) / 2))
+    for (const h of [y0 + 0.02, y1 - 0.03]) g.push(tag(new TorusGeometry(M.radius * 1.12, 0.007, 6, 18).rotateX(Math.PI / 2).translate(0, h, zAt(h)), PART.polished))
+    // a small gear pair on its outer face
+    const gy = M.gearAt
+    const tmp = []
+    gear(tmp, 0, gy, zAt(gy) + M.radius + 0.012, M.gear, 14, 0.018, -1, PART.polished)
+    gear(tmp, 0, gy + M.gear + 0.036, zAt(gy + M.gear) + M.radius + 0.012, 0.044, 9, 0.016, -1, PART.brass)
+    g.push(...tmp)
+    // a turnbuckle: its barrel (a slot through it), hex nuts each end
+    const T = M.turnbuckle
+    const ty = M.turnbuckleAt
+    g.push(cyl(T.radius, T.radius, T.length, 0, ty, zAt(ty), PART.brass, 16))
+    g.push(box(0.026, T.length * 0.62, 0.012, 0, ty, zAt(ty) + T.radius - 0.004, PART.iron))
+    for (const sy of [-1, 1]) g.push(cyl(T.radius * 0.95, T.radius * 0.95, 0.034, 0, ty + sy * (T.length / 2 + 0.017), zAt(ty), PART.polished, 6))
+    // the riveted clamp round the ring where it meets it (a short brass arc over the band, a plate down to the strut)
+    const half = M.clamp / R.radius
+    const rc = R.radius + R.lip + 0.01
+    g.push(tag(new CylinderGeometry(rc, rc, R.band + 0.06, 8, 1, true, -half, 2 * half).translate(0, y, 0), PART.brass))
+    g.push(tag(new CylinderGeometry(rc + 0.006, rc + 0.006, 0.012, 8, 1, true, -half, 2 * half).translate(0, y + R.band / 2 + 0.024, 0), PART.polished))
+    g.push(tag(new CylinderGeometry(rc + 0.006, rc + 0.006, 0.012, 8, 1, true, -half, 2 * half).translate(0, y - R.band / 2 - 0.024, 0), PART.polished))
+    for (const ax of [-1, 1]) for (const sy of [-1, 1]) {
+      const a = ax * half * 0.7
+      g.push(ball(0.008, Math.sin(a) * (rc + 0.004), y + sy * (R.band / 2 + 0.008), Math.cos(a) * (rc + 0.004), PART.polished, 6))
+    }
+    g.push(box(0.07, 0.09, 0.012, 0, y1 - 0.02, zt + 0.004, PART.brass))
+    // a thin cable runs up one strut to the ring, clipped on
+    if (s.cable) {
+      const cx = M.radius + 0.022
+      g.push(rod(V3(cx, 0.02, zf + 0.09), V3(cx, y0, zf + 0.012), 0.007, PART.iron, 6))
+      g.push(rod(V3(cx, y0, zf + 0.012), V3(cx, y - R.band / 2 - 0.03, zt + 0.012), 0.007, PART.iron, 6))
+      for (let h = y0 + 0.3; h < y1 - 0.2; h += 0.45) g.push(tag(new TorusGeometry(0.014, 0.004, 4, 10).rotateX(Math.PI / 2).translate(cx, h, zAt(h) + 0.012), PART.polished))
+    }
+    // turned to its bearing (the strut's +z out along it), and back by the ring's turn (its mesh turns by lay.turn)
+    const rot = Math.PI - (s.bearing * Math.PI) / 180 - lay.turn
+    for (const q of g) q.rotateY(rot)
+    parts.push(...g)
+  }
 }

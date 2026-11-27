@@ -29,7 +29,18 @@
       "Bash(grep:*)",
       "Bash(head:*)",
       "Bash(tail:*)",
-      "Bash(wc:*)"
+      "Bash(wc:*)",
+      "Bash(sed:*)",
+      "Bash(find:*)",
+      "Bash(sort:*)",
+      "Bash(diff:*)",
+      "Bash(uniq:*)",
+      "Bash(awk:*)",
+      "Bash(git branch:*)",
+      "Bash(git stash list)",
+      "Bash(ps:*)",
+      "Bash(pgrep:*)",
+      "Bash(du:*)"
     ],
     "deny": [
       "Bash(git push:*)",

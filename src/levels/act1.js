@@ -52,6 +52,7 @@ export function createMachine(spine = makeSpine()) {
     red: 0.5, // how red the machine is (0..1)
     dt: 0.5, // this frame's step (seconds): set it, then stepMachine(m)
     end: '', // where the beam ends (for ?perf)
+    reaimed: 0, // (Run 19) times a locked loop was found not coming home and set back to its aimed settings (for ?perf: should stay 0)
     devFire: false, // ?dev: the dev panel fires the laser whatever the progress says
   }
   m.red = 0
@@ -107,6 +108,9 @@ export function stepMachine(m) {
     m.rang = hits & ~m.hits
     m.hits = hits
     m.end = tr.end ? tr.end.id : 'the disc edge'
+    // (Run 19) a locked loop always comes home: if anything set it off its
+    // aimed settings, they go back (traced again next frame)
+    if (m.locked && (hits & HIT_HOME) === 0 && setSettings(m, AIMED, true)) m.reaimed++
   } else m.rang = 0
   const home = (m.hits & HIT_HOME) !== 0
   const r = stepLoop(m.loop, m.dt, home)
@@ -126,7 +130,7 @@ export function stepMachine(m) {
 export function syncMachine(m, p) {
   const a = p.act1
   m.locked = a.loop
-  setSettings(m, a, true)
+  setSettings(m, a.loop ? AIMED : a, true) // (Run 19: a locked loop is always aimed, whatever the save says)
   setLaser(m, a.laser || m.devFire === true)
   if (a.loop) m.red = 1
 }

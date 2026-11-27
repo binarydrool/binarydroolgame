@@ -19,10 +19,11 @@ test('the ladder lowers the resolution first, then the effects, and 30 fps comes
     '0.85x high@60',
     '0.85x medium@60',
     '0.85x low@60',
-    '0.85x low@30',
+    '0.7x low@60',
+    '0.7x low@30',
   ])
   // never above the screen's own pixel ratio: a plain screen skips 1.5x and 1.25x
-  assert.deepEqual(names(buildLadder(auto, 1)), ['1x high@60', '0.85x high@60', '0.85x medium@60', '0.85x low@60', '0.85x low@30'])
+  assert.deepEqual(names(buildLadder(auto, 1)), ['1x high@60', '0.85x high@60', '0.85x medium@60', '0.85x low@60', '0.7x low@60', '0.7x low@30'])
   for (const dpr of [1, 1.25, 1.5, 2, 3]) {
     const l = buildLadder(auto, dpr)
     for (let i = 1; i < l.length; i++) {
@@ -30,7 +31,8 @@ test('the ladder lowers the resolution first, then the effects, and 30 fps comes
       const b = l[i]
       // each step draws fewer pixels, or cuts effects at the same pixels, or (last) halves the rate
       assert.ok(b.scale < a.scale || (b.scale === a.scale && (b.level !== a.level || b.fps < a.fps)))
-      if (b.level !== 'high') assert.equal(b.scale, l.findLast((s) => s.level === 'high').scale, 'effects are cut only at the lowest resolution')
+      // (Run 19: low then goes down once more, to performance.lowScale, before 30 fps)
+      if (b.level !== 'high' && !(a.level === 'low' && b.level === 'low')) assert.equal(b.scale, l.findLast((s) => s.level === 'high').scale, 'effects are cut only at the lowest resolution')
       assert.ok(b.scale <= dpr + 1e-9)
     }
     assert.equal(l.at(-1).fps, P.fallbackFps)

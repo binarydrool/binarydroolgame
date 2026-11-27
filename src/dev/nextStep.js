@@ -5,7 +5,7 @@ import { opensOf } from '../progress/progress.js'
 import { getProgress, unveil, updateProgress, veil } from '../progress/store.js'
 import { machine, syncMachine } from '../levels/act1.js'
 import { branchMachine, branchOn, finishBranch, syncBranch } from '../levels/act2.js'
-import { finalShot, finaleMachine, shotOn, snapWon, startShot } from '../levels/finale.js'
+import { finalShot, finaleMachine, jarReading, shotOn, snapWon, startShot } from '../levels/finale.js'
 import { BRANCH_IDS } from '../beam/branch.js'
 import { sandAt } from '../world/drifts.js'
 import { allObstacles } from '../sectors/obstacles.js'
@@ -57,9 +57,12 @@ export function doNextStep() {
     syncBranch(branchMachine, p)
     finishBranch(branchMachine)
   } else if (step.view === 'note') {
-    // the cube open and the jar on the sand at once, then its note's close view
+    // the cube open and the jar on the sand at once, then its note's close
+    // view, wherever you stand (Run 19: straight from levels/finale.js, so
+    // it never waits on the scene)
     snapWon(finaleMachine)
-    live.openNote?.()
+    setReading(jarReading(performance.now()))
+    if (typeof document !== 'undefined' && document.pointerLockElement) document.exitPointerLock?.()
   }
   note('dev: next step', performance.now() - t0)
   return step

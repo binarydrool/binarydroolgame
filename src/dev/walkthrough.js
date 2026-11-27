@@ -81,7 +81,7 @@ export const STEPS = [
   // (walked into: its hologram turns solid, as when you walk in)
   { name: 'The processor', machine: once(processorLayout), done: (p) => p.gate.ran, solve: (p) => solveProcessor(makeSolid(p, GATE_ID)) },
   { name: 'The word goes up', machine: JAR, done: (p) => p.gate.won, solve: winGate, view: 'note' },
-  { name: 'The final shot', machine: JAR, done: (p) => p.gate.shot, solve: (p) => setGate(p, { shot: true }), view: 'shot' },
+  { name: 'The final shot', does: 'close the note', machine: JAR, done: (p) => p.gate.shot, solve: (p) => setGate(p, { shot: true }), view: 'shot' },
   { name: 'The Run Stone', machine: once(() => runStoneLayout()), done: (p) => p.power.run, solve: unlockRun },
   { name: 'The Wing Stone', machine: once(() => wingStoneLayout()), done: (p) => p.power.fly, solve: unlockFly },
 ].map((s, i) => ({ n: i + 1, key: null, view: '', ...s }))
@@ -90,9 +90,9 @@ export const STEPS = [
 export function nextStep(p) {
   return STEPS.find((s) => !s.done(p)) ?? null
 }
-// The panel's label for it.
+// The panel's label for it (Run 19: with what to do, where it isn't plain: "The final shot: close the note").
 export function stepLabel(s) {
-  return s ? `step ${s.n} of ${STEPS.length}: ${s.name}` : 'all done'
+  return s ? `step ${s.n} of ${STEPS.length}: ${s.name}${s.does ? `: ${s.does}` : ''}` : 'all done'
 }
 
 // A world point in a machine's own frame (the inverse of its toWorld).

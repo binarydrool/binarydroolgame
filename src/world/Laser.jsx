@@ -190,6 +190,7 @@ export default function Laser({ progress, water }) {
     L.on = m.on
     L.held = m.loop.held
     L.locked = m.locked
+    L.reaimed = m.reaimed
     const sp = particleFx.spark
     // the branch (Run 10): it grows, lands, and lights its own end
     stepTheBranch(branchMachine, dt, geo, br.current, glow2Ref.current, glow2Mat, state.clock.elapsedTime)

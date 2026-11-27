@@ -80,6 +80,7 @@ export const pace = {
   stalls: 0, // single long stalls left out of the judging, in total
   gpu: '', // the GPU name the browser reports (gpu.js)
   gpuKind: 'unknown',
+  webglRenderer: '', // (Run 19) the game's own WebGL context's UNMASKED_RENDERER_WEBGL (World.jsx), if the browser gives it: which GPU really draws
   drawW: 0, // the world's real drawn size in pixels (World.jsx)
   drawH: 0,
   fps: 0, // drawn frames per second, last second

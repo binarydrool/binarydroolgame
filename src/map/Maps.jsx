@@ -4,6 +4,8 @@ import { onFrame } from '../engine/loop.js'
 import { live } from '../engine/live.js'
 import { DISC, MAP_R, mapArrowDegrees, mapPoint, mapScale, wedgePath, worldToMap } from '../sectors/geometry.js'
 import BigMap from './BigMap.jsx'
+import { getProgress } from '../progress/store.js'
+import { finaleCue, finaleMachine } from '../levels/finale.js'
 
 // THE MAPS: a round UN-emblem style map of the disc, north up (north is
 // straight ahead of where you land). The 33 sectors, the Gate in the middle,
@@ -46,6 +48,9 @@ function usePlayerMarker(svgRef, markerRef) {
       markerRef.current?.setAttribute('transform', `translate(${p.x.toFixed(2)} ${p.y.toFixed(2)}) rotate(${mapArrowDegrees(live.yaw).toFixed(1)})`)
       const pulse = 0.5 + 0.5 * Math.sin((now / 1000) * pulseW)
       svgRef.current?.style.setProperty('--pulse', pulse.toFixed(3))
+      // (Run 19) the finale's cue, no words: the Gate pulses once the processor is solved (until the cube opens), the jar's mark shows once it lands (until its note is read)
+      const cue = finaleCue(getProgress().gate, finaleMachine)
+      if (svgRef.current && svgRef.current.dataset.cue !== cue) svgRef.current.dataset.cue = cue
     }
     update(performance.now())
     return onFrame(update)
@@ -70,6 +75,8 @@ function Disc({ sectors }) {
     return out
   }, [])
   const north = mapPoint(0, MAP_R + 4.2)
+  const jar = worldToMap(config.finale.jar.at[0], config.finale.jar.at[1])
+  const js = config.finale.cue.mapJar
 
   return (
     <svg ref={svg} className="disc" viewBox={`${-VIEW} ${-VIEW} ${VIEW * 2} ${VIEW * 2}`} aria-hidden="true">
@@ -101,6 +108,11 @@ function Disc({ sectors }) {
       {spokes.map(([a, b], i) => (
         <line key={i} className="disc-line" x1={a.x} y1={a.y} x2={b.x} y2={b.y} />
       ))}
+      <circle className="gate-cue" r={DISC.gateR * mapScale + 1.2} />
+      <g className="jar-mark" transform={`translate(${jar.x.toFixed(2)} ${jar.y.toFixed(2)})`}>
+        <circle className="jar-glow" r={js * 1.1} />
+        <path className="jar-body" d={`M ${-js * 0.34} ${-js * 0.5} h ${js * 0.68} v ${js * 0.12} h ${-js * 0.08} c ${js * 0.26} ${js * 0.1} ${js * 0.26} ${js * 0.2} ${js * 0.2} ${js * 0.5} v ${js * 0.32} h ${-js * 0.92} v ${-js * 0.32} c ${-js * 0.06} ${-js * 0.3} ${-js * 0.06} ${-js * 0.4} ${js * 0.2} ${-js * 0.5} h ${-js * 0.08} Z`} />
+      </g>
       <text className="disc-north" x={north.x} y={north.y}>
         N
       </text>
