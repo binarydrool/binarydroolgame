@@ -8,7 +8,9 @@ import { addCodex, fillCradle, finishLayer, opensOf, replayFinale, setAct1, solv
 import { runStoneLayout, wingStoneLayout } from './levels/powerLayout.js'
 import config from './game.config.js'
 import { GATE_ID } from './sectors/geometry.js'
-import { getProgress, resetProgress, unveil, updateProgress, veil } from './progress/store.js'
+import { getProgress, resetProgress, unveil, updateProgress, useProgress, veil } from './progress/store.js'
+import { nextStep, stepLabel } from './dev/walkthrough.js'
+import { doNextStep } from './dev/nextStep.js'
 import { branchMachine, branchOn, keyOfSector, skipToAct2, skipToAct4, skipToAct4End, skipToAct5, skipToGate, skipToRing2, solveLevel } from './levels/act2.js'
 
 // ?dev only (on by default locally): a small panel to test with.
@@ -49,13 +51,21 @@ import { branchMachine, branchOn, keyOfSector, skipToAct2, skipToAct4, skipToAct
 //  its mirror turns, or its door opens, and the branch reaches on to the
 //  next sector; Run 15: in the Gate's area it solves the processor, and at
 //  the Pulley, once the cradle shows, it sets every gem it lacks)
-// Clicking either map drops you on the exact spot under the click, facing
-// north (sectors/jump.js). Esc frees the mouse to click it.
+//  next step (Run 17): the whole game one click at a time (dev/walkthrough.js:
+//    TEST_GUIDE.md section 3's 38 steps, then the Run Stone and the Wing
+//    Stone): the first step the saved progress hasn't done, solved with its
+//    real answer, standing you in front of its machine, facing it; its
+//    label names the step the next click does ("all done" after the 40th)
+// (Run 17) A click on the corner map opens the full map; a click on the
+// full map drops you on the exact spot under it, facing north
+// (sectors/jump.js). Esc frees the mouse to click it.
 const NAME = { [SPINE_IDS.switchboard]: 'switchboard', [SPINE_IDS.A]: 'A', [SPINE_IDS.B]: 'B', [SPINE_IDS.C]: 'C' }
 
 export default function DevPanel({ sectors }) {
   const [laser, setLaserShown] = useState(machine.devFire)
   const [aim, setAim] = useState(false)
+  const progress = useProgress() // (Run 17: the next step's label follows the real progress: a reset, a skip, a solve)
+  const next = nextStep(progress)
   const solveHere = () => {
     // (Run 16) beside a power up's stone: that stone
     const near = (lay) => Math.hypot(live.x - lay.center.x, live.z - lay.center.z) < config.dev.stoneReach
@@ -137,6 +147,10 @@ export default function DevPanel({ sectors }) {
   return (
     <div className="dev-panel" onPointerDown={(e) => e.stopPropagation()}>
       <b>dev</b>
+      <button type="button" className="dev-next" onClick={doNextStep} disabled={!next}>
+        next step
+      </button>
+      <span className="dev-step">{stepLabel(next)}</span>
       <button type="button" onClick={() => (unveil(), resetProgress())}>
         reset progress
       </button>
@@ -179,7 +193,7 @@ export default function DevPanel({ sectors }) {
       <button type="button" onClick={aimMirrors}>
         {aim ? 'mirrors back to start' : 'aim the mirrors'}
       </button>
-      <span>click a map to jump to that exact spot (facing north)</span>
+      <span>click the full map (M) to jump to that exact spot (facing north)</span>
     </div>
   )
 }

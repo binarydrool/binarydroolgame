@@ -139,16 +139,18 @@ export default function Finale({ progress, water }) {
   // Its close view closed (the first time): the final shot.
   useEffect(() => {
     const s = st.current
+    const openNote = () => {
+      const V = F.view
+      const cam = jf.toWorld(V.x, V.distance)
+      const y0 = groundAt(F.jar.at[0], F.jar.at[1])
+      setReading({ x: cam.x, y: y0 + V.height, z: cam.z, lookX: F.jar.at[0], lookY: y0 + V.lookHeight, lookZ: F.jar.at[1], free: true, owner: JAR_OWNER, hint: JAR_HINT, seconds: V.seconds, since: performance.now() })
+      if (document.pointerLockElement) document.exitPointerLock?.()
+    }
+    live.openNote = openNote // (Run 17: ?dev's "next step" button opens it too)
     const off = addUsable({
       object: jarAimRef.current,
       enabled: () => f.landed && !live.reading && !shotOn(finalShot),
-      use: () => {
-        const V = F.view
-        const cam = jf.toWorld(V.x, V.distance)
-        const y0 = groundAt(F.jar.at[0], F.jar.at[1])
-        setReading({ x: cam.x, y: y0 + V.height, z: cam.z, lookX: F.jar.at[0], lookY: y0 + V.lookHeight, lookZ: F.jar.at[1], free: true, owner: JAR_OWNER, hint: JAR_HINT, seconds: V.seconds, since: performance.now() })
-        if (document.pointerLockElement) document.exitPointerLock?.()
-      },
+      use: openNote,
       hover: () => {},
     })
     const off2 = onReading((r) => {
@@ -159,6 +161,7 @@ export default function Finale({ progress, water }) {
     return () => {
       off()
       off2()
+      if (live.openNote === openNote) live.openNote = null
       if (live.reading?.owner === JAR_OWNER) setReading(null)
     }
   }, [f, F, jf, camera])

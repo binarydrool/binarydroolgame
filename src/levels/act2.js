@@ -265,6 +265,26 @@ export function stepBranch(m) {
   return 0
 }
 
+// (Run 17, ?dev's "next step" button) The branch as it is about to be, at
+// once: every solved stop's mirror turned (or its door open), the prism
+// up, the beam grown all the way to its end. Its next frame (stepBranch)
+// then lands on that receiver as usual: the sector's veil lifts, the
+// landing cue and the chime. A click's work, never a frame's.
+export function finishBranch(m) {
+  for (let i = 0; i < STOPS.length; i++) {
+    if (m.want[i] !== 1) continue
+    m.turn[i] = 1
+    if (m.open[i] !== 1) {
+      m.open[i] = 1
+      m.version++
+    }
+  }
+  if (!m.lit) return
+  m.prism = 1
+  retrace(m)
+  m.shown = m.total
+}
+
 // The sector a stop sits in (STOPS index → sector id).
 export const sectorOfStop = (i) => BRANCH_IDS[STOPS[i]]
 

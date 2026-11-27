@@ -161,14 +161,14 @@ export default function Player({ onLock }) {
     const cam = state.camera
     // walking, in your eyes
     const m = me.current
-    // ?dev: a jump from the map (App.jsx), facing north
+    // ?dev: a jump from the map (App.jsx), facing north; (Run 17) the "next step" button's, facing its machine (its own pitch, degrees)
     if (live.teleport) {
       const j = live.teleport
       live.teleport = null
       m.x = j.x
       m.z = j.z
       m.yaw = j.yaw
-      m.pitch = (P.startPitch ?? 0) * DEG
+      m.pitch = (j.pitch ?? P.startPitch ?? 0) * DEG
       walker.x = j.x
       walker.z = j.z
       walker.vx = 0

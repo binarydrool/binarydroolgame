@@ -1453,6 +1453,13 @@ const config = {
   dev: {
     jumpClearance: 0.45, // a map jump lands you exactly under the click, but at least this far from a machine, the Gate column or the wall (meters)
     stoneReach: 6, // "solve this sector" solves a power up's stone when you stand this near it (meters)
+    // (Run 17) the "next step" button (src/dev/walkthrough.js): where it stands you, in front of the step's machine, facing it
+    walk: {
+      standOut: 3.0, // you stand at least this far out from the machine's middle, on its front side (meters)
+      standGap: 1.2, // ...and at least this far in front of the front-most part in your way (meters)
+      strip: 0.55, // a part is "in your way" when it comes this near the line from you to the machine's middle (meters, to either side)
+      pitch: -8, // where you look once there (degrees: − is a little down, at the machine's middle)
+    },
   },
 
   // ── SAVING ──────────────────────────────────────────────────────────
@@ -1471,6 +1478,29 @@ const config = {
     fullMaxSize: 760, // ...but never more than this (pixels)
     key: 'm', // opens and closes the full map (Esc closes it too)
     gems: 7, // gems needed to lift the pulley (shown as 0 / 7 for now)
+    // (Run 17) THE BIG MAP (the full map, one canvas): zoom, pan, the dev crosshair, its look
+    big: {
+      room: 9, // room round the disc's edge at zoom 1 (meters), for the rim and the N
+      zoomMax: 8, // the most it zooms in (1 = the whole disc)
+      wheelZoom: 0.0016, // a wheel's scroll zooms by e^(this × pixels scrolled)
+      dragPixels: 5, // a press that moves farther than this (CSS pixels) is a pan, never a click
+      hz: 15, // it redraws at most this often for your dot and the pulse (times a second; a pan, a zoom or the crosshair redraw on the next frame)
+      labelPx: 11, // a sector name's size at zoom 1 (CSS pixels)...
+      labelGrow: 0.45, // ...growing by this share of the zoom past 1 (so names stay readable but never huge)
+      lineWidth: 1, // the ring circles and slice lines (CSS pixels)
+      machineFill: 'rgba(185, 138, 62, 0.55)', // a machine's footprint: dark brass...
+      machineEdge: '#f0cf86', // ...with a pale brass edge
+      machineFront: '#fff1c4', // the short tick on its front side (the way you face it)
+      extraFill: 'rgba(159, 230, 255, 0.4)', // the Gate's own pieces, both relay masts, both stones and the prism: sea-glass
+      extraEdge: '#9fe6ff',
+      columnFill: '#fff1c4', // the Gate column
+      loopColor: 'rgba(255, 70, 50, 0.95)', // the held loop's legs (as they are live)
+      branchColor: 'rgba(255, 150, 90, 0.95)', // the branch's legs (as far as it has grown)
+      beamWidth: 2, // their line (CSS pixels)
+      youSize: 9, // your arrow's length (CSS pixels)
+      crosshair: 'rgba(255, 241, 207, 0.55)', // the dev crosshair's thin lines
+      readoutFont: '12px ui-monospace, Menlo, monospace', // its world x and z readout
+    },
   },
 }
 

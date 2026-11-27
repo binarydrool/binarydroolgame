@@ -15,7 +15,8 @@ export const live = {
   near: null, // { full: [ids], cheap: [ids] }: the sectors near you (World → SectorLod, 4 times a second)
   started: false, // the black has begun to fade: you are in the world (App.jsx); walking and using things wait for it
   landing: { x: 0, z: 10 }, // where you start (Player.jsx), for ?dev's jump to the Gate
-  teleport: null, // ?dev: { x, z, yaw } — Player.jsx moves you there on its next frame
+  teleport: null, // ?dev: { x, z, yaw, pitch? (degrees) } — Player.jsx moves you there on its next frame
+  openNote: null, // (Run 17) opens the jar's note's close view (world/Finale.jsx sets it; ?dev's "next step" button calls it)
   blockers: [], // upright posts you can't walk through: { x, z, r, h } (meters)
   // the laser, for ?perf (world/Laser.jsx writes it from Act 1's machine,
   // levels/act1.js): on, where it ends, how long the loop has been held

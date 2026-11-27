@@ -162,6 +162,21 @@ body,
   opacity: 0.6;
   max-width: 170px;
 }
+/* (Run 17) the next step button and its label */
+.dev-panel .dev-next {
+  border-color: rgba(255, 210, 122, 0.85);
+  background: rgba(255, 210, 122, 0.22);
+  font-weight: 600;
+}
+.dev-panel .dev-next:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.dev-panel .dev-step {
+  opacity: 0.9;
+  color: var(--gold-pale, #fff1cf);
+  margin-bottom: 4px;
+}
 .legend-map.is-dev {
   pointer-events: auto;
 }
