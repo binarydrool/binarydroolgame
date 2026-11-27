@@ -212,7 +212,8 @@ export function addressesLayout(center, toward, from) {
 export function relayAt([x, z], toward) {
   const f = frameToward({ x, z }, toward)
   const p = { x, z, y: groundAt(x, z) }
-  return { turn: f.turn, toWorld: f.toWorld, center: p, mirror: { x, z, y: p.y, lx: 0, lz: 0, ly: config.branch.height }, foot: [p], blockers: [{ x, z, r: 0.4 }] }
+  // (Run 18) its mirror at the branch's height over the pads' level (0), whatever the hills do under its mast (the mast stands on the sand, p.y)
+  return { turn: f.turn, toWorld: f.toWorld, center: p, mirror: { x, z, y: 0, lx: 0, lz: 0, ly: config.branch.height }, foot: [p], blockers: [{ x, z, r: 0.4 }] }
 }
 
 // A PROGRAM MACHINE (Instructions, Loops, Choices, The Broken Program):

@@ -2,6 +2,7 @@ import config from '../game.config.js'
 import { DISC } from '../sectors/geometry.js'
 import { freeSpot } from '../sectors/jump.js'
 import { middleOfSector } from '../beam/branch.js'
+import { GROUND_MAX } from '../world/ground.js'
 
 // HOW YOU MOVE (Run 16), in plain JavaScript (no three.js, no React):
 // Player.jsx runs it every frame, the Node tests run it 10,000 times (no
@@ -55,10 +56,10 @@ function pushOut(m, b) {
 
 // The highest your feet may be here (meters over the sand): the ceiling,
 // and never so high your eyes come within shot.domeClear of the dome (the
-// sand's mounds are never taller than world.sand.dunes).
+// sand is never taller than GROUND_MAX: Run 18's hills, and the drifts).
 const COLUMN = { x: 0, z: 0, r: config.world.gate.radius + config.player.gateClearance }
 const DOME_R2 = config.world.dome.radius ** 2
-const DOME_KEEP = config.shot.domeClear + config.player.eyeHeight + config.world.sand.dunes
+const DOME_KEEP = config.shot.domeClear + config.player.eyeHeight + GROUND_MAX + config.contact.drift.column
 export function ceilingAt(x, z) {
   const dome = Math.sqrt(Math.max(0, DOME_R2 - x * x - z * z)) - DOME_KEEP
   return Math.max(0, Math.min(config.player.fly.ceiling, dome))

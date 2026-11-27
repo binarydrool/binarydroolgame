@@ -3,6 +3,7 @@ import config from '../game.config.js'
 import { onFrame } from '../engine/loop.js'
 import { note } from '../engine/busy.js'
 import { createMapState, drawMap, panBy, setMouse, setSectors, setSize, tickMap, toWorld, zoomAt } from './bigMap.js'
+import './mapLayers.js' // (Run 18) the hills and the elements layers
 
 // THE BIG MAP's canvas (Run 17; its math and drawing: bigMap.js). ONE
 // canvas, drawn on the frame loop's beat only when something changed.

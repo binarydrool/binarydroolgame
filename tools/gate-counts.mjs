@@ -24,6 +24,8 @@ export { makeGateKit } from '${ROOT}/src/world/gateKits.js'
 export { buildGateRing } from '${ROOT}/src/world/act5Parts.js'
 export { ruinsGeometry, rocksGeometry, grassGeometry } from '${ROOT}/src/world/Furniture.jsx'
 export { obelisk } from '${ROOT}/src/world/Crystals.jsx'
+export { PROP_SHAPES } from '${ROOT}/src/world/Props.jsx'
+export { buildRabbit, buildJester } from '${ROOT}/src/world/critterParts.js'
 export { crystalPlan } from '${ROOT}/src/world/crystals.js'
 export { FURNITURE } from '${ROOT}/src/world/furniture.js'
 export { allBeamLegs } from '${ROOT}/src/beam/legs.js'
@@ -157,5 +159,21 @@ const views = [view('facing north', 0), view('facing south', 180), view('facing 
 console.log('\nper draw (facing north, after):\n  ' + views[0].after.rows.join('\n  '))
 const fineAll = ['processor', 'workbench'].map((k) => `${k}: ${verts(kits[k].geo)} v, ${fineTris(kits[k].geo)} of ${tris(kits[k].geo)} triangles fine`)
 console.log('\nthe fine parts (dropped past ' + config.gateLod.fine + ' m):\n  ' + fineAll.join('\n  '))
-if (props) console.log('\nprops within 70 m of the landing spot: ' + props.counts(0, config.player.startDistance))
+if (props) {
+  console.log('\nprops within 70 m of the landing spot: ' + props.counts(0, config.player.startDistance))
+  // Run 18's new draws at the landing spot: the props there (each kind one draw), the rabbit, the jester
+  const R2 = config.elements.range ** 2
+  const near = Object.values(props.kinds).map((k) => ({ name: k.name, n: k.list.filter((p) => p.x * p.x + (p.z - config.player.startDistance) ** 2 < R2).length })).filter((k) => k.n > 0)
+  let v = 0
+  const rows = []
+  for (const k of near) {
+    const S = M.PROP_SHAPES[k.name]
+    const per = S ? verts(S.make()) : 18
+    v += per * k.n
+    rows.push(`${k.name}: ${k.n} × ${per} v`)
+  }
+  const rv = verts(M.buildRabbit())
+  const jv = verts(M.buildJester())
+  console.log(`Run 18's new draws there: ${near.length + 2} (${rows.join(', ')}; the rabbit ${rv} v; the jester ${jv} v): ${(v + rv + jv).toLocaleString()} vertices`)
+}
 fs.rmSync(OUT, { recursive: true, force: true })

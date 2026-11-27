@@ -10,7 +10,7 @@ import { GATE_ID } from '../sectors/geometry.js'
 import { makeSolid } from '../progress/progress.js'
 import { updateProgress } from '../progress/store.js'
 import { processorShape } from '../levels/shapes.js'
-import { pieceMaterial } from './switchboardMaterials.js'
+import { groundContact, pieceMaterial } from './switchboardMaterials.js'
 import { holoMaterial } from './materials.js'
 import { shapeGeometry } from './Holograms.jsx'
 import { makeGateKit } from './gateKits.js'
@@ -64,6 +64,7 @@ export default function FinaleScene({ which, progress, veiled, water }) {
     m.uniforms.uLamp.value.set(kit.lit[0]).multiplyScalar(kit.lit[1])
     m.uniforms.uEngrave.value.set(config.carve).multiplyScalar(config.machine.engraveGlow)
     if (LOD.has(which)) m.uniforms.uFine.value[0] = config.gateLod.fine // (Run 18) its lamps and carved digits only near
+    groundContact(m, kit.origin.y, true, kit.lit[0]) // (Run 18) its contact with the sand, the jester's band in its lamps' colour
     return m
   }, [water, kit, which])
   // the processor's hologram (its real shape), rising at the Gate's foot

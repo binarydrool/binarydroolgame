@@ -38,12 +38,16 @@ import Interact from './Interact.jsx'
 import Particles from './Particles.jsx'
 import Crystals from './Crystals.jsx'
 import Furniture from './Furniture.jsx'
+import Props, { propsWarmUp } from './Props.jsx'
+import Critters from './Critters.jsx'
+import { elementEmitters, propPlan } from './props.js'
 import { crystalPlan } from './crystals.js'
 import { FURNITURE } from './furniture.js'
 import { ambientEmitters } from './ambient.js'
-import { addEmitters } from './particles.js'
+import { KIND, addEmitters, makeEmitter } from './particles.js'
 import { allBeamLegs } from '../beam/legs.js'
-import { lanterns, stepLights } from './lights.js'
+import { LIGHT_UNIFORMS, lanterns, stepLights } from './lights.js'
+import { contact, setClusters, stepContact } from './drifts.js'
 import { note } from '../engine/busy.js'
 import { beamMaterial, holoMaterial, shared, solidMaterial } from './materials.js'
 import { switchboardWarmUp } from './switchboardMaterials.js'
@@ -109,9 +113,14 @@ function Scene({ quality, sectors, progress, veiled, compiled, onCompiled, onRea
   // the crystals' places (and the clusters the motes rise over), once: the sectors never move; out of every beam's legs (Act 1's and the branch's)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const plan = useMemo(() => crystalPlan(sectors, allBeamLegs()), [])
+  // (Run 18) the crystal clusters' soft dark spots on the sand (drifts.js)
+  useState(() => setClusters(plan.clusters))
   // every sector's ambient life (wisps, bubbles, motes), registered once
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => addEmitters(ambientEmitters(sectors, plan.clusters, FURNITURE.ruins)), [])
+  // (Run 18) the four elements' life (current motes, silt, vent bubbles, heat shimmer and sparks), registered once
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => addEmitters(elementEmitters(propPlan(plan.clusters)).map((e) => makeEmitter({ ...e, kind: KIND[e.kind] }))), [])
   // the quality ladder's texture detail (a uniform: no recompile)
   useEffect(() => setTextureDetail(quality.texBias ?? 0), [quality.texBias])
   return (
@@ -126,6 +135,8 @@ function Scene({ quality, sectors, progress, veiled, compiled, onCompiled, onRea
       <Bits quality={quality} water={water} />
       <Crystals quality={quality} water={water} plan={plan} />
       <Furniture quality={quality} water={water} />
+      <Props quality={quality} water={water} clusters={plan.clusters} />
+      <Critters water={water} />
       <SwitchboardScene sector={byId(SPINE_IDS.switchboard)} sectors={sectors} progress={progress} veiled={veiled} water={water} />
       <PulleyScene sector={byId(SPINE_IDS.A)} progress={progress} veiled={veiled} water={water} />
       <TurntableScene sector={byId(SPINE_IDS.B)} which="B" progress={progress} veiled={veiled} water={water} />
@@ -204,7 +215,7 @@ function WarmUp({ water, compiled, onCompiled }) {
   const camera = useThree((s) => s.camera)
   const group = useRef()
   const box = useMemo(() => new BoxGeometry(0.2, 0.2, 0.2), [])
-  const mats = useMemo(() => [holoMaterial(water, '#ffffff'), solidMaterial(water, '#ffffff'), beamMaterial(water, 0, '#ffffff', 1, 1, 1), laserMaterial(water), mirrorMaterial(water), noteMaterial(water), ...switchboardWarmUp(water)], [water])
+  const mats = useMemo(() => [holoMaterial(water, '#ffffff'), solidMaterial(water, '#ffffff'), beamMaterial(water, 0, '#ffffff', 1, 1, 1), laserMaterial(water), mirrorMaterial(water), noteMaterial(water), ...propsWarmUp(water), ...switchboardWarmUp(water)], [water])
   useEffect(() => {
     let gone = false
     const finish = () => {
@@ -240,12 +251,18 @@ function WarmUp({ water, compiled, onCompiled }) {
 // The fixed lights (lights.js): every frame the nearest lit lanterns go
 // into the shaders' few light slots, flickering (never a changing light count).
 function Lights() {
-  useFrame((state) => {
+  useFrame((state, dt) => {
     const t0 = performance.now()
     lanterns.now = state.clock.elapsedTime
+    LIGHT_UNIFORMS.uWorldTime.value = state.clock.elapsedTime
     lanterns.camX = state.camera.position.x
     lanterns.camZ = state.camera.position.z
     stepLights(lanterns)
+    // (Run 18) the nearest footprints into the sand's slots (the drifts, the contact shadows)
+    contact.camX = lanterns.camX
+    contact.camZ = lanterns.camZ
+    contact.dt = dt
+    stepContact(contact)
     note('world: lights', performance.now() - t0)
   })
   return null

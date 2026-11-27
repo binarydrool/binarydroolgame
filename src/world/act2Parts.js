@@ -1,4 +1,4 @@
-import { BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, SphereGeometry, TorusGeometry, Vector3 } from 'three'
+import { BoxGeometry, BufferAttribute, BufferGeometry, ConeGeometry, CylinderGeometry, SphereGeometry, TorusGeometry, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import config from '../game.config.js'
 import { PART, tag } from './switchboardParts.js'
@@ -631,6 +631,44 @@ export function buildWords(lay, openAngle) {
 // ── LESSON 8, RING LOCK L ───────────────────────────────────────────────
 // piece 0 the letter wheel, 1..4 the bolts, 5 the mirror.
 export const LOCK_MIRROR = 5
+// (Run 18) THE JESTER'S MASK: a relief, half smiling and half sad, in a
+// three pointed cap with brass bells (facing +z, its middle at x, y, z, s:
+// its height in meters). Polished brass with a porcelain face; the
+// features raised strokes (the carving code).
+export function jesterMask(parts, x, y, z, s) {
+  const k = s / 0.2
+  parts.push(tag(new SphereGeometry(0.1, 18, 12).scale(0.75 * k, 1 * k, 0.32 * k).translate(x, y, z), PART.porcelain))
+  parts.push(tag(new TorusGeometry(0.1 * k, 0.008 * k, 6, 30).scale(0.75, 1, 1).translate(x, y, z + 0.004 * k), PART.polished))
+  const w = 0.011 * k
+  const d = 0.008 * k
+  const f = z + 0.03 * k
+  const line = (pts, part = PART.velvetBlack) => {
+    for (let i = 0; i + 1 < pts.length; i++) parts.push(stroke(pts[i][0] * k, pts[i][1] * k, pts[i + 1][0] * k, pts[i + 1][1] * k, w, d, part).translate(x, y, f))
+  }
+  // the eyes (almonds) and the brows: the left glad, the right sad
+  line([[-0.05, 0.022], [-0.035, 0.03], [-0.018, 0.022]])
+  line([[0.018, 0.022], [0.035, 0.016], [0.05, 0.022]])
+  line([[-0.055, 0.048], [-0.035, 0.058], [-0.015, 0.05]])
+  line([[0.015, 0.058], [0.035, 0.05], [0.055, 0.04]])
+  // the mouth: its left half smiling, its right half turned down; a tear on the sad side
+  const mouth = []
+  for (let i = 0; i <= 8; i++) {
+    const u = -0.055 + (0.11 * i) / 8
+    const q = (u / 0.055) ** 2
+    mouth.push([u, -0.04 + (u < 0 ? 0.022 * q : -0.018 * q)])
+  }
+  line(mouth, PART.velvet)
+  parts.push(tag(new SphereGeometry(0.006 * k, 6, 4).scale(1, 1.6, 0.6).translate(x + 0.04 * k, y - 0.002 * k, f), PART.lit))
+  // the three pointed cap, a brass bell on each point
+  for (const [a, len] of [[-0.75, 0.075], [0, 0.085], [0.75, 0.075]]) {
+    const bx = x + Math.sin(a) * 0.055 * k
+    const by = y + 0.085 * k
+    const tip = [bx + Math.sin(a) * len * k, by + Math.cos(a) * len * k * 0.8]
+    parts.push(tag(new ConeGeometry(0.035 * k, len * k, 8).translate(0, (len * k) / 2, 0).scale(1, 0.8, 0.5).rotateZ(-a).translate(bx, by, z), a === 0 ? PART.velvetBlack : PART.velvet))
+    parts.push(ball(0.012 * k, tip[0], tip[1], z, PART.polished, 8))
+  }
+}
+
 export function buildLock(lay, openAngle) {
   const K = config.ringLock
   const parts = []
@@ -693,6 +731,8 @@ export function buildLock(lay, openAngle) {
   gear(parts, 0.42, y - 0.42, -0.12, 0.2, 20, 0.03, 1, PART.brass)
   gauge(parts, -0.32, 0.6, 0.39, 0.08, 2)
   organPipes(parts, -R - 0.3, -R + 0.1, 0.38, -0.25, 4, 0.9, 0.035)
+  // (Run 18) the jester's mask on the ring's face, at its top (its cap's bells stay under the branch at 2.9 m)
+  jesterMask(parts, 0, y + R + 0.02, 0.125, config.jester.mask)
   // the mirror behind the top (piece 5) on its post
   topMirror(parts, lay, LOCK_MIRROR, openAngle, 0.38)
   steamValve(parts, lay.steam[0])

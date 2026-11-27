@@ -16,7 +16,7 @@ import config from '../game.config.js'
 //  uEmitB: a direction x, y, z (where it puffs or sparks, or a drift), spread or radius (meters)
 //  uEmitC: r, g, b, strength (0 = asleep)
 
-export const KIND = { none: 0, spark: 1, steam: 2, bubble: 3, wisp: 4, mote: 5 }
+export const KIND = { none: 0, spark: 1, steam: 2, bubble: 3, wisp: 4, mote: 5, drift: 6 } // (Run 18: drift: a speck carried along the emitter's direction: the water's current motes, the earth's silt)
 export const SLOTS = config.particles.slots
 
 export const PARTICLE_UNIFORMS = {

@@ -89,6 +89,147 @@ disagree, this file wins (or gets updated on purpose).
   rocks and sea grass across the whole disc travels with you like the sand
   (small enough to stay under the beam, never on a puzzle pad).
 
+## 2c. The world upgrade and the Gate fixes (Run 18)
+
+**The Gate (fixes from the first browser test).**
+- **The rings' bands are light inside the column**, not a shell round it:
+  the column's own shader reads the band ranges and the 32 bits
+  (`GateBands.jsx` only fades them in). A lit band is a soft warm glow in
+  the column's clouds with soft top and bottom edges (`gateBands.soft`);
+  a dark band is only a faint thin outline (`gateBands.line`, never thinner
+  than a pixel and a half), so you can still count 8. No hard black gaps,
+  no rim past the column's sides. They still see very little of the fog
+  (`fogLeft` 0.05), so they read from each Ring Lock, and the column is
+  drawn from anywhere while any band shows. The processor's flashed bytes
+  (0.7 to 11.5 m) are the same soft bands.
+- **The Gate's receiver ring**: a slim brass band with a narrow glass
+  strip; the strip glows warm red only round where the branch lands
+  (`gateReceiver.glowReach`, the machine shader's `uEmitAt`), softly.
+- **The beam's red light on surfaces is capped** (`beam.lightCap`); on
+  metal most of it is a warm hot spot in the metal's own color
+  (`beam.metalShare`, `metalSpot`), so brass stays brass. The Gate's
+  sunken ruins and its rocks have their own red now (never the Act 1
+  machines' shared one: the held loop had turned them glossy red).
+- **The crystals are glass** (every act's): the water seen through them,
+  bent by the facet; a reflection stronger at grazing angles; each facet
+  a little different; a soft glow deep inside and light along the edges;
+  dimmer (`crystals.glow` 0.62). The Gate's are pale gold (`#e8c47a`).
+- **The speed pass**: the column's three cloud layers lose octaves the
+  nearer you stand (`world.gate.lod`: fractional, so nothing pops; at the
+  landing spot about half the noise), on top of the quality's own (uniforms
+  only); a pixel deep in the fog skips the clouds; the edge light's noise
+  runs only where there is edge light. The Workbench and the processor are
+  drawn within `gateLod.machine` (40 m), their lamps and carved digits within
+  `gateLod.fine` (15 m; the pieces shader drops them past it). The binary
+  rain is frustum culled and thinned by instance count (medium 0.5, low
+  0.3). A quality step down taken at the Gate steps back up after
+  `performance.stepUpAwaySeconds` (20 s) smooth once you are elsewhere
+  (still on trial). `tools/gate-counts.mjs` counts the Gate's draws and
+  vertices (run by hand).
+
+**The four elements, one a ring** (`config.elements`, `world/props.js`,
+`Props.jsx`, the sand's shader). Ring 1 (outer) WATER, Ring 2 EARTH, Ring 3
+AIR, Ring 4 (inner) FIRE. The machines keep their act's look; the element
+dresses the land round them, blending across the ring borders:
+- **Water**: blue green sand, ribbed current ripples (taller, closer),
+  swaying kelp (1.5 to 3.8 m, taller than the grass), shells, small coral
+  heads, slow current motes drifting round the ring.
+- **Earth**: darker, richer sand with pebbles (near you), boulders and rock
+  outcrops, fossil spirals and old roots half in the sand, silt slowly
+  falling.
+- **Air**: pale silvery sand, a light shimmer in its caustics, vents in the
+  sand with rising bubble columns, drifting jellyfish (soft glowing bells,
+  pulsing; added light).
+- **Fire**: warm ash dark sand with glowing ember cracks that breathe
+  slowly (worked out within 55 m; not at low quality), hot vents puffing
+  heat shimmer and sparks, charred rocks with ember cracks.
+- Every prop kind is ONE instanced draw with a fixed pool, placed once in
+  plain JS by a seeded layout: off every pad (3 m past its flat radius),
+  off every beam leg (the held loop, the branch, the finale beam's level
+  leg) and Act 1's surge paths by 3 m past its size, off the landing
+  view, off the crystal clusters, on the sand's real height. Only those
+  within `elements.range` (70 m) go to the GPU (chosen again after a 6 m
+  walk), thinned by the quality (`qualityLevels.*.props`); near the range's
+  edge each one shrinks away. The rigid props use the machine family's
+  shader (new parts: shell, coral, charred rock); kelp and jellyfish have
+  their own small shaders (all three compiled under the black). Their
+  life is the particle pool's (a new `drift` kind for the motes and silt).
+- In the final shot the elements step back (`elements.shotKeep`), so the
+  solved bits and LOVE still read from the dome.
+
+**The hills** (`world/ground.js` groundAt and hillsAt; the same math line by
+line in the sand's shader, `world/sandHeight.js`). Dunes and rolling hills
+on the open sand between the pads, up to `sand.hills.height` (4 m). Every
+pad stays flat (the hills rise only past `padRadius + hills.padFrom`, over
+`hills.padEase`); the Gate's area keeps its gentle mounds. **Under the
+beams the sand stays low** (`sand.caps`): within 6 m of a held loop leg at
+most 0.3 m, of a branch leg 1.2 m, under the finale beam's level leg
+2.5 m, easing back over 10 m (a smooth minimum, never above the cap). The
+legs are baked into `world/terrainLegs.js` by `tools/bake-terrain.mjs`
+(the layouts stand on the height function and the legs come from the
+layouts: reading them live would be a circle; a test checks the file
+matches the live legs). Everything stands on it: you, the scatter, the
+grass, the rocks, the crystals, the lanterns, the relays (their mirrors
+stay at the branch's height over the pads' level, their masts on the
+sand), the cables, Addresses' rods and posts, the surges, the jar, map
+jumps and flights, Fly's ceiling (over the sand; the dome keeps clear of
+the tallest sand).
+
+**Sand drifts** (`world/drifts.js`): the sand banks up 15 to 25 cm
+(`contact.drift` by kind) in a soft skirt about 1 m wide against the base
+of every machine, lantern, stone, relay mast and the Gate column's foot,
+part of the sand's height (`sandAt`: you, the rabbit and the jester stand
+on it; the sand's vertex shader raises it from the slots below). A
+machine's footprint is a rounded rectangle round its layout's foot
+points; it fades in while the machine is drawn (its lanterns' `lightsOn`
+switches it). The pieces stand on `groundAt` and may sink into the drift:
+every base touches the sand, buried at most the drift height, never
+floating (tested).
+
+**Contact shadows** (no shadow maps): the sand darkens softly under and
+round each footprint, a little more on the side away from the light above
+(the nearest `contact.slots` (16) footprints shown, by uniforms); the
+nearest crystal clusters get a small soft dark spot; every machine darkens
+toward where it meets the sand (the machine shader, its first
+`contact.aoHeight` meters). One helper, `groundContact`, every machine.
+
+**The jester** (on top of the steampunk, never replacing it):
+- a harlequin band round every machine's carved stone base (diamonds in
+  the jester's red, or Acts 4 and 5's and the Gate's lamp color, with
+  black lacquer, fine brass lines; drawn by the machine shader on any
+  stone face in `jester.inlay`'s height band: no vertices);
+- small brass bells on every lantern's top, swinging a little (their own
+  spin channels past the machine's 8: the shader swings them on the
+  world's clock);
+- a jester's mask relief, half smiling and half sad, in a three pointed
+  cap with brass bells, on each Ring Lock's face at the top of its ring
+  (its bells stay under the branch).
+
+**The white rabbit** (`world/critters.js`, `critterParts.js`,
+`Critters.jsx`): one small soft white rabbit (about 0.35 m, one draw, about
+1,650 vertices; its legs, ears, head and tail are pieces). It follows you
+a few meters behind and to one side, hopping in arcs, sits when you stop,
+twitches its ears, looks round; it keeps to the walker's rules (the column,
+every machine's circles, the wall) and off your sight line (the center
+dot, a close view's look). Left over 25 m behind (a map jump, a flight)
+it pops back in behind you, out of view. No use, never saved, hidden in
+the final shot.
+
+**The clockwork jester**: a brass automaton about 1.4 m tall with his cap
+(never over 1.7 m: always under the beams), in worn red and black velvet
+motley, a painted porcelain face (half glad, half sad), a three pointed
+cap with brass bells, a wind up key turning in his back (one draw, about
+5,150 vertices). He creeps from machine to machine among those shown
+within 60 m of you, crouches at one's side or back (never its front),
+tinkers with a little wrench (sparks from the particle pool, a tiny tick
+only within 9 m). Come within 6 m and he scurries off to another (you
+are a keep out while he runs). Never in a beam's way, never on the
+landing spot's view north, never changes a puzzle, never saved; gone
+when you are over 60 m from every machine; hidden in the final shot.
+
+**The big map**: the `hills` layer (the sand's hills softly shaded, worked
+out once into a picture) and the `elements` layer (the four ring tints).
+
 ## 3. The map
 
 - A flat disc shaped like the **UN emblem map**: the Gate in the center plus
@@ -250,7 +391,9 @@ disagree, this file wins (or gets updated on purpose).
   soft pad of sand (the mounds ease down to flat around it,
   `world.sand.padRadius` and `padEase`), and every stone, panel and piece
   sits on the sand's real height at its own spot (`src/levels/layout.js`,
-  tested in Node to within 2 cm), so nothing sinks or floats.
+  tested in Node to within 2 cm), so nothing sinks or floats. (Run 18: the
+  sand drifts up against every base, section 2c: every base touches the
+  sand, buried at most the drift height, never floating.)
 - **Pacing**: early levels take minutes, late ones 30 to 45 minutes. A full run
   is 10 to 15 hours.
 - **Every puzzle has a solver test that runs in Node**, so no level can be
@@ -519,7 +662,8 @@ branch through). Every machine **faces the way you come in** (toward the stop th
   | 3 | V | 01010110 | 73 to 91 | 2.25 m | Ring Lock V, 107 m out (about 37° up) |
   | 4 | E | 01000101 | 94 to 106 | 1.5 m | Ring Lock E, 62 m out (about 57° up) |
 
-  All four are one draw (`world/GateBands.jsx`, `gateBands.rings`), so at
+  All four are one draw (Run 18: drawn by the Gate column's own shader,
+  `world/GateColumn.jsx`, from `GateBands.jsx`'s uniforms; `gateBands.rings`), so at
   the finale the column reads L, O, V and E at once, bottom to top. Ring
   Lock O's bands (Run 11) fade in when its sector opens, (Run 13) Ring
   Lock V's, 01010110 at 73 to 91 m, when sector 17 opens, and (Run 14)
@@ -538,7 +682,7 @@ look: its act's theme, crystals, materials and life; section 2b)
 | 15 | The Gate finale: the gem cradle and the crown mirror, the Gate's processor, LOVE up into the cube, the jar, "you won ♥", the final shot (**done**) |
 | 16 | The Codex and its cheat sheet, the Workbench, the power ups (Run Stone, Wing Stone), polish, and a full step by step test guide (`TEST_GUIDE.md`) for playing the whole game start to finish (**done**) |
 | 17 | Two testing tools: the dev panel's **"next step"** button (the whole game, 40 steps, one click at a time, from the real progress) and **the big map** (a click on the corner map opens it; every machine's footprint, the live beams, zoom to 8×, pan, the dev crosshair and exact jumps) (**done**) |
-| 18 | **The world upgrade**: hills; sand drifted against the machines; contact shadows; **the four elements, one per ring** (Ring 1 Water, Ring 2 Earth, Ring 3 Air, Ring 4 Fire); jester accents; **a white rabbit that follows you**; **a clockwork jester who tinkers with machines**. The big map gets the hills' shading and the element rings (its `RUN18_LAYERS` hook) |
+| 18 | **The Gate fixes and its speed pass** (the bands drawn inside the column, the receiver ring, the beam's red capped, glassy crystals, the column's clouds by distance and quality, the Gate's machines culled), then **the world upgrade**: hills; sand drifted against the machines; contact shadows; **the four elements, one per ring** (Ring 1 Water, Ring 2 Earth, Ring 3 Air, Ring 4 Fire); jester accents; **a white rabbit that follows you**; **a clockwork jester who tinkers with machines**; the big map's hills and element rings (section 2c) (**done**) |
 | after | **Testing from `TEST_GUIDE.md`**: the whole game played start to finish on the 2018 MacBook Pro in Brave; fixes from what it finds. Later, after launch: hints and Master layers, the bonus puzzles (section 8), a hex save code |
 
 ### The lessons, by what they teach
@@ -1782,6 +1926,9 @@ fine.
   3 s. A slow GPU is never mistaken for a slow screen: a slower refresh is
   only believed when its beat is as steady as a real screen's. It steps
   back up only after a long smooth stretch, on trial, with no flip flopping.
+  (Run 18) A step down taken at the Gate (within `gateLod.gateZone`, 45 m)
+  steps back up after only `stepUpAwaySeconds` (20 s) of smooth frames once
+  you are elsewhere, still on trial.
 - **No freeze at the start**: every shader (the whole world, the lantern,
   holograms, the Switchboard, Act 1's mirror cubes) is compiled under the black
   (compileAsync; one hidden copy of each puzzle material, the
@@ -1923,7 +2070,8 @@ fine.
 - [x] **Run 16**: the Codex (C, the map's button: pages by act, "???" for the unsolved, drawings) and its one page cheat sheet (print ready, its page budget tested), `codex.js` (33 entries); the power ups (the Run Stone: TURN, 3 turns; the Wing Stone: 0111; Run, Fly, the map flight); the Workbench (the byte register, the gate bench, the 4 bit adder, the program roll with FLASH); the polish (the prism farther, rounded bevelled carving, the column's look past 106 m, 9 cm plaques and 4.8 cm wheel digits, the landing cue); no hints at launch; save version 10; "unlock power ups"; `TEST_GUIDE.md`.
 - [x] **M10**: the Codex, the Workbench, saves and polish (Run 16).
 - [x] **Run 17**: the testing tools: the dev panel's "next step" button (`src/dev/walkthrough.js`: 40 steps from the real progress, standing you in front of each machine, facing it) and the big map (one canvas: every footprint, the live beams, zoom to 8×, pan, the dev crosshair and exact jumps; a click on the corner map opens it).
-- [ ] **Run 18**: the world upgrade (hills, sand drifts, contact shadows, the four elements one per ring, jester accents, the white rabbit, the clockwork jester).
+- [x] **Run 18**: the Gate fixes (the bands inside the column, the receiver ring, the beam's red capped, the ruins never red, glassy pale gold crystals) and its speed pass (the column's clouds by distance and quality, the Workbench and processor within 40 m and their fine parts within 15 m, the binary rain culled, the ladder back up 20 s after leaving the Gate); the world upgrade (hills, sand drifts, contact shadows, the four elements one per ring, jester accents, the white rabbit, the clockwork jester; section 2c).
+- [ ] **Next**: testing from `TEST_GUIDE.md` on the 2018 MacBook Pro in Brave (its new "Run 18" checklist first), and fixes from what it finds.
 
 ## 15. Standing rules for every run
 

@@ -5,25 +5,25 @@ import assert from 'node:assert/strict'
 import config from '../src/game.config.js'
 import { groundAt } from '../src/world/ground.js'
 
-test('the sand height (ground.js): flat where you land, gentle mounds further out', () => {
+test('the sand height (ground.js): flat where you land, gentle mounds in the Gate\'s area, (Run 18) hills up to sand.hills.height between the pads', () => {
   const s = config.world.sand
   assert.ok(Math.abs(groundAt(0, config.player.startDistance)) < 1e-12, 'flat at the landing spot')
   assert.ok(Math.abs(groundAt(5, 5)) < 1e-12)
+  let gateMax = 0
   let max = 0
-  let prev = groundAt(40, 0)
-  for (let i = 1; i <= 2000; i++) {
+  for (let i = 1; i <= 4000; i++) {
     const a = i * 0.0131
-    const r = 30 + (i % 190)
+    const r = 14 + (i % 205)
     const h = groundAt(Math.cos(a) * r, Math.sin(a) * r)
     assert.ok(Number.isFinite(h))
-    max = Math.max(max, Math.abs(h))
-    prev = h
+    if (r < config.world.disc.gateRadius) gateMax = Math.max(gateMax, Math.abs(h))
+    max = Math.max(max, h)
   }
-  assert.ok(max <= s.dunes + 1e-9, `never taller than the dunes (${max.toFixed(3)} m)`)
-  assert.ok(max > s.dunes * 0.2, 'but there are mounds')
-  // smooth: a step of 10 cm never jumps more than a couple of centimeters
-  for (let x = 30; x < 200; x += 7.3) assert.ok(Math.abs(groundAt(x, 50) - groundAt(x + 0.1, 50)) < 0.02)
-  assert.ok(Number.isFinite(prev))
+  assert.ok(gateMax <= s.dunes + 1e-9, `the Gate's area keeps its gentle mounds (${gateMax.toFixed(3)} m)`)
+  assert.ok(max <= s.dunes + s.hills.height + 1e-9, `never taller than the hills (${max.toFixed(2)} m)`)
+  assert.ok(max > s.hills.height * 0.6, `but there are real hills (${max.toFixed(2)} m)`)
+  // smooth: a step of 10 cm never climbs more than 9 cm (no cliffs)
+  for (let x = 30; x < 200; x += 3.1) for (let z = -200; z < 200; z += 9.7) assert.ok(Math.abs(groundAt(x, z) - groundAt(x + 0.1, z)) < 0.09)
 })
 
 async function envAt(href) {

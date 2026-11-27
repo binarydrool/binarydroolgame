@@ -3,7 +3,10 @@ import { useFrame } from '@react-three/fiber'
 import { Color, PlaneGeometry, Vector4 } from 'three'
 import config from '../game.config.js'
 import { DISC } from '../sectors/geometry.js'
-import { PAD_SHIFT } from './ground.js'
+import { CONTACT_UNIFORMS } from './drifts.js'
+import { CONTACT, SAND_HEIGHT } from './sandHeight.js'
+export { SAND_HEIGHT } from './sandHeight.js'
+import { ELEMENTS } from './props.js'
 import { NOISE, WATER, useMaterial } from './shaders.js'
 import { LIGHTS, LIGHT_UNIFORMS } from './lights.js'
 import { ASSET_UNIFORMS } from './assets.js'
@@ -26,46 +29,26 @@ const CAUSTIC_RATE = (48 * Math.PI) / 300
 const N_SECTORS = DISC.rings * DISC.slices + 1
 const num = (v) => Number(v).toFixed(4)
 
-// THE SAND'S HEIGHT on the GPU (the same as world/ground.js): padAt and
-// duneAt. Shared by the sand and everything the GPU itself puts on it (the
-// travelling scatter of rocks and sea grass, Furniture.jsx). Needs NOISE.
-export const SAND_HEIGHT = /* glsl */ `
-uniform float uDunes;
-// 1 out on the plain sand, easing to 0 on the flat pad at every sector's
-// middle (where its puzzle stands); the same as world/ground.js padAt
-float padAt(vec2 xz) {
-  float r = length(xz);
-  if (r < ${num(DISC.gateR)}) return 1.0;
-  float k = min(${num(DISC.rings)} - 1.0, floor((r - ${num(DISC.gateR)}) / ${num(DISC.ringW)}));
-  float rm = ${num(DISC.gateR)} + (k + 0.5) * ${num(DISC.ringW)};
-  float n = floor(atan(xz.x, -xz.y) / ${num(DISC.sliceAngle)} + 0.5);
-  float a = n * ${num(DISC.sliceAngle)};
-  // Run 14: The Broken Program's pad (Ring 1 slice 8) is turned round Ring 1 (ground.js PAD_SHIFT)
-  if (abs(k - ${num(PAD_SHIFT.k)}) < 0.5 && abs(mod(n + ${num(DISC.slices)}, ${num(DISC.slices)}) - ${num(PAD_SHIFT.slice)}) < 0.5) a += ${PAD_SHIFT.turn.toFixed(7)};
-  float d = length(xz - vec2(sin(a), -cos(a)) * rm);
-  return smoothstep(${num(config.world.sand.padRadius)}, ${num(config.world.sand.padRadius + config.world.sand.padEase)}, d);
-}
-// the slow rolling mounds, flat around the Gate (so the column stands cleanly
-// where you land) and on the puzzle pads; the same as world/ground.js
-float duneAt(vec2 xz) {
-  return (fbmN(xz * 0.045, 3) - 0.5) * 2.0 * uDunes * smoothstep(${config.world.sand.dunesFrom.toFixed(2)}, ${config.world.sand.dunesTo.toFixed(2)}, length(xz)) * padAt(xz);
-}
-`
-
 const VERT = /* glsl */ `
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying float vPad;   // 1 = plain sand, 0 = on a puzzle site's flat pad
 ${NOISE}
 ${SAND_HEIGHT}
+${CONTACT}
 void main() {
   vec4 wp = modelMatrix * vec4(position, 1.0);
-  // a smooth normal from the mounds' own slope (not from the triangles:
-  // no facets, no blocky shading)
-  float e = 0.6;
-  vec2 g = vec2(duneAt(wp.xz + vec2(e, 0.0)) - duneAt(wp.xz - vec2(e, 0.0)), duneAt(wp.xz + vec2(0.0, e)) - duneAt(wp.xz - vec2(0.0, e))) / (2.0 * e);
+  // a smooth normal from the sand's own slope (not from the triangles:
+  // no facets, no blocky shading); (Run 18) the hills' cap read once, the
+  // drifts against the machines added
+  float e = 0.5;
+  float cap = capAt(wp.xz);
+  float h0 = groundWith(wp.xz, cap) + driftAt(wp.xz);
+  float hx = groundWith(wp.xz + vec2(e, 0.0), cap) + driftAt(wp.xz + vec2(e, 0.0));
+  float hz = groundWith(wp.xz + vec2(0.0, e), cap) + driftAt(wp.xz + vec2(0.0, e));
+  vec2 g = vec2(hx - h0, hz - h0) / e;
   vNormal = normalize(vec3(-g.x, 1.0, -g.y));
-  wp.y += duneAt(wp.xz);
+  wp.y += h0;
   vPad = padAt(wp.xz);
   vWorld = wp.xyz;
   gl_Position = projectionMatrix * viewMatrix * wp;
@@ -125,6 +108,15 @@ varying float vPad;
 ${NOISE}
 ${WATER}
 ${LIGHTS}
+${CONTACT}
+uniform float uContactView; // (Run 18) the contact shadows are worked out only this near you (meters)
+uniform vec3 uElemTint[4];  // (Run 18) the elements' sand tints: water, earth, air, fire
+uniform vec4 uElemK;        // ...how far the sand turns to them, the blend across a ring's border (m), how much shows now (the final shot: less), how far out the ember cracks are worked out (m)
+uniform vec4 uElemRip;      // ...the water's ripples (× taller, their spacing in m), the earth's and the air's (× taller)
+uniform vec4 uPebble;       // ...the earth's pebbles: share of 30 cm cells, size (m)
+uniform vec3 uEmberColor;   // ...the fire's ember cracks: their color...
+uniform vec4 uEmberK;       // ...how bright, how thin, their breath (radians a second), the fire's ripples (× taller)
+uniform float uElemShimmer; // ...the air's shimmer in the caustics
 #define TAU 6.28318530718
 // the portal's caustic (the classic tileable water caustic). 'sharp' sets
 // how thin its bright lines are: thinner up close, softer far away (thin
@@ -165,17 +157,28 @@ float glints(vec2 p, float t, float px) {
 // the fine ripples' height (meters): long crests, gently bent by slow noise,
 // sharper on top than in the troughs. (Run 3 dropped this function by
 // mistake, which broke the whole floor: npm test now compiles every shader.)
-float ripple(vec2 p) {
+float ripple(vec2 p, float size) {
   float warp = fbmN(p * 0.12 + 3.0, 2) * 6.0;
-  float r = sin(dot(p, vec2(0.83, 0.56)) * (TAU / uRippleSize) + warp);
+  float r = sin(dot(p, vec2(0.83, 0.56)) * (TAU / size) + warp);
   r = 1.0 - abs(r);
   return (r - 0.5) * uRipple * (0.6 + 0.4 * vnoise(p * 0.2));
+}
+// (Run 18) THE FOUR ELEMENTS: how much of each this spot is (water, earth,
+// air, fire: Ring 1 .. Ring 4), blending across the ring borders
+vec4 elements(float rr) {
+  float b = uElemK.y;
+  float s4 = smoothstep(GATE_R - b, GATE_R + b, rr);
+  float s3 = smoothstep(GATE_R + RING_W - b, GATE_R + RING_W + b, rr);
+  float s2 = smoothstep(GATE_R + 2.0 * RING_W - b, GATE_R + 2.0 * RING_W + b, rr);
+  float s1 = smoothstep(GATE_R + 3.0 * RING_W - b, GATE_R + 3.0 * RING_W + b, rr);
+  return vec4(s1, s2 - s1, s3 - s2, s4 - s3);
 }
 void main() {
   // the mounds' slope (smooth, from the vertex shader)
   vec3 n = normalize(vNormal);
   float dist = length(vWorld - cameraPosition);
   vec2 p = vWorld.xz;
+  vec4 ew = elements(length(p)) * uElemK.z; // (Run 18) the elements here (fewer in the final shot)
   // meters per pixel here (worked out by every pixel: derivatives need that)
   float px = max(length(fwidth(p)), 1e-4);
   // tilt it by the ripples, fading them out with distance and before a
@@ -186,9 +189,12 @@ void main() {
            * mix(${num(config.world.sand.padRipples)}, 1.0, vPad); // softer on the puzzle pads
   if (rk > 0.0) {
     float e = 0.04;
-    float h0 = ripple(p);
-    vec2 grad = vec2(ripple(p + vec2(e, 0.0)) - h0, ripple(p + vec2(0.0, e)) - h0) / e;
-    n = normalize(n + vec3(-grad.x, 0.0, -grad.y) * rk * 1.6);
+    // (Run 18) each element its own ripples: the water's ribbed and close, the earth's and the fire's flatter
+    float rsz = mix(uRippleSize, uElemRip.y, ew.x);
+    float ramp = 1.0 + (uElemRip.x - 1.0) * ew.x + (uElemRip.z - 1.0) * ew.y + (uElemRip.w - 1.0) * ew.z + (uEmberK.w - 1.0) * ew.w;
+    float h0 = ripple(p, rsz);
+    vec2 grad = vec2(ripple(p + vec2(e, 0.0), rsz) - h0, ripple(p + vec2(0.0, e), rsz) - h0) / e;
+    n = normalize(n + vec3(-grad.x, 0.0, -grad.y) * rk * 1.6 * ramp);
   }
 
   // which sector this is (the same math as sectors/geometry.js): bearing
@@ -235,8 +241,39 @@ void main() {
     float ao = textureGrad(uSandOrm, uv1, dpx * uSandTex.x * kb, dpy * uSandTex.x * kb).r;
     base *= mix(1.0, ao, 0.6 * tk);
   }
+  // (Run 18) the element's sand: its tint; the earth's pebbles; the fire's ember cracks
+  float ewSum = ew.x + ew.y + ew.z + ew.w;
+  vec3 ember = vec3(0.0);
+  if (ewSum > 0.001) {
+    vec3 tint = (uElemTint[0] * ew.x + uElemTint[1] * ew.y + uElemTint[2] * ew.z + uElemTint[3] * ew.w) / ewSum;
+    float lum = dot(base, vec3(0.3, 0.59, 0.11));
+    base = mix(base, tint * (0.55 + 1.4 * lum), uElemK.x * ewSum);
+    if (ew.y > 0.01 && dist < 30.0 && uDetail.y > 1.5) {
+      vec2 cell = floor(p / 0.3);
+      if (hash12(cell * 1.7 + 3.3) < uPebble.x) {
+        vec2 at = (cell + 0.2 + 0.6 * vec2(hash12(cell + 1.3), hash12(cell + 7.1))) * 0.3;
+        float pr = max(uPebble.y * (0.5 + 0.5 * hash12(cell + 4.4)), px * 1.5);
+        float d = length(p - at) / pr;
+        float peb = (1.0 - smoothstep(0.7, 1.0, d)) * ew.y * (1.0 - smoothstep(20.0, 30.0, dist));
+        base = mix(base, base * vec3(0.62, 0.56, 0.5) * (0.75 + 0.6 * hash12(cell + 9.9)) * (1.15 - 0.4 * d), peb);
+      }
+    }
+    if (ew.w > 0.01 && dist < uElemK.w && uDetail.y > 1.5) { // (only near: past it the fog has them; not at low quality)
+      vec2 q = p * 0.55 + vec2(vnoise(p * 0.13), vnoise(p * 0.13 + 5.0)) * 3.0;
+      float w = uEmberK.y + px * 0.8;
+      float crack = (1.0 - smoothstep(0.0, w, abs(vnoise(q) * 2.0 - 1.0))) * smoothstep(0.35, 0.6, vnoise(p * 0.09 + 2.0))
+                  + 0.5 * (1.0 - smoothstep(0.0, w * 0.7, abs(vnoise(q * 2.3 + 11.0) * 2.0 - 1.0))) * smoothstep(0.5, 0.7, vnoise(p * 0.11 + 9.0));
+      float breath = 0.5 + 0.5 * sin(uClock * uEmberK.z + vnoise(p * 0.04) * 6.28);
+      ember = uEmberColor * uEmberK.x * crack * (0.3 + 0.7 * breath) * ew.w * (1.0 - smoothstep(uElemK.w * 0.75, uElemK.w, dist));
+      base *= 1.0 - 0.35 * min(1.0, crack) * ew.w;
+    }
+  }
   // light from the surface above: ridges facing up are lit, slopes are shaded
   float sky = clamp(dot(n, normalize(vec3(0.25, 1.0, 0.35))), 0.0, 1.0);
+  // (Run 18) the contact shadows: darker under and round the machines (and the crystal clusters)
+  float shade = dist < uContactView ? contactShade(p) * (1.0 - smoothstep(uContactView * 0.7, uContactView, dist)) : 0.0;
+  base *= 1.0 - shade;
+  sky *= 1.0 - shade * 0.6;
   vec3 col = base * (0.10 + 0.30 * sky * sky);
   // locked sectors (and the sand past the edge) are darker
   float dark = idx >= 0 ? uLockedDark * quiet : uEdgeDark;
@@ -253,7 +290,8 @@ void main() {
     if (uDetail.y > 1.5) c = c * 0.65 + caustic(cuv * 0.9 + 3.1, t * 0.8, sharp) * 0.45;
   }
   float calm = mix(1.0, uLockedCaustics, idx >= 0 ? quiet : 1.0);
-  col += uCausticColor * clamp(c, 0.0, 1.5) * uCaustics * calm * (0.15 + 0.85 * sky) * 0.35 * near;
+  col += uCausticColor * clamp(c, 0.0, 1.5) * uCaustics * calm * (0.15 + 0.85 * sky) * 0.35 * near * (1.0 + uElemShimmer * ew.z);
+  col += ember; // (Run 18) the fire's ember cracks breathe
 
   // the sector's soft floor glow (solved, new, open)
   col += floorC.rgb * pulse * (0.75 + 0.25 * sky) * (0.8 + 0.4 * patches) * uFloorBoost;
@@ -365,6 +403,15 @@ export default function Sand({ quality, water, sectors }) {
       ...water,
       ...LIGHT_UNIFORMS,
       ...ASSET_UNIFORMS,
+      ...CONTACT_UNIFORMS,
+      uContactView: { value: config.contact.reachView },
+      uElemTint: { value: ELEMENTS.map((e) => new Color(config.elements[e].tint)) },
+      uElemK: { value: new Vector4(config.elements.strength, config.elements.blend, 1, config.elements.fire.reach) },
+      uElemRip: { value: new Vector4(config.elements.water.ripple, config.elements.water.rippleSize, config.elements.earth.ripple, config.elements.air.ripple) },
+      uPebble: { value: new Vector4(config.elements.earth.pebbles, config.elements.earth.pebbleSize, 0, 0) },
+      uEmberColor: { value: new Color(config.elements.fire.ember) },
+      uEmberK: { value: new Vector4(config.elements.fire.emberGlow, config.elements.fire.emberWidth, (Math.PI * 2 * Math.max(1, Math.round(300 / config.elements.fire.breathSeconds))) / 300, config.elements.fire.ripple) },
+      uElemShimmer: { value: config.elements.air.shimmer },
       uSandTex: { value: [1 / config.materials.sand.tile, 1 / config.materials.sand.detailTile, config.materials.sand.strength, config.materials.sand.reach] },
       uSandNormalK: { value: config.materials.sand.normal },
       uLanternSand: { value: config.lantern.sandLight },
@@ -424,6 +471,7 @@ export default function Sand({ quality, water, sectors }) {
     const S = config.shot
     const k = finalShot.k
     uniforms.uFloorBoost.value = 1 + (S.floorBoost - 1) * k
+    uniforms.uElemK.value.z = 1 - (1 - config.elements.shotKeep) * k // (Run 18) the elements step back so LOVE reads
     // (Run 16) the landing cue's glow along the branch's last leg
     const Ld = landing
     uniforms.uLand.value.x = Ld.glow * config.landing.strength

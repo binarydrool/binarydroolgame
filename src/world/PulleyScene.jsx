@@ -14,7 +14,7 @@ import { finaleMachine } from '../levels/finale.js'
 import { pulleyLayout } from '../levels/layout.js'
 import { addCodex, finishLayer, opensOf, setAct1 } from '../progress/progress.js'
 import { updateProgress, veil } from '../progress/store.js'
-import { panelMaterial } from './switchboardMaterials.js'
+import { panelMaterial, groundContact } from './switchboardMaterials.js'
 import { mirrorMaterial } from './mirrorMaterial.js'
 import { PULLEY_GEARS, PULLEY_STEAM, buildAim, buildChain, buildDialHit, buildDialLevers, buildPulleyBody, buildWeight, buildYoke, weightHeight } from './act1Parts.js'
 import { createMotion, driven, needle, setAngle, stepMotion } from './motion.js'
@@ -91,7 +91,7 @@ export default function PulleyScene({ sector, progress, veiled, water }) {
     [layout, U, K],
   )
   const mats = useMemo(() => {
-    const m = { body: panelMaterial(water), levers: panelMaterial(water, true), chain: panelMaterial(water), weights: WEIGHTS.map(() => panelMaterial(water)), mirror: mirrorMaterial(water) }
+    const m = { body: groundContact(panelMaterial(water), layout.center.y), levers: panelMaterial(water, true), chain: panelMaterial(water), weights: WEIGHTS.map(() => panelMaterial(water)), mirror: mirrorMaterial(water) }
     // the plaque's engraved 11 glows softly; the backstop's plate is burnt where the beam strikes it
     m.body.uniforms.uEngrave.value.set(config.carve).multiplyScalar(U.plaque.glow)
     const hit = layout.toWorld(0, layout.backFace)

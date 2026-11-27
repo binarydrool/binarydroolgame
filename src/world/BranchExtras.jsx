@@ -11,6 +11,7 @@ import { pieceMaterial } from './switchboardMaterials.js'
 import { buildPrism } from './act2Parts.js'
 import { buildGateRing, buildRelay } from './act5Parts.js'
 import { useBlockers } from './useBlockers.js'
+import { footGroup, groupOn } from './drifts.js'
 
 // THE BRANCH'S OWN PIECES (Run 10), one draw each:
 //  Prism     the brass and glass prism beside the Switchboard, standing in
@@ -53,11 +54,13 @@ export function Prism({ progress, water }) {
   )
   useBlockers(lay.blockers, P.height, lit)
   const ref = useRef()
+  const foot = useMemo(() => footGroup('prism'), [])
   useFrame(() => {
     const t0 = performance.now()
     const bm = branchMachine
     const near = Math.hypot(live.x - lay.center.x, live.z - lay.center.z)
     ref.current.visible = bm.lit && bm.prism > 0 && near < config.performance.cheapRange
+    groupOn(foot, ref.current.visible && bm.prism >= 1) // (Run 18) its drift and contact shadow once it has risen
     if (!ref.current.visible) return
     const e = ease(bm.prism)
     piece[1] = -(1 - e) * (P.height + 0.15) // it rises out of the sand
@@ -122,10 +125,12 @@ export function Relay({ relay, progress, veiled, water }) {
   const glow = useMemo(() => new Color(lit.lit), [lit])
   const black = useMemo(() => new Color(0, 0, 0), [])
   const ref = useRef()
+  const foot = useMemo(() => footGroup(relay.id), [relay])
   useFrame(() => {
     const bm = branchMachine
     const near = Math.hypot(live.x - lay.center.x, live.z - lay.center.z)
     ref.current.visible = unlocked && near < config.performance.cheapRange
+    groupOn(foot, ref.current.visible) // (Run 18) its mast's drift and contact shadow
     if (!ref.current.visible) return
     const passing = branchOn(bm) && bm.open[before] === 1
     mat.uniforms.uEmitter.value.copy(passing ? glow : black).multiplyScalar(config.cipher.relayGlow)

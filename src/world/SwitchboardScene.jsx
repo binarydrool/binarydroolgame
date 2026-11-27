@@ -13,7 +13,7 @@ import { surgePath } from '../sectors/surge.js'
 import { act1Stage, addCodex, finishLayer, fireLaser, opensOf } from '../progress/progress.js'
 import { unveil, updateProgress, veil } from '../progress/store.js'
 import { beamMaterial } from './materials.js'
-import { cableMaterial, orbMaterial, panelMaterial, surgeMaterial } from './switchboardMaterials.js'
+import { cableMaterial, orbMaterial, panelMaterial, surgeMaterial, groundContact } from './switchboardMaterials.js'
 import { SWITCHBOARD_GEARS, buildCables, buildHits, buildLevers, buildPanel, buildSmall, buildSurge, switchboardSteam } from './switchboardParts.js'
 import { createMotion, driven, gearAt, needle, stepMotion } from './motion.js'
 import { KIND, addEmitters, makeEmitter, particleFx, setGroup } from './particles.js'
@@ -105,7 +105,7 @@ export default function SwitchboardScene({ sector, sectors, progress, veiled, wa
   const geo = useMemo(() => ({ panel: buildPanel(layout), levers: buildLevers(layout), cables: buildCables(layout), surge: path ? buildSurge(path) : null, hits: buildHits(), ...buildSmall() }), [layout, path])
   const mats = useMemo(
     () => ({
-      panel: panelMaterial(water),
+      panel: groundContact(panelMaterial(water), layout.panel.y), // (Run 18: its contact with the sand, the jester's band)
       levers: panelMaterial(water, true),
       orb: orbMaterial(water),
       cable: cableMaterial(water),

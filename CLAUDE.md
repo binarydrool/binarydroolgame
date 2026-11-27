@@ -195,6 +195,29 @@ packages: `glslang-validator-prebuilt-predownloaded` (the shader check),
   2D context; `RUN18_LAYERS`: Run 18's hills and element rings hook) and
   `src/map/BigMap.jsx` (the one canvas, the wheel, the drag, the click);
   `config.map.big`. The corner map (Maps.jsx LegendMap) opens it on a click.
+- Run 18, the Gate fixes and the world upgrade (GAME_DESIGN.md 2c): the
+  rings' bands are drawn by the Gate column's own shader (`GateColumn.jsx`
+  reads `GateBands.jsx`'s BAND_UNIFORMS; GateBands draws nothing); the
+  column's level of detail (`world/gateLod.js`); **the hills** in
+  `world/ground.js` (groundAt, hillsAt, capAt under the beams; the frame's
+  garbage free `groundInto(p)`), the same math in the sand's shader
+  (`world/sandHeight.js` SAND_HEIGHT and CONTACT, shared with the tests);
+  the beam legs it stays low under are baked into `world/terrainLegs.js`
+  by `tools/bake-terrain.mjs` (run it again after a beam leg moves: a test
+  checks); **the drifts and contact shadows** (`world/drifts.js`:
+  footprints from the layouts, `sandAt` / `sandInto` = the hills plus the
+  drifts, what you, the rabbit and the jester stand on; the 16 nearest
+  slots; a scene's lanterns' `lightsOn` switches its footprints);
+  `groundContact` (switchboardMaterials.js: a machine's contact shade and
+  its harlequin band); **the four elements** (`world/props.js`: placement,
+  the 70 m choice, their emitters; `Props.jsx`: one draw a kind; the
+  sand's tints, ripples, pebbles, embers in `Sand.jsx`); the lanterns'
+  bells (spin channels past 8 swing on `uWorldTime`, LIGHT_UNIFORMS);
+  the Ring Locks' mask (`act2Parts.js` jesterMask); **the rabbit and the
+  jester** (`world/critters.js` plain JS walkers and poses,
+  `critterParts.js` their shapes, `Critters.jsx`); the big map's layers
+  (`map/mapLayers.js`); `tools/gate-counts.mjs` (the Gate's draws and
+  vertices, run by hand).
 - `src/sectors/`: the 33 sectors (`sectors.js`), the disc's math (`geometry.js`,
   shared by the world, the maps and the tests), what's near (`nearby.js`),
   the surge's straight path to the sector it opens (`surge.js`).
@@ -310,6 +333,11 @@ numbers in components. Code reads `config.*` directly.
   apart from clicks and re-syncs: rare calls run in V8's unoptimized
   code, where every number is a new heap number, so mixed in they look
   like frame garbage (Run 11's 77.6 kB was that).
+- **The sand you stand on (Run 18)**: per-frame code reads the height
+  with `groundInto(p)` / `sandInto(p)` (p.x, p.z in, p.y out), never
+  `groundAt` / `sandAt` (those box their numbers: fine at load and in
+  tests). The height function is big: V8 needs some 60,000 calls to
+  optimize it, so its heap checks warm up longer.
 - **The particle pool (Run 9)**: one instanced draw, a fixed pool, a fixed
   number of emitter slots (`particles.js`). Never spawn particles on the
   CPU or grow the pool at runtime: register emitters once (`addEmitters`),
@@ -343,7 +371,19 @@ numbers in components. Code reads `config.*` directly.
 
 ## Tests
 
-- `npm test` must pass with no failures. Run 17's tests (`test/run17.test.js`):
+- `npm test` must pass with no failures. Run 18's tests (`test/run18.test.js`):
+  the bands inside the column (no shell), the receiver ring and the
+  beam's cap, the glass crystals, the column's level of detail (no pop),
+  the baked legs equal the live ones, the hills (every pad flat, the
+  Gate's mounds, the caps under every loop, branch and finale leg, real
+  hills between, Fly's ceiling under the dome), the height function the
+  same in ground.js and the shader, every base on the sand with the drift
+  rule, the contact slots, every prop on the sand and off pads, beams,
+  surges and the landing view, the props' 70 m choice, the rabbit and the
+  jester over a long walk (out of every keep out, on the sand, the jester
+  never within 6 m while he flees, never on the view north or in a beam),
+  the rabbit's pop and sit, and the heap check over every new frame
+  update. Run 17's tests (`test/run17.test.js`):
   the walkthrough (40 steps in order; all of them from a fresh game
   through the real solve paths: each standing spot free, on the sand, on
   the machine's front side facing it within use reach, the branch ending

@@ -23,7 +23,7 @@ import { pathToFileURL } from 'node:url'
 const ROOT = path.resolve(import.meta.dirname, '..')
 const SRC = path.join(ROOT, 'src')
 // files that only hold shared GLSL pieces (no whole program of their own)
-const CHUNK_ONLY = new Set(['world/shaders.js', 'world/lights.js'])
+const CHUNK_ONLY = new Set(['world/shaders.js', 'world/lights.js', 'world/sandHeight.js']) // (Run 18: the sand's height and the drifts, shared with the Node tests)
 
 const walk = (dir) =>
   fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : /\.jsx?$/.test(e.name) ? [path.join(dir, e.name)] : []))

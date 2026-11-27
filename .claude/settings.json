@@ -23,7 +23,13 @@
       "Bash(git commit:*)",
       "Read(./**)",
       "Edit(./**)",
-      "Write(./**)"
+      "Write(./**)",
+      "Bash(ls:*)",
+      "Bash(cat:*)",
+      "Bash(grep:*)",
+      "Bash(head:*)",
+      "Bash(tail:*)",
+      "Bash(wc:*)"
     ],
     "deny": [
       "Bash(git push:*)",

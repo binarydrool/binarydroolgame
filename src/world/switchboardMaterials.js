@@ -34,10 +34,16 @@ const SPIN = /* glsl */ `
 attribute vec4 aSpin;
 attribute vec3 aAxis;
 uniform float uSpin[8];
+uniform float uWorldTime; // (Run 18) the world's clock: the lanterns' bells swing on it
 vec3 turnAbout(vec3 v, vec3 k, float a) {
   float c = cos(a);
   float s = sin(a);
   return v * c + cross(k, v) * s + k * dot(k, v) * (1.0 - c);
+}
+// (Run 18) a channel past the machine's 8 is a lantern's bell: it swings a little by itself
+float spinAngle(vec4 sp) {
+  if (sp.w > 7.5) return sin(uWorldTime * ${(2 * Math.PI * Math.round(300 / config.jester.bells.swingSeconds) / 300).toFixed(5)} + sp.w * 1.9 + sp.x * 3.1 + sp.z * 2.3) * ${config.jester.bells.swing.toFixed(3)};
+  return uSpin[int(sp.w + 0.5)];
 }
 `
 
@@ -58,7 +64,7 @@ void main() {
   vec3 nn = normal;
   vGlow = 0.0;
   if (aSpin.w > -0.5) {
-    float a = uSpin[int(aSpin.w + 0.5)];
+    float a = spinAngle(aSpin);
     q = turnAbout(position - aSpin.xyz, aAxis, a) + aSpin.xyz;
     nn = turnAbout(normal, aAxis, a);
   }
@@ -170,7 +176,7 @@ void main() {
   vec3 q = position;
   vec3 nn = normal;
   if (aSpin.w > -0.5) {
-    float a = uSpin[int(aSpin.w + 0.5)];
+    float a = spinAngle(aSpin);
     q = turnAbout(position - aSpin.xyz, aAxis, a) + aSpin.xyz;
     nn = turnAbout(normal, aAxis, a);
   }
@@ -211,7 +217,9 @@ void main() {
 // arrows), 7 brass, 8 a lever, 9 a lantern's glass, 10 a flame, 11 dark
 // iron, 12 scorched iron (the backstop, burnt round uScorch), 13 patina,
 // 14 rusty iron, 15 wood, 16 a gauge's face, 17 polished brass, 18 rock,
-// 19 a lit glass (Run 10: uLit × its piece's glow), 20 paper.
+// 19 a lit glass (Run 10: uLit × its piece's glow), 20 paper; (Run 18)
+// 21 shell, 22 coral, 23 charred rock (ember cracks in uLit), 24 red
+// velvet, 25 black velvet, 26 porcelain, 27 fur.
 export const PART_FRAG = /* glsl */ `
 uniform highp sampler2DArray uMatColor;
 uniform highp sampler2DArray uMatNormal;
@@ -250,6 +258,10 @@ uniform float uRed;       // the loop: how red the machine has turned (0..1)
 uniform vec3 uRedColor;
 uniform float uRedShare;
 uniform vec3 uLit;        // Run 10: a lit lamp's or stone's light (PART.lit, times the piece's glow)
+uniform vec4 uContact;    // (Run 18) the sand under the machine (world y), how high its contact shade reaches (m), how dark (0 = off), its jester band (1 = on)
+uniform vec4 uInlay;      // (Run 18) the harlequin band: its foot and top over the sand (m), a diamond's width (m), its brass lines (m)
+uniform vec3 uInlayCol;   // (Run 18) ...its colored diamonds (the others black lacquer)
+uniform float uWorldTime; // (Run 18) seconds (wrapped by whole 300 s loops): the embers' breath
 uniform mat4 modelMatrix;
 varying vec3 vWorld;
 varying vec3 vNormal;
@@ -327,6 +339,7 @@ void main() {
   else if (part == 14.0) { layer = 3.0; scale = uScale0.w; }
   else if (part == 15.0) { layer = 5.0; scale = uScale1.y; tint = uWood; metalSet = 0.0; }
   else if (part == 18.0) { layer = 6.0; scale = uScale1.z; tint = uRock; metalSet = 0.0; }
+  else if (part == 23.0) { layer = 6.0; scale = uScale1.z; tint = uRock * 0.3; metalSet = 0.0; } // (Run 18) charred rock
 
   vec3 albedo = vec3(0.02);
   float metal = 0.0;
@@ -345,6 +358,29 @@ void main() {
     metal = metalSet >= 0.0 ? metalSet : orm.b;
     // the texture's bumps (in the piece's own space) tilt the world normal
     N = normalize(N + mat3(modelMatrix) * dn * (gl_FrontFacing ? 1.0 : -1.0));
+  }
+  // (Run 18) where the machine meets the sand it darkens (a contact shade over its first meters)
+  float hs = vWorld.y - uContact.x;
+  if (uContact.z > 0.0) ao *= mix(1.0 - uContact.z, 1.0, smoothstep(0.0, uContact.y, hs));
+  // (Run 18) THE JESTER'S HARLEQUIN BAND round a machine's carved stone
+  // base: diamonds in the band's colour and black lacquer, checkered,
+  // with fine brass lines between them and brass edges top and bottom
+  if (uContact.w > 0.5 && part < 0.5 && hs > uInlay.x && hs < uInlay.y && abs(vLocalN.y) < 0.5) {
+    vec3 an = abs(vLocalN);
+    float u = an.x > an.z ? vLocal.z : vLocal.x;
+    float bh = (uInlay.y - uInlay.x) * 0.5 - uInlay.w;
+    float y = hs - (uInlay.x + uInlay.y) * 0.5;
+    float A = (u / (uInlay.z * 0.5) + y / bh) * 0.5;
+    float B = (u / (uInlay.z * 0.5) - y / bh) * 0.5;
+    float checker = mod(floor(A) + floor(B), 2.0);
+    float gl = min(abs(fract(A + 0.5) - 0.5), abs(fract(B + 0.5) - 0.5));
+    float lw = uInlay.w * 0.35 / max(uInlay.z, 1e-3);
+    float line = 1.0 - smoothstep(lw, lw + fwidth(A) * 1.5, gl);
+    float edge = step(bh, abs(y));
+    float brass = max(line, edge);
+    albedo = mix(mix(uInlayCol, vec3(0.012, 0.01, 0.01), checker), uBrass * 0.78, brass);
+    metal = brass;
+    rough = mix(0.32, 0.3, brass);
   }
   float facing = abs(dot(N, V));
   float sky = clamp(dot(N, normalize(vec3(0.25, 1.0, 0.35))), 0.0, 1.0) * 0.7 + 0.3 * (N.y * 0.5 + 0.5);
@@ -415,6 +451,45 @@ void main() {
     metal = 0.0;
     rough = 0.12;
     glow = uGlass * pow(1.0 - facing, 2.0) * 0.12 + uLit * vGlow * (0.6 + 0.4 * facing);
+  } else if (part == 21.0) {
+    // (Run 18) a shell: cream nacre in growth bands, a faint shimmer at grazing angles
+    float band = 0.86 + 0.14 * sin(length(vLocal.xz) * 95.0);
+    albedo = vec3(0.8, 0.72, 0.6) * band * (0.9 + 0.1 * vnoise(vLocal.xz * 60.0));
+    metal = 0.0;
+    rough = 0.32;
+    glow = vec3(0.22, 0.3, 0.34) * pow(1.0 - facing, 3.0) * 0.25;
+  } else if (part == 22.0) {
+    // (Run 18) coral: pink and orange, porous
+    albedo = mix(vec3(0.62, 0.26, 0.24), vec3(0.78, 0.48, 0.3), vnoise(vLocal.xy * 14.0 + vLocal.z * 9.0));
+    albedo *= 1.0 - 0.45 * smoothstep(0.62, 0.8, vnoise(vLocal.xz * 70.0 + vLocal.y * 40.0));
+    metal = 0.0;
+    rough = 0.85;
+  } else if (part == 23.0) {
+    // (Run 18) charred rock: black, with ember cracks that breathe (uLit: the ember's glow)
+    float cr = abs(vnoise(vLocal.xz * 6.0 + vLocal.y * 4.0) * 2.0 - 1.0);
+    float crack = 1.0 - smoothstep(0.03, 0.1, cr);
+    float breath = 0.55 + 0.45 * sin(uWorldTime * 0.8378 + vnoise(vWorld.xz * 0.2) * 6.0);
+    glow = uLit * crack * breath * smoothstep(0.6, 0.0, vLocal.y);
+    rough = 0.95;
+  } else if (part == 24.0 || part == 25.0) {
+    // (Run 18) worn velvet (the jester's motley): red or black, a soft sheen at its edges
+    albedo = part < 24.5 ? vec3(0.32, 0.035, 0.045) : vec3(0.03, 0.026, 0.03);
+    albedo *= 0.8 + 0.35 * vnoise(vLocal.xy * 30.0 + vLocal.z * 20.0);
+    metal = 0.0;
+    rough = 0.95;
+    glow = (albedo + 0.03) * pow(1.0 - facing, 2.0) * 0.9 * uAmbient;
+  } else if (part == 26.0) {
+    // (Run 18) painted porcelain (the jester's face)
+    albedo = vec3(0.9, 0.87, 0.82);
+    metal = 0.0;
+    rough = 0.16;
+    glass = true;
+  } else if (part == 27.0) {
+    // (Run 18) soft white fur (the rabbit): a fine fuzz, bright at its edges
+    albedo = vec3(0.86, 0.85, 0.82) * (0.86 + 0.14 * vnoise(vLocal.xy * 90.0 + vLocal.z * 70.0));
+    metal = 0.0;
+    rough = 1.0;
+    glow = uAmbient * pow(1.0 - facing, 2.5) * 0.35;
   } else if (part == 20.0) {
     // Run 10: paper (the telegraph's tapes, the typewriter's sheet): cream, matte
     albedo = vec3(0.74, 0.68, 0.53) * (0.9 + 0.1 * vnoise(vLocal.xy * 40.0));
@@ -640,6 +715,9 @@ export function panelMaterial(water, lever = false) {
       uRedShare: { value: config.loop.redShare },
       uSpin: { value: new Float32Array(8) }, // each spin channel's angle (radians): gears, needles, the pulley wheel
       uLit: { value: new Color(config.act2.lit).multiplyScalar(config.act2.litGlow) },
+      uContact: { value: new Vector4(0, 0.5, 0, 0) }, // (Run 18: off until groundContact sets it)
+      uInlay: { value: new Vector4(config.jester.inlay.from, config.jester.inlay.to, config.jester.inlay.diamond, config.jester.inlay.line) },
+      uInlayCol: { value: new Color(config.jester.inlay.red) },
       ...(lever ? { uAngle: { value: new Float32Array(8) } } : {}),
     },
     vertexShader: lever ? LEVER_VERT : PART_VERT,
@@ -650,6 +728,18 @@ export function panelMaterial(water, lever = false) {
 // Run 10: an Act 2 or 3 machine (body and pieces, one draw). Its own
 // red (never the Act 1 loop's), its lit color, its pieces' and selects'
 // arrays (each scene's plain-JS look writes straight into them).
+// (Run 18) A machine's contact with the sand: its pieces darken toward the
+// sand (groundY: the sand under it, world y; the drift buries its foot) and
+// (inlay) its carved stone base wears the jester's harlequin band, in
+// `color` (the act's lamp colour, or the jester's red). One helper, every
+// machine (the scenes call it on their materials).
+export function groundContact(m, groundY, inlay = true, color = config.jester.inlay.red) {
+  const C = config.contact
+  m.uniforms.uContact.value.set(groundY + C.drift.machine * 0.6, C.aoHeight, C.ao, inlay ? 1 : 0)
+  m.uniforms.uInlayCol.value.set(color)
+  return m
+}
+
 export function pieceMaterial(water, lit = config.act2.lit, litGlow = config.act2.litGlow) {
   const m = panelMaterial(water)
   m.vertexShader = PIECE_VERT

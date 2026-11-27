@@ -551,6 +551,27 @@ Tick each line, or note what is wrong (section 9). Grouped by place.
 - [ ] The crosshair's x and z, and a click landing you exactly there (facing north); the footprints match the machines where you land (Run 17).
 - [ ] The sector names stay readable at every zoom; the live loop and branch lines match the beams in the world (Run 17).
 
+### Run 18: the Gate fixes, its speed, the world upgrade
+
+- [ ] **The bands inside the column**: each ring's bands are soft warm glows in the column's own clouds, soft at their top and bottom, never tape or wire wrapped round it; no rim past the column's sides; dark bands only a faint thin outline (you can still count 8); no hard black gaps (Run 18).
+- [ ] The bands still read from each Ring Lock (L from Ring 1, O, V, E nearer), and from across the disc (Run 18).
+- [ ] The processor's flashed bytes low on the column are soft glowing bands, not thin white wire rings (Run 18).
+- [ ] The Gate's receiver ring: a slim brass band with a narrow glass strip, glowing warm red softly only where the branch lands (Run 18).
+- [ ] The half buried brass pipes near the Gate stay brass (green patina) with the loop held, never glossy red; brass under the beam keeps its color with a warm hot spot (Run 18).
+- [ ] The crystals look like glass (the water through them, facets, a soft inner glow, light along the edges), dimmer; the Gate's pale gold, not white (Run 18).
+- [ ] **The Gate's frame rate**: with ?perf at the landing spot facing north, south and toward the Workbench: the fps, the step it settles on, and "the last step down". Walk out past 45 m after a step down there: it should step back up within about 20 s of smooth frames (Run 18).
+- [ ] Standing right by the column, its clouds look a little smoother (fewer fine wisps) than from 30 m: no pop as you walk in or out (Run 18).
+- [ ] The Workbench and the processor vanish past 40 m, their lamps and carved digits past 15 m: not noticed while playing? (Run 18)
+- [ ] **The elements by ring**: walk from the Gate out to the edge: Ring 4 fire (ash dark sand, ember cracks breathing, hot vents with shimmer and sparks, charred rocks), Ring 3 air (pale silvery sand, bubble columns from vents, jellyfish), Ring 2 earth (darker sand, pebbles near you, boulders, fossils, roots, falling silt), Ring 1 water (blue green sand, ribbed ripples, kelp swaying, shells, coral, current motes). Soft blends at the ring borders (Run 18).
+- [ ] No prop on a pad, in a beam, on a surge's path, or in the landing spot's view north; none pops in or out as you walk (they shrink away at 70 m) (Run 18).
+- [ ] LOVE and the solved bits still read from the dome in the final shot (the elements step back then) (Run 18).
+- [ ] **The hills under the beams**: dunes and rolling hills up to about 4 m between the pads; every pad flat; the Gate's area still gentle; under the red loop and the branch the sand stays low (no hill near a beam); walking up and down feels smooth (Run 18).
+- [ ] The relay masts, Addresses' rods and posts, the surges, the crystals, the lanterns and the grass all sit on the hills' real sand (nothing floats or sinks) (Run 18).
+- [ ] **The drifts and shadows**: sand banked softly against every machine's, lantern's and stone's base and the column's foot; the sand darker under and round each machine, a little more on the side away from the light; machines darker where they meet the sand; small dark spots under the lanterns and round the crystal clusters (Run 18).
+- [ ] **The accents**: the harlequin band (red and black diamonds, or the act's lamp color, with brass lines) round every machine's stone base; small brass bells swinging on every lantern's top; the jester's mask (half smiling, half sad) at the top of each Ring Lock's ring, clear of the branch (Run 18).
+- [ ] **The rabbit**: it follows a few meters behind and to one side, hopping; it sits when you stop, twitches its ears, looks round; it never gets under the center dot or in a close view; after a map jump or a flight it pops back in behind you; it never walks through a machine or the column (Run 18).
+- [ ] **The jester**: about 1.4 m, brass and worn velvet, a porcelain face, bells on his cap, his key turning; he creeps to a machine, crouches at its side or back and tinkers (sparks, a tiny tick near); come within 6 m and he scurries off; never in a beam, on a usable part or in the view north; gone far from every machine (Run 18).
+
 ### The power ups, the Codex, the sheet
 
 - [ ] The Run Stone's strip reads as TURN to someone who knows ASCII; its plate lamps light one a turn; 3 turns unlock Run; Shift then runs (Run 16).

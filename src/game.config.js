@@ -135,6 +135,22 @@ const config = {
       padRadius: 8.5, // every puzzle site (a sector's middle) sits on a flat sand pad this wide (meters, from its middle)...
       padEase: 7, // ...and the mounds ease back to full height over this many meters around it
       padRipples: 0.45, // the pad's sand is softer: this share of the ripples (0 = smooth, 1 = like everywhere)
+      // (Run 18) THE HILLS: dunes and rolling hills on the open sand between the pads (world/ground.js hillsAt, the same in the sand's shader)
+      hills: {
+        height: 4, // the tallest hills (meters)
+        scale: 0.0095, // the rolling hills' noise (1 / meters: about 105 m across)
+        shape: [0.34, 0.8], // ...this part of its range rises from flat to the top (rounded)
+        duneScale: 0.15, // the dunes' long ridges (radians a meter across them: about 42 m apart)...
+        duneDir: [0.6, 0.8], // ...running across this direction (x, z)...
+        duneWarp: 6, // ...bent this much (radians)...
+        duneWarpScale: 0.02, // ...by noise this size (1 / meters)
+        duneShare: 0.32, // the dunes' share of a hill (the rest: rolling hills)
+        gateEase: 16, // in the Gate's area (40 m) only its gentle mounds: the hills rise over this many meters past it
+        padFrom: 2, // every pad stays flat: the hills rise only past padRadius + this (meters)...
+        padEase: 14, // ...over this many meters
+      },
+      // (Run 18) the hills stay low under the beams: the most the sand rises within `near` meters of a leg (meters), easing back to `free` (no cap) over `ease`; `soft`: how softly the cap rounds the hilltops
+      caps: { loop: 0.3, branch: 1.2, finale: 2.5, near: 6, ease: 10, free: 4.6, soft: 0.8 },
       caustics: 0.75, // the moving light patterns on the sand (0 = none, 1 = strong)
       causticsSharpness: 6, // how thin the caustic lines are up close (8 = very thin; lower = softer, calmer)
       causticsSoftFar: 2.5, // ...and far away, where thin lines would flicker (they soften toward this)
@@ -321,10 +337,11 @@ const config = {
   //  sand: how finely the sand is cut into triangles (its ripples).
   //  Run 9: particles, crystals, grass, scatter: share of those instance
   //  counts; texBias: texture detail (a mip bias: 0 = full, 1 = half, 2 = a quarter).
+  //  Run 18: props: share of the four elements' props (instance counts).
   qualityLevels: {
-    high: { bloom: true, bloomLevels: 5, detail: 2, binary: 1, bits: 1, sand: 200, particles: 1, columns: 1, edges: 1, crystals: 1, grass: 1, scatter: 1, texBias: 0 },
-    medium: { bloom: true, bloomLevels: 4, detail: 1, binary: 0.5, bits: 0.55, sand: 140, particles: 0.5, columns: 0.65, edges: 0.6, crystals: 0.75, grass: 0.6, scatter: 0.6, texBias: 0.6 },
-    low: { bloom: false, bloomLevels: 3, detail: 0, binary: 0.3, bits: 0.3, sand: 90, particles: 0.25, columns: 0.4, edges: 0.35, crystals: 0.5, grass: 0.3, scatter: 0.35, texBias: 1.4 },
+    high: { bloom: true, bloomLevels: 5, detail: 2, binary: 1, bits: 1, sand: 200, particles: 1, columns: 1, edges: 1, crystals: 1, grass: 1, scatter: 1, texBias: 0, props: 1 },
+    medium: { bloom: true, bloomLevels: 4, detail: 1, binary: 0.5, bits: 0.55, sand: 140, particles: 0.5, columns: 0.65, edges: 0.6, crystals: 0.75, grass: 0.6, scatter: 0.6, texBias: 0.6, props: 0.6 },
+    low: { bloom: false, bloomLevels: 3, detail: 0, binary: 0.3, bits: 0.3, sand: 90, particles: 0.25, columns: 0.4, edges: 0.35, crystals: 0.5, grass: 0.3, scatter: 0.35, texBias: 1.4, props: 0.35 },
   },
 
   // ── FINDING YOUR WAY: the lantern lighthouse ─────────────────────────
@@ -1463,6 +1480,146 @@ const config = {
     keep: 3.2, // the Gate's furniture and crystals keep this far off its middle (meters)
   },
 
+  // ── (Run 18) THE FOUR ELEMENTS: one a ring (world/props.js, Props.jsx, the sand's shader) ─
+  // The machines keep their act's look; the element dresses the land
+  // round them: the sand's tint and texture, its props and its life. Kept
+  // subtle, so the solved bits and LOVE still read from the dome.
+  elements: {
+    rings: ['water', 'earth', 'air', 'fire'], // Ring 1 (outer), Ring 2, Ring 3, Ring 4 (inner)
+    blend: 5, // the sand blends from one element to the next over this many meters either side of a ring's border
+    strength: 0.42, // how far the sand turns to its element's tint (0..1)
+    shotKeep: 0.3, // in the final shot only this share of the elements' look shows (LOVE reads from the dome)
+    water: { tint: '#527f77', ripple: 1.8, rippleSize: 1.1 }, // blue green; ribbed current ripples: this many times taller, this far apart (meters)
+    earth: { tint: '#4a3828', ripple: 0.55, pebbles: 0.55, pebbleSize: 0.07 }, // darker, richer; pebbles (how many, how big: meters)
+    air: { tint: '#b6b8b0', ripple: 0.8, shimmer: 0.3 }, // pale silvery; a light shimmer in its caustics
+    fire: { tint: '#2c2724', ripple: 0.45, ember: '#ff5a1c', emberGlow: 0.55, emberWidth: 0.05, breathSeconds: 7.5, reach: 55 }, // warm ash dark; glowing ember cracks that breathe slowly (their color, how bright, how thin, one breath; worked out only within reach meters of you: the fog has them past it; not at low quality, nor the earth's pebbles)
+    range: 70, // props are shown within this far of you (meters: the nearby range)
+    repack: 6, // ...chosen again once you have walked this far (meters)
+    clear: 3, // props keep this far off every beam leg and surge path (meters, past their own size)
+    padClear: 3, // ...and this far past every pad's flat radius
+    // the props: element, how many in all, their size range (meters), clumps (most per clump, their spread), how far apart, lean (radians)
+    props: {
+      kelp: { element: 'water', count: 1500, size: [0.12, 0.22], height: [1.5, 3.8], clump: 7, clumpSpread: 1.4, tilt: 0.12, footShare: 1 }, // size: the frond's width; height: how tall (taller than the grass)
+      shell: { element: 'water', count: 900, size: [0.07, 0.17], clump: 3, clumpSpread: 2, tilt: 0.5 },
+      coral: { element: 'water', count: 240, size: [0.22, 0.6], clump: 3, clumpSpread: 1.6, spacing: 1.1 },
+      boulder: { element: 'earth', count: 230, size: [0.6, 2.8], spacing: 1.2, tilt: 0.15 },
+      fossil: { element: 'earth', count: 110, size: [0.28, 0.65], tilt: 0.25 },
+      root: { element: 'earth', count: 130, size: [0.9, 2.0], tilt: 0.05 },
+      vent: { element: 'air', count: 90, size: [0.28, 0.5], spacing: 3 },
+      jelly: { element: 'air', count: 70, size: [0.22, 0.48], height: [2.2, 7.5], spacing: 4 }, // height: how high over the sand they drift
+      hotVent: { element: 'fire', count: 70, size: [0.32, 0.6], spacing: 3 },
+      charred: { element: 'fire', count: 240, size: [0.3, 1.5], spacing: 1.2, tilt: 0.2 },
+    },
+    kelpColor: ['#24402a', '#7d9a4a'], // kelp at its foot, at its tip
+    kelpSway: 0.45, // how far a frond's tip sways in the current (meters)
+    kelpSwaySeconds: 7, // one sway (seconds; whole loops per 300 s)
+    jellyColor: '#b9a6ff', // a jellyfish's soft glow
+    jellyGlow: 0.9, // ...how bright
+    jellyPulseSeconds: 2.5, // ...one pulse of its bell (seconds; whole loops per 300 s)
+    jellyDrift: 1.6, // ...how far it drifts round its spot (meters)
+    emberColor: '#ff6a24', // the hot vents' glowing mouths and the charred rocks' cracks
+    emberGlow: 1.4,
+    // their life (the particle pool)
+    life: {
+      currents: 40, // water: emitters of slow current motes drifting round the ring...
+      currentSpeed: 0.35, // ...this fast (meters a second)
+      currentColor: '#9fe2d8',
+      silt: 32, // earth: emitters of silt slowly falling...
+      siltFrom: 4.5, // ...from this high (meters)
+      siltSpeed: 0.12, // ...this fast
+      siltColor: '#b59a72',
+      spread: 9, // each one's patch (meters)
+      ventBubbles: 1.6, // air: a vent's bubble column (strength)
+      shimmer: 0.09, // fire: a hot vent's heat shimmer (strength: faint)...
+      shimmerColor: '#ffb070',
+      sparks: 0.7, // ...and its sparks
+      sparkColor: '#ffb36b',
+    },
+  },
+
+  // ── (Run 18) THE SAND DRIFTS AND THE CONTACT SHADOWS (world/drifts.js) ─
+  // The sand banks up in a soft skirt against the base of every machine,
+  // lantern, stone, relay mast and the Gate column's foot (part of the
+  // sand's height: you and the sand agree), and darkens softly under and
+  // round them. The nearest `slots` footprints reach the sand's shader.
+  contact: {
+    slots: 16, // footprints the sand's shader takes (the nearest shown; fixed: changing it recompiles)
+    drift: { machine: 0.18, lantern: 0.15, stone: 0.2, mast: 0.22, column: 0.25 }, // how high the sand banks up against each kind (meters: 15 to 25 cm)
+    width: 1.0, // ...in a soft skirt this wide (meters)
+    shadow: { machine: 1, lantern: 0.7, stone: 0.9, mast: 0.6, column: 0 }, // how dark each kind's contact shadow is (0..1 of darken; the column is a light)
+    darken: 0.42, // the sand under a footprint is at most this much darker (0..1)
+    reach: 1.6, // ...fading out this far from its edge (meters)
+    lean: 0.45, // ...leaning this far away from the light above (meters)
+    reachView: 45, // the sand works the shadows and drifts out only this far from you (meters)
+    corner: 0.35, // a footprint's rounded corners (meters)
+    fade: 1.2, // a footprint fades in (and out) over this long when its machine shows (seconds)
+    spots: 8, // the nearest crystal clusters get a small soft dark spot...
+    spotRange: 45, // ...within this far of you (meters)
+    spotRadius: 1.3, // ...this wide (meters)
+    spotDark: 0.28, // ...this dark (0..1)
+    ao: 0.45, // (the machines' own shader) a machine darkens toward where it meets the sand by this much (0..1)...
+    aoHeight: 0.5, // ...over its first this many meters above the sand
+  },
+
+  // ── (Run 18) THE JESTER: accents on top of the steampunk, never replacing it ─
+  jester: {
+    // the small brass bells on every lantern's top (moving pieces of its machine's draw)
+    bells: { count: 2, out: 0.055, y: 0.79, size: 1, swing: 0.22, swingSeconds: 3.2 }, // how many, how far out from the finial on their little arms (meters, × the lantern's size), how high, their size, how far they swing (radians), one swing (seconds)
+    // (Run 18) THE WHITE RABBIT (world/critters.js): no use, never saved
+    rabbit: {
+      size: 0.35, // how tall it sits (meters)
+      behind: 3.2, // it keeps this far behind you...
+      side: 1.5, // ...and this far to one side (meters)
+      near: 0.9, // it hops only when its spot is farther than this (meters)
+      hopLength: 0.75, // a hop's length (meters)...
+      hopHeight: 0.16, // ...its arc's height...
+      hopSeconds: 0.3, // ...and how long it takes
+      restSeconds: 0.12, // the pause between hops (seconds)
+      stillSpeed: 0.15, // you count as stopped below this (meters a second): it sits
+      radius: 0.25, // it keeps this far off the column, the machines and the wall (meters)
+      sightClear: 1.1, // it keeps this far off the line from your eyes to the center dot (or a close view's look) (meters)
+      sight: 7, // ...along the first this many meters of it
+      popFar: 25, // left farther behind than this (or you jumped)...
+      popJump: 6, // (meters in one frame)...
+      popBehind: 5, // ...it pops back in this far behind you, out of view
+      earEvery: 3.5, // it twitches its ears about this often (seconds)
+      lookEvery: 2.6, // ...and looks round about this often
+      lookTurn: 0.7, // ...this far (radians)
+    },
+    // (Run 18) THE CLOCKWORK JESTER (world/critters.js): never changes a puzzle, never saved
+    walker: {
+      height: 1.4, // how tall, cap and all (meters: never over 1.7, so always under the beams)
+      range: 60, // he works on the machines shown within this far of you; farther from every machine he is gone (meters)
+      prefer: 18, // ...liking those about this far from you
+      wander: 14, // ...with this much chance in his choice (meters of score)
+      flee: 6, // come this near and he scurries off to another machine (meters)
+      creep: 1.1, // his creeping walk (meters a second)
+      scurry: 4.2, // his scurry (faster than your walk)
+      stride: 5.5, // his steps (radians of stride a meter)
+      atBase: 0.45, // he crouches this far out from a machine's footprint, at its side or back (meters)
+      beamClear: 1.2, // ...never nearer a beam's leg than this (meters)
+      radius: 0.3, // he keeps this far off the column, the machines and the wall (meters)
+      workSeconds: 9, // he tinkers about this long at a machine (seconds)
+      tickEvery: 0.55, // a tiny tick of his wrench this often...
+      hear: 9, // ...heard only within this far (meters)
+      tickVolume: 0.035, // ...this loud
+      sparkRange: 30, // his wrench's sparks are lit within this far of you (meters)
+      stuckSeconds: 3, // held up this long, he picks another machine
+      keyTurns: 0.35, // his wind up key turns this many times a second
+      crouchDrop: 0.36, // crouched, he drops this far (meters)...
+      crouchLean: 0.3, // ...and leans in this far (radians)
+    },
+    mask: 0.17, // the jester's mask (half smiling, half sad) on each Ring Lock's face, at the top of its ring: its height (meters, under the branch)
+    // the harlequin band round every machine's carved stone base (drawn by the machines' shader: no vertices)
+    inlay: {
+      from: 0.24, // its foot over the sand (meters; above the drift)...
+      to: 0.4, // ...and its top
+      diamond: 0.16, // a diamond's width (meters)
+      line: 0.012, // its fine brass lines and edges (meters)
+      red: '#7e1a1c', // its colored diamonds (Acts 1 to 3: the jester's red; the others black lacquer)
+    },
+  },
+
   // ── (Run 18) THE GATE'S LEVEL OF DETAIL (world/gateLod.js): the speed pass ─
   gateLod: {
     machine: 40, // the Workbench and the processor are drawn only within this far of you (meters)...
@@ -1544,6 +1701,10 @@ const config = {
       crosshair: 'rgba(255, 241, 207, 0.55)', // the dev crosshair's thin lines
       readoutFont: '12px ui-monospace, Menlo, monospace', // its world x and z readout
       readout: '#ffd27a', // ...its color
+      // (Run 18) the hills layer: the sand's hills softly shaded (lit from the north west), worked out once into a picture this many samples a side
+      hills: { size: 200, slope: 2.2, height: 0.06, lightAlpha: 0.22, darkAlpha: 0.4 }, // how strongly a slope and a height show, how strong the lit and the shaded sides
+      // (Run 18) the elements layer: each ring's tint, over the sector colors
+      elements: { water: 'rgba(70, 170, 160, 0.14)', earth: 'rgba(120, 82, 46, 0.18)', air: 'rgba(225, 230, 236, 0.1)', fire: 'rgba(255, 104, 44, 0.13)' },
     },
   },
 }

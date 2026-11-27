@@ -94,6 +94,22 @@ export function lantern(parts, x, y, z, s = config.lantern.size) {
   parts.push(tag(new LatheGeometry([new Vector2(0, 0), new Vector2(0.13, 0), new Vector2(0.13, 0.02), new Vector2(0.1, 0.05), new Vector2(0.05, 0.11), new Vector2(0.03, 0.13), new Vector2(0, 0.13)].map((p) => p.multiplyScalar(k)), 18).translate(x, y + 0.6 * k, z), PART.brass))
   parts.push(ball(0.025 * k, x, y + 0.76 * k, z, PART.polished, 10))
   parts.push(tag(new TorusGeometry(0.045 * k, 0.007 * k, 6, 16).translate(x, y + 0.83 * k, z), PART.brass))
+  // (Run 18) the jester's small brass bells on its top: each hangs from a
+  // little arm off the cap and swings a little (its own spin channel past
+  // the machine's 8: the shader swings it on the world's clock)
+  const J = config.jester.bells
+  for (let i = 0; i < J.count; i++) {
+    const a = (i / J.count) * Math.PI * 2 + 0.6
+    const ax = x + Math.cos(a) * J.out * k
+    const az = z + Math.sin(a) * J.out * k
+    const hy = y + J.y * k
+    parts.push(tag(new CylinderGeometry(0.004 * k, 0.004 * k, J.out * k, 4).rotateZ(Math.PI / 2).rotateY(-a).translate(x + Math.cos(a) * J.out * 0.5 * k, hy, z + Math.sin(a) * J.out * 0.5 * k), PART.brass))
+    const bell = [
+      tag(new LatheGeometry([new Vector2(0, 0), new Vector2(0.006, -0.002), new Vector2(0.012, -0.012), new Vector2(0.016, -0.026), new Vector2(0.022, -0.034), new Vector2(0.02, -0.036), new Vector2(0, -0.03)].map((p) => p.multiplyScalar(J.size * k)), 10).translate(ax, hy, az), PART.polished),
+      ball(0.005 * J.size * k, ax, hy - 0.03 * J.size * k, az, PART.brass, 6),
+    ]
+    for (const g of bell) parts.push(spin(g, 8 + i, ax, hy, az, Math.sin(a), 0, -Math.cos(a)))
+  }
   // curls round the cap
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * Math.PI * 2

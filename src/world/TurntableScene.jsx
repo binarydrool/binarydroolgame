@@ -14,7 +14,7 @@ import { cubeBottom } from '../beam/beam.js'
 import { turntableLayout } from '../levels/layout.js'
 import { addCodex, finishLayer, setAct1 } from '../progress/progress.js'
 import { getProgress, updateProgress, veil } from '../progress/store.js'
-import { panelMaterial } from './switchboardMaterials.js'
+import { panelMaterial, groundContact } from './switchboardMaterials.js'
 import { mirrorMaterial } from './mirrorMaterial.js'
 import { buildAim, buildDialHit, buildDialLevers, buildTurntableBody, turntableSteam } from './act1Parts.js'
 import { createMotion, needle, setAngle, stepMotion } from './motion.js'
@@ -83,7 +83,7 @@ export default function TurntableScene({ sector, which, progress, veiled, water 
     [layout, bottom, K],
   )
   const mats = useMemo(() => {
-    const m = { body: panelMaterial(water), levers: panelMaterial(water, true), mirror: mirrorMaterial(water) }
+    const m = { body: groundContact(panelMaterial(water), layout.center.y), levers: panelMaterial(water, true), mirror: mirrorMaterial(water) }
     m.body.uniforms.uEngrave.value.set(config.carve).multiplyScalar(T.arrow.glow) // the arrow: brighter, easy to read
     return m
   }, [water, T])

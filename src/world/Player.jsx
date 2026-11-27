@@ -4,7 +4,7 @@ import { Euler, Matrix4, Quaternion, Vector3 } from 'three'
 import config from '../game.config.js'
 import { live, setReading, setShotOn } from '../engine/live.js'
 import { finalShot, shotOn, skipShot, stepShot } from '../levels/finale.js'
-import { groundAt } from './ground.js'
+import { sandInto } from './drifts.js'
 import { createWalker, stepFlight, stepWalker } from '../engine/fly.js'
 
 // YOU, in first person: the camera is your eyes (player.eyeHeight up).
@@ -60,6 +60,7 @@ export default function Player({ onLock }) {
     read: 0, // 0..1: eased into a close view
     readSeconds: config.switchboard.view.seconds,
     readPose: { x: 0, y: 0, z: 0, lookX: 0, lookY: 0, lookZ: -1 },
+    foot: { x: 0.5, z: 0.5, y: 0.5 }, // (Run 18) the sand under you (drifts.js sandInto writes y)
   })
   const v = useMemo(() => ({ eye: new Vector3(), tmp: new Vector3(), at: new Vector3(), q0: new Quaternion(), q1: new Quaternion(), mat: new Matrix4(), up: new Vector3(0, 1, 0), down: new Quaternion().setFromEuler(new Euler(-Math.PI / 2, 0, 0, 'YXZ')) }), [])
   useEffect(() => {
@@ -206,8 +207,12 @@ export default function Player({ onLock }) {
     m.pitch = Math.max(-P.maxPitch * DEG, Math.min(P.maxPitch * DEG, m.pitch))
 
     // the camera: your eyes...
-    const gy = groundAt(m.x, m.z)
-    cam.position.set(m.x, gy + w.alt + P.eyeHeight, m.z)
+    // (Run 18: the hills and the drifts against the machines; garbage free)
+    const foot = m.foot
+    foot.x = m.x
+    foot.z = m.z
+    sandInto(foot)
+    cam.position.set(m.x, foot.y + w.alt + P.eyeHeight, m.z)
     cam.rotation.set(m.pitch, m.yaw, 0, 'YXZ')
     // ...eased toward a close view's pose while in one
     const rd0 = live.reading

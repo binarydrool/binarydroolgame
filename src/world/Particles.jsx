@@ -19,6 +19,7 @@ import { WATER, rand } from './shaders.js'
 //  bubble rising from a spot on the sand with a wobble (a ring and a glint)
 //  wisp   a big soft patch of fog drifting low over the sand
 //  mote   a tiny glow rising slowly over a crystal cluster
+//  drift  (Run 18) a speck carried along its emitter's direction: the water's current motes, the earth's silt
 // Additive light, fogged like the world, faded right in front of your eyes.
 
 const VERT = /* glsl */ `
@@ -98,6 +99,13 @@ void main() {
     p += vec3(cos(a) * r, 0.3 + rnd.z * 0.6, sin(a) * r);
     p.xz += (B.xz + vec2(cos(rnd.z * 6.2832), sin(rnd.z * 6.2832))) * K.y * t;
     size *= 0.6 + 0.8 * rnd.z;
+    fade = sin(age * 3.14159);
+  } else if (kind > 5.5) {
+    // (Run 18) a drifting speck: carried along the emitter's direction (meters a second) from a spot in its patch
+    float a = rnd.x * 6.2832;
+    float r = sqrt(rnd.y) * B.w;
+    p += vec3(cos(a) * r, rnd.z * 2.0, sin(a) * r) + B.xyz * t;
+    p.xz += vec2(sin(t * 0.9 + rnd.z * 8.0), cos(t * 0.7 + rnd.x * 5.0)) * 0.2;
     fade = sin(age * 3.14159);
   } else {
     // a mote rising slowly over a crystal cluster

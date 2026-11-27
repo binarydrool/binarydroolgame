@@ -7,7 +7,7 @@ import { machine, syncMachine } from '../levels/act1.js'
 import { branchMachine, branchOn, finishBranch, syncBranch } from '../levels/act2.js'
 import { finalShot, finaleMachine, shotOn, snapWon, startShot } from '../levels/finale.js'
 import { BRANCH_IDS } from '../beam/branch.js'
-import { groundAt } from '../world/ground.js'
+import { sandAt } from '../world/drifts.js'
 import { allObstacles } from '../sectors/obstacles.js'
 import { nextStep, standFor } from './walkthrough.js'
 
@@ -32,7 +32,7 @@ export function doNextStep() {
   const step = nextStep(getProgress())
   if (!step) return null
   const stand = standFor(step, allObstacles())
-  const eyeY = groundAt(stand.x, stand.z) + config.player.eyeHeight
+  const eyeY = sandAt(stand.x, stand.z) + config.player.eyeHeight
   // 2. the final shot: closing the jar's note's close view starts it from the camera (world/Finale.jsx)
   if (step.view === 'shot') {
     if (live.reading) setReading(null)

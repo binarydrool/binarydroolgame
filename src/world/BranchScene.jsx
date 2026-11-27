@@ -10,7 +10,8 @@ import { branchMachine, branchOn, solveLevel } from '../levels/act2.js'
 import { landing, pulseOf } from '../levels/landing.js'
 import { opensOf } from '../progress/progress.js'
 import { updateProgress, veil } from '../progress/store.js'
-import { pieceMaterial } from './switchboardMaterials.js'
+import { groundContact, pieceMaterial } from './switchboardMaterials.js'
+import { actOf } from '../sectors/sectors.js'
 import { makeKit } from './act2Kits.js'
 import { buildAim } from './act1Parts.js'
 import { createMotion, stepMotion } from './motion.js'
@@ -70,8 +71,10 @@ export default function BranchScene({ stop, sector, progress, veiled, water }) {
     const m = pieceMaterial(water, kit.lit[0], kit.lit[1])
     m.uniforms.uLamp.value.set(kit.lit[0]).multiplyScalar(kit.lit[1]) // the always-lit lamps and stones
     m.uniforms.uEngrave.value.set(config.carve).multiplyScalar(config.machine.engraveGlow)
+    // (Run 18) its contact with the sand, and the jester's band round its stone base (Acts 4 and 5: in their lamps' colour)
+    groundContact(m, lay.center.y, true, actOf(sector.level) >= 4 ? kit.lit[0] : config.jester.inlay.red)
     return m
-  }, [water, kit])
+  }, [water, kit, lay, sector])
   useEffect(
     () => () => {
       geo.body.dispose()

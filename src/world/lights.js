@@ -39,6 +39,8 @@ export const LIGHT_UNIFORMS = {
   uBeamColor: { value: new Float32Array(hex(config.beam.color)) },
   // (Run 18) the beams' red light on a surface is capped (a tint, never a red coat: brass stays brass): the cap, metal's share of it, its hot spot on metal
   uBeamCap: { value: new Float32Array([config.beam.lightCap, config.beam.metalShare, config.beam.metalSpot, 0]) },
+  // (Run 18) the world's clock for the machine family (seconds, wrapped by whole 300 s loops): the lanterns' bells swing, the embers breathe
+  uWorldTime: { value: 0 },
 }
 
 // ── LANTERNS ────────────────────────────────────────────────────────────
