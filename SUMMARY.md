@@ -2,6 +2,337 @@
 
 ---
 
+## Run 21: speed, the wedge gates, the installations rebuilt
+
+**Model:** Claude Opus 5.5 (`claude-opus-5-5`).
+
+**Read this first:** no browser was allowed, so **none of this has been
+seen**. Everything below is proven by Node tests or by reading the code.
+The look and the frame rates need your eyes: TEST_GUIDE.md section 8 has
+a new **"Run 21"** checklist group.
+
+### Part A: speed (committed: `b2062bb`)
+
+**The late shader build and the late texture upload: what they were.**
+- **I found the late texture upload by reading.** three.js uploads a
+  texture only at its first draw. It also makes a skinned mesh's **bone
+  texture** at its first draw. After landing, the only new textures three
+  could still make were those bone textures:
+  - the big jester's, the first time he came into view;
+  - each dwarf jester's, the first time you came within 40 m.
+
+  Run 20's ?perf label also counted a render target remade after a
+  quality step's resize as "uploading a texture". The 2.4 s was that whole
+  frame's gap on an overloaded GPU (it was running at 9 fps). The upload
+  itself is tiny.
+- **Two more late GPU or CPU jobs I found and fixed:**
+  - The binary's and bits' digit picture redrew itself (a re-upload) when
+    its shipped font (Noto Sans Mono) arrived after landing.
+  - The big map's hills picture (40,000 height samples) was worked out the
+    first time the map opened.
+- **The "building 4 shaders" at the Gate: I could not pin it down by
+  reading.**
+  - My first theory was that hidden things were never compiled. That was
+    wrong: three r187's compile builds every mounted material's program,
+    hidden or not (the new test shows it).
+  - So the 4 programs came from something that differs at draw time: a
+    program variant a draw picks, a material made after the warm-up, or a
+    program three freed and rebuilt.
+  - The new warm-up draws everything once, which covers draw-time
+    variants. **The new guard names any program that is still built late.**
+    If it reads above 0 for you, send me that ?perf line.
+
+**The fix: one warm-up pass under the black** (`src/engine/warmup.js`,
+World.jsx):
+- Every texture the materials hold, and every skeleton's bone texture,
+  is uploaded.
+- Everything is drawn once with every drawable shown and culling off, so
+  every geometry, program variant and first-draw pipeline is done before
+  you see anything.
+- The hills picture is made and the digits' font loads under the black
+  too.
+- Every material is named after its program (`world/shaderNames.js`).
+
+**The guard**: ?perf shows "since landing: late compiles: N (their names)
+· late uploads: N". It counts every program built and every new texture
+(above the most there have been since landing, so a resize is not
+counted). It should stay 0.
+
+**The sand's per-pixel cost** (worst case: a pixel near you in the Fire
+ring):
+
+| | noise calls | texture fetches | caustic steps | slot loop steps |
+| --- | --- | --- | --- | --- |
+| before, high | 20 | 4 | 8 | 58 (16 contact + 8 spots + 4 lanterns + 18 beam + 12 pools) |
+| before, medium | 20 | 4 | 6 | 58 |
+| before, low | 13 | 4 | 3 | 58 |
+| after, high | 20 | 4 | 8 | 46 (no pools) |
+| after, medium | 4 | 4 | 6 | 34 (8 + 4 + 4 + 18) |
+| after, low | 4 | 4 | 3 | 28 (4 + 2 + 4 + 18) |
+
+- The 12 pool slots and their loop are gone.
+- At medium and low, the ripples (9 noise calls), the ember cracks (7)
+  and the pebbles drop out by a uniform branch.
+- The hills stay in the vertex shader only.
+
+**The Gate** (`node tools/gate-counts.mjs`, from the landing spot, late
+game):
+
+| view | before (Run 20) | after (Run 21) |
+| --- | --- | --- |
+| facing north | 11 draws, 383,391 vertices | 18 draws, 356,096 vertices |
+| facing south | 9 draws, 196,083 vertices | 15 draws, 216,306 vertices |
+| facing the Workbench | 9 draws, 276,796 vertices | 15 draws, 250,837 vertices |
+
+- **The column's clouds at high now cost what medium's do**: 11 noise
+  calls a pixel instead of 16. Only the finest octaves were dropped.
+- **The binary rain**: 0.65, 0.4 and 0.25 of its 70 columns (was 1, 0.5
+  and 0.3).
+- **The processor's and the Workbench's fine parts are their own draw**,
+  only within 15 m. Beyond that the GPU never gets them: 36,600 and 46,200
+  fewer vertices.
+- An open fence (its strands dark) is drawn only within 70 m.
+- **Facing south the count still rises**, for two reasons:
+  - The "after" includes this run's Gate installations, halos and shafts,
+    but the "before" has none of Run 20's own installations (their code is
+    gone, so the tool can't count them).
+  - Loops' wedge fence starts 26 m from you, where Run 20's ring fence was
+    farther away.
+
+  The draw count rises by the fine-part draws, the installation kinds, one
+  halo draw and one shaft draw.
+- A fix to the tool itself: it used to plan the props without the crystal
+  clusters, and the props plan keeps its first call, so it counted a
+  slightly different world than the game draws. It now plans them as the
+  game does.
+
+**The ladder**: an unknown GPU (Brave hides it) now starts at 1x high
+(was 1.25x).
+
+### Part B: the sector gates, changed (committed: `e44ba27`)
+
+**The 7 gates**: Honeycomb, First Words, The Abacus, Doors, One Crystal,
+Light Jars, Loops. **The Vault's gate is gone**: its fence, machine,
+jester, rules (`divider.js`), Codex entry, hints, walkthrough step and map
+line. The Wing Stone is free.
+
+**Each fence runs round its whole sector**:
+- It follows the sector's wedge outline, 0.6 m inside it: both slice
+  lines and its ring edges.
+- Ring 1 (Honeycomb, First Words) has no fence along the wall.
+- One Crystal's and Loops' fences share an edge and run side by side,
+  1.2 m apart.
+- A fence rises out of the sand when its sector opens. If you stand inside
+  then, you are set outside its arch, facing it.
+
+**Size**:
+- Posts are 1.6 m tall, about every 4 m.
+- Strands reach up to 1.5 m and follow the sand between the posts, so the
+  held loop (1.92 m) and the branch (2.9 m) pass over.
+- Over the tallest capped hills the gap is narrow: 0.2 m under the
+  branch, 0.12 m under the loop (tested: always over).
+
+| Gate | sector | line | posts | spans (longest) | vertices | nearest post to the loop / branch |
+| --- | --- | --- | --- | --- | --- | --- |
+| Honeycomb | 2 (Ring 1) | 223 m (open at the wall) | 58 | 56 (4.1 m) | 27,042 | 38.8 m / 1.1 m |
+| First Words | 4 (Ring 1) | 223 m (open at the wall) | 57 | 55 (4.5 m) | 26,634 | 119 m / 1.1 m |
+| The Abacus | 13 (Ring 2) | 325 m | 81 | 80 (4.1 m) | 36,608 | 66.9 m / 1.7 m |
+| Doors | 19 (Ring 3) | 254 m | 64 | 63 (4.8 m) | 29,672 | 41.9 m / 1.5 m |
+| One Crystal | 22 (Ring 3) | 254 m | 65 | 64 (4.2 m) | 30,080 | 36.6 m / 1.0 m |
+| Light Jars | 26 (Ring 4) | 183 m | 46 | 45 (6.2 m) | 22,328 | 1.0 m / 1.4 m |
+| Loops | 30 (Ring 4) | 183 m | 47 | 46 (4.1 m) | 22,736 | 2.1 m / 1.4 m |
+
+- **One draw each**, all under 45k vertices.
+- A post's fine parts (its brass rings, the finial's ball, the strands'
+  clips) drop out past 25 m, post by post, in the pieces shader.
+- Far off, the strands swell a little so they read as soft lines of
+  light.
+- A shut fence is drawn within 150 m of its wedge.
+
+**Its arch**:
+- It stands on the sector's edge where the branch comes in, a few meters
+  along from the crossing, at the first spot where its whole width is 1 m
+  clear of every beam.
+- Facing: Honeycomb west north west, First Words north north east, The
+  Abacus south, Doors south south west, One Crystal east south east, Light
+  Jars west north west, Loops east south east.
+- The gate machine stands outside on its right, the jester on its left.
+
+**What crosses a border, and how each is handled**:
+- **The branch**: it enters and leaves every fenced wedge (2 or 3 legs
+  each) and passes over. The posts keep 1 m off.
+- **The held loop**: it crosses Light Jars' outer edge and passes 2.1 m
+  from Loops' line. It goes over the strands; the posts keep 1 m off.
+- **Addresses' glass rods**: they cross Light Jars' line under its lowest
+  strand. The posts keep 0.6 m off.
+- **The props**: a few stood on the lines. They are now placed 0.8 m off
+  every fence line (this changes where some props stand).
+- **The installations**: kept 2 m off every line.
+- **Nothing else**: no machine, footprint, crystal, relay, rock, ruin or
+  lantern is within 2 m of a line (checked with a script). **No gaps or
+  bends were needed.**
+
+**The keep out**:
+- A shut fence is its wedge (a polar shape), for you walking, jogging,
+  running and flying, for the rabbit and for the big jester.
+- Map jumps and flights into it land outside its arch, and "next step"
+  spots are never inside one.
+- Once a fence is open, only its posts are in the way.
+- **Something I had to work around**: the rabbit, the jester and you
+  share a shape test. V8 made the shared function megamorphic, and it
+  then allocated 315 kB every 10,000 frames. Each now has its own copy.
+
+**The dwarf jesters**: no stools. Solved, he bows, steps aside and sits
+down on the sand by the arch, legs out, leaning back on his hands.
+
+**Save version 12**:
+- A version 11 save drops The Vault's gate (its fence and its Codex line)
+  and keeps the rest.
+- A version 10 save carries over as in Run 20.
+- Older saves start fresh.
+
+**The walkthrough has 47 steps**:
+- The gate steps are 7, 10, 13, 22, 26, 33 and 37.
+- Ring Lock E is 41, the cradle 42, the processor 43, the word goes up 44,
+  the final shot 45, the stones 46 and 47.
+- Every label, the hints (7 gate hint sets), the Codex (7 gate entries;
+  the Ohm's law table stays) and TEST_GUIDE.md sections 3, 7 and 7b are
+  updated.
+- The stale Run 17 checklist line now reads steps 44 and 45.
+
+### Part C: the light installations, rebuilt
+
+**35 in all**: one by every sector's pad, of one of its act's two kinds,
+plus 3 round the Gate. Each is built from its act's own machine pieces.
+The ring's element dressings are unchanged.
+
+| Act | its kinds (how many) |
+| --- | --- |
+| 1, the power station | an insulator post: three ribbed glass insulators, a soft spill below (3); a cable drum in an iron cradle with a glowing core (1) |
+| 2, the hive and telegraph | a telegraph pole with glowing glass insulators (3); a hexagonal honeycomb lantern (1) |
+| 3, the counting house | a clockwork gear lamp, its gear turning slowly (2); a counting frame of glowing glass beads (6) |
+| 4, the observatory | a brass observatory lamp on a tripod with a soft beam (4); an armillary, its rings turning round a crystal heart (4) |
+| 5, the organ and engine hall | an organ pipe lamp cluster (3); a steam lantern on a flywheel stand (5) |
+| the Gate | pale gold crystal braziers (3) |
+
+**Light, never a block**:
+- Every lamp has a soft additive halo that fades exactly to nothing at
+  its edge (tested).
+- The observatory lamp's beam and the insulator post's spill are soft
+  additive volumes. They fade along their length and toward their edges
+  (by the view angle), see the fog and carry slow motes. Their strength is
+  0.16: a soft haze.
+- The old telescope's solid cone is gone (tested: no glowing cone
+  anywhere).
+
+**No flashing**:
+- Each lamp breathes on its own seeded 4 to 8 s breath (a whole number
+  per 300 s), by ± 7% at most (a 14% change).
+- Its glass, halo, shaft and light on the machines breathe together.
+- The fixed lights have a new breath mode, so their light no longer
+  flickers like a lantern.
+
+**Draws**: one instanced draw a kind within 70 m, one halo draw (68
+lamps), one shaft draw (7). Light reaches the machines through the 4
+light slots only, with no sand pools.
+
+### Tests
+
+- **`npm test`: 214 pass, 0 fail** (206 at the end of Run 20).
+- **`test/run21.test.js`**, 16 tests:
+  - the warm-up against a real three.js renderer on a stand-in WebGL
+    context (everything compiled and uploaded; the same scene without the
+    pass uploads late);
+  - the guard;
+  - the runtime textures;
+  - the sand's branches and loop bounds;
+  - the Gate's cuts and the ladder start;
+  - the wedge fences (on the outline, the heights, no post within 1 m of
+    a beam, the beams over every span, under 45k vertices);
+  - the arch, machine and jester, with the held loop home and locked;
+  - every keep-out (you at every height, the rabbit, the jester, jumps,
+    flights, the rise);
+  - the 47-step walkthrough (from a fresh game to won, the loop home and
+    locked after every step, version 11 and version 10 saves);
+  - the gates' hints;
+  - the installations' kinds and rules;
+  - the breath limits, the halo's edge and the shafts;
+  - the draws;
+  - two heap checks: Part B 2.5 kB and Part C 2.0 kB over 10,000 frames.
+- **The shader check** compiles the changed pieces and sand shaders and
+  the new shaft program.
+- **Old tests changed, only where the gate changes count**:
+  - `run10` and `run11`: "an older save" is now version 9 (11 and 10 are
+    carried over).
+  - `run16`: Codex extras 4 + 7, save version 12.
+  - `run17`: 47 steps, the indexes, the Doors-to-final-shot comment.
+  - `run19`: the word goes up is step 44, and "step 45 of 47".
+  - `run20`:
+    - the gate list is 7 and The Vault's puzzle check is gone;
+    - the Codex has 7 entries;
+    - the pools test is now a light-slot check;
+    - the installation fence clearance uses the wedge lines;
+    - the ring-fence geometry, keep-out, walkthrough, hints and Part B heap
+      tests, and the installations' kinds, draws and pools heap tests, are
+      rebuilt in `run21`.
+  - `test/helpers/fakeGL.js` is a copy of the shader check's stand-in
+    context. It can also report a program's uniforms, so three binds
+    textures in Node.
+- **`npm run build`: clean**, no warnings or errors.
+
+### Sizes (the one JS chunk)
+
+| Build | JS | gzip |
+| --- | --- | --- |
+| before (Run 20 end) | 1,972.68 kB | 592.03 kB |
+| after Part A | 1,976.43 kB | 593.67 kB |
+| after Part B | 1,984.71 kB | 597.41 kB |
+| after (Run 21 end) | 1,989.56 kB | 598.90 kB |
+
+CSS is unchanged at 15.92 kB. No new assets.
+
+### Commits
+
+Three local commits with the existing identity (nothing set): Part A
+`b2062bb`, Part B `e44ba27`, and the end (Part C, the docs and this
+summary). **Never pushed.**
+
+### Weak or unseen
+
+- **The 4 late shaders**: the cause is not proven (see Part A). The guard
+  will name any that are left.
+- **The one hidden draw of everything** under the black may take a second
+  or two on a weak GPU. The black hides it, but loading is a little
+  longer.
+- **The wedge fences are long** (183 to 325 m), and their look is unseen:
+  - the corners;
+  - the arch's turn into the line;
+  - the doors swinging into the sector;
+  - the posts' fine parts popping in at 25 m (a small change, but it is
+    a pop);
+  - Light Jars' 6.2 m span by the held loop.
+- **The new installations' shapes are simple**, hand placed in code and
+  unseen. Their halo and shaft strengths are guesses.
+- **The dwarves' sitting pose** (legs out, leaning on their hands) is hand
+  tuned and unseen.
+- **The sand at medium and low loses its ripples** entirely; only the
+  sand texture's bumps remain.
+- **The Gate's vertex count facing south is higher** than Run 20's
+  measured one (see Part A). The fill cost was cut (the clouds, the rain,
+  the sand), but I could not measure it.
+
+### Housekeeping
+
+- **No push, no remote** (`.git/config` has no `[remote]` section).
+- **No keychain or password prompts.**
+- **Nothing outside this folder changed.** My scratch scripts are in
+  `.cache/r21/`, which git ignores.
+- **Nothing I started is still running.** One stray background `cat` that
+  waited for input was stopped. Run 20's `vite preview` is no longer
+  running either.
+
+---
+
 ## Run 20: the pointer, the sector gates, the light installations
 
 **Model:** Claude Opus 5.5 (`claude-opus-5-5`).

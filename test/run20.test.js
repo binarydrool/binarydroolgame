@@ -145,43 +145,6 @@ function measure(frame, n = 10000, warm = 3 * n) {
   return best
 }
 
-test('the light installations: 1 or 2 by every sector\'s pad, 3 or 4 round the Gate, all 12 kinds, no two neighbors alike; their light the act\'s, their dressing the ring\'s element', async () => {
-  const { KINDS, installPlan } = await import('../src/world/installs.js')
-  const { sectorIdAt } = await import('../src/sectors/geometry.js')
-  const { installGeometry } = await import('../src/world/installParts.js')
-  const C = config.installs
-  const list = installPlan().list
-  assert.equal(KINDS.length, 12)
-  const per = {}
-  for (const q of list) {
-    const id = sectorIdAt(q.x, q.z)
-    per[id] = (per[id] ?? 0) + 1
-  }
-  for (let id = 1; id <= 32; id++) assert.ok(per[id] >= C.perSector[0] && per[id] <= C.perSector[1], `sector ${id}: ${per[id]}`)
-  assert.ok(per[33] >= C.gate[0] && per[33] <= C.gate[1], `the Gate: ${per[33]}`)
-  for (const k of KINDS) assert.ok(list.some((q) => q.kind === k), `${k} is used`)
-  for (const a of list) for (const b of list) if (a !== b && a.kind === b.kind) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) >= C.neighbor, `two ${a.kind}s ${Math.hypot(a.x - b.x, a.z - b.z).toFixed(1)} m apart`)
-  for (const q of list) {
-    assert.ok(q.tint >= 0 && q.tint < C.tints.length)
-    if (q.ring > 0) assert.equal(q.elem, config.elements.rings.indexOf(config.elements.rings[q.ring - 1]), 'its ring\'s element')
-    else assert.equal(q.elem, -1, 'none at the Gate')
-  }
-  // every kind carries the four element dressings and a glowing glass
-  for (const k of KINDS) {
-    const g = installGeometry(k)
-    const e = new Set(g.attributes.aElem.array)
-    for (const v of [-1, 0, 1, 2, 3]) assert.ok(e.has(v), `${k}: dressing ${v}`)
-    assert.ok([...g.attributes.aPart.array].includes(33), `${k}: its glass glows`)
-  }
-  // some move (the lens, the cage, the buoys, the dancer), in the vertex shader
-  for (const [k, ch] of [['lighthouse', 0], ['birdcage', 1], ['buoys', 2], ['musicBox', 3]]) {
-    const s = installGeometry(k).attributes.aSpin.array
-    let found = false
-    for (let i = 3; i < s.length; i += 4) if (s[i] === ch) found = true
-    assert.ok(found, `${k} moves`)
-  }
-})
-
 test('every installation: 3 m off every beam leg and surge path, 2 m outside every fence, clear of the machines, lanterns, relays, stones, crystals, props, the Workbench, the processor and the jar; never in the landing view; on the sand', async () => {
   const { installPlan } = await import('../src/world/installs.js')
   const { keepOffLegs, propPlan } = await import('../src/world/props.js')
@@ -253,56 +216,6 @@ test("(Run 21: no sand pools) the light slots unchanged (the nearest win), each 
   assert.ok(lanterns.taken.length >= 256)
   assert.ok(!src('world/Sand.jsx').includes('uPool'))
 })
-test('the installations\' draws: one instanced draw a kind, only those within 70 m (re-sent after a 6 m walk), thinned by quality; a warm point each, far or near; in the final shot they step back; the big map shows small warm dots', async () => {
-  const { createInstalls, stepInstalls, installPlan } = await import('../src/world/installs.js')
-  const st = createInstalls()
-  assert.equal(st.packs.length, 12)
-  st.camX = 0
-  st.camZ = 150
-  st.share = 1
-  assert.equal(stepInstalls(st), 1)
-  const near = installPlan().list.filter((q) => Math.hypot(q.x, q.z - 150) <= config.installs.range).length
-  assert.equal(st.packs.reduce((a, p) => a + p.count, 0), near, 'every one within 70 m')
-  st.camZ = 153
-  assert.equal(stepInstalls(st), 0, 'not re-sent within a 6 m walk')
-  st.share = config.qualityLevels.low.installs
-  stepInstalls(st)
-  assert.ok(st.packs.reduce((a, p) => a + p.count, 0) < near || near < 3, 'fewer at low quality')
-  const I = src('world/Installs.jsx')
-  assert.ok(I.includes('g.instanceCount = list.length') && I.includes('AdditiveBlending'), 'a warm point for every one (one draw)')
-  assert.ok(I.includes('uShotK') && config.installs.sprite.shotKeep < 1, 'stepped back in the final shot')
-  assert.ok(src('map/bigMap.js').includes('drawInstalls(ctx, st)'))
-  assert.ok(src('world/World.jsx').includes('installsWarmUp(water)'), 'compiled under the black')
-})
-
-test('the heap check: the installations\' frame code (their choice, the sand\'s pools, the lights with them)', async (t) => {
-  const { createInstalls, createPools, stepInstalls, stepPools, installLights, POOL_UNIFORMS } = await import('../src/world/installs.js')
-  const { stepLights } = await import('../src/world/lights.js')
-  const st = createInstalls()
-  const pools = createPools()
-  const L = { list: installLights(), taken: new Uint8Array(256), now: 0.5, camX: 0.5, camZ: 0.5 }
-  const P = { x: 0.5, z: 0.5 } // (numbers in an object's fields, never a closure's variables: those would be boxed)
-  const alloc = measure((i) => {
-    const tt = i / 60
-    const a = tt * 0.05
-    const r = 30 + 150 * (0.5 - 0.5 * Math.cos(tt * 0.01))
-    P.x = Math.sin(a) * r
-    P.z = Math.cos(a) * r
-    st.camX = P.x
-    st.camZ = P.z
-    pools.camX = P.x
-    pools.camZ = P.z
-    L.camX = P.x
-    L.camZ = P.z
-    L.now = tt
-    stepInstalls(st)
-    stepPools(pools, POOL_UNIFORMS)
-    stepLights(L)
-  }, 10000, 60000)
-  assert.ok(alloc < 24 * 1024, `allocated ${(alloc / 1024).toFixed(1)} kB over 10,000 frames`)
-  t.diagnostic(`run 20 part C frame code: ${(alloc / 1024).toFixed(1)} kB allocated in 10,000 frames`)
-})
-
 test('?perf: Brave\'s hidden renderer string reads as hidden, not as a GPU named "Brave"', async () => {
   const { rendererOf } = await import('../src/engine/gpu.js')
   const fake = (name) => ({ getExtension: () => ({ UNMASKED_RENDERER_WEBGL: 1 }), getParameter: (k) => (k === 1 ? name : 'WebKit WebGL'), RENDERER: 2 })

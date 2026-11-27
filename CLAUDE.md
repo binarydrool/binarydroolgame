@@ -277,6 +277,35 @@ packages: `glslang-validator-prebuilt-predownloaded` (the shader check),
   points, the pools, the lights, the keep outs); the sand's pool slots in
   `Sand.jsx`; obstacles.js includes them (soft keep outs: the big jester
   may juggle near one).
+- Run 21, speed, the wedge gates, the installations rebuilt
+  (GAME_DESIGN.md 13, 6b, 2b): **the warm up pass** (`src/engine/warmup.js`
+  warmScene: every texture the materials hold and every skeleton's bone
+  texture uploaded, everything drawn once with culling off, all under the
+  black; `world/shaderNames.js` names each material after its SHADERS
+  program; **the late guard** `late`/`stepGuard`, fed by FrameDriver.jsx,
+  shown in ?perf: late compiles and late uploads since landing, which must
+  stay 0); the sand's cost by quality (`qualityLevels.*.footSlots`,
+  `spotSlots`, `sandDetail`: uniforms; no pool slots); the Gate machines'
+  fine parts their own near draw (`world/splitGeo.js`). **7 gates** (The
+  Vault's gone; `config.fences.keys`). **The wedge fences**
+  (`levels/gates/fences.js`: the fence's line round its whole sector,
+  posts never within `legClear` of a beam leg, the arch where the branch
+  comes in; the keep out is the wedge: `wedgeZone`, `inWedge`,
+  `wedgeOut` (the rabbit and the jester), the walker's own copy
+  `pushWedge` in `engine/fly.js` (one shape a function: a shared one turns
+  megamorphic and boxes), `outOfWedge` (jumps), `riseCheck` (set outside
+  its arch); a fence stands once its sector opens: `fenceUp`, `fenceShut`;
+  `nearFenceLine` keeps the props and the installations off the lines);
+  `world/fenceParts.js` (posts' fine parts by aShow −2 and aPivot, the
+  pieces shader's `uFine.y`; strands swelling far off, `uStrand`); the
+  dwarves sit on the sand (`dwarves.js`). Save version 12. **The light
+  installations rebuilt** (`world/installParts.js`: 11 kinds in the acts'
+  machine language; `installLamps.js` their lamps and shafts, plain data;
+  `installs.js` one a sector, the breath; `Installs.jsx` one instanced draw
+  a kind, one draw of halos, one of soft shafts; lights.js `breath`: a
+  light that breathes instead of flickering). Tests: `test/run21.test.js`
+  (with `test/helpers/fakeGL.js`, the shader check's stand-in WebGL
+  context, which can also report a program's uniforms).
 - `src/sectors/`: the 33 sectors (`sectors.js`), the disc's math (`geometry.js`,
   shared by the world, the maps and the tests), what's near (`nearby.js`),
   the surge's straight path to the sector it opens (`surge.js`).
@@ -407,6 +436,18 @@ numbers in components. Code reads `config.*` directly.
   keep out in live.blockers; the critters' rare branches tier up late
   with more keep outs (the Run 18 and 19 heap checks warm 300,000 and
   500,000 frames).
+- **Nothing uploads after the start (Run 21)**: three uploads a texture
+  only at its first draw and makes a skinned mesh's bone texture then too:
+  the warm up pass (`engine/warmup.js`) does both under the black and
+  draws everything once. A texture made at runtime (a canvas, a data
+  texture, a font drawn into one) is made before the warm up and never
+  redrawn after landing. ?perf's "late compiles" and "late uploads" must
+  read 0.
+- **Shapes a frame function sees (Run 21)**: a frame function shared by
+  walkers of different shapes (you, the rabbit, the jester) turns
+  megamorphic and boxes numbers every frame once the others have run: give
+  each walker shape its own copy (fly.js pushWedge, fenceLook.js's inline
+  wedge check).
 - **The particle pool (Run 9)**: one instanced draw, a fixed pool, a fixed
   number of emitter slots (`particles.js`). Never spawn particles on the
   CPU or grow the pool at runtime: register emitters once (`addEmitters`),

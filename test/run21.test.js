@@ -598,3 +598,146 @@ test('the heap check: the changed frame code (the fences\' looks and their risin
   assert.ok(best < 24 * 1024, `allocated ${(best / 1024).toFixed(1)} kB over 10,000 frames`)
   t.diagnostic(`run 21 part B frame code: ${(best / 1024).toFixed(1)} kB allocated in 10,000 frames`)
 })
+
+// ── PART C: THE LIGHT INSTALLATIONS, REBUILT ────────────────────────────
+test('the installations: one by every sector\'s pad of one of its act\'s two kinds (built from its machine pieces), 3 crystal braziers round the Gate (35), all 11 kinds; no solid light; their dressing the ring\'s element', async () => {
+  const { KINDS, installPlan } = await import('../src/world/installs.js')
+  const { installGeometry, LAMPS, SHAFTS } = await import('../src/world/installParts.js')
+  const { sectorIdAt } = await import('../src/sectors/geometry.js')
+  const { makeSectors, actOf } = await import('../src/sectors/sectors.js')
+  const { PART } = await import('../src/world/switchboardParts.js')
+  const C = config.installs
+  const list = installPlan().list
+  assert.equal(KINDS.length, 11)
+  assert.equal(list.length, 35)
+  for (let act = 1; act <= 5; act++) assert.equal(KINDS.filter((k) => C.kinds[k].act === act).length, 2, `act ${act}: two kinds`)
+  assert.deepEqual(KINDS.filter((k) => C.kinds[k].act === 0), ['crystalBrazier'])
+  const sectors = makeSectors()
+  // one by every sector's pad (each sector's own: the plan places one round each pad)
+  for (const s of sectors) if (s.ring > 0) assert.equal(list.filter((q) => q.ring === s.ring && Math.hypot(q.x - s.center.x, q.z - s.center.z) < 30 && C.kinds[q.kind].act === actOf(s.level)).length >= 1, true, `sector ${s.id}: its installation`)
+  void sectorIdAt
+  assert.equal(list.filter((q) => q.ring > 0).length, 32)
+  for (const q of list.filter((q) => q.ring > 0)) assert.equal(C.kinds[q.kind].act - 1, q.tint, `${q.kind}: its act's kind`)
+  assert.equal(list.filter((q) => q.kind === 'crystalBrazier').length, 3)
+  for (const k of KINDS) assert.ok(list.some((q) => q.kind === k), `${k} is used`)
+  for (const a of list) for (const b of list) if (a !== b && a.kind === b.kind) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) >= C.neighbor, `two ${a.kind}s ${Math.hypot(a.x - b.x, a.z - b.z).toFixed(1)} m apart`)
+  for (const q of list) {
+    if (q.ring > 0) assert.equal(q.elem, config.elements.rings.indexOf(config.elements.rings[q.ring - 1]))
+    else assert.equal(q.elem, -1, 'none at the Gate')
+  }
+  const src = fs.readFileSync(path.join(ROOT, 'src/world/installParts.js'), 'utf8')
+  assert.doesNotMatch(src, /glass\(new ConeGeometry/, 'no solid cone of light')
+  for (const k of KINDS) {
+    const g = installGeometry(k)
+    const parts = new Set([...g.attributes.aPart.array].map(Math.round))
+    const e = new Set(g.attributes.aElem.array)
+    for (const v of [-1, 0, 1, 2, 3]) assert.ok(e.has(v), `${k}: dressing ${v}`)
+    assert.ok(parts.has(PART.glow), `${k}: its glass glows`)
+    assert.ok([PART.brass, PART.iron, PART.stone, PART.wood].some((p) => parts.has(p)), `${k}: the machine family's metal, stone or wood`)
+    assert.ok(LAMPS[k]?.length >= 1, `${k}: its lamps for the halos`)
+    // the moving parts only turn slowly
+    const sp = g.attributes.aSpin.array
+    for (let i = 3; i < sp.length; i += 4) assert.ok(sp[i] === -1 || sp[i] === 0, `${k}: only a slow turn moves`)
+  }
+  for (const k of Object.keys(SHAFTS)) assert.ok(KINDS.includes(k), `${k}'s soft shaft`)
+})
+
+test('no flashing: every lamp breathes slowly (its own 4 to 8 s, a whole number of breaths per 300 s, at most 15%), its light on the machines too; a halo fades to nothing at its edge; a shaft fades along its length and at its edges, sees the fog, carries motes', async () => {
+  const { installPlan, installLights, breathOf, haloList, shaftList } = await import('../src/world/installs.js')
+  const { stepLights, LIGHT_UNIFORMS } = await import('../src/world/lights.js')
+  const B = config.installs.breath
+  assert.ok(B.amp * 2 <= 0.15 + 1e-9, 'at most a 15% change')
+  for (const q of installPlan().list) {
+    const b = q.breath
+    const sec = (Math.PI * 2) / b.rate
+    assert.ok(sec >= 4 - 0.1 && sec <= 8 + 0.1, `${q.kind}: one breath in ${sec.toFixed(2)} s`)
+    const turns = (b.rate * 300) / (Math.PI * 2)
+    assert.ok(Math.abs(turns - Math.round(turns)) < 1e-6, 'a whole number of breaths per 300 s (the wrap never shows)')
+    assert.deepEqual(breathOf(q.seed), b)
+  }
+  // the light on the machines: within ± amp, changing only slowly (frame to frame), never a flicker
+  const lights = installLights()
+  assert.ok(lights.every((l) => l.rate > 0 && l.amp === B.amp))
+  const L = { list: [lights[0]], taken: new Uint8Array(4), now: 0, camX: lights[0].x, camZ: lights[0].z }
+  const base = lights[0].r
+  let last = null
+  let worst = 0
+  for (let i = 0; i < 60 * 20; i++) {
+    L.now = i / 60
+    stepLights(L)
+    const c = LIGHT_UNIFORMS.uLightCol.value[0]
+    assert.ok(c >= base * (1 - B.amp) - 1e-6 && c <= base * (1 + B.amp) + 1e-6)
+    if (last != null) worst = Math.max(worst, Math.abs(c - last) / base)
+    last = c
+  }
+  assert.ok(worst < 0.002, `a slow breath: at most ${(worst * 100).toFixed(3)}% a frame`)
+  // the shaders: breathing, never the old flicker; the halo's edge exactly 0; the shaft's fades
+  const I = fs.readFileSync(path.join(ROOT, 'src/world/Installs.jsx'), 'utf8')
+  assert.doesNotMatch(I, /float flick|installs\.flicker|breath : flick/, 'no flicker anywhere (only the breath)')
+  const halo = (r2) => (Math.exp(-r2 * 6) * 0.75 + 0.25 * Math.exp(-r2 * 2)) * (1 - r2) * (1 - r2)
+  assert.match(I, /float edge = \(1\.0 - r2\) \* \(1\.0 - r2\);/)
+  assert.ok(halo(1) === 0 && halo(0.98) < 0.0002 && halo(0) > 0.9, 'a halo fades smoothly to nothing at its edge')
+  for (const bit of ['pow(1.0 - vAlong', 'smoothstep(0.0, 0.12, vAlong)', 'abs(dot(normalize(vNormal), V))', 'uFogDensity', 'uMotes', 'AdditiveBlending']) assert.ok(I.includes(bit), `the shaft: ${bit}`)
+  assert.ok(config.installs.shaft.strength <= 0.2, 'never brighter than a soft haze')
+  const H = haloList()
+  const { LAMPS } = await import('../src/world/installLamps.js')
+  assert.equal(H.n, installPlan().list.reduce((a, q) => a + LAMPS[q.kind].length, 0), 'a halo at every lamp')
+  assert.ok(shaftList().n >= 2, 'the observatory lamps\' and the insulator posts\' shafts')
+})
+
+test('the installations\' draws: one instanced draw a kind within 70 m, one draw of halos, one of shafts, all compiled under the black; their light through the 4 light slots only', async () => {
+  const { createInstalls, stepInstalls, installPlan } = await import('../src/world/installs.js')
+  const { LIGHT_SLOTS } = await import('../src/world/lights.js')
+  const st = createInstalls()
+  assert.equal(st.packs.length, 11)
+  st.camX = 0
+  st.camZ = 150
+  st.share = 1
+  assert.equal(stepInstalls(st), 1)
+  const near = installPlan().list.filter((q) => Math.hypot(q.x, q.z - 150) <= config.installs.range).length
+  assert.equal(st.packs.reduce((a, p) => a + p.count, 0), near)
+  assert.equal(LIGHT_SLOTS, 4)
+  const I = fs.readFileSync(path.join(ROOT, 'src/world/Installs.jsx'), 'utf8')
+  assert.match(I, /export const installsWarmUp = \(water\) => \[installMaterial\(water\), glowMaterial\(water\), shaftMaterial\(water\)\]/)
+  assert.doesNotMatch(I, /stepPools|POOL_/)
+  assert.ok(fs.readFileSync(path.join(ROOT, 'src/world/World.jsx'), 'utf8').includes('installsWarmUp(water)'))
+})
+
+test('the heap check: the installations\' frame code (their choice, the breathing lights in the slots)', async (t) => {
+  const v8 = await import('node:v8')
+  const vm = await import('node:vm')
+  v8.setFlagsFromString('--expose-gc')
+  const gc = vm.runInNewContext('gc')
+  const { createInstalls, stepInstalls, installLights } = await import('../src/world/installs.js')
+  const { stepLights } = await import('../src/world/lights.js')
+  const st = createInstalls()
+  const L = { list: installLights(), taken: new Uint8Array(256), now: 0.5, camX: 0.5, camZ: 0.5 }
+  const P = { x: 0.5, z: 0.5 }
+  const frame = (i) => {
+    const tt = i / 60
+    P.x = Math.sin(tt * 0.05) * (30 + 150 * (0.5 - 0.5 * Math.cos(tt * 0.01)))
+    P.z = Math.cos(tt * 0.05) * (30 + 150 * (0.5 - 0.5 * Math.cos(tt * 0.01)))
+    st.camX = P.x
+    st.camZ = P.z
+    L.camX = P.x
+    L.camZ = P.z
+    L.now = tt
+    stepInstalls(st)
+    stepLights(L)
+  }
+  for (let i = 0; i < 60000; i++) frame(i)
+  let best = Infinity
+  for (let r = 0; r < 3; r++) {
+    gc()
+    let alloc = 0
+    for (let c = 0; c < 10000; c += 1000) {
+      gc()
+      const a = process.memoryUsage().heapUsed
+      for (let i = c; i < c + 1000; i++) frame(60000 + r * 10000 + i)
+      alloc += process.memoryUsage().heapUsed - a
+    }
+    best = Math.min(best, alloc)
+  }
+  assert.ok(best < 24 * 1024, `allocated ${(best / 1024).toFixed(1)} kB over 10,000 frames`)
+  t.diagnostic(`run 21 part C frame code: ${(best / 1024).toFixed(1)} kB allocated in 10,000 frames`)
+})

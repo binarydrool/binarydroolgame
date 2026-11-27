@@ -89,7 +89,47 @@ disagree, this file wins (or gets updated on purpose).
   rocks and sea grass across the whole disc travels with you like the sand
   (small enough to stay under the beam, never on a puzzle pad).
 
-- **(Run 20) The light installations**: the world is dark (as it should
+- **(Run 21) The light installations, rebuilt in the game's own look**:
+  the Run 20 kinds read as random objects and flashing lights, so all 12
+  are gone. Now **one stands by every sector's pad, and 3 round the Gate**
+  (35), each **built from its act's own machine language** (its brass,
+  iron, carved stone and wood, its lamps and its crystal glass in its lamp
+  color; `installParts.js`), so they read as part of the world's
+  machinery: **Act 1** a sunken power station's **insulator post** (three
+  ribbed glass insulators on an iron crossarm, a soft spill of light
+  below) and a **cable drum** in an iron cradle with a glowing glass core;
+  **Act 2** a **telegraph pole** with glowing glass insulators and a
+  **honeycomb lantern** (a hexagonal brass lantern of glowing cells);
+  **Act 3** a **clockwork gear lamp** (a brass gear turning slowly round a
+  glass globe) and a **counting frame lamp** (rods of glowing glass beads);
+  **Act 4** a **brass observatory lamp on a tripod** (a soft beam from its
+  lens) and an **armillary** of slowly turning rings round a glowing
+  crystal heart; **Act 5** an **organ pipe lamp cluster** (each pipe's
+  mouth a glowing glass band) and a **steam lantern on a small flywheel
+  stand**; **the Gate** pale gold **crystal braziers**. The ring's element
+  dressing stays as it was. No two of a kind within 30 m.
+  - **Real light, never a block** (no solid geometry for light): every
+    lamp has a **soft additive halo** that fades smoothly to nothing at its
+    edge (one draw for all, far or near: from afar they read as warm
+    points); a beam (the observatory lamp's, the insulator post's spill) is
+    a **soft additive volume** that fades along its length and toward its
+    silhouette (by the view angle), sees the fog, carries a few slow
+    drifting motes, never brighter than a soft haze (one draw for all).
+    Their glass glows softly in the act's lamp color.
+  - **No flashing**: each lamp **breathes slowly**, its own seeded breath
+    of 4 to 8 s (a whole number of breaths per 300 s), at most 14% (± 7%):
+    its glass, its halo, its shaft and its light on the machines together;
+    never a flicker. Only the slow turning parts move (a gear, an
+    armillary's rings, a flywheel).
+  - **Their light**: one light each in the lanterns' list (the existing 4
+    nearest light slots), breathing with it; **no pools on the sand** (the
+    sand's 12 pool slots and their loop are gone: section 13). One
+    instanced draw a kind (11) within 70 m, as before.
+  - Placed as in Run 20 (off pads, beams, surges, the view north and every
+    machine; on the sand), now also 2 m off every sector gate's fence line
+    (inside or outside a fenced wedge is fine).
+
+- **(Run 20, replaced in Run 21) The light installations**: the world is dark (as it should
   be) but needs a little more light across the map, so **1 or 2 small,
   purely visual light installations stand by every sector's pad, and 3 or
   4 round the Gate's area** (55 in all; no use, no puzzle;
@@ -861,6 +901,7 @@ look: its act's theme, crystals, materials and life; section 2b)
 | 18 | **The Gate fixes and its speed pass** (the bands drawn inside the column, the receiver ring, the beam's red capped, glassy crystals, the column's clouds by distance and quality, the Gate's machines culled), then **the world upgrade**: hills; sand drifted against the machines; contact shadows; **the four elements, one per ring** (Ring 1 Water, Ring 2 Earth, Ring 3 Air, Ring 4 Fire); jester accents; **a white rabbit that follows you**; **a clockwork jester who tinkers with machines**; the big map's hills and element rings (section 2c) (**done**) |
 | 19 | **The second browser test's fixes**: the column's bands as one ray of light, the processor's soft pulses, the receiver ring's mount, odometer windows on the drums, the held loop locked for good, step 37's note, the finale's cues, the jester a real walking character, the rabbit's company and hints, one more ladder step (section 2d) (**done**) |
 | 20 | **The pointer** (a 4.5 m use reach, a growing hover ring round the dot: section 4), **the sector gates** (8 fenced sectors, their gate machines teaching electricity, their dwarf jesters: section 6b) and **the light installations** (1 or 2 in every sector, 3 or 4 at the Gate: section 2b); save version 11 (**done**) |
+| 21 | **Speed** (one warm up pass: every texture and bone texture uploaded and everything drawn once under the black; ?perf's late compiles and late uploads; the sand's cost cut by quality; the Gate cut; an unknown GPU starts at 1x high: section 13), **the sector gates changed** (7 gates, each fence round its whole sector, the jesters sitting on the sand: section 6b), **the light installations rebuilt** in each act's machine language with soft real light (section 2b); save version 12 (**done**) |
 | after | **Testing from `TEST_GUIDE.md`**: the whole game played start to finish on the 2018 MacBook Pro in Brave; fixes from what it finds. Later, after launch: hints and Master layers, the bonus puzzles (section 8), a hex save code |
 
 ### The lessons, by what they teach
@@ -1755,9 +1796,61 @@ kits: `src/world/act5Parts.js`, `act5Kits.js`; tests:
   beat after the pull's own beat (however late it is landed), and the
   kit lands it from the Gate's clock every frame, drawn or not (tested).
 
-## 6b. The sector gates (Run 20)
+## 6b. The sector gates (Run 20; changed in Run 21)
 
-**Eight sectors are fenced**, two an act from Act 2: **Honeycomb** (sector 2)
+**(Run 21) What changed** (where this and the Run 20 text below disagree, this wins):
+- **7 gates**, not 8 (a prism splits light into 7 colors; there are 7 SI
+  base units; 7 gems): **Honeycomb, First Words, The Abacus, Doors, One
+  Crystal, Light Jars, Loops**. The Vault's gate (The Divider) is gone
+  entirely: its fence, machine, jester, rules, Codex entry, hints,
+  walkthrough step and map line. The Wing Stone is free.
+- **Each fence runs round its WHOLE sector**: along its wedge's outline
+  (`sectors/geometry.js`), `fences.inset` (0.6 m) inside it, so two
+  fenced neighbours (One Crystal and Loops share a ring edge) stand side by
+  side: its two slice lines and its ring edges. A Ring 1 wedge has no
+  fence on the wall side (the disc's wall closes it). A fence stands only
+  once its sector opens: then it **rises out of the sand**
+  (`fences.riseSeconds`); if you stand inside it then, you are **set
+  outside its arch**, facing it (`fences.js` riseCheck).
+- **Its height**: posts 1.6 m, strands up to 1.5 m over the sand (they
+  follow the sand between the posts), so the held loop (1.92 m) and the
+  branch (2.9 m) pass over. **No post within 1 m (in plan) of any held
+  loop, branch or finale leg** (`fences.legClear`), none within 0.6 m of
+  Addresses' glass rods (they run under the lowest strand across Light
+  Jars' line); the beam engine is untouched (tested). Nothing else crosses
+  a fenced wedge's border (tested by hand: no machine, footprint, crystal,
+  relay, rock, ruin or installation is within 2 m of a line); the props
+  and the installations are kept off the lines when they are placed.
+- **The arch** stands on the wedge's edge where the branch comes in: a few
+  meters along the edge from where the branch's last leg in crosses it
+  (`fences.arch.offset`: the first spot where its whole width is clear of
+  every beam), the gate machine just outside it on one side, the little
+  jester on the other. Posts about every 4 m (`fences.postEvery`).
+- **One draw a fence** (22,000 to 37,000 vertices: under 45,000), its
+  posts' fine parts (their brass rings, the finial's ball, the strands'
+  clips) dropped past 25 m post by post (the pieces shader, `uFine.y`, each
+  part's own place in aPivot), its strands swelling a little far off
+  (`uStrand`) so they read as soft lines of light; drawn within 150 m of
+  its wedge while shut, 70 m once open (its strands dark). Solved, its
+  strands fade out from the arch round both ways (in up to 38 steps: the
+  pieces' slots), the doors swing open into the sector.
+- **The keep out**: a shut fence is its **wedge** (a polar shape, not a
+  circle: `wedgeZone`, `inWedge`, `wedgeOut`) for you at every height
+  (walking, jogging, running, flying), the rabbit and the big jester; map
+  jumps and flights into it land outside its arch; "next step" spots are
+  never inside one. Once open only the posts are in the way.
+- **The little jesters**: no stools. Solved, he bows, steps aside and
+  **sits down on the sand by the arch, legs out**, leaning back on his
+  hands (and is found sitting there next time).
+- **Save version 12**: a version 11 save drops The Vault's gate (its fence
+  and its Codex line) and keeps the rest; a version 10 save carries over
+  as in Run 20.
+- **The walkthrough has 47 steps**: the gates are steps 7, 10, 13, 22, 26,
+  33 and 37. The Codex has 7 gate entries (the cheat sheet's Ohm's law
+  table stays); 7 gates' hints.
+
+**(Run 20)** 
+**Eight sectors were fenced** (Run 21: seven, The Vault's removed), two an act from Act 2: **Honeycomb** (sector 2)
 and **First Words** (4) in Act 2, **The Abacus** (13) and **The Vault** (11)
 in Act 3, **Doors** (19) and **One Crystal** (22) in Act 4, **Light Jars**
 (26) and **Loops** (30) in Act 5 (`config.fences.keys`; plain JS in
@@ -1828,7 +1921,6 @@ mirror or relay is near a post (tested).
   | Honeycomb | The Closed Loop | a closed circuit (and a short) | a 6 V battery, a lamp, 4 knife switches: 3 in the loop, 1 straight across the lamp | close the 3 in the loop, leave the one across the lamp open (closing it shorts the lamp: dark, the wire hot) |
   | First Words | Two Lamps | series and parallel | a battery, two lamps, 3 plug links (end to end; each lamp's own path); a carved picture of two bright lamps; it starts in series (both dim) | parallel: the end to end plug out, the other two in |
   | The Abacus | The Coil Bank | Ohm's law, V = I × R | 12 V (12 studs), coils of 1, 2, 4 and 8 ohms (that many turns), each switched into series by a lever, an ammeter carved 2 A | the 4 and the 2: 12 ÷ 6 = 2 A (binary weights again) |
-  | The Vault | The Divider | a voltage divider | 12 V, two resistor drums (1 to 8 ohms), a voltmeter carved 8 V, an ammeter carved with a 1 A limit | 4 and 8 (1 and 2, 2 and 4, 3 and 6 give 8 V but too much current) |
   | Doors | The One Way Glass | a diode | a battery, 3 flippable glass diodes (an arrow of light inside each), 2 lamps; a carved picture: the left lamp dark, the right lit | flip only the diode feeding the left lamp |
   | One Crystal | The Lifting Coil | an electromagnet: pull = turns × current | levers of 8, 4, 2 and 1 turns, 1 or 2 cells, a latch carved 22 with a red limit 23 (a stronger pull jams it) | 11 turns (8, 2, 1) and 2 cells |
   | Light Jars | The Little Lever | a transistor as a switch | a tiny base lever and small lamp, a big battery, a main switch, the big lamp's plug (the collector or, a decoy, the base: the fuse burns and the plug clacks back); a carved picture of both lamps lit | the base lever on, the plug in the collector, the main switch on |
@@ -2198,8 +2290,8 @@ fine.
   it got (every 3D canvas asks for the strong one: powerPreference
   'high-performance', so a Mac with a Radeon can switch it on). Intel and
   other built-in graphics start at 1x, unknown GPUs (Safari says "Apple
-  GPU") at 1.25x, strong GPUs at 1.5x (`performance.gpuStart`), so the first
-  seconds are already smooth.
+  GPU"; Brave hides the name) at 1x (Run 21: was 1.25x), strong GPUs at
+  1.5x (`performance.gpuStart`), so the first seconds are already smooth.
 - **Stepping down** (Run 5): **only many missed beats over time step
   down; a stall or a long task alone never does.** A second is slow when
   more than 15% of its frames missed their beat **and** at least 6 did, or
@@ -2226,6 +2318,54 @@ fine.
   a step down doesn't recompile either: the glow keeps the softness it
   started with, and at "low" it is only switched off (strength 0, its blur
   skipped), never rebuilt.
+- **(Run 21) Nothing compiles or uploads after the black lifts, and ?perf
+  proves it.** Run 20's test showed "world: building 4 shaders" at the Gate
+  and "world: uploading a texture" (2.4 s) after landing. three.js's
+  compile (compileAsync) already builds every mounted material's program,
+  hidden or not, but it **uploads a texture only at its first draw**, and
+  a skinned mesh makes its **bone texture** only then (the big jester's,
+  the dwarves'); the big map's hills picture (40,000 heights) was worked
+  out at its first open; the binary's digits redrew (a re-upload) when
+  their shipped font arrived after landing. Now one warm up pass
+  (`engine/warmup.js` warmScene, World.jsx's WarmUp) uploads **every
+  texture the materials hold and every skeleton's bone texture**, then
+  **draws everything once** with every drawable shown and culling off (so
+  every geometry's buffers, every program variant a draw picks and every
+  pipeline the driver builds at a first draw are done), all under the
+  black; the hills picture and the digits' font load there too. Every
+  material is named after its program (the SHADERS lists:
+  `world/shaderNames.js`). **The late guard**: ?perf's line "since
+  landing: late compiles: N (their names) · late uploads: N" counts every
+  program three builds and every new texture past the most there have been
+  since landing (so a resize that drops and remakes a render target is
+  not one); it should stay 0. Tested in Node with a real three.js renderer
+  on a stand-in WebGL context (`test/helpers/fakeGL.js`).
+- **(Run 21) The sand's cost by quality** (uniforms only: nothing
+  recompiles). The installations' 12 pool slots and their loop are gone.
+  Per pixel, worst case (a pixel near you in the Fire ring):
+
+  | | value noise calls | texture fetches | caustic iterations | slot loop steps (contact feet + crystal spots + lanterns + beam pieces + pools) |
+  | --- | --- | --- | --- | --- |
+  | Run 20, high | 20 | 4 | 8 | 16 + 8 + 4 + 18 + 12 = 58 |
+  | Run 20, medium | 20 | 4 | 6 | 58 |
+  | Run 20, low | 13 | 4 | 3 | 58 |
+  | Run 21, high | 20 | 4 | 8 | 16 + 8 + 4 + 18 = 46 |
+  | Run 21, medium | 4 | 4 | 6 | 8 + 4 + 4 + 18 = 34 |
+  | Run 21, low | 4 | 4 | 3 | 4 + 2 + 4 + 18 = 28 |
+
+  (a value noise call is 4 hashes; the ripples are 9 of them, the fire's
+  ember cracks 7, the grain and the patches 4; at medium and low the
+  ripples, the earth's pebbles and the ember cracks drop out by a uniform
+  branch, `qualityLevels.*.sandDetail`; the contact shadows take only the
+  nearest `footSlots` footprints and `spotSlots` crystal spots: 16 and 8,
+  8 and 4, 4 and 2). The hills stay in the vertex shader only.
+- **(Run 21) The Gate**: its column's clouds at high cost what medium's do
+  (`world.gate.octaves`: 11 value noise calls a pixel, were 16; the
+  dropped octaves are the finest), the binary rain at 0.65, 0.4 and 0.25 of
+  its 70 columns (were 1, 0.5, 0.3), and the processor's and the
+  Workbench's fine parts are their own draw, only within 15 m (far off the
+  GPU is never handed them: 36,000 and 46,000 fewer vertices). The counts:
+  `node tools/gate-counts.mjs`.
 - Every moving thing runs on real elapsed time; the animation clock is
   wrapped back by whole loops so nothing loses precision in a long session.
 - Fog hides distance; only nearby sectors are fully loaded, and far things
@@ -2361,6 +2501,7 @@ fine.
 - [x] **Run 18**: the Gate fixes (the bands inside the column, the receiver ring, the beam's red capped, the ruins never red, glassy pale gold crystals) and its speed pass (the column's clouds by distance and quality, the Workbench and processor within 40 m and their fine parts within 15 m, the binary rain culled, the ladder back up 20 s after leaving the Gate); the world upgrade (hills, sand drifts, contact shadows, the four elements one per ring, jester accents, the white rabbit, the clockwork jester; section 2c).
 - [x] **Run 19**: the second browser test's fixes: the column's bands as one ray of light and the processor's flashes as soft pulses; the receiver ring's mount; odometer windows on every program drum; the held loop locked to its aim for good; step 37's note opened at once; the finale's cues; the jester a real walking character (the masks gone); the rabbit's new company and its hints; one more ladder step (section 2d).
 - [x] **Run 20**: the pointer (the use reach 4.5 m, the hover ring growing as you come near), the sector gates (Honeycomb, First Words, The Abacus, The Vault, Doors, One Crystal, Light Jars and Loops fenced with laser fences, each with a gate machine that teaches electricity and a dwarf jester; their Codex entries, hints and walkthrough steps: 48; save version 11), the light installations (55, twelve kinds, their pools on the sand) (sections 2b, 4, 6b).
+- [x] **Run 21**: the speed fixes (the warm up uploads every texture and bone texture and draws everything once under the black; ?perf's late compile and upload guard; the sand's pool loop gone, its contact slots and detail by quality; the Gate's clouds at high to medium's cost, fewer binary columns, the Gate machines' fine parts their own near draw; an unknown GPU at 1x high), the sector gates changed (7 gates: The Vault's gone; each fence round its whole sector, rising when it opens; the jesters sit on the sand; save version 12; 47 walkthrough steps), the light installations rebuilt (35, eleven kinds in the acts' own machine language; soft halos and shafts, a slow breath, no sand pools) (sections 2b, 6b, 13).
 - [ ] **Next**: testing from `TEST_GUIDE.md` on the 2018 MacBook Pro in Brave (its new "Run 20" checklist first), and fixes from what it finds.
 
 ## 15. Standing rules for every run

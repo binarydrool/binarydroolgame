@@ -117,7 +117,12 @@ export default function Fences({ progress, water }) {
       const root = roots.current[i]
       it.look.now = now
       stepFenceLook(it.look)
-      const shown = it.look.up === 1 && d2 < (F.range + fc.closed.r) * (F.range + fc.closed.r) // (its wedge's middle: a big fence's nearest posts are nearer)
+      // (Run 21) how far you are from its wedge (its nearest edge; inline: no call, no boxed number)
+      const b = fc.closed
+      const rr = Math.sqrt(live.x * live.x + live.z * live.z)
+      const out = Math.max(0, b.lo - (live.x * b.c0 + live.z * b.s0), b.lo + (live.x * b.c1 + live.z * b.s1), b.rIn - rr, rr - b.rOut)
+      const shown = it.look.up === 1 && out < (it.look.open === 1 && it.look.now - it.look.since > 8 ? F.openRange : F.range) // (an open fence, once its strands have faded: nearer only)
+      void d2
       if (root) {
         root.visible = shown
         root.position.y = it.look.y // (Run 21) rising out of the sand once its sector opens

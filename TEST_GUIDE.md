@@ -690,6 +690,8 @@ Tick each line, or note what is wrong (section 9). Grouped by place.
 
 ### Run 20: the pointer, the sector gates, the light installations
 
+(Run 21 changed the gates and rebuilt the installations: where a Run 20 line below says 8 gates, a ring fence, a stool, The Vault's jester, the 12 old kinds or the pools on the sand, the "Run 21" group after this one wins.)
+
 - [ ] **The use reach**: E works from about 4.5 m now (from your eyes), on every machine, the cradle, the jar; the rabbit from 6 m. Every close view still glides in to the right pose from there. Aiming past a near machine never picks the one behind it.
 - [ ] **The hover ring**: with the center dot on something usable, a soft glowing ring forms round it, breathing gently, a slow shimmer running round its rim. Small at 4.5 m, growing smoothly as you walk in, about 3 times as wide at 1 m (and no wider). Off anything usable: the plain tiny dot.
 - [ ] **Each fence's look** (8, in its act's lamp color: amber at Honeycomb and First Words, emerald at The Abacus and The Vault, violet at Doors and One Crystal, ice blue at Light Jars and Loops): fluted brass posts on small carved stone feet, glass insulators glowing on top with a little brass finial, 4 thin strands of soft light between them, shimmering gently, a faint crackle (and a tiny tick) right next to them; the brass arch with its scrolled crest on the side you come in; the branch passing high over it.
@@ -706,6 +708,36 @@ Tick each line, or note what is wrong (section 9). Grouped by place.
 - [ ] **The glow from far**: across the dark water they read as small warm points; the world a little less dark overall, still dark.
 - [ ] **The frame rate near them** (and near a fence with its machine and jester): 60 fps held; note the ?perf meter's long frame causes ("world: light installations", "world: sector gates").
 - [ ] **LOVE from the dome** (the final shot): the installations step back to soft warm dots; the word still reads clearly.
+
+### Run 21: speed, the wedge gates, the installations rebuilt
+
+**Speed** (Brave, the 2018 MacBook Pro; `?perf` on):
+- [ ] **Late compiles and uploads read 0**: the meter's line "since landing: late compiles: 0 · late uploads: 0" stays at 0 for a whole session: open sand, the Gate, every fence and its jester, the installations, a map jump, the big map opened, the Codex, the finale. If either is ever above 0, the line names the program (send me that line).
+- [ ] **No long "world: building N shaders" or "world: uploading a texture"** in "long frames came from" after landing (Run 20 showed both: 550 ms at the Gate, 2.4 s after landing).
+- [ ] **An unknown GPU starts at 1x high** (Brave hides the GPU): the meter's "quality high at 1x (step 3 of 8)" right after landing.
+- [ ] **The frame rate in open sand at step 1** (Run 20: 9 fps at 0.7x low): write down the fps and the quality step it settles at after a minute; turn round slowly; note "long frames came from".
+- [ ] **The frame rate at the Gate** (Run 20: 14 fps at 1.25x high): the same, standing at the landing spot facing north, then south, then toward the Workbench.
+- [ ] **The sand at medium and low**: no ripples, pebbles or ember cracks (the sand texture's own bumps stay); at high they are back. No pools of light from the installations on the sand anywhere (gone).
+- [ ] **The Gate column** at high: its clouds look about as before (a little less of the finest detail); the binary rain a little thinner.
+
+**The 7 sector gates and their wedge fences:**
+- [ ] **7 gates**: Honeycomb, First Words, The Abacus, Doors, One Crystal, Light Jars, Loops. The Vault has no fence, machine or jester now (the Wing Stone is free).
+- [ ] **Each fence runs round its whole sector**: along both slice lines and its ring edges (its inner and outer arcs), just inside the sector's seam; a Ring 1 sector (Honeycomb, First Words) has no fence along the disc's wall. One Crystal's and Loops' fences run side by side along their shared edge.
+- [ ] **It rises** out of the sand when its sector opens; standing inside the sector then, you are set outside its arch, facing it.
+- [ ] **Its height**: posts about 1.6 m, strands up to 1.5 m following the sand; the held loop's red beam (Light Jars' outer edge, beside Loops' slice line) and the branch (everywhere) pass over the strands, never through a post or the arch; Addresses' glass rods pass under Light Jars' lowest strand.
+- [ ] **From afar** a shut fence's strands read as soft lines of light in its act's color; near, each post has its brass rings and finial (far off they are plain posts).
+- [ ] **Its arch** on the sector's edge where the branch comes in (Honeycomb's faces west north west, First Words' north north east, The Abacus' south, Doors' south south west, One Crystal's east south east, Light Jars' west north west, Loops' east south east), the gate machine outside on its right as you face it, the little jester on its left.
+- [ ] **You can't get in** while it is shut: walking, jogging, running and flying along and at it; the rabbit and the big jester never inside; a map jump or flight into the sector lands you outside its arch; "next step" stands you at its gate machine.
+- [ ] **Solved**: the strands fade out from the arch round both ways, the doors swing open into the sector; you walk in through the arch.
+- [ ] **The little jesters sit on the sand**: solved, he bows, steps aside and sits down on the sand by the arch, legs out, leaning back on his hands (no stool anywhere); after a reload he is found sitting there.
+- [ ] **The maps**: each fence a thin line round its sector in its act's color, its arch marked, dashed once open; a fence not risen yet is not drawn.
+- [ ] **Saves**: a Run 20 save (version 11) loads with The Vault's gate gone and everything else as it was; a Run 19 save (version 10) as in Run 20.
+
+**The light installations, rebuilt** (one by every sector's pad, 3 round the Gate):
+- [ ] **Each reads as part of its act's machinery**, never a random object: Act 1 the insulator post (three ribbed glass insulators) and the cable drum with its glowing core; Act 2 the telegraph pole with glowing insulators and the honeycomb lantern; Act 3 the gear lamp (its gear turning slowly) and the counting frame of glowing beads; Act 4 the observatory lamp on its tripod and the armillary (rings turning round a crystal heart); Act 5 the organ pipe lamps and the steam lantern on its flywheel stand; the Gate's pale gold crystal braziers. Their ring's element dressing as before.
+- [ ] **Their light is light, never a block**: each lamp a soft halo that fades to nothing at its edge (no disc, no rim); the observatory lamp's beam and the insulator post's spill a soft haze that fades along its length and toward its edges, with a few slow motes drifting in it, never a solid cone (the Run 20 telescope's white cone is gone).
+- [ ] **No flashing**: each breathes slowly (one breath every 4 to 8 s, a small change), never flickers; their light on nearby machines breathes with it.
+- [ ] **From afar** they read as warm points in the dark; in the final shot they step back so LOVE reads.
 
 ### The power ups, the Codex, the sheet
 

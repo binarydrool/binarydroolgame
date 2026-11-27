@@ -1,14 +1,19 @@
-// THE GATE'S DRAWS AND VERTICES (Run 18's speed pass), run by hand:
+// THE GATE'S DRAWS AND VERTICES (Run 18's speed pass; Run 21: Run 20 against Run 21), run by hand:
 //   node tools/gate-counts.mjs
 // Builds the Gate's pieces in Node (bundled with rolldown, as the shader
 // check does), then counts, from the landing spot facing north, south and
 // toward the Workbench (late game: every band, the processor, the cradle,
 // the receiver shown), each draw the GPU is handed (frustum culled by its
 // bounding sphere, like three.js) and its vertices (the vertex shader runs
-// on all of a draw's vertices; instanced: × the instances). "before" is
-// Run 17's rules (the bands' shell, the Workbench and processor to 70 m
-// with every part, the binary rain never culled, the old receiver ring),
-// "after" this run's. Nothing here is used by the game.
+// on all of a draw's vertices; instanced: × the instances). (Run 21)
+// "before" is Run 20's (the processor's and the Workbench's fine parts in
+// their one draw, every vertex shaded at any distance; the binary rain at
+// its full count; the ring fences of Light Jars and Loops within 70 m, at
+// Run 20's 22,176 vertices each), "after" this run's (the fine parts their
+// own draw only within gateLod.fine, the rain at high's share, the wedge
+// fences within 150 m of their wedge (every sector open: the late game),
+// the Gate's 3 crystal braziers, the halos' and the shafts' draws).
+// Nothing here is used by the game.
 import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -25,6 +30,11 @@ export { buildGateRing } from '${ROOT}/src/world/act5Parts.js'
 export { ruinsGeometry, rocksGeometry, grassGeometry } from '${ROOT}/src/world/Furniture.jsx'
 export { obelisk } from '${ROOT}/src/world/Crystals.jsx'
 export { PROP_SHAPES } from '${ROOT}/src/world/Props.jsx'
+export { FENCED, fenceAt } from '${ROOT}/src/levels/gates/fences.js'
+export { buildFence } from '${ROOT}/src/world/fenceParts.js'
+export { installPlan, haloList, shaftList } from '${ROOT}/src/world/installs.js'
+export { installGeometry } from '${ROOT}/src/world/installParts.js'
+export { splitByPart, FINE_PARTS } from '${ROOT}/src/world/splitGeo.js'
 export { buildRabbit, buildJester } from '${ROOT}/src/world/critterParts.js'
 export { crystalPlan } from '${ROOT}/src/world/crystals.js'
 export { FURNITURE } from '${ROOT}/src/world/furniture.js'
@@ -87,7 +97,7 @@ const gateCrystals = plan.crystals.filter((c) => Math.hypot(c.x, c.z) < 40)
 const ob = M.obelisk()
 const kits = Object.fromEntries(['processor', 'workbench', 'cradle'].map((k) => [k, M.makeGateKit(k)]))
 const lays = M.branchLayouts(sectors)
-const ringLay = lays.stops[M.LAST]
+const ringLay = lays.stops[M.LAST] // (and lays: the machines' places)
 const newRing = M.buildGateRing(ringLay)
 // Run 17's ring: two brass tori, an open glass band, a polished torus, 12 posts and 12 balls
 const R = config.gateReceiver
@@ -99,27 +109,56 @@ const G = config.world.gate
 const column = new CylinderGeometry(G.radius, G.radius, G.height, 96, 24, true).translate(0, G.height / 2, 0)
 const bandsShell = new CylinderGeometry(config.gateBands.radius, config.gateBands.radius, 106 - 0.5, 48, 1, true).translate(0, 53, 0)
 const binaryN = config.world.binary.columns
-const props = M.propPlan ? M.propPlan() : null
+const props = M.propPlan ? M.propPlan(plan.clusters) : null // (Run 21: with the crystal clusters, as the game plans them: the plan keeps its first call)
 
 // the draws at the Gate (late game): { name, v (vertices handed over), t (triangles), sphere (null: never culled), near (drawn within m of `at`), at, fine }
-function draws(after) {
+const split = Object.fromEntries(['processor', 'workbench'].map((k) => [k, M.splitByPart(kits[k].geo, (p) => M.FINE_PARTS.has(p))]))
+const fences = M.FENCED.map((k) => {
+  const fc = M.fenceAt(k)
+  const g = M.buildFence(fc)
+  g.computeBoundingSphere()
+  return { k, fc, v: verts(g), t: tris(g), sphere: new Sphere(new Vector3(g.boundingSphere.center.x + fc.center.x, g.boundingSphere.center.y, g.boundingSphere.center.z + fc.center.z), g.boundingSphere.radius) }
+})
+const wedgeDist = (b, x, z) => Math.max(0, b.lo - (x * b.c0 + z * b.s0), b.lo + (x * b.c1 + z * b.s1), b.rIn - Math.hypot(x, z), Math.hypot(x, z) - b.rOut)
+const inst = M.installPlan().list
+const halos = M.haloList()
+const shafts = M.shaftList()
+function draws(after, cam) {
   const L = config.gateLod
   const list = []
   const add = (name, v, t, sphere, extra = {}) => list.push({ name, v, t, sphere, ...extra })
   add('sand', 201 * 201, 200 * 200 * 2, null)
   add('the Gate column', verts(column), tris(column), sphereOf(column))
-  if (!after) add("the bands' shell", verts(bandsShell), tris(bandsShell), null)
-  add('binary rain', 4 * binaryN, 2 * binaryN, after ? new Sphere(new Vector3(0, config.world.binary.height / 2, 0), Math.hypot(G.radius + 6.4, config.world.binary.height / 2 + 1)) : null)
+  const bn = Math.round(binaryN * (after ? config.qualityLevels.high.binary : 1))
+  add('binary rain', 4 * bn, 2 * bn, new Sphere(new Vector3(0, config.world.binary.height / 2, 0), Math.hypot(G.radius + 6.4, config.world.binary.height / 2 + 1)))
   add('crystals (all instances)', verts(ob) * plan.crystals.length, tris(ob) * plan.crystals.length, null)
   add('grass (the Gate and the scatter)', 10 * grass.userData.total, 8 * grass.userData.total, null)
   add('rocks (the Gate and the scatter)', verts(rocks) * rocks.userData.total, tris(rocks) * rocks.userData.total, null)
   add('the sunken ruins', verts(ruins), tris(ruins), sphereOf(ruins))
   for (const [k, kit] of Object.entries(kits)) {
     const o = kit.origin
-    const lod = after && (k === 'processor' || k === 'workbench')
-    add(`the ${k}`, verts(kit.geo), tris(kit.geo), sphereOf(kit.geo, o.x, o.y, o.z, kit.lay.turn), { near: lod ? L.machine : config.performance.cheapRange, at: kit.near ?? o, fine: lod ? { m: L.fine, t: fineTris(kit.geo), at: o } : null })
+    const lod = k === 'processor' || k === 'workbench'
+    if (after && lod) {
+      add(`the ${k}`, verts(split[k][1]), tris(split[k][1]), sphereOf(split[k][1], o.x, o.y, o.z, kit.lay.turn), { near: L.machine, at: kit.near ?? o })
+      add(`the ${k}'s fine parts`, verts(split[k][0]), tris(split[k][0]), sphereOf(split[k][0], o.x, o.y, o.z, kit.lay.turn), { near: L.fine, at: o })
+    } else add(`the ${k}`, verts(kit.geo), tris(kit.geo), sphereOf(kit.geo, o.x, o.y, o.z, kit.lay.turn), { near: lod ? L.machine : config.performance.cheapRange, at: kit.near ?? o, fine: lod ? { m: L.fine, t: fineTris(kit.geo), at: o } : null })
   }
-  add("the Gate's receiver ring", after ? verts(newRing) : oldRing.v, after ? tris(newRing) : Math.round(oldRing.v * 1.9), sphereOf(newRing))
+  add("the Gate's receiver ring", verts(newRing), tris(newRing), sphereOf(newRing))
+  if (!after) {
+    // Run 20's ring fences: 22,176 vertices each, drawn within 70 m of the machine's middle (Light Jars and Loops at the Gate)
+    for (const f of fences) if (['J', 'Lp'].includes(f.k)) add(`the ${f.k} ring fence (Run 20)`, 22176, 22176 * 1.6, new Sphere(new Vector3(lays.stops[f.k].center.x, 1, lays.stops[f.k].center.z), 8), { near: 70, at: lays.stops[f.k].center })
+  } else {
+    for (const f of fences) if (wedgeDist(f.fc.closed, cam.position.x, cam.position.z) < config.fences.openRange) add(`the ${f.k} wedge fence (open: the late game)`, f.v, f.t, f.sphere)
+    const R2 = config.installs.range ** 2
+    const byKind = {}
+    for (const q of inst) if ((q.x - cam.position.x) ** 2 + (q.z - cam.position.z) ** 2 < R2) byKind[q.kind] = (byKind[q.kind] ?? 0) + 1
+    for (const [k, n] of Object.entries(byKind)) {
+      const g = M.installGeometry(k)
+      add(`installations: ${k} × ${n}`, verts(g) * n, tris(g) * n, null)
+    }
+    add(`installations' halos (${halos.n})`, 4 * halos.n, 2 * halos.n, null)
+    add(`installations' shafts (${shafts.n})`, 19 * 7 * shafts.n, 18 * 6 * 2 * shafts.n, null)
+  }
   return list
 }
 
@@ -138,7 +177,7 @@ function view(name, yawDeg) {
     let v = 0
     let t = 0
     const rows = []
-    for (const x of draws(after)) {
+    for (const x of draws(after, cam)) {
       if (x.near && Math.hypot(cam.position.x - x.at.x, cam.position.z - x.at.z) > x.near) continue
       if (x.sphere && !f.intersectsSphere(x.sphere)) continue
       let tt = x.t
@@ -154,8 +193,12 @@ function view(name, yawDeg) {
   for (const k of ['before', 'after']) console.log(`  ${k}: ${out[k].draws} draws, ${out[k].vertices.toLocaleString()} vertices, ${out[k].triangles.toLocaleString()} triangles that can reach the screen`)
   return out
 }
-console.log('THE GATE, from the landing spot (late game), its own draws plus the sand:')
+console.log('THE GATE, from the landing spot (late game, every sector open), its own draws plus the sand: Run 20 (before) and Run 21 (after)')
+const O = config.world.gate.octaves
+const calls = (o) => 2 * Math.ceil(o[0]) + 2 * Math.ceil(o[1]) + Math.ceil(o[2])
+console.log(`the column's clouds per pixel at high: before ${calls([3, 3, 4])} noise calls, after ${calls(O.high)} (medium ${calls(O.medium)}, low ${calls(O.low)}); twice that in the seam's blend at its back`)
 const views = [view('facing north', 0), view('facing south', 180), view('facing the Workbench', 232)]
+console.log('\nper draw (facing north, before):\n  ' + views[0].before.rows.join('\n  '))
 console.log('\nper draw (facing north, after):\n  ' + views[0].after.rows.join('\n  '))
 const fineAll = ['processor', 'workbench'].map((k) => `${k}: ${verts(kits[k].geo)} v, ${fineTris(kits[k].geo)} of ${tris(kits[k].geo)} triangles fine`)
 console.log('\nthe fine parts (dropped past ' + config.gateLod.fine + ' m):\n  ' + fineAll.join('\n  '))

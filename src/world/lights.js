@@ -48,9 +48,12 @@ export const LIGHT_UNIFORMS = {
 // Every number field starts as a fraction (kept as a double in place).
 export const lanterns = { list: [], taken: new Uint8Array(256), now: 0.5, camX: 0.5, camZ: 0.5 }
 
-export function makeLight({ x = 0, y = 0, z = 0, color = config.lantern.color, strength = config.lantern.strength, reach = config.lantern.reach, phase = 0, on = false }) {
+// (Run 21) breath: { rate (radians a second), amp (share) }: it breathes slowly instead of flickering (the light installations)
+export function makeLight({ x = 0, y = 0, z = 0, color = config.lantern.color, strength = config.lantern.strength, reach = config.lantern.reach, phase = 0, on = false, breath = null }) {
   const c = hex(color)
-  const l = { x: 0.5, y: 0.5, z: 0.5, r: 0.5, g: 0.5, b: 0.5, reach: 0.5, phase: 0.5, on, d2: 0.5 }
+  const l = { x: 0.5, y: 0.5, z: 0.5, r: 0.5, g: 0.5, b: 0.5, reach: 0.5, phase: 0.5, on, d2: 0.5, rate: 0.5, amp: 0.5 }
+  l.rate = breath ? breath.rate : 0
+  l.amp = breath ? breath.amp : 0
   l.x = x
   l.y = y
   l.z = z
@@ -73,7 +76,9 @@ export function addLights(list, L = lanterns) {
 }
 
 // The flicker: a fixed sum of waves (never random), about 1 ± flicker.
+// (Run 21) a light that breathes (l.rate > 0): 1 ± amp on one slow wave instead.
 function flickerOf(l, t) {
+  if (l.rate > 0) return 1 + l.amp * Math.sin(t * l.rate + l.phase)
   const F = config.lantern
   const s = t * F.flickerSpeed
   const p = l.phase

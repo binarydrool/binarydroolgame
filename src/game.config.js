@@ -1749,6 +1749,7 @@ const config = {
     seat: { along: 2.2, out: 1.3 }, // ...and sits down on the sand here for good once you solve the gate (no stool)
     stand: 2.6, // a map jump or a flight into a shut fence lands you this far out in front of its arch (meters)
     range: 150, // a fence is drawn within this far of you (meters: its strands read as soft lines of light from afar)
+    openRange: 70, // ...an open one (its strands dark) only within this far (meters: the Gate's late game stays light)
     clearLoop: 3, // (tested) every fence and gate machine stays this far off every held loop leg (meters)
   },
   // the gate machines (levels/gates/*.js the rules, world/circuitParts.js the shapes): small brass and stone machines, ONE draw each
@@ -1795,48 +1796,48 @@ const config = {
   },
 
   // ── (Run 20) THE LIGHT INSTALLATIONS (world/installs.js the plan, installParts.js the shapes, Installs.jsx the draws) ─
-  // 1 or 2 small, purely visual light installations near every sector's pad (and a few round the Gate): steampunk
-  // meets Mozart meets jester, their light fitted to the act's color, their dressing to the ring's element. No use.
+  // (Run 21) REBUILT in each act's own machine language (its brass, iron, carved stone, its lamps and crystal glass in its
+  // lamp color), so they read as part of the world's machinery; purely visual, no use. Their light is real light: soft
+  // additive halos and soft shafts (never solid geometry), breathing slowly (never a flicker).
   installs: {
-    perSector: [1, 2], // installations by each sector's pad (fewest, most)
-    gate: [3, 4], // ...and round the Gate's area
+    perSector: [1, 1], // installations by each sector's pad (Run 21: one each)
+    gate: [3, 3], // ...and round the Gate's area (pale gold crystal braziers)
     ring: [11.5, 18], // they stand this far from a pad's middle (meters: off the pad, 8.5)...
-    gateRing: [16, 34], // ...or the Gate's middle
+    gateRing: [18, 32], // ...or the Gate's middle
     legClear: 3, // ...this far off every beam leg (the held loop, the branch, the finale beam) and Act 1's surge paths, past their size (meters)
-    fenceClear: 2, // ...this far outside every sector gate's fence (meters)
+    fenceClear: 2, // ...this far off every sector gate's fence line, inside or outside it (meters)
     clear: 1.2, // ...this far off every machine, lantern, stone, relay, crystal cluster and prop, past both sizes (meters)
-    neighbor: 50, // no two of a kind within this far of each other (meters)
+    neighbor: 30, // no two of a kind within this far of each other (meters)
     sink: 0.03, // their feet sink this far into the sand (meters)
     range: 70, // only those within this far of you are drawn (meters)...
     repack: 6, // ...chosen again after you walk this far (meters)
-    // (each quality's share of them, an instance count, and its pools on the sand: qualityLevels.*.installs, pools)
-    glow: 2.4, // their glass glows this bright (over 1 blooms)...
-    fogLeft: 0.55, // ...seeing the fog this much (share of the distance: warm points read farther in the dark)
-    flicker: 0.14, // ...flickering or breathing this much by its own seeded rhythm (0 = steady)
-    light: { strength: 1.9, reach: 6 }, // each throws this much light on the machines and props near it (the nearest light slots, shared with the lanterns)
+    // (each quality's share of them, an instance count: qualityLevels.*.installs)
+    glow: 2.1, // their glass glows this bright in its act's lamp color (over 1 blooms)...
+    fogLeft: 0.55, // ...seeing the fog this much (share of the distance: their halos read farther in the dark)
+    breath: { seconds: [4, 8], amp: 0.07 }, // each lamp breathes slowly: one breath in its own seeded time (seconds) and at most ± this share (0.07: a 14% change at most; never a flicker or a flash)
+    light: { strength: 1.7, reach: 6 }, // each throws this much light on the machines and props near it (the nearest light slots, shared with the lanterns), breathing with it
     // their light's color by act (warm, tinted by the act's lamp color): Act 1 to 5, the Gate
     tints: ['#ffb48a', '#ffc070', '#e6eda0', '#f0c0e6', '#cfe4ee', '#ffe2a0'],
     ember: '#ff6a24', // the Fire ring's braziers' embers
-    // THE SAND'S LIGHT POOLS: the nearest `slots` within `range` (uniforms), fading with distance and as one is about to give its slot up (so none pops)
-    pools: { slots: 12, range: 60, fadeFrom: 44, rankFade: 10, strength: 0.55, radius: 3.6 },
-    // ...and every one, far or near, a soft warm point of light (one draw of small glows, seen through the fog)
-    sprite: { size: 0.7, strength: 0.75, near: 12, shotKeep: 0.4 }, // its size (meters, × the installation), brightness, how near you it fades (it is lit glass there), how much of it stays in the final shot
-    // the kinds (sizes: × each one's shape; foot: its keep out radius, × size; lightY: its lamp's height, × size; pool: its pool's radius, × size)
+    // every lamp's soft halo (one draw of soft additive glows, far or near, seen through the fog: it fades smoothly to nothing at its edge)
+    sprite: { size: 1, strength: 0.6, grow: 0.01, shotKeep: 0.4 }, // its size (× the lamp's halo size, × the installation), brightness, how much bigger far off (per meter: it reads as a warm point), how much of it stays in the final shot
+    // a beam of light (the observatory lamp's, the insulator post's spill): a soft additive volume, one draw for all
+    shaft: { strength: 0.16, edge: 1.6, motes: 0.5, moteSpeed: 0.12, fogLeft: 0.75 }, // never brighter than a soft haze; how sharply it fades toward its silhouette (by the view angle); its slow drifting motes (how bright, how fast: meters a second); the fog it sees
+    // the kinds, by act (sizes: × each one's shape; foot: its keep out radius, × size; lean: radians)
     kinds: {
-      streetLamp: { size: [0.9, 1.15], foot: 0.35, lightY: 2.35, pool: 1.2, lean: 0.12 }, // a lone ornate brass street lamp leaning a little
-      globeTree: { size: [0.85, 1.1], foot: 0.5, lightY: 1.45, pool: 1.3, lean: 0.04 }, // a brass tree of glass globes
-      chandelier: { size: [0.85, 1.15], foot: 0.7, lightY: 0.45, pool: 1.1, lean: 0.35 }, // a half buried crystal chandelier
-      birdcage: { size: [0.9, 1.1], foot: 0.4, lightY: 1.45, pool: 0.9, lean: 0.05 }, // a brass birdcage with a glowing orb, swinging from its hook
-      diveHelmet: { size: [0.9, 1.2], foot: 0.45, lightY: 0.4, pool: 0.9, lean: 0.2 }, // an old diving helmet glowing from inside
-      shipLantern: { size: [0.9, 1.1], foot: 0.4, lightY: 1.95, pool: 1.2, lean: 0.18 }, // a ship's lantern on a broken mast with a torn sail
-      mushrooms: { size: [0.85, 1.2], foot: 0.7, lightY: 0.45, pool: 1.0, lean: 0.03 }, // a cluster of glass mushroom lamps
-      lighthouse: { size: [0.9, 1.1], foot: 0.6, lightY: 1.15, pool: 1.3, lean: 0.02 }, // a lighthouse lens on a stone stump, turning slowly
-      buoys: { size: [0.9, 1.1], foot: 0.9, lightY: 0.7, pool: 1.2, lean: 0 }, // a ring of little lamp buoys bobbing on chains
-      jesterLantern: { size: [0.9, 1.1], foot: 0.35, lightY: 1.9, pool: 1.0, lean: 0.06 }, // a jester's lantern on a crooked pole with bells
-      musicBox: { size: [0.9, 1.15], foot: 0.4, lightY: 0.5, pool: 0.9, lean: 0.03 }, // a glowing music box with a tiny turning dancer
-      telescope: { size: [0.9, 1.1], foot: 0.6, lightY: 0.45, pool: 1.0, lean: 0.06 }, // a tipped over brass telescope, light spilling from its lens
+      insulatorPost: { act: 1, size: [0.95, 1.1], foot: 0.35, lean: 0.04 }, // a sunken power station's insulator post: three glowing ribbed glass insulators, a soft spill of light below
+      cableDrum: { act: 1, size: [0.9, 1.1], foot: 0.6, lean: 0.05 }, // a cable drum in an iron cradle, a glowing glass core in its hub
+      telegraphPole: { act: 2, size: [0.95, 1.1], foot: 0.3, lean: 0.08 }, // a telegraph pole with glowing glass insulators
+      honeycombLantern: { act: 2, size: [0.9, 1.1], foot: 0.35, lean: 0.03 }, // a hexagonal brass lantern of glowing honeycomb cells
+      gearLamp: { act: 3, size: [0.9, 1.1], foot: 0.45, lean: 0.02 }, // a clockwork gear lamp: a brass gear turning slowly round a glass globe
+      abacusLamp: { act: 3, size: [0.9, 1.1], foot: 0.55, lean: 0.03 }, // a brass counting frame lamp: rods of glowing glass beads
+      tripodLamp: { act: 4, size: [0.95, 1.1], foot: 0.55, lean: 0.02 }, // a brass observatory lamp on a tripod, a soft beam from its lens
+      armillary: { act: 4, size: [0.9, 1.1], foot: 0.45, lean: 0.02 }, // an armillary of slowly turning brass rings round a glowing crystal heart
+      organPipes: { act: 5, size: [0.9, 1.1], foot: 0.45, lean: 0.02 }, // an organ pipe lamp cluster, each pipe's mouth a glowing glass band
+      steamLantern: { act: 5, size: [0.9, 1.1], foot: 0.4, lean: 0.03 }, // a steam lantern on a small flywheel stand (the flywheel turning slowly)
+      crystalBrazier: { act: 0, size: [1.0, 1.15], foot: 0.5, lean: 0 }, // the Gate's: a carved stone brazier of pale gold crystals
     },
-    motion: { turn: 0.35, swing: 0.22, swingSeconds: 3.4, bob: 0.07, bobSeconds: 3.8, dancer: 0.9 }, // the lens turns (radians a second), the cage swings (radians, one swing in seconds), the buoys bob (meters, seconds), the dancer turns (radians a second)
+    motion: { turn: 0.18 }, // the slow turning parts (the gear, the armillary's rings, the flywheel: radians a second)
   },
 
   // ── (Run 18) THE GATE'S LEVEL OF DETAIL (world/gateLod.js): the speed pass ─

@@ -1,14 +1,24 @@
 import { BufferAttribute, CatmullRomCurve3, ConeGeometry, CylinderGeometry, IcosahedronGeometry, LatheGeometry, OctahedronGeometry, PlaneGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector2, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { PART, spin, tag } from './switchboardParts.js'
-import { ball, box, cyl, scroll } from './ornate.js'
+import { ball, box, cyl, gear, rod, scroll } from './ornate.js'
 
 // (Run 20) THE LIGHT INSTALLATIONS' SHAPES, one merged geometry a kind
 // (drawn instanced: Installs.jsx), at size 1, standing on y = 0, facing
-// +z. Their glass is PART.glow (lit by the shader in its installation's
-// tint, flickering or breathing by its seed). A few have slow moving parts
-// (the vertex shader: aSpin.w 0 a turn, 1 a swing, 2 a bob, 3 the
-// dancer's quicker turn, about aSpin.xyz and aAxis). Every kind carries its
+// +z. (Run 21) REBUILT in each act's own machine language, from its
+// machines' pieces (brass, iron, carved stone, wood, its lamps and its
+// crystal glass in the act's lamp color), so they read as part of the
+// world's machinery: Act 1 a power station insulator post and a cable
+// drum lamp, Act 2 a telegraph pole and a honeycomb lantern, Act 3 a
+// clockwork gear lamp and a counting frame lamp, Act 4 an observatory lamp
+// on a tripod and an armillary with a crystal heart, Act 5 an organ pipe
+// lamp cluster and a steam lantern on a flywheel stand, the Gate a pale
+// gold crystal brazier. Their glass is PART.glow (it glows softly in its
+// installation's tint, breathing slowly by its seed: never a flicker).
+// NO SOLID GEOMETRY FOR LIGHT: each kind's lamps (LAMPS) get a soft
+// additive halo, and a beam of light (SHAFTS) is a soft additive volume
+// (Installs.jsx). A few turn slowly (the vertex shader: aSpin.w 0 a turn,
+// about aSpin.xyz and aAxis). Every kind carries its
 // four element dressings (aElem: 0 kelp wrapped round it in Water, 1 rocks
 // nesting it in Earth, 2 a jellyfish float with a hanging lamp in Air, 3 an
 // ember brazier beside it in Fire; −1 always shown): the shader shows only
@@ -70,166 +80,197 @@ const lantern = (parts, x, y, z, r = 0.09, h = 0.22) => {
   parts.push(tag(new CylinderGeometry(r * 0.85, r * 1.1, 0.03, 8).translate(x, y - h / 2 - 0.015, z), PART.brass))
 }
 
+// a ribbed glass insulator (a stack of bells), its foot at (x, y, z)
+function insulator(p, x, y, z, r = 0.05) {
+  p.push(glass(new LatheGeometry([[0.01, 0], [r, 0.012], [r * 0.82, 0.03], [r * 1.05, 0.045], [r * 0.7, 0.07], [r * 0.85, 0.08], [0.012, 0.1]].map(([a, b]) => new Vector2(a, b)), 10).translate(x, y, z)))
+  p.push(tag(new CylinderGeometry(0.008, 0.008, 0.05, 5).translate(x, y - 0.02, z), PART.iron))
+}
+// a hexagonal glass cell
+const hexCell = (r, h, x, y, z) => glass(new CylinderGeometry(r, r, h, 6).rotateX(Math.PI / 2).translate(x, y, z))
+const stoneFoot = (p, w, h) => {
+  p.push(box(w, h, w, 0, h / 2, 0, PART.stone))
+  p.push(box(w * 0.78, 0.04, w * 0.78, 0, h + 0.02, 0, PART.stone))
+}
+
 const BUILD = {
-  streetLamp() {
-    const p = [box(0.32, 0.18, 0.32, 0, 0.09, 0, PART.stone), cyl(0.1, 0.13, 0.12, 0, 0.24, 0, PART.iron, 10), cyl(0.04, 0.055, 2.1, 0, 1.33, 0, PART.iron, 10)]
-    p.push(tag(new TorusGeometry(0.06, 0.012, 5, 12).rotateX(Math.PI / 2).translate(0, 0.42, 0), PART.polished))
-    scroll(p, 0.08, 2.2, 0, 0.09, { tube: 0.012, part: PART.iron, rot: Math.PI })
-    scroll(p, -0.08, 2.2, 0, 0.09, { tube: 0.012, part: PART.iron, rot: Math.PI, flip: -1 })
-    lantern(p, 0, 2.38, 0, 0.11, 0.26)
-    return done(p, { r: 0.18, kelp: 0.9, top: 2.5 })
-  },
-  globeTree() {
-    const p = [tag(new CylinderGeometry(0.05, 0.12, 1.2, 9).translate(0, 0.6, 0), PART.brass)]
-    for (let k = 0; k < 3; k++) p.push(tube([V3(0, 0.1, 0), V3(Math.cos(k * 2.1) * 0.2, 0.03, Math.sin(k * 2.1) * 0.2), V3(Math.cos(k * 2.1) * 0.36, -0.05, Math.sin(k * 2.1) * 0.36)], 0.03, PART.brass, 10))
-    const tips = [[0.42, 1.55, 0.05], [-0.38, 1.4, 0.18], [0.1, 1.75, -0.3], [-0.12, 1.3, -0.42], [0.3, 1.25, 0.38]]
-    for (const [x, y, z] of tips) {
-      p.push(tube([V3(0, 1.05, 0), V3(x * 0.5, y - 0.15, z * 0.5), V3(x, y - 0.08, z)], 0.018, PART.brass, 12))
-      p.push(glass(new SphereGeometry(0.1, 12, 9).translate(x, y + 0.02, z)))
-      p.push(tag(new CylinderGeometry(0.035, 0.03, 0.05, 8).translate(x, y - 0.08, z), PART.polished))
-    }
-    return done(p, { r: 0.15, kelp: 0.8, top: 1.8 })
-  },
-  chandelier() {
-    // tipped into the sand: its brass rings, crystal drops and candle cups
+  // ── ACT 1: a sunken power station ────────────────────────────────────
+  insulatorPost() {
+    // a carved stone foot, a riveted iron post, a crossarm with three ribbed glass insulators glowing
     const p = []
+    stoneFoot(p, 0.38, 0.22)
+    p.push(cyl(0.05, 0.065, 2.1, 0, 1.31, 0, PART.iron, 10))
+    p.push(tag(new TorusGeometry(0.075, 0.014, 5, 12).rotateX(Math.PI / 2).translate(0, 0.32, 0), PART.brass))
+    p.push(box(1.0, 0.06, 0.07, 0, 2.2, 0, PART.iron))
+    for (const sx of [-1, 1]) p.push(tag(new CylinderGeometry(0.012, 0.012, 0.52, 5).rotateZ(sx * 0.95).translate(sx * 0.2, 2.02, 0), PART.iron))
+    for (const x of [-0.42, 0, 0.42]) insulator(p, x, 2.26, 0, 0.055)
+    scroll(p, 0.1, 2.06, 0.04, 0.08, { tube: 0.01, part: PART.brass, rot: Math.PI })
+    scroll(p, -0.1, 2.06, 0.04, 0.08, { tube: 0.01, part: PART.brass, rot: Math.PI, flip: -1 })
+    return done(p, { r: 0.2, kelp: 0.9, top: 2.4 })
+  },
+  cableDrum() {
+    // a wooden cable drum on its side in an iron cradle, its coils of cable, a glowing glass core in its hub
+    const p = []
+    p.push(box(1.0, 0.12, 0.55, 0, 0.06, 0, PART.stone))
+    for (const sx of [-1, 1]) {
+      p.push(tag(new CylinderGeometry(0.42, 0.42, 0.05, 20).rotateZ(Math.PI / 2).translate(sx * 0.32, 0.58, 0), PART.wood))
+      p.push(tag(new TorusGeometry(0.42, 0.018, 5, 22).rotateY(Math.PI / 2).translate(sx * 0.35, 0.58, 0), PART.iron))
+      p.push(box(0.05, 0.5, 0.06, sx * 0.4, 0.37, -0.18, PART.iron))
+      p.push(box(0.05, 0.5, 0.06, sx * 0.4, 0.37, 0.18, PART.iron))
+    }
+    for (let k = 0; k < 4; k++) p.push(tag(new TorusGeometry(0.3, 0.035, 5, 18).rotateY(Math.PI / 2).translate(-0.21 + k * 0.14, 0.58, 0), PART.rust))
+    p.push(glass(new CylinderGeometry(0.12, 0.12, 0.72, 12).rotateZ(Math.PI / 2).translate(0, 0.58, 0)))
+    for (const sx of [-1, 1]) p.push(tag(new CylinderGeometry(0.15, 0.15, 0.03, 12).rotateZ(Math.PI / 2).translate(sx * 0.37, 0.58, 0), PART.brass))
+    p.push(tube([V3(0.2, 0.3, 0.28), V3(0.35, 0.08, 0.55), V3(0.6, 0.02, 0.75)], 0.03, PART.rust, 10))
+    return done(p, { r: 0.5, kelp: 0.5, top: 1.0 })
+  },
+  // ── ACT 2: a hive and telegraph works ─────────────────────────────────
+  telegraphPole() {
+    // a weathered wooden pole, two crossarms, four glowing glass insulators, a short sagging wire
+    const p = []
+    p.push(cyl(0.07, 0.085, 2.3, 0, 1.15, 0, PART.wood, 9))
+    for (const [y, w] of [[2.05, 0.9], [1.75, 0.7]]) p.push(box(w, 0.07, 0.08, 0, y, 0, PART.wood))
+    p.push(tag(new TorusGeometry(0.09, 0.012, 5, 12).rotateX(Math.PI / 2).translate(0, 0.25, 0), PART.brass))
+    for (const [x, y] of [[-0.38, 2.09], [0.38, 2.09], [-0.28, 1.79], [0.28, 1.79]]) insulator(p, x, y, 0, 0.045)
+    p.push(tube([V3(0.38, 2.15, 0), V3(0.55, 1.9, 0.25), V3(0.7, 1.55, 0.55)], 0.006, PART.copper, 10))
+    p.push(cyl(0.02, 0.02, 0.4, 0.06, 2.3, 0, PART.brass, 6))
+    return done(p, { r: 0.12, kelp: 1.0, top: 2.3 })
+  },
+  honeycombLantern() {
+    // a hexagonal brass lantern of glowing honeycomb cells on a fluted stand
+    const p = []
+    stoneFoot(p, 0.34, 0.18)
+    p.push(cyl(0.04, 0.05, 1.0, 0, 0.7, 0, PART.brass, 8))
+    const y = 1.42
+    p.push(tag(new CylinderGeometry(0.3, 0.3, 0.05, 6).translate(0, y - 0.23, 0), PART.brass))
+    p.push(tag(new CylinderGeometry(0.3, 0.3, 0.05, 6).translate(0, y + 0.23, 0), PART.brass))
+    p.push(tag(new ConeGeometry(0.22, 0.16, 6).translate(0, y + 0.33, 0), PART.brass))
+    p.push(ball(0.03, 0, y + 0.44, 0, PART.polished, 6))
+    for (const [cx, cy] of [[0, 0], [0.105, 0.06], [-0.105, 0.06], [0.105, -0.06], [-0.105, -0.06], [0, 0.12], [0, -0.12]]) p.push(hexCell(0.058, 0.08, cx, y + cy, 0.19), hexCell(0.058, 0.08, cx, y + cy, -0.19))
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2
+      p.push(tag(new CylinderGeometry(0.012, 0.012, 0.46, 4).translate(Math.cos(a) * 0.28, y, Math.sin(a) * 0.28), PART.brass))
+    }
+    p.push(glass(new CylinderGeometry(0.18, 0.18, 0.36, 6).translate(0, y, 0)))
+    return done(p, { r: 0.18, kelp: 0.6, top: 1.9 })
+  },
+  // ── ACT 3: a clockwork counting house ─────────────────────────────────
+  gearLamp() {
+    // a big brass gear turning slowly on its axle over a carved plinth, a glass globe at its hub
+    const p = []
+    stoneFoot(p, 0.5, 0.3)
+    for (const sx of [-1, 1]) p.push(box(0.06, 0.9, 0.08, sx * 0.12, 0.75, 0, PART.iron))
+    const y = 1.15
+    const g = []
+    gear(g, 0, y, 0, 0.42, 18, 0.05, -1, PART.brass, 'z')
+    for (let k = 0; k < 6; k++) g.push(tag(new CylinderGeometry(0.014, 0.014, 0.36, 4).rotateZ((k / 6) * Math.PI).translate(0, y, 0), PART.brass))
+    for (const q of g) spin(q, MOVE.turn, 0, y, 0, 0, 0, 1)
+    p.push(...g)
+    p.push(glass(new SphereGeometry(0.11, 12, 8).translate(0, y, 0)))
+    p.push(tag(new TorusGeometry(0.11, 0.014, 5, 14).translate(0, y, 0.0), PART.polished))
+    gear(p, 0.38, 0.62, 0.03, 0.14, 9, 0.04, -1, PART.patina, 'z')
+    return done(p, { r: 0.3, kelp: 0.6, top: 1.6 })
+  },
+  abacusLamp() {
+    // a brass counting frame: three rods of glowing glass beads on carved feet
+    const p = []
+    for (const sx of [-1, 1]) {
+      p.push(box(0.12, 0.12, 0.3, sx * 0.48, 0.06, 0, PART.stone))
+      p.push(cyl(0.025, 0.03, 1.05, sx * 0.48, 0.62, 0, PART.brass, 8))
+      p.push(ball(0.04, sx * 0.48, 1.17, 0, PART.polished, 8))
+    }
+    p.push(box(1.02, 0.05, 0.06, 0, 1.13, 0, PART.brass))
+    p.push(box(1.02, 0.05, 0.06, 0, 0.32, 0, PART.brass))
+    for (const [y, n] of [[0.95, 4], [0.75, 2], [0.55, 3]]) {
+      p.push(tag(new CylinderGeometry(0.008, 0.008, 0.96, 5).rotateZ(Math.PI / 2).translate(0, y, 0), PART.polished))
+      for (let k = 0; k < n; k++) p.push(glass(new SphereGeometry(0.05, 10, 6).scale(1.2, 0.85, 1.2).translate(-0.36 + k * 0.12, y, 0)))
+      for (let k = n; k < 6; k++) p.push(tag(new SphereGeometry(0.05, 8, 5).scale(1.2, 0.85, 1.2).translate(0.38 - (5 - k) * 0.12, y, 0), PART.wood))
+    }
+    return done(p, { r: 0.45, kelp: 0.5, top: 1.3 })
+  },
+  // ── ACT 4: a glass and optics observatory ─────────────────────────────
+  tripodLamp() {
+    // a brass observatory lamp on a tripod: a lens tube tilted up, its lens glowing, a soft beam from it (SHAFTS)
+    const p = []
+    const top = V3(0, 1.05, 0)
+    for (let k = 0; k < 3; k++) {
+      const a = (k / 3) * Math.PI * 2 + 0.3
+      p.push(rod(V3(Math.cos(a) * 0.5, 0, Math.sin(a) * 0.5), top, 0.018, PART.wood, 6))
+      p.push(ball(0.03, Math.cos(a) * 0.5, 0.02, Math.sin(a) * 0.5, PART.brass, 6))
+    }
+    p.push(ball(0.06, 0, 1.06, 0, PART.brass, 8))
     const tilt = 0.55
-    for (const [r, y] of [[0.55, 0.25], [0.35, 0.5]]) p.push(tag(new TorusGeometry(r, 0.025, 6, 28).rotateX(Math.PI / 2 + tilt).translate(0, y, 0), PART.brass))
-    p.push(tag(new CylinderGeometry(0.03, 0.05, 0.9, 8).rotateX(tilt).translate(0, 0.45, -0.1), PART.polished))
-    for (let k = 0; k < 10; k++) {
-      const a = (k / 10) * Math.PI * 2
-      const r = k % 2 ? 0.35 : 0.55
-      const y = (k % 2 ? 0.5 : 0.25) + Math.sin(a) * r * Math.sin(tilt)
-      const z = Math.cos(tilt) * Math.sin(a) * -r * 0
-      const x = Math.cos(a) * r
-      const zz = Math.sin(a) * r * Math.cos(tilt)
-      p.push(glass(new OctahedronGeometry(0.05, 0).scale(1, 1.8, 1).translate(x, y - 0.08, zz + z)))
-      p.push(tag(new CylinderGeometry(0.025, 0.02, 0.04, 6).translate(x, y + 0.02, zz), PART.brass))
-      p.push(glass(new CylinderGeometry(0.012, 0.012, 0.07, 5).translate(x, y + 0.075, zz)))
+    const dir = V3(0, Math.sin(tilt), Math.cos(tilt))
+    const a = V3(0, 1.1, 0).addScaledVector(dir, -0.35)
+    const b = V3(0, 1.1, 0).addScaledVector(dir, 0.45)
+    p.push(rod(a, b, 0.07, PART.brass, 14, 0.09))
+    for (const t of [0.2, 0.55]) {
+      const q = a.clone().lerp(b, t)
+      p.push(tag(new TorusGeometry(0.085, 0.012, 5, 14).lookAt(dir).translate(q.x, q.y, q.z), PART.polished))
     }
-    return done(p, { r: 0.55, kelp: 0.4, top: 0.8 })
+    p.push(glass(new CylinderGeometry(0.085, 0.085, 0.02, 16).rotateX(Math.PI / 2 - tilt).translate(b.x, b.y, b.z)))
+    return done(p, { r: 0.35, kelp: 0.6, top: 1.5 })
   },
-  birdcage() {
-    // a bent brass pole, a hook, and the cage swinging from it (an orb of light inside)
-    const p = [box(0.3, 0.12, 0.3, 0, 0.06, 0, PART.stone), cyl(0.03, 0.045, 1.9, 0, 1.07, 0, PART.brass, 9)]
-    p.push(tube([V3(0, 1.95, 0), V3(0.2, 2.1, 0), V3(0.42, 2.05, 0), V3(0.45, 1.95, 0)], 0.018, PART.brass, 12))
-    const cage = []
-    const cx = 0.45
-    const top = 1.86
-    const hk = [cx, 1.95, 0]
-    cage.push(tag(new TorusGeometry(0.17, 0.008, 4, 18).rotateX(Math.PI / 2).translate(cx, top - 0.5, 0), PART.brass))
-    cage.push(tag(new CylinderGeometry(0.17, 0.17, 0.02, 16).translate(cx, top - 0.52, 0), PART.brass))
-    cage.push(tag(new SphereGeometry(0.17, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.6, 1).translate(cx, top - 0.12, 0), PART.brass))
-    for (let k = 0; k < 10; k++) cage.push(tag(new CylinderGeometry(0.005, 0.005, 0.38, 4).translate(cx + Math.cos(k * 0.628) * 0.165, top - 0.31, Math.sin(k * 0.628) * 0.165), PART.polished))
-    cage.push(glass(new SphereGeometry(0.075, 12, 9).translate(cx, top - 0.3, 0)))
-    cage.push(tag(new TorusGeometry(0.025, 0.006, 4, 10).translate(cx, top - 0.03, 0), PART.brass))
-    for (const g of cage) spin(g, MOVE.swing, hk[0], hk[1], hk[2], 1, 0, 0)
-    p.push(...cage)
-    return done(p, { r: 0.18, kelp: 0.9, top: 2.1 })
-  },
-  diveHelmet() {
-    // copper, half sunk: three round portholes glowing from inside, bolts round its collar
-    const p = [tag(new SphereGeometry(0.34, 18, 14).scale(1, 1.05, 1).translate(0, 0.3, 0), PART.copper), tag(new CylinderGeometry(0.3, 0.36, 0.14, 18).translate(0, 0.02, 0), PART.brass)]
-    for (const [a, y, r] of [[0, 0.33, 0.12], [1.35, 0.3, 0.08], [-1.35, 0.3, 0.08]]) {
-      const x = Math.sin(a) * 0.335
-      const z = Math.cos(a) * 0.335
-      p.push(tag(new TorusGeometry(r, 0.02, 6, 16).rotateY(a).translate(x, y, z), PART.brass))
-      p.push(glass(new CylinderGeometry(r, r, 0.02, 14).rotateX(Math.PI / 2).rotateY(a).translate(x * 0.98, y, z * 0.98)))
-    }
-    for (let k = 0; k < 10; k++) p.push(ball(0.018, Math.cos(k * 0.628) * 0.34, 0.08, Math.sin(k * 0.628) * 0.34, PART.polished, 6))
-    p.push(tag(new CylinderGeometry(0.06, 0.06, 0.1, 10).translate(0, 0.66, 0), PART.brass))
-    return done(p, { r: 0.36, kelp: 0.5, top: 0.75 })
-  },
-  shipLantern() {
-    // a broken mast leaning, its cross spar, a torn sail, the ship's lantern hanging from the spar
-    const p = [tag(new CylinderGeometry(0.06, 0.09, 2.4, 9).translate(0, 1.2, 0), PART.wood), tag(new ConeGeometry(0.06, 0.25, 6).translate(0, 2.5, 0), PART.wood)]
-    p.push(tag(new CylinderGeometry(0.035, 0.035, 1.3, 7).rotateZ(Math.PI / 2 + 0.12).translate(0.1, 2.1, 0.05), PART.wood))
-    // the torn sail: two faces (front and back), its foot ragged
-    const sail = new PlaneGeometry(0.9, 0.9, 6, 4)
-    const sp = sail.attributes.position
-    for (let i = 0; i < sp.count; i++) {
-      const y = sp.getY(i)
-      const x = sp.getX(i)
-      if (y < -0.3) sp.setY(i, y + 0.18 * Math.abs(Math.sin(x * 11)))
-      sp.setZ(i, 0.06 * Math.sin(y * 3 + x * 2))
-    }
-    sail.computeVertexNormals()
-    const back = sail.clone().rotateY(Math.PI)
-    p.push(tag(sail.translate(0.25, 1.62, 0.08), PART.paper), tag(back.translate(0.25, 1.62, 0.08), PART.paper))
-    p.push(tag(new CylinderGeometry(0.004, 0.004, 0.18, 4).translate(0.62, 1.98, 0.05), PART.iron))
-    lantern(p, 0.62, 1.8, 0.05, 0.08, 0.2)
-    return done(p, { r: 0.1, kelp: 1.0, top: 2.5 })
-  },
-  mushrooms() {
+  armillary() {
+    // an armillary sphere of brass rings turning slowly round a glowing crystal heart, on a carved pedestal
     const p = []
-    for (const [x, z, h, r] of [[0, 0, 0.42, 0.2], [0.32, 0.12, 0.26, 0.13], [-0.28, 0.2, 0.32, 0.15], [0.12, -0.32, 0.2, 0.1], [-0.18, -0.24, 0.16, 0.08]]) {
-      p.push(tag(new CylinderGeometry(r * 0.25, r * 0.35, h, 8).translate(x, h / 2, z), PART.brass))
-      p.push(glass(new SphereGeometry(r, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.62, 1).translate(x, h, z)))
-      p.push(tag(new TorusGeometry(r * 0.98, 0.008, 4, 16).rotateX(Math.PI / 2).translate(x, h, z), PART.polished))
-    }
-    return done(p, { r: 0.42, kelp: 0.35, top: 0.5 })
+    stoneFoot(p, 0.42, 0.25)
+    p.push(cyl(0.05, 0.07, 0.7, 0, 0.62, 0, PART.brass, 10))
+    const y = 1.32
+    p.push(tag(new TorusGeometry(0.4, 0.016, 5, 28).rotateX(Math.PI / 2).translate(0, y, 0), PART.brass))
+    p.push(tag(new CylinderGeometry(0.012, 0.012, 0.9, 5).rotateZ(0.41).translate(0, y, 0), PART.polished))
+    const rings = []
+    for (const [rx, rz] of [[0, 0], [Math.PI / 2, 0.4], [0.9, -0.5]]) rings.push(tag(new TorusGeometry(0.34, 0.012, 5, 26).rotateX(rx).rotateZ(rz).translate(0, y, 0), PART.brass))
+    for (const g of rings) spin(g, MOVE.turn, 0, y, 0, Math.sin(0.41), Math.cos(0.41), 0)
+    p.push(...rings)
+    p.push(glass(new OctahedronGeometry(0.13, 0).scale(0.8, 1.3, 0.8).translate(0, y, 0)))
+    p.push(tag(new TorusGeometry(0.42, 0.018, 5, 28).rotateX(Math.PI / 2).translate(0, 0.98, 0), PART.brass))
+    return done(p, { r: 0.3, kelp: 0.7, top: 1.75 })
   },
-  lighthouse() {
-    // a stone stump, a brass gallery ring, the lens (rings of glass) turning slowly, its brass cap
-    const p = [tag(new CylinderGeometry(0.42, 0.55, 0.85, 12).translate(0, 0.42, 0), PART.stone), tag(new TorusGeometry(0.44, 0.03, 6, 22).rotateX(Math.PI / 2).translate(0, 0.86, 0), PART.brass)]
-    const lens = []
-    for (let k = 0; k < 5; k++) lens.push(glass(new TorusGeometry(0.2 - Math.abs(k - 2) * 0.03, 0.035, 6, 16).rotateX(Math.PI / 2).translate(0, 0.98 + k * 0.07, 0)))
-    for (let k = 0; k < 4; k++) lens.push(tag(new CylinderGeometry(0.008, 0.008, 0.36, 4).translate(Math.cos(k * 1.571) * 0.22, 1.12, Math.sin(k * 1.571) * 0.22), PART.brass))
-    lens.push(glass(new SphereGeometry(0.1, 10, 8).translate(0, 1.12, 0)))
-    for (const g of lens) spin(g, MOVE.turn, 0, 0, 0, 0, 1, 0)
-    p.push(...lens)
-    p.push(tag(new ConeGeometry(0.24, 0.16, 12).translate(0, 1.38, 0), PART.brass), ball(0.04, 0, 1.48, 0, PART.polished, 8))
-    return done(p, { r: 0.55, kelp: 0.7, top: 1.5 })
-  },
-  buoys() {
-    // a ring of little lamp buoys on chains to an iron anchor ring, each bobbing on its own beat
-    const p = [tag(new TorusGeometry(0.2, 0.04, 6, 16).rotateX(Math.PI / 2).translate(0, 0.03, 0), PART.iron)]
-    for (let k = 0; k < 5; k++) {
-      const a = (k / 5) * Math.PI * 2
-      const x = Math.cos(a) * 0.75
-      const z = Math.sin(a) * 0.75
-      const b = [tag(new SphereGeometry(0.13, 12, 8).scale(1, 0.8, 1).translate(x, 0.55, z), k % 2 ? PART.velvet : PART.paper), tag(new CylinderGeometry(0.03, 0.05, 0.14, 8).translate(x, 0.7, z), PART.brass), glass(new SphereGeometry(0.05, 10, 8).translate(x, 0.8, z))]
-      for (const g of b) spin(g, MOVE.bob, x, 0.55, z, 0, 1, 0)
-      p.push(...b)
-      p.push(tag(new CylinderGeometry(0.006, 0.006, Math.hypot(0.55, 0.75), 4).translate(0, Math.hypot(0.55, 0.75) / 2, 0).rotateZ(-Math.atan2(0.75, 0.45)).rotateY(-a).translate(Math.cos(a) * 0.2, 0.03, Math.sin(a) * 0.2), PART.iron))
-    }
-    return done(p, { r: 0.25, kelp: 0.3, top: 0.9 })
-  },
-  jesterLantern() {
-    // a crooked wooden pole, a harlequin pennant, jester's bells on its arm, a lantern hanging at its end
-    const p = [tube([V3(0, 0, 0), V3(0.05, 0.6, 0.02), V3(-0.04, 1.2, 0), V3(0.06, 1.8, -0.03), V3(0.02, 2.15, 0)], 0.04, PART.wood, 20)]
-    p.push(tube([V3(0.02, 2.1, 0), V3(0.25, 2.25, 0), V3(0.5, 2.2, 0)], 0.02, PART.wood, 10))
-    for (let k = 0; k < 3; k++) p.push(ball(0.03, 0.15 + k * 0.13, 2.18 + (k % 2) * 0.03, 0.03, PART.polished, 8))
-    const flag = new PlaneGeometry(0.3, 0.2, 2, 2).translate(0.15, 0, 0)
-    const back = flag.clone().rotateY(Math.PI).translate(0.3, 0, 0)
-    p.push(tag(flag.translate(0.05, 1.95, 0.01), PART.velvet), tag(back.translate(0.05, 1.95, 0.01), PART.velvetBlack))
-    p.push(tag(new CylinderGeometry(0.004, 0.004, 0.16, 4).translate(0.5, 2.12, 0), PART.iron))
-    lantern(p, 0.5, 1.92, 0, 0.075, 0.18)
-    return done(p, { r: 0.08, kelp: 0.9, top: 2.25 })
-  },
-  musicBox() {
-    // a wooden box with brass corners, its lid open, a glowing floor and a tiny dancer turning on it
-    const p = [box(0.5, 0.26, 0.36, 0, 0.13, 0, PART.wood)]
-    for (const [x, z] of [[-0.25, -0.18], [0.25, -0.18], [-0.25, 0.18], [0.25, 0.18]]) p.push(box(0.04, 0.27, 0.04, x, 0.135, z, PART.brass))
-    p.push(tag(new PlaneGeometry(0.5, 0.36).rotateX(-0.5).translate(0, 0.42, -0.25), PART.wood), tag(new PlaneGeometry(0.5, 0.36).rotateX(-0.5).rotateY(Math.PI).translate(0, 0.42, -0.255), PART.wood))
-    p.push(glass(new CylinderGeometry(0.15, 0.15, 0.02, 16).translate(0, 0.27, 0.02)))
-    const d = [tag(new SphereGeometry(0.022, 8, 6).translate(0, 0.43, 0.02), PART.porcelain), tag(new ConeGeometry(0.06, 0.06, 10).translate(0, 0.35, 0.02), PART.velvet), tag(new CylinderGeometry(0.008, 0.008, 0.08, 4).translate(0, 0.3, 0.02), PART.porcelain), tag(new CylinderGeometry(0.004, 0.004, 0.09, 4).rotateZ(1.1).translate(0.03, 0.4, 0.02), PART.porcelain)]
-    for (const g of d) spin(g, MOVE.dancer, 0, 0, 0.02, 0, 1, 0)
-    p.push(...d)
-    p.push(tag(new CylinderGeometry(0.012, 0.012, 0.06, 6).rotateZ(Math.PI / 2).translate(0.28, 0.12, 0), PART.brass), tag(new TorusGeometry(0.03, 0.008, 4, 10).translate(0.33, 0.12, 0), PART.brass))
-    return done(p, { r: 0.3, kelp: 0.25, top: 0.55 })
-  },
-  telescope() {
-    // a tipped over brass telescope on its broken tripod, light spilling from its lens
+  // ── ACT 5: an organ and engine hall ───────────────────────────────────
+  organPipes() {
+    // a cluster of brass organ pipes on a wooden wind chest, each pipe's mouth a glowing glass band
     const p = []
-    const tilt = 0.18
-    for (const [r0, r1, len, z] of [[0.07, 0.08, 0.45, 0.0], [0.09, 0.1, 0.4, 0.42], [0.11, 0.12, 0.3, 0.76]]) p.push(tag(new CylinderGeometry(r0, r1, len, 14).rotateX(Math.PI / 2 - tilt).translate(0, 0.14 + z * Math.sin(tilt), z), PART.brass))
-    for (const z of [0.22, 0.62]) p.push(tag(new TorusGeometry(0.105, 0.012, 5, 16).rotateX(-tilt).translate(0, 0.14 + z * Math.sin(tilt), z), PART.polished))
-    p.push(glass(new CylinderGeometry(0.11, 0.11, 0.02, 16).rotateX(Math.PI / 2 - tilt).translate(0, 0.14 + 0.92 * Math.sin(tilt), 0.92)))
-    p.push(glass(new ConeGeometry(0.4, 0.9, 14, 1, true).rotateX(-Math.PI / 2 - tilt).translate(0, 0.14 + 1.35 * Math.sin(tilt) - 0.02, 1.37)))
-    for (const [a, l] of [[0.5, 0.7], [2.6, 0.45], [4.4, 0.6]]) p.push(tag(new CylinderGeometry(0.015, 0.015, l, 5).rotateZ(Math.PI / 2 - 0.3).rotateY(a).translate(Math.cos(a) * 0.25, 0.08, -0.1 + Math.sin(a) * 0.25), PART.wood))
-    return done(p, { r: 0.2, kelp: 0.3, top: 0.4 })
+    p.push(box(0.8, 0.32, 0.42, 0, 0.16, 0, PART.wood))
+    p.push(box(0.84, 0.05, 0.46, 0, 0.345, 0, PART.brass))
+    for (const [x, h, r] of [[-0.3, 0.9, 0.05], [-0.15, 1.3, 0.06], [0, 1.65, 0.07], [0.15, 1.25, 0.06], [0.3, 0.85, 0.05]]) {
+      p.push(cyl(r, r, h, x, 0.37 + h / 2, 0, PART.brass, 12))
+      p.push(tag(new ConeGeometry(r, 0.12, 12).rotateX(Math.PI).translate(x, 0.37 - 0.0 + 0.06, 0), PART.brass))
+      p.push(glass(new CylinderGeometry(r * 1.02, r * 1.02, 0.07, 12).translate(x, 0.37 + h * 0.22, 0)))
+      p.push(tag(new TorusGeometry(r * 1.05, 0.008, 4, 12).rotateX(Math.PI / 2).translate(x, 0.37 + h, 0), PART.polished))
+    }
+    return done(p, { r: 0.4, kelp: 0.5, top: 2.1 })
+  },
+  steamLantern() {
+    // a steam lantern held up on a small iron flywheel stand, the flywheel turning slowly
+    const p = []
+    p.push(box(0.6, 0.12, 0.4, 0, 0.06, 0, PART.stone))
+    for (const sx of [-1, 1]) p.push(box(0.05, 0.6, 0.06, sx * 0.2, 0.42, 0, PART.iron))
+    const fy = 0.55
+    const fw = []
+    fw.push(tag(new TorusGeometry(0.24, 0.03, 6, 22).rotateY(Math.PI / 2).translate(0, fy, 0), PART.iron))
+    for (let k = 0; k < 6; k++) fw.push(tag(new CylinderGeometry(0.012, 0.012, 0.46, 4).rotateX((k / 6) * Math.PI).translate(0, fy, 0), PART.iron))
+    for (const q of fw) spin(q, MOVE.turn, 0, fy, 0, 1, 0, 0)
+    p.push(...fw)
+    p.push(tag(new CylinderGeometry(0.03, 0.03, 0.46, 8).rotateZ(Math.PI / 2).translate(0, fy, 0), PART.brass))
+    p.push(cyl(0.03, 0.035, 1.1, 0.24, 0.65, 0, PART.brass, 8))
+    p.push(tube([V3(0.24, 1.2, 0), V3(0.24, 1.42, 0), V3(0.1, 1.5, 0)], 0.016, PART.brass, 10))
+    lantern(p, 0.04, 1.36, 0, 0.09, 0.22)
+    p.push(tube([V3(-0.2, 0.3, 0.12), V3(-0.3, 0.6, 0.2), V3(-0.25, 0.9, 0.15)], 0.02, PART.patina, 10))
+    return done(p, { r: 0.3, kelp: 0.6, top: 1.6 })
+  },
+  // ── THE GATE ──────────────────────────────────────────────────────────
+  crystalBrazier() {
+    // a carved stone brazier on a fluted pedestal, pale gold crystals rising from it
+    const p = []
+    stoneFoot(p, 0.5, 0.2)
+    p.push(cyl(0.12, 0.16, 0.7, 0, 0.6, 0, PART.stone, 12))
+    p.push(tag(new LatheGeometry([[0.08, 0], [0.32, 0.06], [0.42, 0.22], [0.45, 0.28], [0.4, 0.3]].map(([a, b]) => new Vector2(a, b)), 16).translate(0, 0.95, 0), PART.stone))
+    p.push(tag(new TorusGeometry(0.44, 0.02, 5, 22).rotateX(Math.PI / 2).translate(0, 1.23, 0), PART.brass))
+    for (const [x, z, h, t] of [[0, 0, 0.55, 0], [0.16, 0.05, 0.38, 0.3], [-0.14, 0.1, 0.32, -0.35], [0.04, -0.17, 0.42, 0.2], [-0.1, -0.12, 0.28, -0.2]]) p.push(glass(new OctahedronGeometry(0.1, 0).scale(0.7, h / 0.2, 0.7).rotateZ(t).translate(x, 1.12 + h * 0.4, z)))
+    return done(p, { r: 0.35, kelp: 0.6, top: 1.9 })
   },
 }
 export const installGeometry = (kind) => BUILD[kind]()
 export const MOVES = MOVE
+export const KIND_NAMES = Object.keys(BUILD)
+export { LAMPS, SHAFTS } from './installLamps.js'
