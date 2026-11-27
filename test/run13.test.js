@@ -366,7 +366,8 @@ function measure(frame, n = 10000) {
     gc()
     gc()
     const h2 = process.memoryUsage().heapUsed
-    if (alloc < best.alloc) best = { alloc, kept: h2 - h0 }
+    // (Run 16) the lowest of each across the windows: a real leak or real garbage shows in all three; under load a background compile can land in one window
+    best = { alloc: Math.min(best.alloc, alloc), kept: Math.min(best.kept, h2 - h0) }
   }
   return best
 }

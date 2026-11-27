@@ -3,6 +3,7 @@ import { groundAt } from '../world/ground.js'
 import { pointAt } from '../sectors/geometry.js'
 import { footprint, frameToward, lanternAt, lanternBlocks, placer } from './act2Layout.js'
 import { finaleGeometry } from './finale.js'
+import { workbenchLayout } from './powerLayout.js'
 
 // WHERE RUN 15'S PIECES STAND (the Gate finale), in plain JavaScript (no
 // three.js), like the other layouts: every piece on the sand's real height.
@@ -130,7 +131,7 @@ export function jarSpot() {
 
 // What the Gate's furniture and crystals keep off (Run 15): the processor
 // (its pieces and lanterns), its glass rods' lane in to the column's foot,
-// and the jar's spot. Circles { x, z, r } (meters).
+// and the jar's spot; (Run 16) the Workbench. Circles { x, z, r } (meters).
 let keep = null
 export function gateKeep() {
   if (keep) return keep
@@ -141,6 +142,10 @@ export function gateKeep() {
   out.push({ ...lay.center, r: 3.2 })
   const j = jarSpot()
   out.push({ x: j.x, z: j.z, r: 1.4 })
+  // (Run 16) the Workbench: its table, roll, board and lanterns
+  const wb = workbenchLayout()
+  out.push(...wb.blockers.map((b) => ({ x: b.x, z: b.z, r: b.r + 0.6 })))
+  out.push({ ...wb.center, r: config.workbench.keep })
   keep = out
   return keep
 }

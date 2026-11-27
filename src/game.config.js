@@ -154,7 +154,7 @@ const config = {
 
     gate: {
       radius: 3, // the column's radius (meters); you walk around it
-      height: 90, // how tall it is (it disappears into the water far above)
+      height: 124, // how tall it is (it disappears into the water far above; Run 16: 124, was 90, so the top bands sit on it)
       colorBright: '#fff1c4', // cloud highlights (same as the portal)
       colorGold: '#f2b84b', // main cloud gold
       colorDeep: '#3d4a5c', // the darker cloud pockets
@@ -175,7 +175,7 @@ const config = {
       drips: 1, // glowing drips sliding down its edges (0 = none)
       dripLanes: 40, // how many drip lanes go around the column
       dripSpeed: 0.45, // how fast they slide down
-      topFade: 45, // the column fades into the water this far up (meters)
+      topFade: [108, 122], // the column fades into the water between these heights (meters; Run 16: from 108, was from 15.75 to 45, so its look holds past the top of Ring 4's bands at 106 m and the O, V and E bands sit on it)
       opacity: [0.62, 0.9], // how solid it is: its thin pockets, its thick clouds (0..1; Run 8 was 0.86 to 1). A column of light and water
       // random drips of light running down its whole surface (many thin lanes, seeded: they look random but cost nothing and repeat on the clock's 300 s loop)
       rain: { lanes: 150, share: 0.3, runsMin: 18, runsMax: 60, top: 30, tail: 1.8, strength: 1.5, width: 0.16 }, // lanes round it; share lit at once; fewest and most runs per 300 s; where they start (m up); their tail (m); brightness; how thin (share of a lane)
@@ -627,7 +627,8 @@ const config = {
   // turns and the branch reaches on, live, to the next sector's receiver.
   branch: {
     height: 2.9, // the branch's height above the sand (meters; every pad is flat at 0): over the machines, into their top mirrors
-    prismAlong: 5, // the prism stands in the loop's last leg (C back home), this far from where it meets the Switchboard (meters)
+    prismAlong: 7.5, // the prism stands in the loop's last leg (C back home), this far from where it meets the Switchboard (meters; Run 16: 7.5, was 5: it crowded the panel; it stays on the pad)
+    prismFaceAlong: 5, // (Run 16) Honeycomb still faces where the prism stood until Run 15 (this far along), so the branch past its mirror is unchanged
     prismSeconds: 3.5, // once the loop locks, the prism takes this long to rise out of the sand before the branch fires
     growSpeed: 40, // the branch reaches out at this many meters a second (a 150 m leg takes about 4 s)
     turnSeconds: 1.4, // a solved sector's mirror takes this long to turn (or the Liar's shutters to slide down) before the branch moves on
@@ -798,7 +799,7 @@ const config = {
     ripple: 0.09, // the sum's carry ripples across one rod in this long (seconds)
     ballDrop: 0.55, // the carry ball falls this far into its tray (meters)
     levers: [-1.55, 0.75], // the invert and +1 levers' stand (local x, z)
-    plaque: { x: 1.55, z: 0.6, y: 1.62, width: 0.7, height: 0.38 }, // the plaque carved 01011001 over − 00011101 (eye level, at the frame's right)
+    plaque: { x: 1.6, z: 0.6, y: 1.62, width: 0.84, height: 0.4, text: 0.09 }, // the plaque carved 01011001 over − 00011101 (eye level, at the frame's right); text: its digits' height (Run 16: 9 cm, was 7.5; the plaque wider)
     lanterns: [[-2.3, 1.45], [2.25, 1.5]],
     view: { x: 0, distance: 3.3, height: 1.8, lookHeight: 1.5, seconds: 0.7 },
   },
@@ -824,6 +825,8 @@ const config = {
     openAngle: 100, // the door swings open this far (degrees, on its left hinge; its bolts slide back first; it takes branch.turnSeconds)
     lecterns: [[-1.25, 3.3], [0, 3.5], [1.25, 3.3]], // the three equation plaques' stone lecterns (local x, z), clear of the door's swing
     plaqueY: 1.45, // each plaque's middle above the sand
+    plaqueText: 0.09, // ...its equation's height (Run 16: 9 cm, was 7)...
+    plaqueWidth: 0.98, // ...and the plaque's width (Run 16: was 0.84)
     leverY: 1.0, // each row of 4 levers
     leverGap: 0.15,
     leverPick: [0.145, 0.5, 0.36], // a lectern lever's invisible hit box (meters: wide, tall, deep; Run 13: was 0.12 × 0.42 × 0.3: the close view stands 5.4 m back)
@@ -912,7 +915,7 @@ const config = {
     sockets: [-0.3, 0.3], // the carry (left) and sum (right) sockets (local x)...
     socketY: 1.38, // ...at this height
     lampY: 1.0, // the carry and sum lamps under them
-    table: { x: -1.55, z: 0.75, y: 1.3, width: 0.8, height: 0.9 }, // the carved table of 4 rows on its stone stand (left): its middle, its size
+    table: { x: -1.55, z: 0.75, y: 1.3, width: 0.8, height: 0.9, text: 0.09 }, // the carved table of 4 rows on its stone stand (left): its middle, its size; text: its a + b = digits (Run 16: 9 cm, were 7)
     turnSeconds: 0.3, // a socket's crystal turns to the next gate in this long (seconds)
     mirrorZ: -0.45, // its top mirror (local z)
     lanterns: [[-2.4, 1.9], [2.25, 1.45]],
@@ -929,6 +932,8 @@ const config = {
     fifth: -3.4, // the fifth lamp (the last carry) on the left (local x)
     plaques: [[-2.3, 2.2], [0, 2.4], [2.3, 2.2]], // the three carved sums' lecterns in front (local x, z), the active one glowing
     plaqueY: 1.0, // their slanted plaques' height
+    plaqueText: 0.09, // ...their sums' digits (Run 16: 9 cm, were 6.5)...
+    plaqueWidth: 0.92, // ...and the plaques' width (Run 16: was 0.8)
     sumBeats: 4, // each sum is fed for this many beats before the next
     turnSeconds: 0.3, // a socket's crystal or a carry mirror turns in about this long (seconds)
     crystalPick: [0.24, 0.34, 0.22], // a carry crystal's invisible hit box (meters: wide, tall, deep; Run 13: was 0.16 × 0.28 × 0.16)
@@ -1047,8 +1052,8 @@ const config = {
     moveSeconds: 0.3, // the bot slides from cell to cell in about this long
     wheelSeconds: 0.22, // a clicked wheel turns to its next face in about this long
     pitch: 0.2, // between the roll's lines (meters, top to bottom)
-    row: { pointer: -0.47, number: -0.37, op: -0.22, arg: -0.06, lamps: 0.09, lampGap: 0.047 }, // each line's parts along it (local x from the roll's middle): the pointer lamp, the carved line number, the opcode wheel, the operand wheel, the first of its 8 byte lamps
-    wheel: { radius: 0.085, length: 0.08, digit: 0.03 }, // a hex wheel (a 16 sided brass drum, a hex digit carved on each face)
+    row: { pointer: -0.5, number: -0.4, op: -0.25, arg: -0.02, lamps: 0.12, lampGap: 0.047 }, // each line's parts along it (local x from the roll's middle): the pointer lamp, the carved line number, the opcode wheel, the operand wheel, the first of its 8 byte lamps (Run 16: wider apart for the bigger drums)
+    wheel: { radius: 0.1, length: 0.075, digit: 0.048 }, // a hex wheel (a 16 sided brass drum on an upright axle, a hex digit carved on each face, along the axle; Run 16: digits 4.8 cm, were 3 cm on 8.5 cm drums turning on a level axle)
     hit: 0.15, // every wheel's (and line number's) invisible hit box (meters across: at least 12 cm)
     cell: 0.13, // the board's cell (meters)
     tilt: 0.32, // the board leans back this far (radians)
@@ -1061,11 +1066,12 @@ const config = {
     // the engine hall round each program machine (local x, z): its rank of organ pipes [from x, to x, z, how many, how tall], its bellows [x, z], its flywheel and piston [x, z, radius], its steam valve [x, y, z]
     hall: { pipes: [0.3, 1.35, -0.75, 7, 1.95], bellows: [2.05, -0.45], flywheel: [-1.75, -0.55, 0.32], steam: [-0.75, 0.4, -1.2] },
     targetStand: 0.95, // a target board's stone plinth is this tall (its slab stands on it)
+    targetDigit: 0.75, // a target board's carved step digits are this share of its cell (Run 16: was 0.5; with 12 cm cells, 9 cm digits)
   },
   instructions: {
     roll: { x: -0.58, z: 0.22, top: 1.95 }, // the main roll (6 lines): its middle (local x), its face (local z), line 0's height
     board: { x: 0.62, y: 1.3, z: 0.35 }, // the pixel board's middle (it leans back: program.tilt)
-    target: { x: 1.62, z: 0.6, y: 1.32, cell: 0.085 }, // the target board on its plinth: the path carved as step digits
+    target: { x: 1.65, z: 0.6, y: 1.32, cell: 0.12 }, // the target board on its plinth: the path carved as step digits (Run 16: 12 cm cells, were 8.5)
     demo: { x: -1.95, z: 0.85, y: 1.12, cell: 0.055 }, // the demo plinth: a small board running 10 21 24 31 forever
     mirrorZ: -0.8, // its top mirror, behind the roll (local z)
     lanterns: [[-2.55, 1.75], [2.45, 1.5]],
@@ -1074,7 +1080,7 @@ const config = {
   loops: {
     roll: { x: -0.55, z: 0.22, top: 1.75 }, // its roll (4 lines)
     board: { x: 0.62, y: 1.3, z: 0.35 },
-    target: { x: 1.62, z: 0.6, y: 1.32, cell: 0.085 }, // the 8 step cycle carved (and its arrow from 8 back to 1)
+    target: { x: 1.65, z: 0.6, y: 1.32, cell: 0.12 }, // the 8 step cycle carved (and its arrow from 8 back to 1) (Run 16: 12 cm cells)
     mirrorZ: -0.8,
     mirrorRing: { radius: 0.55, below: 0.36, mirrors: 8, beadSeconds: 2.4 }, // the ring of small mirrors round its top mirror (this far under it), and the bead of light running round it once solved
     lanterns: [[-2.3, 1.6], [2.4, 1.4]],
@@ -1096,7 +1102,7 @@ const config = {
     roll: { x: -0.55, z: 0.25, top: 2.27 }, // its roll (10 lines, every wheel clickable; one line open at a time)
     pitch: 0.19, // (its lines are a little closer)
     board: { x: 0.68, y: 1.35, z: 0.38 },
-    target: { x: 1.66, z: 0.62, y: 1.32, cell: 0.085 }, // the E carved
+    target: { x: 1.7, z: 0.62, y: 1.32, cell: 0.12 }, // the E carved (Run 16: 12 cm cells)
     mirrorZ: -0.8,
     lanterns: [[-2.3, 1.7], [2.45, 1.5]],
     view: { x: 0.0, distance: 2.7, height: 1.8, lookHeight: 1.45, seconds: 0.7 },
@@ -1199,7 +1205,7 @@ const config = {
   },
   shot: {
     top: 220, // the final shot rises to this height over the Gate (meters: under the dome, under the open cube)
-    clearColumn: 112, // it rises straight up until it is over the column and its bands (meters), then glides in over the middle
+    clearColumn: 126, // it rises straight up until it is over the column and its bands (meters; Run 16: 126, was 112: the column is 124 m tall now), then glides in over the middle
     riseSeconds: 8, // up in this long
     holdSeconds: 8, // it holds, looking straight down (the floor reads LOVE), this long
     downSeconds: 7, // and glides back down to you in this long
@@ -1353,6 +1359,32 @@ const config = {
     mote: { size: 0.05, speed: 0.22, seconds: 5, strength: 0.9 }, // tiny glowing motes over crystals (their color is the act's)
   },
 
+  // ── THE BRANCH'S LANDING CUE (Run 16, levels/landing.js) ────────────
+  // When the branch lands on the next sector's receiver (often behind you,
+  // high over your head), that receiver's rim pulses gold until you look at
+  // it once, and a faint gold glow runs along the sand under its last leg.
+  landing: {
+    color: '#ffd27a', // the gold (the rim's pulse and the glow on the sand)
+    rim: 3.2, // how bright the rim pulses at its brightest
+    pulseSeconds: 1.1, // one pulse
+    seeAngle: 14, // you have looked at it once it is this near the middle of your view (degrees)...
+    seeReach: 160, // ...and this near you (meters)
+    seconds: 6, // the glow along the sand lasts this long
+    runSeconds: 2, // ...a bright band running from the leg's start to the receiver this often
+    width: 1.1, // ...this wide on the sand (meters)
+    strength: 0.55, // ...this bright (faint)
+  },
+
+  // ── CARVED LETTERS AND DIGITS (Run 16): the shared engraving code ───
+  // (world/act2Parts.js carveText, stroke): every stroke a rounded stadium
+  // with a slight bevel, and every glyph's corners cut by a small chamfer.
+  carving: {
+    bevel: 0.4, // a stroke's top is inset this share of its half width (the bevel)
+    topTilt: 0.55, // ...and its top's normals lean out this much at the edge (so it shades rounded)
+    sideLift: 0.45, // ...and its bevelled side's normals lean up this much
+    chamfer: 0.14, // each corner of a glyph is cut this far (share of the glyph's height)
+  },
+
   // ── THE CODEX AND THE CHEAT SHEET (Run 16): HTML overlays (no 3D cost) ─
   // C opens the Codex (a brass bound book: pages by act, each solved
   // lesson's entry; "???" for the rest); "make a cheat sheet" opens a one
@@ -1401,15 +1433,19 @@ const config = {
   workbench: {
     bearing: 232, // it stands this many degrees round from north (clockwise from the dome: south west)...
     radius: 10.4, // ...this far from the Gate's middle (meters), facing the landing spot
-    table: { width: 3.7, depth: 1.05, height: 0.86 }, // the brass and stone table (meters)
-    panelY: 1.32, // its tools' boards stand up behind the table top (their middles' height)
-    tools: [-1.38, -0.46, 0.46, 1.38], // each tool's board (local x): the byte register, the gate bench, the 4 bit adder, the program roll
+    table: { width: 3.9, depth: 1.05, height: 0.86 }, // the brass and stone table (meters)
+    panel: { z: -0.22, depth: 0.16, widths: [0.98, 0.8, 0.8], top: 1.72, leverY: 1.06, lampY: 1.3, readY: 1.5 }, // each tool's upright stone panel on the table top: its local z, depth, widths (the register, the gate bench, the adder), top; its levers' pivots, its lamps, its readouts (heights over the sand)
+    tools: [-1.45, -0.5, 0.4], // each tool's panel (local x): the byte register, the gate bench, the 4 bit adder (the program roll stands behind the right end, clear of them)
     hit: 0.15, // every lever's and wheel's hit box (meters across)
-    leverGap: 0.085, // between a row's levers
-    lanterns: [[-2.3, 0.6], [2.35, 0.55]],
-    view: { x: 0, distance: 2.7, height: 1.85, lookHeight: 1.25, seconds: 0.7 },
-    pitch: 0.112, // the program roll's lines (meters, top to bottom)
-    rollTop: 1.76, // its line 0's height
+    leverGap: 0.12, // between a row's levers (each lever's hit box is this wide: at least 12 cm)
+    digit: 0.09, // the register's readouts (hex, its letter, signed): their carved glyphs' height (meters)
+    lanterns: [[-2.45, 0.55], [3.1, 0.15]],
+    view: { x: 0.45, distance: 3.0, height: 1.85, lookHeight: 1.35, seconds: 0.7 },
+    pitch: 0.16, // the program roll's lines (meters, top to bottom: its wheels' 15 cm hit boxes fit)
+    rollTop: 2.12, // its line 0's height (the roll stands behind the table's right end, on its own legs)
+    roll: { x: 1.45, z: -0.78 }, // the roll's middle (local x) and its face (local z: behind the table)
+    board: { x: 2.5, y: 1.45, z: -0.55 }, // its little pixel board on its own stand, beside the roll
+    boardCell: 0.07, // that board's cell (meters)
     keep: 3.2, // the Gate's furniture and crystals keep this far off its middle (meters)
   },
 

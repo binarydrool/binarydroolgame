@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { Color, CylinderGeometry } from 'three'
+import { Color, CylinderGeometry, Vector2 } from 'three'
 import config from '../game.config.js'
 import { CLOUDS, NOISE, WATER, WORLD_VERT, gatePulse, nearGate, useMaterial } from './shaders.js'
 
@@ -36,7 +36,7 @@ uniform float uRimK;
 uniform float uDrips;
 uniform float uLanes;
 uniform float uDripSpeed;
-uniform float uTopFade;
+uniform vec2 uTopFade;    // (Run 16) it fades into the water between these heights (meters)
 uniform float uRadius;
 uniform vec3 uBright;
 uniform vec3 uGold;
@@ -161,7 +161,7 @@ void main() {
   col += mix(uGold, uBright, 0.5) * win * uThrough * 0.45 * uPulse;
 
   // it fades into the water far above
-  a *= 1.0 - smoothstep(uTopFade * 0.35, uTopFade, y);
+  a *= 1.0 - smoothstep(uTopFade.x, uTopFade.y, y);
   col = applyFog(col, vWorld);
   gl_FragColor = vec4(col, a);
 }
@@ -207,7 +207,7 @@ export default function GateColumn({ quality, water, image }) {
       uGlow: { value: g.glow },
       uRimK: { value: g.rim },
       uDrips: { value: g.drips },
-      uTopFade: { value: g.topFade },
+      uTopFade: { value: new Vector2(g.topFade[0], g.topFade[1]) },
       uRadius: { value: g.radius },
       uBright: { value: new Color(g.colorBright) },
       uGold: { value: new Color(g.colorGold) },

@@ -2,6 +2,274 @@
 
 ---
 
+## Run 16: the Codex, the Workbench, the power ups, polish, the test guide
+
+**Model:** Claude Opus 5.5 (`claude-opus-5-5`).
+
+**Read this first:** I still can't run the game (no browser allowed), so
+**none of it has been seen**. Every rule, answer, place and clearance
+below is proven by Node tests, and every new shape was built in Node (no
+NaNs; its pieces and selects fit the fixed sizes). The build is clean.
+How it looks and feels needs your eyes: **`TEST_GUIDE.md`** (new, in the
+project root) walks you through the whole game.
+
+### The Codex and the cheat sheet
+
+- **C opens the Codex** (or the new "the Codex (C)" button on the M map).
+  The mouse is freed and walking stops; **C or Esc closes it**, and a
+  click outside it closes it and looks around.
+- It is a brass bound book (an HTML overlay: no 3D cost while closed):
+  old paper, brass corners, Caveat for its title only, Georgia for the
+  text.
+- **Pages by act**: Act 1 to 5 and the Gate (tabs, ‹ ›, or the arrow
+  keys). Each solved lesson shows:
+  - its name and its real name (e.g. "a half adder");
+  - its Codex line;
+  - a small drawing of its rule where it helps (bytes as lamps, or a
+    small table: a truth table, 8 4 2 1, the opcodes, LOVE's bytes).
+- An unsolved lesson shows **"???"** in its place.
+- At its foot: the page count, the entries earned (of 37) and the gems.
+- **"make a cheat sheet"** opens a one page sheet (190 × 255 mm: it fits
+  A4 and US Letter with 10 mm margins) in three columns:
+  - every entry earned, by act;
+  - then the reference tables earned: place values, hex 0 to F, the
+    ASCII capitals, the gate tables (each once its lesson is solved),
+    two's complement, the opcodes 1 to 5, and the rings in binary (each
+    ring's row once its bands have shown).
+- **"print or save as PDF"** opens the print dialog. Only the sheet
+  prints; choose "Save as PDF".
+- **One data table**: `src/progress/codex.js` holds 33 entries, one per
+  sector, plus 4 extras (the second byte, the loop, the two stones).
+- **The sheet's content and page budget**: `src/progress/cheatSheet.js`
+  (74 lines a column, 40 characters a line, tested with everything
+  earned).
+
+### The power ups (with the answers)
+
+- **Run: the Run Stone.** A carved slab at the front right edge of First
+  Words' pad (sector 4), shown once its sector opens.
+  - Its brass strip is punched with **T U R N** (8 holes across, high
+    bit on top), then 3 carved dots.
+  - A round brass plate lies in front: its rim lights while you stand
+    on it, and its 3 lamps light one a whole turn.
+  - **Answer:** stand on the plate and **turn round 3 full times the
+    same way within 20 s** (with the mouse).
+  - Turning back more than 0.45 rad, stepping off, flying or taking
+    longer starts the count again.
+  - **Done:** the holes glow, a chime, and **Shift runs** at 9 m/s (the
+    jog is 4.8).
+- **Fly: the Wing Stone.** A carved slab at the left edge of The Vault's
+  pad (sector 11), carved **x+0011=1010**, then x= and 4 small stones.
+  - **Answer:** light **0111** (stones 2, 3 and 4).
+  - **Done:** wings of light unfold (10 feathers), a chime, and Fly
+    unlocks:
+    - **Space** jumps;
+    - **hold it** to rise to **14 m** and glide (7.5 m/s, Shift runs);
+    - **let go** to settle back down.
+  - You never pass through the column, a machine or the wall at any
+    height.
+  - With Fly, **a click on an opened sector on the M map flies you
+    there** in a smooth arc (round the Gate, 12 to 42 m up, landing on a
+    free spot by its machine). Locked ones do nothing.
+- Both are optional and saved, and each has a Codex entry.
+
+### The Workbench
+
+- **Where:** at the Gate, on the landing spot's left as you face north,
+  9 m west south west of it, facing it, off the view north. It is
+  present from the start.
+- **What:** a long brass and stone table. It is one draw (88k vertices)
+  with a close view. A right click turns a wheel or the crystal back.
+- **Each tool is a covered brass plate until its lesson is solved:**
+  - **the byte register** (the Switchboard): 8 levers, 8 lamps and hex;
+    **its capital letter** (First Words; blank if none) and **signed**
+    (The Dark Ring);
+  - **the gate bench** (Doors: AND, OR, NOT on A; One Crystal: NAND;
+    Truth Stones: XOR, NOR, XNOR): A and B levers, a crystal socket, its
+    truth table as 4 lit squares, and the output lamp;
+  - **the 4 bit adder** (The Abacus): two rows of 4 levers, and the sum
+    with its carry (5 lamps);
+  - **the program roll** (Instructions: 1 to 3; Choices: 4; the Gate
+    solved: **5 FLASH**): 8 lines, an opcode wheel and a number wheel
+    each, run on its own little pixel board. FLASH lights 8 lamps with
+    the byte at memory address A. Try 14 50 24 50 24 50 10 50: L, O, V,
+    E.
+- **Rules:** `src/levels/workbench.js`. They reuse `program.js` (the run)
+  and `logic.js` (the gates).
+
+### Every polish change
+
+- **The prism** moved from 5 m to **7.5 m** from the Switchboard's face,
+  along the C to Switchboard leg (`branch.prismAlong`).
+  - It stays on the pad.
+  - Honeycomb still faces where it stood (`branch.prismFaceAlong`), so
+    **the branch past Honeycomb's mirror is unchanged** (tested to 1 cm).
+  - The held loop still comes home and locks (every older test passes).
+- **Carved letters and digits everywhere** (`act2Parts.js` stroke and
+  carveText; the Pulley's digits now use it too):
+  - every stroke is a **rounded stadium with a slight bevel** and smooth
+    normals (16 vertices; a box was 24);
+  - every glyph's corners are cut by a small chamfer (`config.carving`).
+  - Vertex counts barely moved (±1k a machine).
+- **The Gate column**:
+  - it is now 124 m tall (was 90);
+  - its look **holds to 108 m** and fades out by 122 m (it faded from
+    16 to 45 m), so **the O, V and E bands sit on it**;
+  - the final shot now rises straight up to 126 m (was 112) before it
+    glides in.
+- **Small text**:
+  - Take Away's plaque (two rows, the plaque wider), The Vault's
+    equations, the Full Adder's sums and the Half Adder's table are now
+    **9 cm** (were 6.5 to 7.5 cm);
+  - the target boards' step digits are **9 cm** (cells 12 cm, were
+    8.5);
+  - **the program wheels' digits are 4.8 cm** (were 3 cm). The drums now
+    stand on **upright axles and turn sideways** (10 cm radius), so a
+    digit runs along the axle. The lines' parts sit a little wider
+    apart, and every hit box is still 15 cm.
+- **A branch that lands behind you** (`src/levels/landing.js`):
+  - the new receiver's rim **pulses gold until you look at it once**
+    (within 14° of the middle of your view);
+  - **a faint gold glow runs along the sand under the branch's last
+    leg** for 6 s (the sand's shader, by uniforms).
+- **Hints and Master layers are not built.** GAME_DESIGN.md now says the
+  game ships with no hints, every gem comes from the main path, and both
+  are for after launch.
+
+### TEST_GUIDE.md
+
+It is written, in the project root. It holds:
+
+1. how to start (`npm run local`, http://localhost:4173, `?play`, a
+   fresh start in Brave);
+2. the controls;
+3. **every sector in play order**: where it is, how to walk there from
+   the last (meters and compass), what you see, the answer with its
+   clicks, what happens when solved, and the gems so far;
+4. the power ups, the Workbench, the Codex and cheat sheet, and the
+   finale to the final shot;
+5. "Quick testing with the dev panel": each button and what state it
+   leaves;
+6. **a checklist** of every "Weak or unseen" item from Runs 8 to 16,
+   grouped by place;
+7. how to report a problem (where, what you did, what you saw, a
+   screenshot name, the `?perf` lines).
+
+### Dev buttons (locally)
+
+- **unlock power ups** (new): Run and Fly (both stones done).
+- **solve this sector** within 6 m of the Run Stone or the Wing Stone
+  does that stone.
+- With Fly, a full map click on an opened sector flies there. Map jumps
+  still work on the corner map, and on locked sectors of the full map.
+
+### Save version 10
+
+- It keeps Run and Fly, the Wing Stone's stones, and the Workbench's
+  tools as left (the register, the gate levers and crystal, the adder,
+  the roll's 8 lines).
+- An older save starts a fresh game.
+
+### Expected draw calls (scene draws; the glow and finish passes unchanged)
+
+- **At the Gate** (the landing spot): +1, the Workbench (88.1k vertices).
+- **At First Words:** +1, the Run Stone (11.0k). **At The Vault:** +1,
+  the Wing Stone (9.6k).
+- **The Codex and the cheat sheet:** 0 (HTML).
+- **The landing cue:** 0 (the sand's shader and the receivers' own
+  uniforms).
+- **Shaders:** no new program. The sand's (the landing glow) and the
+  column's (its fade) changed; both are compiled under the black and
+  pass the shader check.
+- **The program machines** grew by 1k to 2.5k vertices (bigger target
+  boards): Instructions 62.4k, Loops 48.5k, Choices 58.0k, The Broken
+  Program 80.0k.
+
+### Tests and sizes
+
+- `npm run build` passes with no warnings. `npm test`: **154 pass, 0
+  fail** (Run 15: 139).
+- **New tests** (`test/run16.test.js`, 15):
+  - the Codex table (33 entries, each its own sector, each id the one
+    its solve writes, all earned by the end);
+  - the cheat sheet's page budget with everything earned;
+  - the Run Stone's turn check (3 turns either way pass; 2.9, mixed,
+    stepping off, off the plate and too slow fail);
+  - the Wing Stone (0111 the only x of 16);
+  - both stones on their pads and clear (the Vault's door swing too);
+  - Fly's ceiling and keep outs;
+  - the map flight (only to unlocked sectors, round the column, inside
+    the dome, landing free);
+  - the save (version 10);
+  - the Workbench's readouts (every byte, every gate, every 4 bit sum,
+    FLASH, the tools by lesson) and its place;
+  - the prism's new spot with the branch past Honeycomb unchanged;
+  - the 9 cm plaques, the 4.5 cm wheel digits and the column;
+  - the landing cue;
+  - two heap checks: the walker, the flight, the stones' looks, the
+    Workbench's look and the landing cue, 1.8 to 2.5 kB over 10,000
+    frames.
+- **Older tests adjusted:**
+  - Run 15's save test allows version 10.
+  - Runs 13 to 16's heap checks now take the lowest of each reading
+    across their three windows. Under load, a background compile once
+    landed 18.5 kB as "kept" in one window (Run 15's frame code reads
+    0.1 kB alone).
+- **One heap finding:** the Run Stone's turn check deopted whenever a
+  path its warm-up never ran was taken. The cause was a float test
+  (`a !== 0 || b !== 0`) whose second half almost never ran, and the
+  test's turn jumping back when a window starts again. It now uses an
+  int flag and a branchless wrap, and the test turns back now and then.
+- **Sizes:**
+
+  | | Before (Run 15) | Parts 1 and 2 commit | After |
+  | --- | --- | --- | --- |
+  | first chunk (`index`) | 1,727.81 kB (gzip 504.92) | 1,755.91 kB (gzip 514.32) | 1,773.92 kB (gzip 522.73) |
+  | `dist/` in all | 6.0 MB | | 6.0 MB |
+
+  - `public/assets/` is unchanged at 2.9 MB.
+  - No new asset or package.
+
+### Weak or unseen
+
+- **All of it is unseen.** The likeliest things to need a tweak:
+  - **The upright program drums** turn sideways, and their neighbors
+    show at the sides. Whether 4.8 cm digits read well from the close
+    views (2.4 to 3 m) needs your eyes.
+  - **The Workbench** is 88k vertices and in view at the landing spot.
+    Its covered plates are brass sheets in front of the panels; the
+    roll's cover is a lid 16 cm proud of the roll.
+  - **Flying past a machine:** its walk-round circle reaches up at every
+    height, so it can feel like an invisible wall in the air.
+  - **The Run Stone reads your turn from where you look** (the mouse),
+    not from your feet.
+  - **The cheat sheet's page budget is a model** (40 characters a line
+    at 7 pt). If Brave wraps more, a column's foot could be clipped.
+    Check the print preview.
+  - **The landing cue** forgets on a reload. If you never look at the
+    receiver, it pulses until the next landing.
+  - **The taller column** (124 m, its full look to 108 m) may read
+    brighter from far away.
+  - **The prism** moved 2.5 m; Honeycomb still faces its old spot (under
+    1° off).
+  - **Codex entries have no sound.**
+
+### Checks
+
+- **Committed** locally twice with the existing identity:
+  - `c7a490a`: parts 1 and 2 with their tests;
+  - then the end: the Workbench, the polish, TEST_GUIDE.md,
+    GAME_DESIGN.md, CLAUDE.md and this summary.
+- **No push. No remote** (`.git/config` has no `[remote]` section). Git
+  config was not read or changed.
+- **No keychain or password prompts.**
+- **Internet:** none (no install, no download).
+- **Nothing outside this folder changed,** apart from throwaway check
+  scripts in my session scratchpad.
+- **Nothing left running** (no server was ever started).
+
+---
+
 ## Run 15: the Gate finale
 
 **Model:** Claude Opus 5.5 (`claude-opus-5-5`).

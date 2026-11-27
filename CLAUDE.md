@@ -157,6 +157,26 @@ packages: `glslang-validator-prebuilt-predownloaded` (the shader check),
   the flashed byte up the column, the same draw), `Player.jsx` (flies the
   final shot), `Sand.jsx` (the shot spreads it and brightens the floor).
   The one font: `@fontsource/caveat` (SIL OFL), in `public/assets/LICENSES.md`.
+- Run 16, the Codex, the power ups, the Workbench, polish:
+  `src/progress/codex.js` (**the Codex table**: 33 entries, one per
+  sector, and 4 extras; its pages), `src/progress/cheatSheet.js` (the one
+  page sheet's blocks, its tables and its column flow: the page budget,
+  `config.cheatSheet`), `src/codex/Codex.jsx` and `CheatSheet.jsx` (HTML
+  overlays: C, the map's button; `@media print` in styles.css prints only
+  the sheet). The power ups: `src/levels/runStone.js` (TURN, the turn
+  check), `wingStone.js` (x + 0011 = 1010), `powerLayout.js` (the stones'
+  and the Workbench's places), `src/engine/fly.js` (**the walker**:
+  walking, Run, Fly with its ceiling and keep outs, the map flight;
+  Player.jsx runs it), the 3D in `src/world/powerParts.js`,
+  `workbenchParts.js` and `powerKits.js` (mounted by `FinaleScene.jsx`
+  through gateKits.js's `makeGateKit`). The Workbench's rules:
+  `src/levels/workbench.js` (the readouts, the gates, the adder, the
+  roll's run and FLASH, its look). The landing cue: `src/levels/landing.js`
+  (read by BranchScene.jsx, BranchExtras.jsx and Sand.jsx). The shared
+  engraving code (`world/act2Parts.js` stroke, carveText: rounded,
+  bevelled strokes, chamfered glyphs; `config.carving`). The program
+  drums stand on upright axles (`act5Parts.js` drumGeo). The test guide:
+  `TEST_GUIDE.md` (the root).
 - `src/sectors/jump.js`: exact map jumps (map point → the sand, pushed to
   the nearest free spot). `src/beam/legs.js`: the beam's legs (furniture,
   crystals and tests keep out of them).
@@ -249,6 +269,10 @@ numbers in components. Code reads `config.*` directly.
   `uPiece` / `uSel` arrays, `src/levels/pieces.js`); new machines from
   Run 11 on use it too (`act2Parts.js` asPiece, showIf, finish; Run 11's
   in `act3Parts.js`).
+- **The Codex and the cheat sheet (Run 16)** are HTML overlays: no 3D
+  cost while closed, no shader. While the Codex is open the ladder is
+  held (`hold('codex')`), the mouse is freed and walking stops
+  (`live.codexOpen`).
 - **The finale beam (Run 15)** is not a third laser: it lights nothing
   (no light slots, no spark slot) and is drawn by its own instance of the
   laser material (the same shader, warmed up) with its own fixed 2 strips,
@@ -289,8 +313,10 @@ numbers in components. Code reads `config.*` directly.
   to Act 3 end (the branch at The Multiplier), skip to Act 4 (the branch
   at Doors, 3 gems), skip to Act 4 end (the branch at The Cipher, 3
   gems), skip to Act 5 (the branch at Instructions, 4 gems), skip to the
-  Gate (the branch in the Gate's receiver, 7 gems), replay the finale,
-  fire the laser, aim the mirrors), and `?states` /
+  Gate (the branch in the Gate's receiver, 7 gems), unlock power ups
+  (Run 16: Run and Fly; "solve this sector" within 6 m of a stone does
+  that stone), replay the finale, fire the laser, aim the mirrors), and
+  `?states` /
   `?states=all` previews. F hides or shows
   the meter. `?play` turns all of that off (test as a player).
 - **Any other host** (the public site): no dev tools at all (`?dev` does
@@ -298,7 +324,20 @@ numbers in components. Code reads `config.*` directly.
 
 ## Tests
 
-- `npm test` must pass with no failures. Run 15's tests (`test/run15.test.js`):
+- `npm test` must pass with no failures. Run 16's tests (`test/run16.test.js`):
+  the Codex table (33 entries, each its own sector, each id the one its
+  solve writes), the cheat sheet's page budget with everything earned,
+  the Run Stone's turn check (3 turns one way passes; 2.9, mixed, off the
+  plate or too slow fail), the Wing Stone (0111 the only x), Fly's
+  ceiling and keep outs at every height, the map flight (only to
+  unlocked sectors, round the column, inside the dome, landing free),
+  the stones on their pads and clear (the Vault's door swing too), the
+  Workbench's readouts (every byte, every gate, every 4 bit sum, FLASH)
+  and place, the prism's new spot with the branch past Honeycomb
+  unchanged, the plaques' 9 cm and the wheels' 4.5 cm digits, the
+  column's look past 106 m, the landing cue, save version 10, and the
+  heap check over the new frame code (the walker, the flight, the
+  stones' looks, the Workbench's look, the landing cue). Run 15's tests (`test/run15.test.js`):
   the cradle (a gem a click, 7 full, the count drops, saved), the crown
   mirror (a notch a gem, the 7th to the front at the beam's height,
   tipped to send it into the cube; its path clear of the held loop and

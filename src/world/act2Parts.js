@@ -1,4 +1,4 @@
-import { BoxGeometry, BufferAttribute, CylinderGeometry, SphereGeometry, TorusGeometry, Vector3 } from 'three'
+import { BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, SphereGeometry, TorusGeometry, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import config from '../game.config.js'
 import { PART, tag } from './switchboardParts.js'
@@ -107,9 +107,104 @@ const GLYPHS = {
   '×': [[0.1, 0.25, 0.5, 0.75], [0.1, 0.75, 0.5, 0.25]],
   x: [[0.08, 0.05, 0.52, 0.6], [0.08, 0.6, 0.52, 0.05]],
 }
+// (Run 16) A ROUNDED, BEVELLED STROKE from (ax, ay) to (bx, by), `w` wide
+// and `d` deep (it spans −d/2 to d/2 in z, facing +z): a stadium (round
+// caps of STROKE_CAP segments each) whose top is inset a little (the bevel)
+// with smooth normals, so a carved glyph reads rounded, never boxy. Fewer
+// vertices than a box (2 rings of 2 × (STROKE_CAP + 1)).
+const STROKE_CAP = 3
 export function stroke(ax, ay, bx, by, w, d, part) {
   const len = Math.hypot(bx - ax, by - ay)
-  return tag(new BoxGeometry(len + w, w, d).rotateZ(Math.atan2(by - ay, bx - ax)).translate((ax + bx) / 2, (ay + by) / 2, 0), part)
+  const ux = len > 1e-7 ? (bx - ax) / len : 1
+  const uy = len > 1e-7 ? (by - ay) / len : 0
+  const nx = -uy
+  const ny = ux
+  const r = w / 2
+  const bevel = Math.min(r * config.carving.bevel, d * 0.9)
+  const ring = [] // [cx, cy, ox, oy]: a cap's middle and the outward direction
+  for (let k = 0; k <= STROKE_CAP; k++) {
+    const t = -Math.PI / 2 + (Math.PI * k) / STROKE_CAP
+    ring.push([bx, by, Math.cos(t) * ux + Math.sin(t) * nx, Math.cos(t) * uy + Math.sin(t) * ny])
+  }
+  for (let k = 0; k <= STROKE_CAP; k++) {
+    const t = Math.PI / 2 + (Math.PI * k) / STROKE_CAP
+    ring.push([ax, ay, Math.cos(t) * ux + Math.sin(t) * nx, Math.cos(t) * uy + Math.sin(t) * ny])
+  }
+  const m = ring.length
+  const pos = new Float32Array(m * 2 * 3)
+  const nor = new Float32Array(m * 2 * 3)
+  const T = config.carving
+  ring.forEach(([cx, cy, ox, oy], i) => {
+    // the top (inset by the bevel), then the foot
+    pos.set([cx + ox * (r - bevel), cy + oy * (r - bevel), d / 2], i * 3)
+    pos.set([cx + ox * r, cy + oy * r, -d / 2], (m + i) * 3)
+    const lt = Math.hypot(ox * T.topTilt, oy * T.topTilt, 1)
+    nor.set([(ox * T.topTilt) / lt, (oy * T.topTilt) / lt, 1 / lt], i * 3)
+    const lf = Math.hypot(ox, oy, T.sideLift)
+    nor.set([ox / lf, oy / lf, T.sideLift / lf], (m + i) * 3)
+  })
+  const index = []
+  for (let i = 1; i < m - 1; i++) index.push(0, i, i + 1) // the top: a fan (the stadium is convex)
+  for (let i = 0; i < m; i++) {
+    const j = (i + 1) % m
+    index.push(m + i, m + j, j, m + i, j, i) // the bevelled side
+  }
+  const g = new BufferGeometry()
+  g.setAttribute('position', new BufferAttribute(pos, 3))
+  g.setAttribute('normal', new BufferAttribute(nor, 3))
+  g.setIndex(index)
+  return tag(g, part)
+}
+// (Run 16) Rounder glyphs: each glyph's strokes are joined into chains (a
+// stroke that starts where the last ended), and every real corner of a
+// chain is cut by a short chamfer (carving.chamfer of the cell's height),
+// so the round letters and digits read round. Worked out once per glyph.
+const ROUND = {}
+function roundGlyph(ch) {
+  if (ROUND[ch]) return ROUND[ch]
+  const segs = GLYPHS[ch] ?? []
+  const chains = []
+  for (const [ax, ay, bx, by] of segs) {
+    const last = chains[chains.length - 1]
+    const end = last?.[last.length - 1]
+    if (end && Math.abs(end[0] - ax) < 1e-6 && Math.abs(end[1] - ay) < 1e-6) last.push([bx, by])
+    else chains.push([[ax, ay], [bx, by]])
+  }
+  const out = []
+  const c0 = config.carving.chamfer
+  for (const pts of chains) {
+    const closed = pts.length > 3 && Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]) < 1e-6
+    const P = closed ? pts.slice(0, -1) : pts
+    const n = P.length
+    const cut = [] // each point: [in point, out point] (the same when it is no corner)
+    for (let i = 0; i < n; i++) {
+      const prev = closed ? P[(i - 1 + n) % n] : P[i - 1]
+      const next = closed ? P[(i + 1) % n] : P[i + 1]
+      const p = P[i]
+      if (!prev || !next) {
+        cut.push([p, p])
+        continue
+      }
+      const l0 = Math.hypot(p[0] - prev[0], p[1] - prev[1])
+      const l1 = Math.hypot(next[0] - p[0], next[1] - p[1])
+      const d0 = [(p[0] - prev[0]) / l0, (p[1] - prev[1]) / l0]
+      const d1 = [(next[0] - p[0]) / l1, (next[1] - p[1]) / l1]
+      const turn = Math.acos(Math.max(-1, Math.min(1, d0[0] * d1[0] + d0[1] * d1[1])))
+      const c = Math.min(c0, l0 * 0.34, l1 * 0.34)
+      if (turn < 0.5 || c < 0.02) cut.push([p, p])
+      else cut.push([[p[0] - d0[0] * c, p[1] - d0[1] * c], [p[0] + d1[0] * c, p[1] + d1[1] * c]])
+    }
+    const m = closed ? n : n - 1
+    for (let i = 0; i < m; i++) {
+      const a = cut[i][1]
+      const b = cut[(i + 1) % n][0]
+      out.push([a[0], a[1], b[0], b[1]])
+      const q = cut[(i + 1) % n]
+      if (q[0] !== q[1]) out.push([q[0][0], q[0][1], q[1][0], q[1][1]]) // the chamfer
+    }
+  }
+  ROUND[ch] = out
+  return out
 }
 // Carved text centered on (0, 0) in the x-y plane, facing +z: a list of
 // geometries (h tall, strokes `w` wide, `d` deep).
@@ -119,7 +214,7 @@ export function carveText(text, h, w, part = PART.engrave, d = 0.012, gap = h * 
   const out = []
   ;[...text].forEach((ch, i) => {
     const x0 = -width / 2 + i * (cell + gap)
-    for (const [ax, ay, bx, by] of GLYPHS[ch] ?? []) out.push(stroke(x0 + ax * h, ay * h - h / 2, x0 + bx * h, by * h - h / 2, w, d, part))
+    for (const [ax, ay, bx, by] of roundGlyph(ch)) out.push(stroke(x0 + ax * h, ay * h - h / 2, x0 + bx * h, by * h - h / 2, w, d, part))
   })
   return out
 }

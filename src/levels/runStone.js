@@ -22,31 +22,42 @@ export const CODEX_ID = 'run-stone'
 export const CODEX = 'You just read an order in ASCII and did it: TURN, three times round. Now Shift runs.'
 
 const TAU = Math.PI * 2
-// THE TURN CHECK. Every number a frame changes lives in its own fields:
-// set x, z (where you stand), yaw (where you look: radians, unwrapped or
-// not) and dt (seconds), then stepTurnCheck(c). px, pz: the plate's middle.
-export function createTurnCheck(px = 0.5, pz = 0.5) {
-  const c = { px, pz, x: 0.5, z: 0.5, yaw: 0.5, dt: 0.5, last: 0.5, sum: 0.5, back: 0.5, t: 0.5, on: 0, has: 0, turns: 0, done: 0 }
-  c.x = 0
-  c.z = 0
-  c.yaw = 0
-  c.dt = 0
-  c.last = 0
+// THE TURN CHECK. Every number a frame changes lives in one Float64Array
+// (c.v: a double in an object's field or handed to a call can be boxed by
+// V8's quicker compilers): set c.v[X], c.v[Z] (where you stand), c.v[YAW]
+// (where you look: radians, unwrapped or not) and c.v[DT] (seconds), then
+// stepTurnCheck(c). The plate's middle: c.v[PX], c.v[PZ].
+export const X = 0
+export const Z = 1
+export const YAW = 2
+export const DT = 3
+const LAST = 4
+const SUM = 5 // how far you have turned one way this try (radians, signed)
+const BACK = 6 // how far you have turned back against it (radians)
+const T = 7 // how long this try has run (seconds, from its first turn)
+export const PX = 8
+export const PZ = 9
+export function createTurnCheck(px = 0, pz = 0) {
+  const c = { v: new Float64Array(10), on: 0, has: 0, going: 0, turns: 0, done: 0 }
+  c.v[PX] = px
+  c.v[PZ] = pz
   restart(c)
   return c
 }
 function restart(c) {
-  c.sum = 0 // how far you have turned one way this try (radians, signed)
-  c.back = 0 // how far you have turned back against it (radians)
-  c.t = 0 // how long this try has run (seconds, from its first turn)
+  c.v[SUM] = 0
+  c.v[BACK] = 0
+  c.v[T] = 0
+  c.going = 0 // this try has begun (its first turn: an int, so no rarely run float test keeps the code from staying optimized)
   c.turns = 0 // whole turns so far (0..DOTS: the plate's lamps)
 }
 // One frame: 1 the frame the third whole turn completes (once), else 0.
 export function stepTurnCheck(c) {
   if (c.done) return 0
   const S = config.runStone
-  const dx = c.x - c.px
-  const dz = c.z - c.pz
+  const v = c.v
+  const dx = v[X] - v[PX]
+  const dz = v[Z] - v[PZ]
   if (dx * dx + dz * dz > S.plateRadius * S.plateRadius) {
     c.on = 0
     c.has = 0
@@ -56,30 +67,32 @@ export function stepTurnCheck(c) {
   c.on = 1
   if (!c.has) {
     c.has = 1
-    c.last = c.yaw
+    v[LAST] = v[YAW]
     restart(c)
     return 0
   }
-  let d = c.yaw - c.last
-  c.last = c.yaw
-  if (d > Math.PI) d -= TAU // (a frame turns far less than half a turn)
-  else if (d < -Math.PI) d += TAU
-  if (c.sum !== 0 || c.back !== 0) c.t += c.dt
-  if (c.t > S.seconds) restart(c) // too slow: the count starts again (from the next turn)
+  const raw = v[YAW] - v[LAST]
+  v[LAST] = v[YAW]
+  const d = raw - TAU * Math.round(raw / TAU) // (a frame turns far less than half a turn; no rarely run branch)
+  if (c.going) v[T] += v[DT]
+  if (v[T] > S.seconds) restart(c) // too slow: the count starts again (from the next turn)
   if (d === 0) return 0
-  if (c.sum === 0 || (d > 0) === (c.sum > 0)) {
-    c.sum += d
-    c.back = Math.max(0, c.back - Math.abs(d))
+  c.going = 1
+  const sum = v[SUM]
+  if (sum === 0 || (d > 0) === (sum > 0)) {
+    v[SUM] = sum + d
+    v[BACK] = Math.max(0, v[BACK] - Math.abs(d))
   } else {
-    c.sum += d
-    c.back += Math.abs(d)
-    if (c.back > S.jitter) {
+    v[SUM] = sum + d
+    v[BACK] += Math.abs(d)
+    if (v[BACK] > S.jitter) {
       restart(c) // turned back: mixed directions never count
       return 0
     }
   }
-  c.turns = Math.min(DOTS, (Math.abs(c.sum) / TAU) | 0) // (an int: a double here would change the field's kind and keep it from optimizing)
-  if (Math.abs(c.sum) >= DOTS * TAU) {
+  const a = Math.abs(v[SUM])
+  c.turns = Math.min(DOTS, (a / TAU) | 0) // (an int)
+  if (a >= DOTS * TAU) {
     c.done = 1
     c.turns = DOTS
     return 1
@@ -92,10 +105,10 @@ export function stepTurnCheck(c) {
 export function runSamples(px, pz, samples) {
   const c = createTurnCheck(px, pz)
   for (const [x, z, yaw, dt] of samples) {
-    c.x = x
-    c.z = z
-    c.yaw = yaw
-    c.dt = dt
+    c.v[X] = x
+    c.v[Z] = z
+    c.v[YAW] = yaw
+    c.v[DT] = dt
     if (stepTurnCheck(c)) return true
   }
   return false

@@ -64,9 +64,13 @@ export function wingStoneLayout(lays = branchLayouts()) {
   }
 }
 
-// THE WORKBENCH: a long brass and stone table; each tool's board stands up
-// behind its top (tool i at tools[i]): the byte register, the gate bench,
-// the 4 bit adder, the program roll (with its little pixel board).
+// THE WORKBENCH: a long brass and stone table with three tools' upright
+// panels on its top (tool i at tools[i]: the byte register, the gate
+// bench, the 4 bit adder: levers on each panel's face, their readouts
+// above), the program roll standing on its own legs behind the table's
+// right end (its 8 lines: an opcode and a number wheel each), its little
+// pixel board on its stand beside it, and the flash lamps on the table in
+// front of the roll.
 const DEG = Math.PI / 180
 export function workbenchLayout() {
   const B = config.workbench
@@ -76,23 +80,47 @@ export function workbenchLayout() {
   const place = placer(f)
   const center = place(0, 0)
   const T = B.table
+  const P = B.panel
   const lanterns = B.lanterns.map(([x, z]) => lanternAt(place, x, z))
-  const [xr, xg, xa, xp] = B.tools
-  const gap = B.leverGap
-  const lz = T.depth / 2 - 0.12 // the levers' row: near the table's front edge (local z)
-  const ly = T.height + 0.04
-  const row = (x0, n, g = gap) => Array.from({ length: n }, (_, i) => ({ lx: x0 + (i - (n - 1) / 2) * g, ly, lz }))
-  const register = { x: xr, levers: row(xr, 8) }
-  const gates = { x: xg, levers: row(xg - 0.18, 2, 0.12), socket: { lx: xg + 0.16, ly: ly + 0.05, lz } }
-  const adder = { x: xa, a: row(xa, 4), b: row(xa, 4).map((l) => ({ ...l, lz: lz - 0.17 })) }
-  // the program roll: 8 lines on its own upright board (its opcode and number wheels), a small pixel board beside it
+  const [xr, xg, xa] = B.tools
+  const face = P.z + P.depth / 2 // the panels' faces (local z)
+  const lz = face + 0.02 // the levers' pivots stand just off them
+  const row = (x0, n, y, g = B.leverGap) => Array.from({ length: n }, (_, i) => ({ lx: x0 + (i - (n - 1) / 2) * g, ly: y, lz }))
+  const register = { x: xr, levers: row(xr, 8, P.leverY), lampY: P.lampY, readY: P.readY }
+  const gates = { x: xg, levers: [{ lx: xg - 0.27, ly: P.leverY, lz }, { lx: xg - 0.11, ly: P.leverY, lz }], crystal: { lx: xg + 0.13, ly: P.leverY + 0.08, lz: face + 0.07 }, outX: xg + 0.32 }
+  const adder = { x: xa, a: row(xa + 0.06, 4, P.leverY + 0.2), b: row(xa + 0.06, 4, P.leverY) }
+  // the program roll (built like a program machine's: world/act5Parts.js programRoll)
   const G = config.program
-  const lineY = (i) => B.rollTop - i * B.pitch
-  const roll = { x: xp - 0.12, lineY, opX: xp - 0.22, argX: xp - 0.07, lampX: xp + 0.05, z: -T.depth / 2 + 0.2, pointerX: xp - 0.33 }
+  const R = B.roll
+  const n = 8
+  const pitch = B.pitch
+  const lineY = (i) => B.rollTop - i * pitch
+  const rowX = (key) => R.x + G.row[key]
+  const wz = R.z + G.wheel.radius * 0.45
+  const roll = {
+    x: R.x,
+    z: R.z,
+    top: B.rollTop,
+    n,
+    pitch,
+    cx: R.x + (G.row.pointer + G.row.lamps + 7 * G.row.lampGap) / 2,
+    hw: (G.row.lamps + 7 * G.row.lampGap - G.row.pointer) / 2 + 0.07,
+    bottom: lineY(n - 1) - pitch * 1.15,
+    lineY,
+    rowX,
+    wz,
+  }
   const wheels = []
-  for (let i = 0; i < 8; i++) for (const field of ['op', 'arg']) wheels.push({ line: i, field, lx: field === 'op' ? roll.opX : roll.argX, ly: lineY(i), lz: roll.z + 0.05 })
-  const board = { x: xp + 0.33, y: 1.42, z: -T.depth / 2 + 0.24, cell: 0.06, tilt: G.tilt }
-  const foot = [...footprint(place, 0, 0, T.width / 2, T.depth / 2), ...lanterns.flatMap((l) => l.foot)]
-  const blockers = [-1.3, -0.45, 0.45, 1.3].map((x) => ({ ...place(x, 0), r: 0.62 })).concat(lanternBlocks(lanterns))
-  return { turn: f.turn, toWorld: f.toWorld, center, place, table: T, register, gates, adder, roll, wheels, board, lanterns, steam: [], foot, blockers, view: B.view }
+  for (let i = 0; i < n; i++) for (const field of ['op', 'arg']) wheels.push({ line: i, field, lx: rowX(field), ly: lineY(i), lz: wz })
+  const Bd = B.board
+  const board = { ...Bd, cell: B.boardCell }
+  const flash = { x: R.x, y: T.height + 0.07, z: T.depth / 2 - 0.16 }
+  const foot = [
+    ...footprint(place, 0, 0, T.width / 2, T.depth / 2),
+    ...footprint(place, roll.cx, R.z - 0.08, roll.hw + 0.1, 0.18),
+    ...footprint(place, Bd.x, Bd.z - 0.1, 0.36, 0.26),
+    ...lanterns.flatMap((l) => l.foot),
+  ]
+  const blockers = [-1.45, -0.5, 0.45, 1.4].map((x) => ({ ...place(x, 0), r: 0.6 })).concat([{ ...place(roll.cx, R.z - 0.08), r: 0.45 }, { ...place(Bd.x, Bd.z - 0.1), r: 0.42 }], lanternBlocks(lanterns))
+  return { turn: f.turn, toWorld: f.toWorld, center, place, table: T, panel: P, face, register, gates, adder, roll, wheels, board, flash, lanterns, steam: [], foot, blockers, view: B.view }
 }

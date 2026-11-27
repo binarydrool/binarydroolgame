@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Color } from 'three'
 import config from '../game.config.js'
+import { landing, pulseOf } from '../levels/landing.js'
 import { note } from '../engine/busy.js'
 import { live } from '../engine/live.js'
 import { BRANCH_IDS, LAST, RELAYS, STOPS, branchLayouts } from '../beam/branch.js'
@@ -82,6 +83,7 @@ export function Receiver({ progress, veiled, water }) {
   useBlockers(lay.blockers, config.branch.height, unlocked)
   const red = useMemo(() => new Color(config.beam.color), [])
   const black = useMemo(() => new Color(0, 0, 0), [])
+  const gold = useMemo(() => new Color(config.landing.color), [])
   const ref = useRef()
   useFrame(() => {
     const bm = branchMachine
@@ -90,6 +92,8 @@ export function Receiver({ progress, veiled, water }) {
     if (!ref.current.visible) return
     const hit = branchOn(bm) && bm.endStop === LAST_STOP && bm.shown >= bm.total - 1e-6
     mat.uniforms.uEmitter.value.copy(hit ? red : black).multiplyScalar(config.gateReceiver.glow)
+    const gp = hit ? pulseOf(landing, LAST_STOP) : 0 // (Run 16) newly landed: its rim pulses gold until you look at it
+    if (gp > 0) mat.uniforms.uEmitter.value.lerp(gold, gp).multiplyScalar(1 + gp * (config.landing.rim / config.gateReceiver.glow - 1))
   })
   return <mesh ref={ref} geometry={geo} material={mat} position={[lay.center.x, lay.center.y, lay.center.z]} rotation={[0, lay.turn, 0]} visible={false} />
 }

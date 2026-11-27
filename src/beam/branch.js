@@ -93,25 +93,28 @@ const MAKERS = {
 // Where the prism stands: in the aimed loop's last leg (C → the
 // Switchboard), branch.prismAlong meters back from where it meets the
 // Switchboard. { x, z, loopY (the loop's height there) }.
-export function prismPoint(spine = makeSpine()) {
+export function prismPoint(spine = makeSpine(), along = config.branch.prismAlong) {
   applySettings(spine, AIMED)
   const tr = traceBeam(spine.world, spine.laser, createTrace(config.beam.maxBounces))
   const s = tr.segs[tr.n - 1]
   const len = Math.hypot(s.bx - s.ax, s.bz - s.az)
-  const k = config.branch.prismAlong / len
+  const k = along / len
   return { x: s.bx + (s.ax - s.bx) * k, z: s.bz + (s.az - s.bz) * k, loopY: tr.y }
 }
 
 // Every stop's layout, in order (each faces the stop before it), and the
 // prism's. Worked out once (the sectors never move).
 let cached = null
-export function branchLayouts(sectors = makeSectors()) {
-  if (cached) return cached
+// (Run 16: `along`, for the tests: the layouts with the prism that far along the loop's last leg, never cached)
+export function branchLayouts(sectors = makeSectors(), along = null) {
+  if (cached && along == null) return cached
   const at = (id) => sectors.find((s) => s.id === id).center
-  const point = prismPoint()
+  const point = prismPoint(undefined, along ?? config.branch.prismAlong)
+  // (Run 16) the prism moved farther from the Switchboard (branch.prismAlong), but Honeycomb still
+  // faces where it stood (branch.prismFaceAlong), so the branch past Honeycomb's mirror is unchanged
   const stops = {}
   const relays = {}
-  let from = point
+  let from = prismPoint(undefined, config.branch.prismFaceAlong)
   for (const k of STOPS) {
     stops[k] = k === 'Y' ? addressesLayout(at(BRANCH_IDS[k]), from, stops.J) : MAKERS[k](at(BRANCH_IDS[k]), from)
     from = stops[k].mirror
@@ -121,7 +124,9 @@ export function branchLayouts(sectors = makeSectors()) {
       from = relays[r.id].mirror
     }
   }
-  cached = { point, prism: prismLayout(point, stops.H.mirror), stops, relays }
+  const out = { point, prism: prismLayout(point, stops.H.mirror), stops, relays }
+  if (along != null) return out
+  cached = out
   return cached
 }
 

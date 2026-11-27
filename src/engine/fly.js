@@ -52,10 +52,6 @@ function pushOut(m, b) {
     m.vz -= nz * inward
   }
 }
-const smoothstep = (a, b, v) => {
-  const t = Math.max(0, Math.min(1, (v - a) / (b - a || 1e-6)))
-  return t * t * (3 - 2 * t)
-}
 
 // The highest your feet may be here (meters over the sand): the ceiling,
 // and never so high your eyes come within shot.domeClear of the dome (the
@@ -126,7 +122,10 @@ export function stepWalker(m, k, blockers) {
     const nz = m.z / r
     const out = m.vx * nx + m.vz * nz
     if (out > 0) {
-      const keep = smoothstep(wall, wall - Math.max(0.1, config.world.wallSoftness), r)
+      // (smoothstep from the wall in, inline: numbers handed to a call can be boxed)
+      const soft = Math.max(0.1, config.world.wallSoftness)
+      const q = Math.max(0, Math.min(1, (wall - r) / soft))
+      const keep = q * q * (3 - 2 * q)
       m.vx -= nx * out * (1 - keep)
       m.vz -= nz * out * (1 - keep)
     }

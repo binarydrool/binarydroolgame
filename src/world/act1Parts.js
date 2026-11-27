@@ -2,6 +2,7 @@ import { BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, LatheGe
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import config from '../game.config.js'
 import { PART, box, disc, ring, spin, tag } from './switchboardParts.js'
+import { carveText } from './act2Parts.js'
 import { ball, chain, crest, gauge, gear, lantern, organPipes, pipe, plaqueFrame, rivets, rod, scroll, stoneBase, valve } from './ornate.js'
 
 // ACT 1'S SHAPES (the Pulley at A, the turntables at B and C, their 4
@@ -66,30 +67,10 @@ function stroke(ax, ay, bx, by, w, d, part) {
   )
 }
 
-// CARVED DIGITS: each digit a few straight strokes in a cell 0.6 wide and 1 tall.
-const STROKES = {
-  0: [[0, 0, 0.6, 0], [0.6, 0, 0.6, 1], [0.6, 1, 0, 1], [0, 1, 0, 0]],
-  1: [[0.3, 0, 0.3, 1], [0.3, 1, 0.08, 0.8], [0.08, 0, 0.52, 0]],
-  2: [[0, 1, 0.6, 1], [0.6, 1, 0.6, 0.5], [0.6, 0.5, 0, 0.5], [0, 0.5, 0, 0], [0, 0, 0.6, 0]],
-  3: [[0, 1, 0.6, 1], [0.6, 1, 0.6, 0], [0.6, 0, 0, 0], [0.15, 0.5, 0.6, 0.5]],
-  4: [[0, 1, 0, 0.45], [0, 0.45, 0.6, 0.45], [0.45, 1, 0.45, 0]],
-  5: [[0.6, 1, 0, 1], [0, 1, 0, 0.5], [0, 0.5, 0.6, 0.5], [0.6, 0.5, 0.6, 0], [0.6, 0, 0, 0]],
-  6: [[0.6, 1, 0, 1], [0, 1, 0, 0], [0, 0, 0.6, 0], [0.6, 0, 0.6, 0.5], [0.6, 0.5, 0, 0.5]],
-  7: [[0, 1, 0.6, 1], [0.6, 1, 0.2, 0]],
-  8: [[0, 0, 0.6, 0], [0.6, 0, 0.6, 1], [0.6, 1, 0, 1], [0, 1, 0, 0], [0, 0.5, 0.6, 0.5]],
-  9: [[0.6, 0.5, 0, 0.5], [0, 0.5, 0, 1], [0, 1, 0.6, 1], [0.6, 1, 0.6, 0], [0.6, 0, 0, 0]],
-}
-// A carved number, centered on (0, 0) in the x-y plane, facing +z.
+// A carved number, centered on (0, 0) in the x-y plane, facing +z (Run 16:
+// the shared engraving code, act2Parts.js carveText: rounded, bevelled strokes).
 export function carvedNumber(text, D, part = PART.carve) {
-  const h = D.height
-  const cell = 0.6 * h
-  const width = text.length * cell + (text.length - 1) * D.gap
-  const parts = []
-  ;[...text].forEach((ch, i) => {
-    const x0 = -width / 2 + i * (cell + D.gap)
-    for (const [ax, ay, bx, by] of STROKES[ch] ?? []) parts.push(stroke(x0 + ax * h, ay * h - h / 2, x0 + bx * h, by * h - h / 2, D.stroke, 0.012, part))
-  })
-  return parts
+  return carveText(text, D.height, D.stroke, part, 0.012, D.gap)
 }
 
 // THE 4 LEVER DIAL'S PEDESTAL (static): a small stone block with a brass

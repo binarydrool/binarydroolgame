@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, PlaneGeometry, ShaderMaterial } from 'three'
+import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, PlaneGeometry, ShaderMaterial, Vector3 } from 'three'
 import config from '../game.config.js'
 import { note } from '../engine/busy.js'
 import { live } from '../engine/live.js'
@@ -8,6 +8,7 @@ import { chime, deepTone, ring } from '../engine/sound.js'
 import { LOOP_LOCKED } from '../beam/beam.js'
 import { CODEX_IDS, HIT_B, HIT_C, HIT_HOME, machine, stepMachine, syncMachine } from '../levels/act1.js'
 import { BRANCH_LANDED, branchMachine, branchOn, sectorOfStop, stepBranch, syncBranch } from '../levels/act2.js'
+import { landed, landing, stepLanding } from '../levels/landing.js'
 import { LOOP_OPENS, addCodex, lockLoop } from '../progress/progress.js'
 import { unveil, updateProgress, veil } from '../progress/store.js'
 import { act1Red, beamMaterial, shared } from './materials.js'
@@ -245,6 +246,21 @@ export default function Laser({ progress, water }) {
     }
     note('world: laser', performance.now() - t0)
   })
+  // (Run 16) the landing cue: has the new receiver been looked at yet? (and the sand's glow under the last leg)
+  const fwd = useMemo(() => new Vector3(), [])
+  useFrame((state, dt) => {
+    const cam = state.camera
+    const L = landing
+    cam.getWorldDirection(fwd)
+    L.dt = dt
+    L.camX = cam.position.x
+    L.camY = cam.position.y
+    L.camZ = cam.position.z
+    L.fx = fwd.x
+    L.fy = fwd.y
+    L.fz = fwd.z
+    stepLanding(L)
+  })
   // a pixel's size 1 m away, so the beams never get thinner than a few pixels
   useFrame((state) => {
     const cam = state.camera
@@ -335,6 +351,9 @@ function stepTheBranch(bm, dt, geo, seen, glow, glowMat, t) {
   glow.visible = true
   glowMat.uniforms.uIntensity.value = config.beam.hitGlow * (0.85 + 0.15 * Math.sin(t * 29) * Math.sin(t * 15.7))
   if (ev === BRANCH_LANDED) {
+    // (Run 16) the landing cue: the receiver's rim pulses gold until you look at it, a gold glow runs along the sand under the last leg
+    const last = bm.trace.segs[bm.trace.n - 1]
+    landed(landing, bm.endStop, last.ax, last.az, last.bx, last.bz, bm.trace.y)
     unveilStop(bm.endStop)
     chime(config.branch.landChime)
     ring(config.beam.ringVolume)

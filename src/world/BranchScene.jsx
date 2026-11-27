@@ -7,6 +7,7 @@ import { note } from '../engine/busy.js'
 import { live, setReading } from '../engine/live.js'
 import { deepTone, success } from '../engine/sound.js'
 import { branchMachine, branchOn, solveLevel } from '../levels/act2.js'
+import { landing, pulseOf } from '../levels/landing.js'
 import { opensOf } from '../progress/progress.js'
 import { updateProgress, veil } from '../progress/store.js'
 import { pieceMaterial } from './switchboardMaterials.js'
@@ -148,6 +149,7 @@ export default function BranchScene({ stop, sector, progress, veiled, water }) {
 
   const red = useMemo(() => new Color(config.beam.color), [])
   const black = useMemo(() => new Color(0, 0, 0), [])
+  const gold = useMemo(() => new Color(config.landing.color), []) // (Run 16) the landing cue's pulse
   const piecesSet = useRef(false)
   useFrame((state, dt) => {
     const f = fx.current
@@ -193,6 +195,8 @@ export default function BranchScene({ stop, sector, progress, veiled, water }) {
     // its receiver glows red while the branch ends in it
     const hit = branchOn(bm) && bm.endStop === kit.stop && bm.shown >= bm.total - 1e-6
     u.uEmitter.value.copy(hit ? red : black).multiplyScalar(config.branch.receiverGlow)
+    const gp = hit ? pulseOf(landing, kit.stop) : 0 // (Run 16) newly landed: the rim pulses gold until you look at it
+    if (gp > 0) u.uEmitter.value.lerp(gold, gp).multiplyScalar(1 + gp * (config.landing.rim / config.branch.receiverGlow - 1))
     const k = f.dissolve * 1.05
     u.uDissolve.value = k
     const inView = live.reading?.owner === kit.owner

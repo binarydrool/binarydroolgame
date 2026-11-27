@@ -229,17 +229,19 @@ disagree, this file wins (or gets updated on purpose).
 - **No tutorials.** Each level shows something working and the player figures
   out the rule.
 - After solving, the **Codex** unlocks the real name ("You just built a half
-  adder"). The Codex can be exported as a **one page cheat sheet**.
-- **One play solves a sector.** A puzzle may later get an optional, very
-  hard **Master** layer that pays a gem (the save keeps room for it); the
-  Switchboard has one play only.
+  adder"). The Codex can be exported as a **one page cheat sheet** (built
+  in Run 16: section 9b).
+- **One play solves a sector.** (Run 16: the game ships with **no Master
+  layers**; they are for after launch, and the save keeps room for them.)
 - **Limited parts and moves** in later puzzles, so clever answers win.
 - **The map talks to itself**: answers and keys from one ring are needed in
   others (the Ring 1 key decodes the Ring 3 cipher).
 - **Real equations carved in stone**: 1011 + 0110 = ?, x + 0011 = 1010,
   multiply by shift and add, negative numbers.
-- **Hints cost gems**, and gems lift the pulley, so every hint is a real
-  choice.
+- **No hints at launch (Run 16's decision).** The game ships with no
+  hints: every gem comes from the main path (the loop, the four Ring
+  Locks, Choices and The Broken Program: 7). Hints (which would cost
+  gems) and Master layers (which would win them back) are after launch.
 - **No game over.** Wrong answers just don't work.
 - **A puzzle gets a carved picture sign only if it needs one** (no words: a
   stone plaque at its site showing the rule as pictures, never the
@@ -315,8 +317,8 @@ clockwise from the dome: S3 east, S5 south, S7 west).
   second play already showed (never named).
 - **Gems (7 lift the pulley)**: the Act 1 loop and the four Ring Locks pay
   one each (5), and (Run 14) **Choices and The Broken Program one each**,
-  so **the main path pays all 7**. Hints cost gems; the optional Master
-  layers (Run 16) will win back gems spent on hints. By Ring Lock O (Run
+  so **the main path pays all 7**. (Run 16: the game ships with no hints
+  and no Master layers; both are after launch.) By Ring Lock O (Run
   11) the player has **3** (the loop, L, O); Act 4's six lessons (Run 12)
   pay none, so still 3 until Ring Lock V, which (Run 13) makes **4**. The
   Cipher, The Clock, Light Jars, Addresses, Instructions and Loops pay
@@ -332,18 +334,22 @@ clockwise from the dome: S3 east, S5 south, S7 west).
   the Pulley at 4.52 m (it burns a red spot on the top beam until the
   crown is up), off the crown mirror and up into the cube at the top of
   the dome (section 6, "The Gate (sector 33): the finale").
-- **Power ups**: the **Run Stone** stands at the edge of First Words' pad
-  (sector 4, Ring 1), readable once lesson 7 teaches letters; the **Wing
-  Stone** at the edge of The Vault's pad (sector 11, Ring 2), solvable once
-  lesson 15 teaches equations. Both optional (section 8).
+- **Power ups** (built in Run 16, section 8): the **Run Stone** stands at
+  the front right edge of First Words' pad (sector 4, Ring 1), readable
+  once lesson 7 teaches letters; the **Wing Stone** at the left edge of
+  The Vault's pad (sector 11, Ring 2), solvable once lesson 15 teaches
+  equations. Both optional.
 - Each act's beam grows out of the one before (Act 2 splits the held
   loop's light; later acts add mirrors, blockers and receivers to it), so
   the light the player first held keeps feeding the machine.
 - **The branch (Run 10, `src/beam/branch.js`, `src/levels/act2.js`)**:
   when the loop locks, a **brass and glass prism** rises out of the sand
   beside the Switchboard, on its east side, standing in the loop's last
-  leg (C back home, 5 m before the Switchboard's face; the held loop
-  passes through its glass at 1.92 m). It splits a second beam off the
+  leg (C back home, **7.5 m** before the Switchboard's face: Run 16 moved
+  it from 5 m, where it crowded the panel; it stays on the pad. Honeycomb
+  still faces where it stood, `branch.prismFaceAlong`, so the branch past
+  Honeycomb's mirror is unchanged, tested; the held loop passes through
+  its glass at 1.92 m). It splits a second beam off the
   loop, **the branch**, which leaves the prism's top at **2.9 m**, high
   over every machine, toward Honeycomb. It exists only while the loop is
   locked (and that is for good). Its path: prism → Honeycomb (R1 S2) →
@@ -530,7 +536,8 @@ look: its act's theme, crystals, materials and life; section 2b)
 | 13 | Lessons 23 to 27: The Cipher, Ring Lock V, The Clock, Light Jars, Addresses, the end of Act 4 and the start of Act 5 (**done**) |
 | 14 | Lessons 28 to 32: Instructions, Loops, Choices, The Broken Program, Ring Lock E, the end of Act 5, the branch to the Gate (**done**) |
 | 15 | The Gate finale: the gem cradle and the crown mirror, the Gate's processor, LOVE up into the cube, the jar, "you won ♥", the final shot (**done**) |
-| 16 | The Codex and its cheat sheet, the Workbench, the power ups (Run Stone, Wing Stone), polish, and a full step by step test guide (`TEST_GUIDE.md`) for playing the whole game start to finish |
+| 16 | The Codex and its cheat sheet, the Workbench, the power ups (Run Stone, Wing Stone), polish, and a full step by step test guide (`TEST_GUIDE.md`) for playing the whole game start to finish (**done**) |
+| after | **Testing from `TEST_GUIDE.md`**: the whole game played start to finish on the 2018 MacBook Pro in Brave; fixes from what it finds. Later, after launch: hints and Master layers, the bonus puzzles (section 8), a hex save code |
 
 ### The lessons, by what they teach
 
@@ -1326,7 +1333,11 @@ kits: `src/world/act5Parts.js`, `act5Kits.js`; tests:
   digit), **an opcode wheel and a number wheel** (16 sided brass drums, a
   hex digit carved on each face; a punched wheel carries a brass pin and
   is not clickable; a click turns a wheel one face on, round again after
-  the last; Run 15: a right click or a Shift click turns it one face back) and **8 lamps showing the line's byte**. Under the last line
+  the last; Run 15: a right click or a Shift click turns it one face back;
+  **Run 16: the drums stand on upright axles and turn sideways**, 10 cm
+  in radius, so each digit runs along the axle **4.8 cm tall** (was 3 cm
+  on 8.5 cm drums turning on a level axle); the line's parts sit wider
+  apart for them; every hit box stays 15 cm) and **8 lamps showing the line's byte**. Under the last line
   **the carved end stop**: a brass bar and the line count.
 - **Opcodes** (the line's high hex digit): **1n LOAD** (A = n), **2n
   ADD** (A = A + n, wrapping in 4 bits: 1 is a step right, 4 down, F
@@ -1472,11 +1483,10 @@ kits: `src/world/act5Parts.js`, `act5Kits.js`; tests:
   is brass and iron, scorched where the beam burns it.
 - **Gems**: **7 gems lift the pulley** at the finale. Gems come from the
   loop locking (Act 1 pays one), the Ring Locks (Ring Lock L pays one,
-  Run 10; Ring Lock O one, Run 11: 3 by then) and from optional Master
-  layers. Hints cost gems. Run 13: Ring Lock V pays the 4th. Run 14:
-  Choices the 5th, The Broken Program the 6th and Ring Lock E the 7th, so
-  the main path pays all 7 (Master layers, Run 16, win back gems spent on
-  hints).
+  Run 10; Ring Lock O one, Run 11: 3 by then). Run 13: Ring Lock V pays
+  the 4th. Run 14: Choices the 5th, The Broken Program the 6th and Ring
+  Lock E the 7th, so the main path pays all 7. (Run 16: no hints and no
+  Master layers at launch; both after launch.)
 
 ## 8. Bonus puzzles (not on the main path)
 
@@ -1487,37 +1497,160 @@ kits: `src/world/act5Parts.js`, `act5Kits.js`; tests:
 - **Shattered Painting**: a slide puzzle of the artist's own art.
 - **Mirror Maker**: teaches light bouncing.
 
-### Power ups (optional side unlocks; built after more Ring 1 levels)
+### Power ups (optional side unlocks; built in Run 16)
 
-- **Walking stays the base.** From the start, **Shift is a light jog**.
-- **Run**: a carved **Run Stone** in Ring 1 shows a short binary (ASCII)
-  message. You can't read it until level 7 (First Words) teaches letters.
-  The message tells you a simple thing to do on the stone (for example
-  "TURN 3", meaning turn around three times standing on it). Doing it
-  unlocks **Run**: much faster than the jog; Shift then runs.
-- **Fly**: a **Wing Stone** in Ring 2 shows an equation carved in stone
-  (for example x + 0011 = 1010). Solve for x and light x in bits on the
-  stone (its row of small stones) to unlock **Fly**: jump, hover and glide
-  fast across the disc. With Fly, clicking a sector on the map flies you
-  there, but only to sectors you have unlocked.
+- **Walking stays the base.** From the start, **Shift is a light jog**
+  (`player.jogSpeed`).
+- **Run: the Run Stone** (`src/levels/runStone.js`; its place
+  `src/levels/powerLayout.js`, its shapes `src/world/powerParts.js`, its
+  kit `src/world/powerKits.js`): a carved stone slab at **the front right
+  edge of First Words' pad** (sector 4: the room kept since Run 10),
+  facing the way First Words does, shown once its sector opens. A brass
+  punched strip carries **the ASCII bytes of TURN as holes** (8 holes
+  across, the high bit on top, a hole = 1, like First Words' tape), then
+  **3 carved dots**. A **round brass plate** lies on the sand in front,
+  carved with a turning arrow, its rim lit while you stand on it, with
+  **3 lamps** that light one a whole turn. **Stand on the plate (within
+  0.9 m of its middle) and turn round 3 full times the same way within 20
+  s**: the strip's holes glow, a chime, and **Run** unlocks: **Shift
+  runs** (`player.runSpeed`, 9 m/s). Turning back more than 0.45 rad,
+  stepping off, flying or taking longer starts the count again. Tested:
+  3 turns either way passes; 2.9 turns, mixed directions, stepping off,
+  off the plate or too slow fail.
+- **Fly: the Wing Stone** (`src/levels/wingStone.js`, the same files): a
+  carved slab at **the left edge of The Vault's pad** (sector 11: the
+  room kept since Run 11, clear of the door's swing: tested), carved **x
+  + 0011 = 1010**, then x = and **a row of 4 small stones** (click to
+  light: lit = 1, the left the high bit). Light **0111** (the only x of
+  16 that fits, as whole numbers: tested): **wings of light unfold** from
+  the slab (10 feathers, pieces of its one draw), a chime, and **Fly**
+  unlocks: **Space jumps; held, you rise** (`player.fly.lift`) **to a
+  ceiling of 14 m** over the sand (never past the dome less
+  `shot.domeClear`) **and hover, gliding** (`glideSpeed`; Shift: run);
+  let go and you settle back to the sand (a tap is a small hop). You
+  never pass through the column, a machine or the wall at any height (the
+  walker, `src/engine/fly.js`: tested). **With Fly, a click on an
+  unlocked sector on the M map flies you there** in a smooth arc (by
+  angle and radius round the Gate, so it never comes nearer the middle
+  than its ends; 12 to 42 m up; landing on a free spot by the sector's
+  machine: tested); locked sectors do nothing.
 - Both are **optional**: never on the main path, never needed to finish.
-  Their rules go in plain JS under `src/levels/` with solver tests (the
-  message decodes to an action the stone checks; the equation has exactly
-  one x that fits in the stone's bits). In dev mode everything is unlocked.
+  Saved (version 10). Each has a Codex entry (on Act 2's page and Act
+  3's). Dev mode: "unlock power ups"; "solve this sector" within 6 m of a
+  stone does that stone.
 
 ## 9. Extras
 
-- **The Workbench** at the Gate: a free play table with every tool unlocked so
-  far.
+- **The Workbench** (built in Run 16) at the Gate: a free play table
+  with every tool unlocked so far (section 9c).
 - **Ring save points**; replay rings for missed gems.
 - **Saves live in the browser** (from M3): sector states, which sectors have
   turned solid, which layers are done, gems and codex entries, saved to
-  localStorage under one versioned key (`binarydroolgame.save`, version 9
-  since Run 15's finale: the gems set in the cradle, the processor's
-  wheels, won, the final shot played),
+  localStorage under one versioned key (`binarydroolgame.save`, version 10
+  since Run 16: Run and Fly unlocked, the Wing Stone's stones, the
+  Workbench's tools as left; version 9 was Run 15's finale: the gems set
+  in the cradle, the processor's wheels, won, the final shot played),
   read and written inside try/catch, loaded on start. A broken, old or odd
   save (or storage switched off) falls back to a fresh game. Later maybe a
   hex save code.
+
+## 9b. The Codex and the cheat sheet (Run 16)
+
+- **One data table** (`src/progress/codex.js`): **33 entries, one per
+  sector** (the 32 lessons and the Gate), each tied to its sector: its
+  name, its real name (e.g. "a half adder"), the Codex line its solve
+  writes (its id in the save's codex list) and, where it helps, a small
+  drawing of its rule (rows of bytes as lamps, or a small table: a truth
+  table, the 8 4 2 1 weights, the opcodes, a ring's byte). Four extras:
+  the Switchboard's second byte, the held loop, the Run Stone and the
+  Wing Stone. Tested: 33 entries, each its own sector, each id the one
+  its solve writes, every one earned by the end.
+- **The Codex** (`src/codex/Codex.jsx`, an HTML overlay: nothing in the
+  3D world costs anything while it is closed): **C** opens it, or the
+  "the Codex (C)" button on the M map; the mouse is freed and walking
+  stops (`live.codexOpen`); **C or Esc closes it** (a click outside it
+  closes it and looks around). A brass bound book: old paper, brass
+  corners, **Caveat only for its title**, a clear serif for the text.
+  **Pages by act** (Act 1 to 5, the Gate: tabs, ‹ › or the arrow keys):
+  each solved lesson's name, real name, line and drawing; an unsolved
+  one shows **"???"** in its place. At its foot: the page count, the
+  entries earned and the gems.
+- **"Make a cheat sheet"** (`src/codex/CheatSheet.jsx`, its content
+  `src/progress/cheatSheet.js`): a print ready **one page** sheet (190 ×
+  255 mm: it fits A4 and US Letter with 10 mm margins) in **three
+  columns**: every entry earned, by act, then the reference tables
+  earned: **bits and place values** (the Pulley), **hex 0 to F**
+  (Honeycomb), **the ASCII capitals** (First Words), **the six gate
+  tables** and NOT (each once its lesson is solved: AND and OR at Doors,
+  XOR at Poppy Field, NAND at One Crystal, NOR and XNOR at Truth Stones),
+  **two's complement** (The Dark Ring), **the opcodes 1 to 5**
+  (Instructions, Choices, the Gate solved) and **the rings in binary**
+  (each ring's row once its bands have shown on the Gate). "Print or
+  save as PDF" opens the browser's print dialog (only the sheet prints).
+  **Its page budget** (`config.cheatSheet`: 74 lines a column at 7 pt,
+  wrapping at 40 characters) is tested in Node with everything earned.
+
+## 9c. The Workbench (Run 16)
+
+- **Where**: at the Gate, **on the landing spot's left as you face
+  north** (232° round, 10.4 m from the middle: about 9 m west south west
+  of the landing spot), facing it, **off its view north**, clear of the
+  jar, the processor, the furniture, the crystals and every beam leg
+  (tested; the Gate's furniture and crystals keep off it: `gateKeep`).
+  **Present from the start.** Rules `src/levels/workbench.js`, place
+  `src/levels/powerLayout.js`, shapes `src/world/workbenchParts.js`, kit
+  `src/world/powerKits.js`; **one draw** (the pieces shader), a close view.
+- A long brass and stone table with **three tools' upright stone panels**
+  on it and **the program roll** standing on its own legs behind its
+  right end (its little **pixel board** on a stand beside it, its flash
+  lamps on the table). **Each tool appears once its lesson is solved;
+  until then a covered brass plate** (its levers gone).
+- **The byte register** (the Switchboard): 8 levers; their byte as 8
+  lamps (binary) and **hex** (two carved digits); **its capital letter**
+  (First Words; blank if none) and **signed** (The Dark Ring: −128 to 127).
+- **The gate bench** (Doors: AND, OR, NOT on A; One Crystal: NAND; Truth
+  Stones: XOR, NOR, XNOR): A and B levers with lamps, **a crystal socket**
+  a click turns to the next gate it knows (a right click back), its
+  **truth table as 4 lit squares** (A B = 00, 01, 10, 11) and the output
+  lamp.
+- **The 4 bit adder** (The Abacus): two rows of 4 levers and **the sum
+  with its carry** (5 lamps).
+- **The program roll** (Instructions: LOAD, ADD, JUMP; Choices: jump if
+  zero; the Gate solved: **5 FLASH**): **8 lines**, each an opcode wheel
+  and a number wheel, run a line a beat (the program engine) on its own
+  board; **FLASH lights a small row of 8 lamps** with the byte at memory
+  address A (the Gate's memory wall).
+- Saved (version 10): the levers, the crystal, the rows and the roll as
+  left. Tested: every byte's readouts, every gate, every 4 bit sum,
+  FLASH, the tools appearing lesson by lesson, its place.
+
+## 9d. Run 16's polish
+
+- **The prism** moved farther from the Switchboard along the loop's C to
+  Switchboard leg (7.5 m, was 5): section 6.
+- **Carved letters and digits everywhere** (the shared engraving code,
+  `world/act2Parts.js` carveText and stroke; the Pulley's digits use it
+  too): every stroke is **a rounded stadium with a slight bevel** (smooth
+  normals; 16 vertices, a box was 24), and every glyph's corners are cut
+  by a small chamfer (`config.carving`), so no glyph reads boxy.
+- **The Gate column** is 124 m tall and **holds its look to 108 m**
+  (fading out by 122 m; it faded from 16 to 45 m), so **Ring 2's, 3's and
+  4's bands sit on it** (the E bands end at 106 m). The final shot rises
+  straight up to 126 m before it glides in (`shot.clearColumn`).
+- **Small text**: **every plaque's digits at least 9 cm** (Take Away's
+  two rows, The Vault's equations, the Full Adder's sums, the Half
+  Adder's table, the target boards' step digits in 12 cm cells: tested);
+  **the program wheels' digits 4.8 cm** (upright drums: lessons 28 to 32
+  in section 6); every wheel's hit box 15 cm.
+- **A branch that lands behind you** (`src/levels/landing.js`): when it
+  lands on a new sector's receiver, **that receiver's rim pulses gold
+  until you look at it once** (within 14° of the middle of your view, 160
+  m), and **a faint gold glow runs along the sand under the branch's
+  last leg for 6 s** (a band running toward the receiver; the sand's
+  shader, by uniforms), so you know to look up and behind.
+- **Hints and Master layers are not built**: the game ships with no
+  hints, every gem comes from the main path; hints and Master layers are
+  after launch (section 5).
 
 ## 10. The legend map
 
@@ -1530,7 +1663,9 @@ kits: `src/world/act5Parts.js`, `act5Kits.js`; tests:
 - **M** opens the full map, large and centered: sector names (locked ones
   read "???"), gems and clues found. It shows the beam path when the beam is
   on. While it's open the mouse is free and walking stops. M or Esc closes
-  it; one click locks the mouse again.
+  it; one click locks the mouse again. (Run 16) It has a button that
+  opens **the Codex**; with **Fly**, a click on an unlocked sector flies
+  you there (section 8).
 
 ## 11. Controls
 
@@ -1540,13 +1675,15 @@ kits: `src/world/act5Parts.js`, `act5Kits.js`; tests:
 | Mouse | Look around (first person) |
 | Esc | Free the mouse, close the map, or back out of a close view |
 | W A S D or arrow keys | Walk (relative to where you look); a step also backs out of a close view |
-| Shift | A light jog (with the Run power up: run) |
+| Shift | A light jog (with the Run power up: run, Run 16) |
+| Space | (Run 16) with the Fly power up: jump; held, rise to 14 m and glide; let go to settle back |
+| C | (Run 16) open or close the Codex (Esc closes it too; the arrow keys turn its pages) |
 | E or click | Use what's under the center dot (within 3.2 m of your eyes); in a machine's close view a click works the part under the mouse (a lever, a weight), E backs out |
-| Right click (or Shift click) | (Run 15) in a program machine's or the processor's close view: turns a wheel back a face (a close view never shows the browser's menu) |
-| M | Open or close the full map (with the Fly power up: click an unlocked sector to fly there) |
+| Right click (or Shift click) | (Run 15) in a program machine's or the processor's close view (Run 16: and the Workbench's): turns a wheel (or its crystal) back a face (a close view never shows the browser's menu) |
+| M | Open or close the full map (with the Fly power up: click an unlocked sector to fly there; its button opens the Codex) |
 | F | Show or hide the frame rate meter (on by default when run locally) |
-| Run power up | Shift runs (later: after more Ring 1 levels) |
-| Fly power up | Jump, hover and glide; map flights (later) |
+| Run power up | Shift runs (Run 16: the Run Stone) |
+| Fly power up | Space: jump, hover and glide; map flights (Run 16: the Wing Stone) |
 
 ### You: first person
 
@@ -1674,7 +1811,9 @@ fine.
   every gem the cradle lacks), **replay the finale** (the cradle full, the
   processor solved, the cube shut and spinning again: the word goes up
   again, the jar sinks again and the note's close view plays the final
-  shot again), fire the laser (on or off, whatever the progress says), aim
+  shot again), **unlock power ups** (Run 16: Run and Fly, both stones
+  done; "solve this sector" within 6 m of the Run Stone or the Wing Stone
+  does that stone), fire the laser (on or off, whatever the progress says), aim
   the mirrors (the machines set to the solver's answers: the beam loops
   back into the Switchboard and locks after 9 s; again: back to where the
   first puzzles left them);
@@ -1720,7 +1859,8 @@ fine.
 - [x] **M8**: The Machine (E) (Run 13: lessons 25 to 27; Run 14: lessons 28 to 32).
 - [x] **Run 15**: the Gate finale (sector 33): the gem cradle and the crown mirror at the Pulley (A's cube stays at notch 6: the held loop never breaks), the Gate's processor (FLASH, the memory wall of letters, the flash register; LOAD 4, FLASH, jump if zero to 5, ADD 4, JUMP 1), the finale beam (the word a beat a bit, a red spot on the top beam, up off the crown mirror into the cube), the cube opening like petals, the jar and its note ("you won ♥" in Caveat), the final shot; the Run 14 fix (right click or Shift click turns a wheel back); save version 9; "skip to the Gate", "replay the finale".
 - [x] **M9**: the Gate finale, the cube and the jar (Run 15).
-- [ ] **M10**: the Codex, the Workbench, saves and polish.
+- [x] **Run 16**: the Codex (C, the map's button: pages by act, "???" for the unsolved, drawings) and its one page cheat sheet (print ready, its page budget tested), `codex.js` (33 entries); the power ups (the Run Stone: TURN, 3 turns; the Wing Stone: 0111; Run, Fly, the map flight); the Workbench (the byte register, the gate bench, the 4 bit adder, the program roll with FLASH); the polish (the prism farther, rounded bevelled carving, the column's look past 106 m, 9 cm plaques and 4.8 cm wheel digits, the landing cue); no hints at launch; save version 10; "unlock power ups"; `TEST_GUIDE.md`.
+- [x] **M10**: the Codex, the Workbench, saves and polish (Run 16).
 
 ## 15. Standing rules for every run
 
@@ -1754,8 +1894,9 @@ fine.
 - **Which art** goes in the Shattered Painting bonus puzzle.
 - ~~**Handwriting font** for the final note~~ **Answered in Run 15**: Caveat (SIL OFL 1.1, `@fontsource/caveat`).
 - **Hex save code**: wanted at launch, or later?
-- **Power ups** (Run and Fly, section 8): they come after more Ring 1 levels
-  are built (the Run Stone needs level 7, First Words, to be readable).
+- ~~**Power ups**~~ **Built in Run 16** (section 8).
+- **Hints and Master layers**: after launch (Run 16: the game ships with
+  none; every gem comes from the main path).
 - ~~**How Act 2's beam leaves the locked loop**~~ **Answered in Run 10**:
   a brass and glass prism rises beside the Switchboard in the loop's last
   leg and splits the branch off the held loop; it runs high (2.9 m) to

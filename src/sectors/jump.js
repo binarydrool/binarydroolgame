@@ -4,6 +4,7 @@ import { makeSectors } from './sectors.js'
 import { SPINE_IDS } from '../beam/spine.js'
 import { pulleyLayout, switchboardLayout, turntableLayout } from '../levels/layout.js'
 import { branchLayouts } from '../beam/branch.js'
+import { runStoneLayout, wingStoneLayout, workbenchLayout } from '../levels/powerLayout.js'
 
 // EXACT MAP JUMPS (Run 9, dev tools): a click on the corner map or the
 // full map drops you on the exact spot of the sand under the click, always
@@ -32,7 +33,8 @@ export function jumpObstacles(sectors = makeSectors(), extra = []) {
   const tc = turntableLayout(at(SPINE_IDS.C))
   const br = branchLayouts(sectors) // Run 10: the prism and Act 2's and 3's machines
   const more = [...br.prism.blockers, ...Object.values(br.stops).flatMap((s) => s.blockers), ...Object.values(br.relays).flatMap((r) => r.blockers)] // (Run 13: The Cipher's relay mast too)
-  for (const b of [...sb.blockers, ...pa.blockers, ...tb.blockers, ...tc.blockers, ...more, ...extra]) out.push({ x: b.x, z: b.z, r: b.r })
+  const run16 = [...runStoneLayout(br).blockers, ...wingStoneLayout(br).blockers, ...workbenchLayout().blockers] // (Run 16: the power ups' stones, the Workbench)
+  for (const b of [...sb.blockers, ...pa.blockers, ...tb.blockers, ...tc.blockers, ...more, ...run16, ...extra]) out.push({ x: b.x, z: b.z, r: b.r })
   return out
 }
 

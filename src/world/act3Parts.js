@@ -261,7 +261,7 @@ export function buildTakeAway(lay, openAngle) {
   parts.push(box(0.04, 0.04, 0.01, lay.levers[0].lx + 0.03, 0.6, sz0 + 0.186, PART.carve))
   parts.push(...at(carveText('+1', 0.06, 0.012), lay.levers[1].lx, 0.6, sz0 + 0.186))
   // the plaque at eye level: 01011001 over −00011101
-  postPlaque(parts, T.plaque, ['01011001', '-00011101'], 0.075, 0.013)
+  postPlaque(parts, T.plaque, ['01011001', '-00011101'], T.plaque.text, T.plaque.text * 0.17) // (Run 16: 9 cm digits, were 7.5)
   // gears, a gauge (the sum), the mirror
   gearTrain(parts, -hw - 0.3, 1.9, 0.08, 0.11, 0)
   gauge(parts, hw + 0.36, 0.62, 0.12, 0.08, 2)
@@ -441,8 +441,8 @@ export function buildVault(lay, mirrorAngle) {
     stoneBase(parts, x, z, 0.92, 0.46, 0.16)
     parts.push(box(0.84, top - 0.16, 0.36, x, 0.16 + (top - 0.16) / 2, z, PART.stone))
     parts.push(box(0.9, 0.05, 0.42, x, top + 0.025, z, PART.stone))
-    plaqueFrame(parts, x, V.plaqueY, z + 0.18, 0.84, 0.2, 0.03)
-    parts.push(...at(carveText(EQUATIONS[p].text, 0.07, 0.012), x, V.plaqueY, z + 0.2))
+    plaqueFrame(parts, x, V.plaqueY, z + 0.18, V.plaqueWidth, 0.2, 0.03)
+    parts.push(...at(carveText(EQUATIONS[p].text, V.plaqueText, V.plaqueText * 0.17), x, V.plaqueY, z + 0.2)) // (Run 16: 9 cm, were 7)
     bitLamp(parts, 0, p, x, top + 0.1, z, 0.045)
     parts.push(cyl(0.02, 0.03, 0.06, x, top + 0.05, z, PART.brass, 10))
     faceFrame(parts, x, V.leverY, z + 0.19, 4 * V.leverGap + 0.1, 0.4, 0.022)

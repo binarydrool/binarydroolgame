@@ -8,6 +8,7 @@ import { NOISE, WATER, useMaterial } from './shaders.js'
 import { LIGHTS, LIGHT_UNIFORMS } from './lights.js'
 import { ASSET_UNIFORMS } from './assets.js'
 import { finalShot } from '../levels/finale.js'
+import { landing } from '../levels/landing.js'
 
 // THE SEA FLOOR: a sheet of sand that travels with you (snapped to its own
 // grid, so the mounds never swim), with slow rolling mounds (moved in the
@@ -87,6 +88,9 @@ uniform float uSeamWidth;
 uniform float uSeamHalo;
 uniform float uSeamReach;
 uniform float uFloorBoost;  // (Run 15) the final shot: the floor glow brighter, so it reads LOVE from the dome
+uniform vec4 uLandLeg;      // (Run 16) the branch's last leg on the sand (ax, az, bx, bz)...
+uniform vec4 uLand;         // ...and its gold glow: strength, the running band (0..1 along it), half width (m), spare
+uniform vec3 uLandColor;
 uniform float uLockedDark;
 uniform float uLockedCaustics;
 uniform float uEdgeDark;
@@ -294,6 +298,17 @@ void main() {
   col += lanternLight(vWorld, n, normalize(cameraPosition - vWorld), 0.9, lspec) * base * uLanternSand;
   // the laser's soft red glow on the sand under it, and where it strikes
   col += beamSand(vWorld) * (0.3 + base * 1.6);
+  // (Run 16) the landing cue: a faint gold glow along the sand under the branch's last leg, a band running toward its receiver
+  if (uLand.x > 0.001) {
+    vec2 la = uLandLeg.xy;
+    vec2 lab = uLandLeg.zw - la;
+    float ll = max(dot(lab, lab), 1e-4);
+    float lt = clamp(dot(p - la, lab) / ll, 0.0, 1.0);
+    vec2 lq = p - (la + lab * lt);
+    float lw = exp(-dot(lq, lq) / (uLand.z * uLand.z));
+    float band = exp(-pow((lt - uLand.y) * 6.0, 2.0));
+    col += uLandColor * lw * uLand.x * (0.35 + 0.65 * band) * (0.4 + base);
+  }
 
   gl_FragColor = vec4(applyFog(col, vWorld), 1.0);
 }
@@ -374,6 +389,9 @@ export default function Sand({ quality, water, sectors }) {
       uSeamHalo: { value: L.seamHalo },
       uSeamReach: { value: L.seamReach },
       uFloorBoost: { value: 1 },
+      uLandLeg: { value: new Vector4() },
+      uLand: { value: new Vector4(0, 0, config.landing.width, 0) },
+      uLandColor: { value: new Color(config.landing.color) },
       uLockedDark: { value: L.lockedDark },
       uLockedCaustics: { value: L.lockedCaustics },
       uEdgeDark: { value: L.edgeDark },
@@ -406,6 +424,13 @@ export default function Sand({ quality, water, sectors }) {
     const S = config.shot
     const k = finalShot.k
     uniforms.uFloorBoost.value = 1 + (S.floorBoost - 1) * k
+    // (Run 16) the landing cue's glow along the branch's last leg
+    const Ld = landing
+    uniforms.uLand.value.x = Ld.glow * config.landing.strength
+    if (Ld.glow > 0) {
+      uniforms.uLand.value.y = Ld.run
+      uniforms.uLandLeg.value.set(Ld.ax, Ld.az, Ld.bx, Ld.bz)
+    }
     uniforms.uSeamReach.value = L.seamReach + (S.seamReach - L.seamReach) * k
     const sc = 1 + (S.sand - 1) * k
     ref.current.scale.set(sc, 1, sc)

@@ -1,0 +1,502 @@
+# Test guide: playing the whole game, start to finish
+
+Written in Run 16 for a full play test on a 2018 MacBook Pro in Brave.
+Every answer below is proven by the Node tests; how things look and feel
+is what this guide asks you to check. Compass directions: **north is
+straight ahead of where you land** (the full map is north up). Distances
+are walking meters; at a walk (3.2 m/s) 150 m takes about 45 s, at a jog
+(Shift) about 30 s, and with Run (after the Run Stone) about 17 s.
+
+---
+
+## 1. Starting it
+
+1. In Terminal, in the project folder: `npm run local`. It builds the
+   game (about a second) and serves it at **http://localhost:4173**.
+   Leave that Terminal open while you play; Ctrl+C stops it.
+2. Open **http://localhost:4173/?play** in Brave for a clean player run
+   (no dev panel, no map jumps, the frame meter hidden; F still shows it).
+   Plain **http://localhost:4173** has the dev tools (section 7).
+3. In Brave, make sure hardware acceleration is on
+   (brave://settings/system, "Use graphics acceleration when available").
+   The window must be at least 900 × 600.
+4. **A fresh start**: the save lives in the browser (localStorage, one
+   key). `?play` has no reset button, so to start over either open the
+   plain address once and press **reset progress** in the dev panel, or
+   clear the site's data (the lock icon in the address bar → Site
+   settings → Clear data). An old save (from Run 15 or before) starts a
+   fresh game by itself.
+5. The page is black for a few seconds while the world builds; then it
+   fades and you stand at the landing spot, 10 m south of the Gate,
+   facing north at it. Click once to look around.
+
+## 2. The controls
+
+| Input | What it does |
+| --- | --- |
+| Click | lock the mouse and look around (the first click) |
+| Mouse | look |
+| W A S D or the arrows | walk (a step also backs out of a close view) |
+| Shift | a light jog; with **Run** (the Run Stone) it runs |
+| Space | with **Fly** (the Wing Stone): jump; hold to rise (to 14 m) and glide; let go to settle back down |
+| E or a click | use what the center dot is on (within 3.2 m): a machine's close view, the cradle, the jar |
+| Click (in a close view) | work the part under the mouse; the note at the bottom says what |
+| Right click (or Shift click) | in a program machine's, the processor's or the Workbench's close view: turn a wheel (or the Workbench's crystal) back a face |
+| Esc, E or a step | back out of a close view |
+| M | the full map (Esc or M closes it; with Fly, click an opened sector to fly there); its "the Codex (C)" button opens the Codex |
+| C | the Codex (C or Esc closes it; the arrow keys turn its pages) |
+| F | show or hide the frame rate meter |
+
+---
+
+## 3. Every sector, in play order
+
+Gems are counted after each solve. "Lever up = 1, left = high bit"
+everywhere unless it says otherwise. Every machine: walk into its
+hologram (it turns solid), look at it, press E, click its parts, Esc to
+back out. Each one completes by itself the moment it is right (a chime);
+wrong just doesn't work.
+
+### Act 1: a sunken power station (red crystals)
+
+**1. The Switchboard (sector 1, Ring 1 slice 1).** 198 m due north,
+straight across the Gate (step a few meters left or right of the column
+to see its lantern's tall beam). *See:* a dark stone and brass panel, 8
+brass levers, a glass orb on top flashing colors (one green = start, then
+8 slots: yellow = 1, blue = 0). *Answer:* the byte **01001001**: levers
+**2, 5 and 8 up** (counting 1 to 8 from the left). *Solved:* a chime, the
+lamp turns green, a surge of light runs along the sand south through the
+Gate to the Pulley. Gems 0.
+
+**2. The Pulley, A (sector 29, Ring 4 slice 5).** 63 m south of the Gate
+(behind where you landed): walk back 260 m due south, following the
+surge. *See:* a tall brass frame with a mirror cube on a chain, 16 notch
+marks, 4 hooks with weights of 8, 4, 2 and 1 discs, a plaque carved
+**11**. *Answer:* hang **8, 2 and 1** (click each weight). The cube rides
+to notch 11. *Solved:* chime, surges to B and C. Gems 0.
+
+**3. The West Mirror, B (sector 24, Ring 3 slice 8).** 158 m NNW of the
+Pulley (108 m NW of the Gate). *See:* a stone drum with a mirror cube, an
+arrow carved in the sand, a 4 lever dial (worth 8, 4, 2, 1, left to
+right). *Answer:* dial **3 = 0011** (the two right levers up). Gems 0.
+
+**4. The East Mirror, C (sector 18, Ring 3 slice 2).** 152 m due east of
+B (108 m NE of the Gate). *Answer:* dial **10 = 1010** (levers 1 and 3
+up). *Solved (the second of B and C):* a surge runs to the Switchboard.
+
+**5. The Switchboard again (its second byte).** 143 m NNW of C. Its
+levers drop; the orb shows a faster byte. *Answer:* **01001100**: levers
+**2, 5 and 6 up**. *Solved:* the laser fires from the panel's center
+light, straight south through the Gate into the Pulley's backstop.
+
+**6. Aim the laser and hold the loop.** At the Pulley: weights **4 and 2**
+hung (6; lift the 8 and the 1), A's own dial **5 = 0101**. At B: dial
+**9 = 1001**. At C: dial **14 = 1110**. The beam then runs A → B → C →
+home into the Switchboard. Leave it **9 s**: everything turns red and
+locks with a deep tone. *Solved:* **gem 1**, a prism of brass and glass
+rises beside the Switchboard (Run 16: 7.5 m from its face, was 5 m) and
+splits a second beam, **the branch**, toward Honeycomb. Gems 1.
+
+### Act 2, Signal: a hive and telegraph works (amber)
+
+From here the branch opens each sector: it lands on the next sector's
+receiver (often behind you or high over your head). **Run 16:** that
+receiver's rim pulses gold until you look at it, and a faint gold glow
+runs along the sand under the branch's last leg for 6 s.
+
+**7. Honeycomb (sector 2, Ring 1 slice 2).** 151 m ESE of the Switchboard.
+*See:* a honeycomb wall of 16 hex cells (0 to F, each with 4 lamps),
+brass hornets, a console of 8 levers in two groups of 4, a plaque carved
+**4C**. *Answer:* levers **0100 1100** (levers 2, 5, 6 up). Gems 1.
+
+**8. The Liar (sector 3, Ring 1 slice 3).** 151 m SSE (198 m due east of
+the Gate). *See:* a 4 by 4 grid of stones, parity stones at the row ends
+and column feet, 3 example grids. *Answer:* click the stone in **row 2,
+column 3** (counting from the top left, 1). The grid slides down. Gems 1.
+
+**9. First Words (sector 4, Ring 1 slice 4).** 151 m SSW. *See:* a
+telegraph mast, a paper tape of 5 bytes (8 holes across, high bit on
+top), a brass typewriter A to Z. *Answer:* type **D R O O L**. Gems 1.
+*The Run Stone stands at this pad's front right edge (section 4).*
+
+**10. Ring Lock L (sector 5, Ring 1 slice 5).** 151 m WSW (198 m due
+south of the Gate). When this sector opens, **8 bands of light appear on
+the Gate column, 13 to 43 m up: 01001100**. *Answer:* turn the letter
+wheel to **L** (11 clicks on from A, or 15 back with the left handle).
+*Solved:* **gem 2**. Gems 2.
+
+### Act 3, Arithmetic: a clockwork counting house (emerald)
+
+**11. The Abacus (sector 13, Ring 2 slice 5).** 45 m due north of Ring
+Lock L. *See:* three rows of 8 bead rods; rows 1 and 2 fixed (01011011,
+00110110). *Answer:* row 3 = **10010001** (click rods to raise beads:
+rods 1, 4 and 8). Gems 2.
+
+**12. Mirror Rails (sector 14, Ring 2 slice 6).** 117 m WNW. *See:* 8
+lamps reading 01011000, three big levers (left shift, right shift,
+reset), a plaque carved **11**. *Answer:* pull the **lever carved with the right arrow (>) 3
+times** (00001011). Gems 2.
+
+**13. The Multiplier (sector 15, Ring 2 slice 7).** 117 m NNW. *See:* a
+register carved 00001011, 4 shifted rows, a plaque **×0101**. *Answer:*
+drop in **rows 0 and 2** (the top row and the third, their levers on
+the right post): the sum reads **00110111**. Gems 2.
+
+**14. The Dark Ring (sector 16, Ring 2 slice 8).** 117 m NNE. *See:* a
+ring of 16 marks (−8 to −1 dark), 8 levers, an invert lever (left), a +1
+lever (right), a plaque **−6**. *Answer:* the byte **11111010**: set
+00000110, pull invert, pull +1 (or set the 8 levers straight). Gems 2.
+
+**15. Take Away (sector 9, Ring 2 slice 1).** 113 m ENE (it stands 4.5 m
+west of its sector's middle, off the held loop). *See:* an adding engine
+with a plaque **01011001 − 00011101** (Run 16: 9 cm digits). *Answer:*
+row 2 = **11100011** (−29); the sum reads 00111100 and a brass ball falls
+into the tray. Gems 2.
+
+**16. Overflow (sector 10, Ring 2 slice 2).** 121 m ESE. *See:* an
+odometer of 8 wheels reading 11111010 (250), 5 weights (16, 8, 4, 2, 1),
+a plaque **3**. *Answer:* hang **8 and 1**; it rolls past 255 to
+00000011. Gems 2.
+
+**17. The Vault (sector 11, Ring 2 slice 3).** 117 m SSE (153 m due east
+of the Gate). *See:* a great round door, three lecterns with equations
+(Run 16: 9 cm digits). *Answer:* x levers **0111** (x+0101=1100),
+**1011** (x−0101=0110), **0110** (x×0010=1100). The door swings open.
+Gems 2. *The Wing Stone stands at this pad's left edge (section 4).*
+
+**18. Ring Lock O (sector 12, Ring 2 slice 4).** 120 m SSW. Its bands,
+**01001111**, appear on the column 46 to 70 m up. *Answer:* **O** (14 on
+from A, or 12 back). **Gem 3.**
+
+### Act 4, Logic and Light: a glass and optics observatory (violet)
+
+**19. Doors (sector 19, Ring 3 slice 3).** 108 m due north of Ring Lock O
+(108 m east of the Gate). *See:* tall glass doors; a console with input
+rods A and B cycling 00, 01, 10, 11; three crystals (on A, on B, the
+join); the target row **0010**. *Answer:* **A clear, B NOT, join AND**
+(click B's crystal once, the join once). Gems 3.
+
+**20. Poppy Field (sector 20, Ring 3 slice 4).** 82 m SSW. *See:* 3 rows
+of 4 glass poppies (pressing one flips it and its neighbors), two lit.
+*Answer:* press **row 1 col 1, row 1 col 4, row 2 col 3, row 3 col 2, row
+3 col 4** (row 1 the far row), any order: all 12 lit. Gems 3.
+
+**21. Truth Stones (sector 21, Ring 3 slice 5).** 82 m WSW (108 m due
+south of the Gate, 45 m past the Pulley). *See:* a round stone door with
+3 sealed stones, each with A and B levers and a cradle of crystals
+(start OR). *Answer:* left **XOR** (1 click), middle **NOR** (3 clicks),
+right **AND** (5 clicks). The door rolls aside. Gems 3.
+
+**22. One Crystal (sector 22, Ring 3 slice 6).** 82 m WNW. *See:* three
+boards (targets NOT, AND, OR), every crystal a NAND, feed mirrors.
+*Answer:* NOT: both feeds **A**. AND: crystal 1 **A and B**, crystal 2
+**both crystal 1**. OR: crystal 1 **both A**, crystal 2 **both B**,
+crystal 3 **crystal 1 and crystal 2**. Gems 3.
+
+**23. Half Adder (sector 23, Ring 3 slice 7).** 82 m NNW (108 m due west
+of the Gate). *See:* two sockets (CARRY left, SUM right), a carved table
+of 4 sums (Run 16: 9 cm digits). *Answer:* **SUM XOR** (2 clicks),
+**CARRY AND** (3 clicks). Gems 3.
+
+**24. Full Adder (sector 6, Ring 1 slice 6).** 143 m SSW. *See:* four
+stations, three carry mirrors (turned away), three lecterns of sums
+(Run 16: 9 cm digits). *Answer:* **every carry socket OR** (click each
+until its crystal is etched 0111) and **all three mirrors linked** (one
+click each). Gems 3.
+
+**25. The Cipher (sector 7, Ring 1 slice 7).** 151 m NNW (198 m due west
+of the Gate). *See:* 4 coded bytes, 8 key levers, a Ring 1 emblem, type
+wheels. *Answer:* key **01001100** (Ring 1's byte: levers 2, 5, 6 up):
+the wheels read **O P E N**. Its branch goes by a fixed relay mirror out
+on the sand. Gems 3.
+
+**26. Ring Lock V (sector 17, Ring 3 slice 1).** 220 m ENE (105 m north
+of the Gate, a little west of the loop's line). Its bands, **01010110**,
+appear 73 to 91 m up. *Answer:* **V** (21 on, or 5 back). **Gem 4.**
+
+### Act 5, The Machine: an organ and engine hall (ice blue)
+
+**27. The Clock (sector 25, Ring 4 slice 1).** 46 m SSE (61 m north of
+the Gate). *See:* a beat lamp pulsing with the Gate (0.75 s), an
+escapement and bell, 4 levers (worth 8, 4, 2, 1; the tick is the count ×
+1/8 s), a great shutter wheel in the branch. *Answer:* **0110** (levers 2
+and 3 up). The wheel lifts and turns in time. Gems 4.
+
+**28. Light Jars (sector 26, Ring 4 slice 2).** 42 m ESE. *See:* 8 jars,
+a data rail flashing 4 bytes a beat each (01000100, 01010101, 01000101,
+01000111, then 4 dark beats), a plaque **45**, a write lever (left) and a
+clear lever. *Answer:* pull **write while the rail shows the 2nd byte
+(01010101)**: the next beat's byte, **01000101**, is stored. Gems 4.
+
+**29. Addresses (sector 27, Ring 4 slice 3).** 48 m SSE (63 m east of the
+Gate). *See:* a memory wall of 8 rows, a 3 lever dial (4, 2, 1), glass
+rods from Light Jars. *Answer:* address **110** (left two up). Gems 4.
+
+**30. Instructions (sector 28, Ring 4 slice 4).** 48 m SSW. *See:* a roll
+of 6 lines (opcodes punched LOAD, ADD, ADD, JUMP, ADD 8, ADD), a pixel
+board, a target board carving the path 1 on 9, 2 on 8, 3 on 4, 4 on 5,
+a demo plinth. Run 16: **the drums turn sideways** (upright axles) with
+4.8 cm digits; a right click turns one back. *Answer:* **LOAD 9, ADD F,
+ADD C, JUMP 5, (ADD 8), ADD 1**. Clicks: line 0 nine, line 1 one right
+click, line 2 four right clicks, line 3 five, line 5 one. Gems 4.
+
+**31. Loops (sector 30, Ring 4 slice 6).** 88 m due west (63 m SW of the
+Gate). *Answer:* **LOAD 0, ADD 5, ADD F, JUMP 1** (line 1 five clicks,
+line 2 one right click, line 3 one click). A bead of light then runs
+round its ring of mirrors. Gems 4.
+
+**32. Choices (sector 31, Ring 4 slice 7).** 48 m NNW (63 m west of the
+Gate). *See:* a 5 line roll (line 0 LOAD F), step wheels with 4 faces
+(1 right, 4 down, C up, F left), hornets on the board, the nest on cell
+0. *Answer:* **ADD C** (2 clicks), **ADD F** (1 right click), **jump if
+zero to 5** (5 clicks), **JUMP 1** (1 click). The iron shutter lifts.
+**Gem 5.**
+
+**33. The Broken Program (sector 8, Ring 1 slice 8).** 151 m NW (it
+stands 10° round Ring 1 toward slice 7, its pad with it). *See:* a 10
+line roll drawing a broken E, the target board carving an E. *Answer:*
+click **line 2's number** (it opens), click its **opcode wheel once**
+(3 → 4). **Gem 6.**
+
+**34. Ring Lock E (sector 32, Ring 4 slice 8).** 135 m ESE (63 m NW of
+the Gate, 4 m south west of its sector's middle). Its bands,
+**01000101**, appear 94 to 106 m up (Run 16: the column's look now holds
+to 108 m, so they sit on it). *Answer:* **E** (4 on, or 22 back). **Gem
+7.** The branch runs into a brass ring round the Gate column.
+
+### The Gate (sector 33): the finale
+
+**35. The gem cradle.** At the Pulley (115 m SSE of Ring Lock E), on a
+stone pedestal 2.6 m to the frame's left as you face it from the Gate.
+Press E, then **click the cradle 7 times** (one gem each: the count
+drops, a socket glows, the crown mirror rides a notch behind the frame;
+the 7th takes it over the top beam). Gems 0 (all set).
+
+**36. The processor.** At the Gate's foot on the south east side (58 m
+north of the Pulley; 10 m ESE of the Gate's middle). Walk into its
+hologram. *See:* a 5 line roll (LOAD, FLASH, jump if zero, ADD, JUMP),
+a memory wall of 16 letters (0 E, 1 I, 2 D, 3 R, 4 L, 5 A, 6 W, 7 N, 8 O,
+9 S, A T, B H, C V, D G, E K, F U), a flash register. *Answer:* **LOAD 4**
+(4 clicks), **jump if zero to 5** (5 clicks or 1 right click), **ADD 4**
+(4 clicks), **JUMP 1** (1 click). It completes the beat its run ends.
+
+**37. The word goes up.** A warm beam leaves the column toward the
+Pulley at 4.52 m, a beat a bit; off the crown mirror it climbs to the
+black cube at the top of the dome. The cube stops, opens like petals; a
+jar sinks (26 s) to the sand beside the landing spot (7 m SSW of the
+Gate's middle). **Click the jar**: the note reads **"you won ♥"**.
+
+**38. The final shot.** Back out of the note (Esc, E or a step): the
+camera rises to the top of the dome and looks straight down: the floor
+reads LOVE. It holds 8 s and comes back (walking or Esc skips it).
+
+---
+
+## 4. The power ups (optional)
+
+**The Run Stone** (needs First Words open): a carved slab at the front
+right edge of First Words' pad (about 4 m from its middle),
+with a brass strip punched with 4 bytes (**T U R N**, 8 holes across,
+high bit on top) and 3 carved dots, and a round brass plate on the sand
+in front. *Answer:* stand on the plate (its rim lights) and **turn round
+3 full times the same way within 20 s** (the mouse, swept steadily; each
+whole turn lights one of the plate's 3 lamps). Turning back, stepping off
+or taking too long starts the count again. *Done:* the strip's holes
+glow, a chime; **Shift now runs** (9 m/s). Its Codex entry appears.
+
+**The Wing Stone** (needs The Vault open): a carved slab at the left
+edge of The Vault's pad, carved **x+0011=1010**, then **x=** and a row of
+4 small stones. *Answer:* light stones **2, 3 and 4** (0111). *Done:*
+wings of light unfold from the slab, a chime; **Fly** unlocks: Space
+jumps; hold to rise to 14 m and glide; let go to settle. On the M map,
+**click any sector you have opened to fly there** (a smooth arc; locked
+ones do nothing). Its Codex entry appears.
+
+## 5. The Workbench
+
+At the Gate, on the landing spot's left as you face north (about 9 m
+west south west of it, 10 m SW of the Gate's middle), present from the
+start. A long
+brass and stone table: three upright stone panels on it and a program
+roll on its own legs behind its right end, with a little pixel board on
+a stand. Look at it, press E. Each tool is a **covered brass plate**
+until its lesson is solved:
+
+- **The byte register** (the Switchboard): 8 levers; above them 8 lamps
+  (binary), then three windows: **hex** (two digits), **its capital
+  letter** (First Words; blank if the byte is no capital, e.g. 01000001
+  shows A) and **signed** (The Dark Ring; 11111010 shows −6).
+- **The gate bench** (Doors: AND, OR, NOT on A; One Crystal: NAND;
+  Truth Stones: XOR, NOR, XNOR): A and B levers with lamps, a crystal you
+  click to change its kind (right click: back), its truth table as 4 lit
+  squares (A B = 00, 01, 10, 11; two small dots under each say which),
+  and the output lamp after =.
+- **The 4 bit adder** (The Abacus): two rows of 4 levers, + between
+  them, = and 5 lamps for the sum (the carry on the left).
+- **The program roll** (Instructions: LOAD, ADD, JUMP; Choices: jump if
+  zero; the Gate solved: FLASH): 8 lines, each an opcode wheel (1 to 5)
+  and a number wheel (0 to F). It runs a line a beat on the pixel board;
+  FLASH lights the 8 lamps on the table in front of the roll with the
+  byte at memory address A (the Gate's memory wall: try LOAD 4, FLASH,
+  ADD 4, FLASH, ADD 4, FLASH, LOAD 0, FLASH: L, O, V, E).
+
+Everything you set is saved.
+
+## 6. The Codex and the cheat sheet
+
+Press **C** (or the M map's "the Codex (C)" button). A brass bound book:
+tabs for Act 1 to 5 and the Gate; each solved lesson shows its name, its
+real name (e.g. "a half adder"), its Codex line and a small drawing (a
+truth table, the 8 4 2 1 weights, the opcodes, a ring's byte as lamps);
+an unsolved one shows **???** in its place. The foot shows the page, the
+entries earned and the gems. **"make a cheat sheet"** opens a one page
+sheet (three columns) with every entry earned and the reference tables
+earned (place values, hex 0 to F, ASCII capitals, the gate tables, two's
+complement, the opcodes, the rings in binary once their bands have
+shown). **"print or save as PDF"** opens Brave's print dialog: choose
+"Save as PDF"; it should fit one A4 or US Letter page. "back to the
+Codex" or Esc returns.
+
+---
+
+## 7. Quick testing with the dev panel
+
+Only on the plain address (not `?play`), top left. Clicking either map
+drops you on that exact spot, facing north (with Fly, a full map click
+on an opened sector flies there instead; on a locked one it still
+jumps).
+
+| Button | What it leaves |
+| --- | --- |
+| reset progress | a fresh game (only the Switchboard new) |
+| solve this sector | the sector you stand in solved with its real answer (Act 2 on: its mirror turns and the branch reaches on); at the Gate it solves the processor; at the Pulley, once the cradle shows, it sets every gem; **within 6 m of the Run Stone or the Wing Stone it does that stone** (Run or Fly unlocks) |
+| unlock everything | every locked sector opened (none solved) |
+| skip to the laser | Act 1 solved up to the laser firing (A at 11, B and C on their arrows): aim it yourself |
+| skip to Act 2 | Act 1 solved and the loop locked (1 gem): the prism rises and the branch fires at Honeycomb |
+| skip to Act 3 end | everything through Mirror Rails solved (2 gems): the branch at The Multiplier |
+| skip to Act 4 | everything through Ring Lock O (3 gems): the branch at Doors |
+| skip to Act 4 end | everything through Full Adder (3 gems): the branch at The Cipher |
+| skip to Act 5 | everything through Addresses (4 gems): the branch at Instructions |
+| skip to the Gate | everything through Ring Lock E (7 gems): the branch in the Gate's receiver, the processor's hologram up, the cradle at the Pulley |
+| **unlock power ups** (Run 16) | Run and Fly unlocked (both stones done, their Codex entries) |
+| replay the finale | the cradle full, the processor solved, the cube shut: the word goes up again, the jar sinks, the note plays the final shot again |
+| fire the laser | the laser on or off whatever the progress says |
+| aim the mirrors | A, B and C set to the loop's answers (or back to the first puzzles') |
+
+The skips don't unlock the power ups or touch the Workbench (it follows
+the lessons solved).
+
+---
+
+## 8. The checklist (what to look for)
+
+Tick each line, or note what is wrong (section 9). Grouped by place.
+
+### Everywhere
+
+- [ ] The game holds 60 fps evenly on the MacBook Pro (F shows the meter; it may step its quality down once or twice; note if it reaches "30 fps").
+- [ ] Brass, stone and the HDR's reflections are neither too dark nor too bright (Run 9).
+- [ ] Steam reads as vapour, not glow (Run 9).
+- [ ] Carved letters and digits everywhere look smooth and rounded with a slight bevel, never boxy (Run 16; Run 10's worry).
+- [ ] The branch at 2.9 m: you can find it coming in over your head from behind at each machine (Run 10).
+- [ ] When the branch lands on a new receiver, its rim pulses gold until you look at it, and a faint gold glow runs along the sand under the last leg for about 6 s (Run 16).
+- [ ] A far branch leg's red glow on the sand never visibly pops in as you walk (Run 11).
+- [ ] Speed near the biggest machines (the processor, the Workbench, The Broken Program, The Cipher: 60k to 90k vertices) on the Intel UHD 630 (Runs 10 to 16).
+- [ ] Ambient life (wisps, bubbles, motes) wakes as you come near a sector, not suddenly (Run 9).
+- [ ] Puzzles complete the moment they are right, even while you are just trying things (Run 8: by design).
+
+### The Gate and the landing spot
+
+- [ ] The column's look holds all the way up past the top bands (to about 108 m), and the O, V and E bands sit on it, not floating (Run 16; Run 11's worry).
+- [ ] The rocks, grass and ruins round the Gate leave the view north, the processor, the jar and the Workbench clear (Runs 15, 16).
+- [ ] At the landing spot the laser passes about 22 cm over your eyes on its way to A (Run 9).
+- [ ] The processor 9.6 m out from the column, its low glass rods running to the collar at the column's foot, looks built round the column (Run 15).
+- [ ] The Workbench: on your left as you land, readable in its close view; every tool shows as a covered brass plate until its lesson, then appears; the roll's cover is a lid standing 16 cm proud of it (Run 16).
+- [ ] The frame rate at the landing spot with the Workbench in view (88k vertices, one more draw) (Run 16).
+- [ ] The Workbench's readouts: hex, letter (blank when no capital) and signed match the levers; the gate bench's 4 squares match the crystal; the adder's lamps add right; the roll runs on the little board and FLASH lights the lamps (Run 16).
+
+### Act 1
+
+- [ ] The Switchboard's orb colors read clearly; its close view frames the levers (Run 8).
+- [ ] The prism (now 7.5 m from the panel) no longer crowds the Switchboard's view (Run 10's worry; Run 16 moved it).
+- [ ] The Pulley's plaque 11 (it hangs beside the frame), the cube riding, the chain, the gauge (Runs 8, 9).
+- [ ] B's and C's sand arrows are easy to read (Run 9).
+- [ ] The loop's 9 s red hold and lock feel right; the locked loop stays locked (Run 8).
+
+### Act 2
+
+- [ ] Honeycomb's hex cells' lamps are big enough (Run 10).
+- [ ] The hex crystal: the branch goes a little into the glass before it turns (Run 10).
+- [ ] First Words' typewriter keys are easy to click (Runs 10, 12).
+- [ ] The Gate's L bands read from Ring Lock L, 197 m away (Run 10).
+- [ ] The Liar's shutters slide (its mirror never turns: by design) (Run 10).
+
+### Act 3
+
+- [ ] The Vault's close view (5.4 m back): the lectern levers are easy enough to click; its equations (9 cm) read (Runs 11, 16).
+- [ ] Take Away's plaque (two lines, now 9 cm digits) reads (Runs 11, 16).
+- [ ] The Dark Ring's flipping shutters look right (a flourish) (Run 11).
+- [ ] Overflow's wheels rolling 9 a second feel right (Run 11).
+- [ ] The Multiplier lights its carry lamps only when a row drops in (Run 11).
+- [ ] Sector 9's ambient life centers on the loop's line, not on Take Away (Run 11).
+
+### Act 4
+
+- [ ] One Crystal's feed mirrors and the Full Adder's carry crystals are easy to click (Run 12).
+- [ ] One Crystal's rods crossing over other crystals reads OK (Run 12).
+- [ ] Doors' two lamp rows (0.56 m up) are readable from its close view (Run 12).
+- [ ] The glass cases (brass edges, no panes) look right (Run 12).
+- [ ] Truth Stones gives no "this cradle is right" lamp (by design): fair? (Run 12)
+- [ ] The Half Adder's and Full Adder's sum plaques (now 9 cm) read (Run 16).
+- [ ] The Cipher's relay mirror on the open sand looks deliberate (Run 13).
+
+### Act 5
+
+- [ ] The Clock's beat looks in step with the Gate column's pulse (Run 13).
+- [ ] Light Jars' bead runs round the outside of each jar (Run 13).
+- [ ] A Light Jars write lands on the right byte even if you walk off straight after the pull (Run 13, fixed in Run 14: check).
+- [ ] Addresses' 8 glass rods over the sand from Light Jars show (within 70 m) (Run 13).
+- [ ] The program wheels: upright drums turning sideways with 4.8 cm digits read well in every program machine's close view (Run 16; Run 14's worry: 3 cm digits).
+- [ ] The target boards' step digits (now 9 cm in 12 cm cells) read (Run 16).
+- [ ] The bot standing out of the board's face like a magnet piece looks OK (Run 14).
+- [ ] A sting reddens the machine for 2 beats and buzzes (in the close view) (Run 14).
+- [ ] A right program completes and chimes even if you walk away (Run 14: by design).
+- [ ] Choices' frame (4.75 m) and its lifted shutter (Run 14).
+- [ ] Ring Lock E's mirror, struck at a grazing 4.5°, doesn't look edge-on and wrong (Run 14).
+- [ ] The Broken Program's moved pad looks natural (Run 14).
+
+### The finale
+
+- [ ] The cradle's 7 clicks, the crown riding up and over the top beam; the crown's chain's lower end doesn't look ragged (Run 15).
+- [ ] The finale beam at 4.52 m, only 0.4 m over the Pulley's work lamp rod (Run 15).
+- [ ] The red spot on the top beam before the crown is up (Run 15).
+- [ ] The cube's petals at the edge of the final shot's view (Run 15).
+- [ ] LOVE reads clearly from the top of the dome in the final shot (Run 15).
+- [ ] The jar's note "you won ♥" reads (Run 15).
+
+### The power ups, the Codex, the sheet
+
+- [ ] The Run Stone's strip reads as TURN to someone who knows ASCII; its plate lamps light one a turn; 3 turns unlock Run; Shift then runs (Run 16).
+- [ ] The Wing Stone's wings unfold; Space jumps, holding rises to 14 m, you glide and settle; you can't fly through the column or a machine (Run 16).
+- [ ] With Fly, an M map click on an opened sector flies you there in a smooth arc and lands you by its machine; a locked one does nothing (Run 16).
+- [ ] Flying near a machine: its walk-round circle reaches up at every height (so you never pass through it), which may feel like an invisible wall in the air (Run 16).
+- [ ] The Run Stone's turn is read from where you look (the mouse), so turn with the mouse while standing on the plate (Run 16).
+- [ ] The Codex: the book's look (old paper, brass corners, Caveat title, serif text), the "???" entries, the drawings, the page count and gems; C and Esc close it; walking stops while it is open (Run 16).
+- [ ] The cheat sheet: fits one page in Brave's print preview on both A4 and Letter; "Save as PDF" gives one page (Run 16).
+
+## 9. Reporting a problem to me
+
+For each problem, note:
+
+1. **Where**: the sector (its name or number from the map), or "the Gate",
+   and roughly where in it (which side of the machine).
+2. **What you did** just before (the clicks, or "walked in from the
+   north").
+3. **What you saw**, and what you expected.
+4. **A screenshot**: Cmd+Shift+4 (it lands on the Desktop as "Screenshot
+   …"); tell me its file name. With the frame meter on (F), the
+   screenshot also shows the frame rate.
+5. If it was slow: press F (and try `?perf` added to the address, e.g.
+   http://localhost:4173/?play&perf) and copy the meter's lines.
+6. Whether it was `?play` or the dev address, and whether you used a skip
+   button first.

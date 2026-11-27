@@ -451,17 +451,19 @@ export function lineLamp(parts, ch, bit, x, y, z, r) {
   parts.push(...showIf([tag(new SphereGeometry(r, 8, 6).scale(1, 1, 0.6).translate(x, y, z), PART.lit)], ch, 2, bit))
   parts.push(tag(new TorusGeometry(r * 1.2, r * 0.22, 4, 12).translate(x, y, z + 0.004), PART.polished))
 }
-// A drum on its axle (along x) at (x, y, z) with `faces` sides; labels:
-// [[text, slot], ...] carved on its faces (slot k is turned k / faces of
-// the way round: the drum turned by that much shows it to you). Returns its geometries.
+// A drum on its upright axle (along y: Run 16, so a digit can be 4.5 cm
+// tall on a 16 sided drum: each digit runs along the axle, and the drums
+// turn sideways) at (x, y, z) with `faces` sides; labels: [[text, slot,
+// dy, h, rotZ, dx], ...] carved on its faces (slot k is turned k / faces
+// of the way round: the drum turned by that much shows it to you). Returns its geometries.
 function drumGeo(x, y, z, faces, labels, R = PG().wheel.radius) {
   const W = PG().wheel
   const half = Math.PI / faces
-  const g = [tag(new CylinderGeometry(R, R, W.length, faces, 1, false, -half).rotateZ(Math.PI / 2).translate(x, y, z), PART.patina)]
-  for (const sx of [-1, 1]) g.push(tag(new CylinderGeometry(R * 1.07, R * 1.07, 0.008, faces, 1, false, -half).rotateZ(Math.PI / 2).translate(x + sx * (W.length / 2 + 0.004), y, z), PART.polished))
+  const g = [tag(new CylinderGeometry(R, R, W.length, faces, 1, false, -half).translate(x, y, z), PART.patina)]
+  for (const sy of [-1, 1]) g.push(tag(new CylinderGeometry(R * 1.07, R * 1.07, 0.008, faces, 1, false, -half).translate(x, y + sy * (W.length / 2 + 0.004), z), PART.polished))
   const flat = R * Math.cos(half)
-  for (const [text, slot, dy = 0, h = W.digit, rotZ = 0] of labels) {
-    for (const s of carveText(text, h, h * 0.17, PART.engrave, 0.006)) g.push(s.rotateZ(rotZ).translate(0, dy, flat + 0.002).rotateX((-slot * TAU) / faces).translate(x, y, z))
+  for (const [text, slot, dy = 0, h = W.digit, rotZ = 0, dx = 0] of labels) {
+    for (const s of carveText(text, h, h * 0.16, PART.engrave, 0.006)) g.push(s.rotateZ(rotZ).translate(dx, dy, flat + 0.002).rotateY((-slot * TAU) / faces).translate(x, y, z))
   }
   return g
 }
@@ -470,30 +472,31 @@ const HEXES = '0123456789ABCDEF'
 // digits it can show are carved (`digits`: a jump's wheel 0 to the end stop, an opcode wheel 1 to 4).
 function hexWheel(parts, piece, x, y, z, digits = null) {
   const list = digits ?? [...HEXES].map((_, i) => i)
-  parts.push(...asPiece(drumGeo(x, y, z, 16, list.map((d) => [HEXES[d], d])), piece, { pivot: [x, y, z], turn: [1, 0, 0] }))
+  parts.push(...asPiece(drumGeo(x, y, z, 16, list.map((d) => [HEXES[d], d])), piece, { pivot: [x, y, z], turn: [0, 1, 0] }))
 }
-// A punched wheel (still): it shows `digit` (its neighbors above and below it), a brass pin through its cheek.
+// A punched wheel (still): it shows `digit` (its neighbors either side of it), a brass pin through its top.
 function punchedWheel(parts, digit, x, y, z) {
   parts.push(...drumGeo(x, y, z, 16, [-2, -1, 0, 1, 2].map((k) => [HEXES[(digit + k + 16) & 15], k])))
   wheelPin(parts, x, y, z)
 }
 function wheelPin(parts, x, y, z, ch = -1, bit = 0) {
   const W = PG().wheel
-  const px = x + W.length / 2 + 0.016
+  const py = y + W.length / 2 + 0.016
   const pz = z + W.radius * 0.55
-  const g = [rod(V3(px, y - W.radius * 0.85, pz), V3(px, y + W.radius * 0.85, pz), 0.007, PART.polished, 8), ball(0.013, px, y + W.radius * 0.85, pz, PART.brass, 8)]
+  const g = [rod(V3(x - W.radius * 0.85, py, pz), V3(x + W.radius * 0.85, py, pz), 0.007, PART.polished, 8), ball(0.013, x + W.radius * 0.85, py, pz, PART.brass, 8)]
   parts.push(...(ch >= 0 ? showIf(g, ch, 1, bit) : g))
 }
-// A step wheel (Choices): 4 faces, 1, 4, C, F, with a carved arrow under each (right, down, up, left).
+// A step wheel (Choices): 4 faces, 1, 4, C, F, with a carved arrow beside each (right, down, up, left).
 const STEP_FACES = [['1', 0], ['4', -Math.PI / 2], ['C', Math.PI / 2], ['F', Math.PI]]
 function stepWheel(parts, piece, x, y, z) {
   const R = config.choices.stepWheel
+  const W = PG().wheel
   const labels = []
   STEP_FACES.forEach(([d, rot], k) => {
-    labels.push([d, k, 0.026, 0.034])
-    labels.push(['>', k, -0.026, 0.03, rot])
+    labels.push([d, k, 0, W.digit, 0, -0.03])
+    labels.push(['>', k, 0, 0.03, rot, 0.035])
   })
-  parts.push(...asPiece(drumGeo(x, y, z, 4, labels, R), piece, { pivot: [x, y, z], turn: [1, 0, 0] }))
+  parts.push(...asPiece(drumGeo(x, y, z, 4, labels, R), piece, { pivot: [x, y, z], turn: [0, 1, 0] }))
 }
 
 // THE ROLL. lines: [{ op: { piece, value, step }, arg: { ... } }, ...] (a
@@ -545,7 +548,7 @@ export function programRoll(parts, lay, lines, opt = {}) {
     for (const field of ['op', 'arg']) {
       const w = lines[i][field]
       const wx = R.rowX(field)
-      parts.push(box(W.length + 0.03, 2 * W.radius + 0.02, 0.01, wx, y, z + 0.001, PART.slot))
+      parts.push(box(2 * W.radius + 0.03, W.length + 0.03, 0.01, wx, y, z + 0.001, PART.slot))
       if (w.piece < 0) punchedWheel(parts, w.value, wx, y, R.wz)
       else if (w.step) stepWheel(parts, w.piece, wx, y, R.wz)
       else {
@@ -593,7 +596,7 @@ const onBoard = (list, B, tilt) => {
 }
 // THE PIXEL BOARD. B: { x, y, z } its middle; cell; sel: { lit, reg } (reg −1: no register);
 // bot: its piece; opt: { hornets: [{ piece, cell }], nest, botSize, stand }.
-function pixelBoard(parts, B, cell, sel, bot, opt = {}) {
+export function pixelBoard(parts, B, cell, sel, bot, opt = {}) {
   const t = PG().tilt
   const s = cell / PG().cell // (a demo board is smaller)
   const half = 2 * cell + 0.05 * s
@@ -664,7 +667,7 @@ function targetBoard(parts, T, labels = {}, filled = [], arrow = null) {
     parts.push(box(0.005, 4 * c, 0.006, T.x + o, T.y, f + 0.003, PART.carve), box(4 * c, 0.005, 0.006, T.x, T.y + o, f + 0.003, PART.carve))
   }
   for (const cell of filled) parts.push(box(c * 0.78, c * 0.78, 0.006, T.x + cellU(cell) * c, T.y + cellV(cell) * c, f + 0.004, PART.engrave))
-  for (const [cell, text] of Object.entries(labels)) parts.push(...at(carveText(text, c * 0.5, c * 0.075), T.x + cellU(+cell) * c, T.y + cellV(+cell) * c, f + 0.004))
+  for (const [cell, text] of Object.entries(labels)) parts.push(...at(carveText(text, c * PG().targetDigit, c * PG().targetDigit * 0.16), T.x + cellU(+cell) * c, T.y + cellV(+cell) * c, f + 0.004)) // (Run 16: 9 cm, were 4.3)
   if (arrow) {
     const [a, b] = arrow
     const ay = T.y + cellV(a) * c + c * 0.36

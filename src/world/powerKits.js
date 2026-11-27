@@ -4,7 +4,12 @@ import { clack } from '../engine/sound.js'
 import { live } from '../engine/live.js'
 import { setPower, unlockFly, unlockRun } from '../progress/progress.js'
 import { updateProgress } from '../progress/store.js'
-import { runStoneLayout, wingStoneLayout } from '../levels/powerLayout.js'
+import { runStoneLayout, wingStoneLayout, workbenchLayout } from '../levels/powerLayout.js'
+import * as Wb from '../levels/workbench.js'
+import { setBench } from '../progress/progress.js'
+import { getProgress } from '../progress/store.js'
+import { buildWorkbench } from './workbenchParts.js'
+import { driven, gearAt, needle } from './motion.js'
 import * as Rs from '../levels/runStone.js'
 import * as Ws from '../levels/wingStone.js'
 import { newPieces, newSelects } from '../levels/pieces.js'
@@ -62,10 +67,10 @@ function runStone() {
   k.tick = () => {
     const c = k.check
     if (c.done || !k.on || live.flight || live.alt > 0.05) return
-    c.x = live.x
-    c.z = live.z
-    c.yaw = live.yaw
-    c.dt = k.t[1]
+    c.v[Rs.X] = live.x
+    c.v[Rs.Z] = live.z
+    c.v[Rs.YAW] = live.yaw
+    c.v[Rs.DT] = k.t[1]
     if (Rs.stepTurnCheck(c)) k.pending = 'match'
   }
   k.poll = () => {
@@ -121,9 +126,77 @@ function wingStone() {
   return k
 }
 
+// THE WORKBENCH (at the Gate, present from the start): its tools appear as their lessons are solved
+function workbench() {
+  const lay = workbenchLayout()
+  const B = config.workbench
+  const k = { key: 'workbench', owner: 'workbench', lay, origin: lay.center, hint: 'click a lever, the crystal or a wheel (right click: back)', lit: [config.act5.lit, config.act5.litGlow], height: B.panel.top + 0.2, backs: true }
+  k.geo = buildWorkbench(lay)
+  const H = B.hit
+  const L = B.leverGap
+  const P = Wb.PICK
+  k.picks = []
+  lay.register.levers.forEach((lv, i) => k.picks.push(pick(P.register + i, Wb.PIECES_OF.register + i, L, 0.3, 0.3, lv.lx, lv.ly, lv.lz + 0.12)))
+  lay.gates.levers.forEach((lv, j) => k.picks.push(pick(P.a + j, Wb.PIECES_OF.a + j, Math.max(L, 0.14), 0.3, 0.3, lv.lx, lv.ly, lv.lz + 0.12)))
+  const C = lay.gates.crystal
+  k.picks.push(pick(P.socket, Wb.PIECES_OF.crystal, 0.16, 0.26, 0.16, C.lx, C.ly, C.lz))
+  ;[...lay.adder.a, ...lay.adder.b].forEach((lv, i) => k.picks.push(pick(P.addA + i, Wb.PIECES_OF.adder + i, L, 0.19, 0.26, lv.lx, lv.ly, lv.lz + 0.1)))
+  lay.wheels.forEach((w, i) => k.picks.push(pick(P.wheels + i, Wb.PIECES_OF.wheels + i, H, H, H, w.lx, w.ly, w.lz)))
+  const T = B.table
+  k.aim = aimBox(T.width + 0.6, B.panel.top + 0.4, T.depth + 0.9, 0.3, (B.panel.top + 0.4) / 2, -0.2)
+  k.pose = poseOf(lay, B.view)
+  k.near = lay.center
+  k.motion = (m) => {
+    gearAt(m, 0, 7)
+    driven(m, 1, 0, -1 / 0.78)
+    needle(m, 2, 0)
+  }
+  k.shows = () => true
+  k.solid = () => true
+  k.start = (p) => {
+    k.look = Wb.createBenchLook()
+    k.piece = k.look.piece
+    k.sel = k.look.sel
+    k.tools = Wb.toolsOf(p)
+    k.bench = p.bench
+    Wb.setBenchLook(k.look, p.bench, k.tools)
+  }
+  k.sync = (p) => {
+    const tools = Wb.toolsOf(p)
+    if (tools !== k.tools) {
+      k.tools = tools
+      k.look.tools = tools
+    }
+    if (p.bench !== k.bench && JSON.stringify(p.bench) !== JSON.stringify(k.bench)) {
+      k.bench = p.bench
+      Wb.setBenchLook(k.look, p.bench, k.tools)
+    }
+  }
+  k.click = (i, now, dir = 1) => {
+    const next = Wb.clickBench(k.bench, k.tools, i, dir)
+    if (!next) return ''
+    k.look.now = now
+    Wb.changeBenchLook(k.look, next, dir)
+    k.bench = next
+    clack(config.switchboard.levers.clackVolume * 0.5, config.switchboard.levers.flipSeconds)
+    updateProgress((q) => setBench(q, next), true)
+    k.bench = getProgress().bench
+    return 'move'
+  }
+  k.solve = () => {}
+  k.frame = (now, dt, m) => {
+    const L2 = k.look
+    L2.now = now
+    L2.dt = dt
+    Wb.stepBenchLook(L2)
+    m.target[2] = L2.reg / 255
+  }
+  return k
+}
+
 const noted = (make) => () => {
   const k = make()
   k.note = 'world: power ups' // (?perf: its frame time)
   return k
 }
-export const POWER_KITS = { runStone: noted(runStone), wingStone: noted(wingStone) }
+export const POWER_KITS = { runStone: noted(runStone), wingStone: noted(wingStone), workbench: noted(workbench) }

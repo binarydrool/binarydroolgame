@@ -590,7 +590,7 @@ export function buildHalfAdder(lay, openAngle) {
     const a = k >> 1
     const b = k & 1
     const y = Tb.y + (1.5 - k) * 0.19
-    parts.push(...at(carveText(`${a}+${b}=`, 0.07, 0.012), Tb.x - 0.17, y, tz + 0.02))
+    parts.push(...at(carveText(`${a}+${b}=`, Tb.text, Tb.text * 0.17), Tb.x - 0.17, y, tz + 0.02)) // (Run 16: 9 cm, were 7)
     const s = a + b
     fixedLamp(parts, (s >> 1) === 1, Tb.x + 0.08, y, tz + 0.02, 0.028)
     fixedLamp(parts, (s & 1) === 1, Tb.x + 0.15, y, tz + 0.02, 0.028)
@@ -689,13 +689,13 @@ export function buildFullAdder(lay, openAngle) {
     const y = F.plaqueY
     stoneBase(parts, x, z, 0.82, 0.4, 0.14)
     parts.push(box(0.6, y - 0.14, 0.28, x, 0.14 + (y - 0.14) / 2, z, PART.stone))
-    const g = [box(0.8, 0.26, 0.05, x, y, z, PART.stone)]
+    const g = [box(F.plaqueWidth, 0.26, 0.05, x, y, z, PART.stone)]
     const [a, b] = SUMS[n]
     const bits = (v) => v.toString(2).padStart(4, '0')
-    g.push(...at(carveText(`${bits(a)}+${bits(b)}=`, 0.065, 0.011), x - 0.02, y, z + 0.03))
+    g.push(...at(carveText(`${bits(a)}+${bits(b)}=`, F.plaqueText, F.plaqueText * 0.17), x - 0.02, y, z + 0.03)) // (Run 16: 9 cm, were 6.5)
     for (const q of g) q.translate(-x, -y, -z).rotateX(-0.5).translate(x, y, z)
     parts.push(...g)
-    plaqueFrame(parts, x, y + 0.165, z - 0.07, 0.8, 0.05, 0.02)
+    plaqueFrame(parts, x, y + 0.165, z - 0.07, F.plaqueWidth, 0.05, 0.02)
     pointerLamp(parts, 4, n, x - 0.34, y + 0.165, z - 0.04, 0.02)
     bitLamp(parts, 7, n, x + 0.34, y + 0.165, z - 0.04, 0.026)
   })

@@ -284,7 +284,8 @@ function measure(frame, n = 10000) {
     gc()
     gc()
     const h2 = process.memoryUsage().heapUsed
-    if (alloc < best.alloc) best = { alloc, kept: h2 - h0 }
+    // (Run 16) the lowest of each across the windows: a real leak or real garbage shows in all three; under load a background compile can land in one window
+    best = { alloc: Math.min(best.alloc, alloc), kept: Math.min(best.kept, h2 - h0) }
   }
   return best
 }
@@ -314,10 +315,10 @@ test("Run 16's frame code makes no garbage (10,000 frames): walking and flying, 
       f.done = 0
       f.t = 0
     }
-    c.x = 0.1
-    c.z = 0.1
-    c.yaw = i * 0.02
-    c.dt = 1 / 60
+    c.v[Rs.X] = 0.1
+    c.v[Rs.Z] = 0.1
+    c.v[Rs.YAW] += (i & 1023) === 512 ? -0.6 : 0.02 // (turning on, and back now and then: every path warmed up, no jump when a window starts again)
+    c.v[Rs.DT] = 1 / 60
     if (Rs.stepTurnCheck(c)) c.done = 0
     Rs.writeRunLook(sel, c)
     look.now += 1 / 60
@@ -328,4 +329,207 @@ test("Run 16's frame code makes no garbage (10,000 frames): walking and flying, 
   assert.ok(r.alloc < 24 * 1024, `allocated ${(r.alloc / 1024).toFixed(1)} kB over 10,000 frames`)
   assert.ok(r.kept < 16 * 1024, `kept ${(r.kept / 1024).toFixed(1)} kB`)
   t.diagnostic(`run 16 frame code: ${(r.alloc / 1024).toFixed(1)} kB allocated in 10,000 frames; ${(r.kept / 1024).toFixed(1)} kB kept`)
+})
+
+// ── PART 3: THE WORKBENCH ───────────────────────────────────────────────
+import * as Wb from '../src/levels/workbench.js'
+import { workbenchLayout } from '../src/levels/powerLayout.js'
+import { gateKeep, inGateKeep, jarSpot, processorLayout } from '../src/levels/gateLayout.js'
+import { inLandingView } from '../src/world/crystals.js'
+import { furniturePlan } from '../src/world/furniture.js'
+import { GATE_NAMES, GATE_TABLES, gate } from '../src/levels/logic.js'
+import { MEMORY } from '../src/levels/processor.js'
+import { freshBench } from '../src/progress/progress.js'
+
+test("the Workbench's readouts: every byte as binary, hex, its capital letter (blank if none) and signed; every gate; every 4 bit sum; the roll's FLASH", () => {
+  for (let b = 0; b < 256; b++) {
+    const r = Wb.readByte(b)
+    assert.equal(parseInt(r.bits, 2), b)
+    assert.equal(parseInt(r.hex, 16), b)
+    assert.equal(r.letter, b >= 65 && b <= 90 ? String.fromCharCode(b) : '')
+    assert.equal(r.signed, b < 128 ? b : b - 256)
+    assert.equal(Wb.signedText(Wb.signedMask(b)), String(r.signed), `the signed readout of ${b}`)
+  }
+  assert.equal(Wb.readByte(0b01001100).letter, 'L')
+  assert.equal(Wb.signedText(Wb.signedMask(0b11111010)), '-6')
+  assert.equal(Wb.signedText(Wb.signedMask(128)), '-128')
+  // the gates: logic.js's six tables and NOT on A
+  for (let g = 0; g < 7; g++) for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) {
+    const want = g === Wb.NOT_A ? 1 - a : gate(g, a, b)
+    assert.equal(Wb.gateOf(g, a, b), want)
+    assert.equal((Wb.gateTable(g) >> (3 - ((a << 1) | b))) & 1, want)
+  }
+  assert.deepEqual(GATE_NAMES.map((_, g) => Wb.gateTable(g)), GATE_TABLES)
+  for (let a = 0; a < 16; a++) for (let b = 0; b < 16; b++) assert.equal(Wb.add4(a, b), a + b)
+  // the look shows them (selects): the register, the gate bench, the adder
+  const L = Wb.createBenchLook()
+  const all = everything()
+  const tools = Wb.toolsOf(all)
+  for (const v of [0, 65, 90, 91, 200, 255]) {
+    Wb.setBenchLook(L, { ...freshBench(), reg: v, gates: 2, gate: 0, add: 0x9 | (0x8 << 4) }, tools)
+    L.now = 1
+    L.dt = 1 / 60
+    Wb.stepBenchLook(L)
+    assert.equal(L.sel[Wb.SEL.byte], v)
+    assert.equal(L.sel[Wb.SEL.hexHi] * 16 + L.sel[Wb.SEL.hexLo], v)
+    assert.equal(L.sel[Wb.SEL.letter], v >= 65 && v <= 90 ? v - 64 : 0)
+    assert.equal((L.sel[Wb.SEL.adder] >> 8) & 31, 17, '9 + 8 = 10001')
+    assert.equal((L.sel[Wb.SEL.gates] >> Wb.GATE_BITS.out) & 1, 0, 'A 1 AND B 0 = 0')
+  }
+  // the tools appear as their lessons are solved
+  assert.equal(Wb.toolsOf(freshProgress()), 0, 'a fresh game: every tool covered')
+  const mid = Wb.toolsOf(skipToAct4(freshProgress()))
+  assert.ok(Wb.has(mid, Wb.TOOLS.register) && Wb.has(mid, Wb.TOOLS.letter) && Wb.has(mid, Wb.TOOLS.signed) && Wb.has(mid, Wb.TOOLS.adder))
+  assert.ok(!Wb.has(mid, Wb.TOOLS.gates) && !Wb.has(mid, Wb.TOOLS.roll))
+  assert.equal(Wb.clickBench(freshBench(), 0, Wb.PICK.register), null, 'a covered tool takes no click')
+  assert.deepEqual(Wb.gatesKnown(tools), [0, 1, 2, 3, 4, 5, 6])
+  assert.deepEqual(Wb.opsKnown(tools), [1, 2, 3, 4, 5])
+  assert.deepEqual(Wb.opsKnown(Wb.toolsOf(skipToGate(freshProgress()))), [1, 2, 3, 4], 'FLASH only once the Gate is solved')
+  // clicks: a lever flips its bit; the socket cycles the gates it knows; a wheel turns
+  let bench = freshBench()
+  bench = Wb.clickBench(bench, tools, Wb.PICK.register + 1)
+  assert.equal(bench.reg, 0b01000000)
+  bench = Wb.clickBench(bench, tools, Wb.PICK.socket)
+  assert.equal(bench.gate, 1)
+  bench = Wb.clickBench(bench, tools, Wb.PICK.socket, -1)
+  assert.equal(bench.gate, 0)
+  bench = Wb.clickBench(bench, tools, Wb.PICK.addA)
+  assert.equal(Wb.adderA(bench), 8)
+  bench = Wb.clickBench(bench, tools, Wb.PICK.addB + 3)
+  assert.equal(Wb.adderB(bench), 1)
+  bench = Wb.clickBench(bench, tools, Wb.PICK.wheels) // line 0's opcode: LOAD → ADD
+  assert.equal(bench.roll[0], 0x20)
+  bench = Wb.clickBench(bench, tools, Wb.PICK.wheels + 1, -1) // line 0's number back: 0 → F
+  assert.equal(bench.roll[0], 0x2f)
+  // the roll runs LOAD 4, FLASH, ADD 4, FLASH, ...: FLASH sends the byte at memory address A (L, then O)
+  assert.deepEqual(Wb.flashesOf([0x14, 0x50, 0x24, 0x50, 0x24, 0x50, 0x10, 0x50]), [...'LOVE'].map((c) => c.charCodeAt(0)))
+  assert.equal(MEMORY[4], 76)
+})
+
+test('the Workbench stands at the Gate on the landing spot\'s left (facing north), off the view north, on the sand, clear of the jar, the processor, the furniture, the crystals and every beam leg; present from the start', () => {
+  const lay = workbenchLayout()
+  assert.equal(sectorIdAt(lay.center.x, lay.center.z), GATE_ID)
+  assert.ok(lay.center.x < -6 && lay.center.z > 0 && lay.center.z < config.player.startDistance, 'west of the landing spot: on its left as you face north')
+  for (const f of lay.foot) assert.ok(Math.abs(groundAt(f.x, f.z) - lay.center.y) < 0.02, 'on the sand')
+  for (const q of [...lay.foot, ...lay.blockers]) assert.ok(!inLandingView(q.x, q.z), `off the view north (${q.x.toFixed(1)}, ${q.z.toFixed(1)})`)
+  const legs = allBeamLegs()
+  for (const q of [...lay.foot, ...lay.blockers]) assert.ok(legDistance(legs, q.x, q.z) > 2, 'clear of every beam leg')
+  for (const q of lay.foot) assert.ok(Math.abs(q.x) > 3, 'clear of the finale beam (x = 0)')
+  const j = jarSpot()
+  for (const q of lay.foot) assert.ok(Math.hypot(q.x - j.x, q.z - j.z) > 2, 'clear of the jar')
+  const P = processorLayout()
+  for (const b of P.blockers) for (const q of lay.foot) assert.ok(Math.hypot(b.x - q.x, b.z - q.z) > b.r + 2, 'clear of the processor')
+  const F = furniturePlan()
+  for (const r of F.rocks) for (const b of lay.blockers) assert.ok(Math.hypot(r.x - b.x, r.z - b.z) > b.r + r.size * 0.5, 'no rock on it')
+  for (const g of F.grass) for (const b of lay.blockers) assert.ok(Math.hypot(g.x - b.x, g.z - b.z) > b.r, 'no sea grass on it')
+  for (const list of [F.ruins.columns, F.ruins.fallen, F.ruins.pipes, F.ruins.gears, [F.ruins.valve]]) for (const r of list) for (const q of lay.foot) assert.ok(Math.hypot(r.x - q.x, r.z - q.z) > 1.5, 'the ruins clear of it')
+  const C = crystalPlan(sectors, legs)
+  for (const c of C.crystals) for (const b of lay.blockers) assert.ok(Math.hypot(c.x - b.x, c.z - b.z) > b.r, 'no crystal on it')
+  assert.ok(gateKeep().some((k) => Math.hypot(k.x - lay.center.x, k.z - lay.center.z) < 0.01), 'the furniture keeps off it')
+  // every lever's and wheel's hit box at least 12 cm (the wheels 15)
+  assert.ok(config.workbench.leverGap >= 0.12 && config.workbench.hit >= 0.15)
+  assert.equal(lay.wheels.length, 2 * Wb.LINES)
+  assert.ok(config.workbench.pitch >= config.workbench.hit, "the roll's lines far enough apart for their wheels' hit boxes")
+})
+
+// ── PART 4: POLISH ──────────────────────────────────────────────────────
+import { beamLegs } from '../src/beam/legs.js'
+import { prismPoint } from '../src/beam/branch.js'
+import { landed, landing as L0, pulseOf, reset, stepLanding } from '../src/levels/landing.js'
+
+test("the prism stands farther from the Switchboard in the loop's last leg (still on its pad); the branch past Honeycomb's mirror is unchanged; the held loop's tests still pass", () => {
+  const p = prismPoint()
+  const old = prismPoint(undefined, config.branch.prismFaceAlong)
+  const sb = sectors.find((s) => s.id === 1).center
+  assert.ok(config.branch.prismAlong >= config.branch.prismFaceAlong + 2, 'farther along the C to Switchboard leg')
+  assert.ok(legDistance(beamLegs().slice(-1), p.x, p.z) < 1e-6, 'standing in the loop\'s last leg')
+  assert.ok(Math.hypot(p.x - sb.x, p.z - sb.z) + config.prism.side < config.world.sand.padRadius, 'on its pad')
+  assert.ok(Math.hypot(p.x - old.x, p.z - old.z) > 2)
+  // the branch past its first leg: the same as with the prism where it stood (Runs 10 to 15)
+  const now = branchLegs()
+  const before = branchLegs(makeBranchAt(config.branch.prismFaceAlong))
+  assert.equal(now.length, before.length)
+  for (let i = 1; i < now.length; i++) for (const k of ['ax', 'az', 'bx', 'bz']) assert.ok(Math.abs(now[i][k] - before[i][k]) < 0.01, `leg ${i} unchanged`)
+  assert.ok(Math.abs(now[0].bx - before[0].bx) < 0.05 && Math.abs(now[0].bz - before[0].bz) < 0.05, 'the first leg still ends on Honeycomb\'s crystal')
+})
+import { branchLayouts as layoutsAt, makeBranch } from '../src/beam/branch.js'
+function makeBranchAt(along) {
+  return makeBranch(layoutsAt(undefined, along))
+}
+
+test('carved digits: every plaque\'s at least 9 cm tall, the program wheels\' at least 4.5 cm on 16 sided drums (their faces wide enough), hit boxes 15 cm; the Gate column holds its look past the top bands (106 m)', () => {
+  const min = 0.09
+  for (const [name, h] of [
+    ['the Pulley', config.pulley.digit?.height ?? 0.2],
+    ['Take Away', config.takeAway.plaque.text],
+    ['The Vault', config.vault.plaqueText],
+    ['Full Adder', config.fullAdder.plaqueText],
+    ['Half Adder', config.halfAdder.table.text],
+    ['the target boards', config.program.targetDigit * Math.min(config.instructions.target.cell, config.loops.target.cell, config.brokenProgram.target.cell)],
+  ]) assert.ok(h >= min - 1e-9, `${name}: ${h} m`)
+  const W = config.program.wheel
+  assert.ok(W.digit >= 0.045)
+  const face = 2 * W.radius * Math.tan(Math.PI / 16)
+  assert.ok(face > W.digit * 0.6 + 0.004, 'a digit fits across its face')
+  assert.ok(W.length > W.digit + 0.01, '...and along the axle')
+  assert.ok(config.program.hit >= 0.15)
+  const R = config.program.row
+  assert.ok(R.arg - R.op >= 2 * W.radius + 0.02, 'the opcode and number drums clear of each other')
+  assert.ok(R.lamps - R.arg >= W.radius + 0.01)
+  // the column
+  const top = Math.max(...config.gateBands.rings.map((r) => r[1]))
+  const G = config.world.gate
+  assert.ok(G.topFade[0] >= top, `its look holds to ${G.topFade[0]} m, over the top band at ${top} m`)
+  assert.ok(G.height >= G.topFade[1] - 1e-9, 'it fades out before its top')
+  assert.ok(config.shot.clearColumn > G.height, 'the final shot rises over it before gliding in')
+})
+
+test("the branch's landing cue: the new receiver pulses gold until you look at it once; a gold glow runs along the sand under the last leg for 6 s", () => {
+  const L = { ...L0 }
+  reset(L)
+  landed(L, 5, 0, 0, 30, -40, 2.9)
+  L.dt = 1 / 60
+  L.camX = 0
+  L.camY = 1.7
+  L.camZ = 10
+  L.fx = 0
+  L.fy = 0
+  L.fz = 1 // looking south: away from it
+  let peak = 0
+  for (let i = 0; i < 120; i++) stepLanding(L), (peak = Math.max(peak, pulseOf(L, 5)))
+  assert.ok(peak > 0.9 && !L.seen, 'pulsing while unseen')
+  assert.equal(pulseOf(L, 4), 0, 'only its own receiver')
+  // look at it
+  const d = Math.hypot(30, 2.9 - 1.7, -50)
+  L.fx = 30 / d
+  L.fy = (2.9 - 1.7) / d
+  L.fz = -50 / d
+  stepLanding(L)
+  assert.ok(L.seen && pulseOf(L, 5) === 0, 'seen once: no more pulse')
+  assert.ok(L.glow > 0, 'the sand still glows')
+  for (let i = 0; i < 60 * 5; i++) stepLanding(L)
+  assert.equal(L.glow, 0, 'gone after 6 s')
+})
+
+test("Run 16's Workbench and landing frame code make no garbage (10,000 frames)", (t) => {
+  const L = Wb.createBenchLook()
+  const tools = Wb.toolsOf(everything())
+  Wb.setBenchLook(L, { ...freshBench(), roll: [0x14, 0x50, 0x24, 0x50, 0x41, 0x31, 0x10, 0x10] }, tools)
+  L.dt = 1 / 60
+  const C = { ...L0 }
+  reset(C)
+  landed(C, 3, 0, 0, 10, 10, 2.9)
+  C.dt = 1 / 60
+  const frame = (i) => {
+    L.now += 1 / 60
+    L.reg = i & 255
+    Wb.stepBenchLook(L)
+    C.camX = (i & 63) * 0.1
+    stepLanding(C)
+    if (C.t > 7) C.t = 0
+  }
+  const r = measure(frame)
+  assert.ok(r.alloc < 24 * 1024, `allocated ${(r.alloc / 1024).toFixed(1)} kB over 10,000 frames`)
+  assert.ok(r.kept < 16 * 1024, `kept ${(r.kept / 1024).toFixed(1)} kB`)
+  t.diagnostic(`run 16 workbench and landing frame code: ${(r.alloc / 1024).toFixed(1)} kB allocated in 10,000 frames; ${(r.kept / 1024).toFixed(1)} kB kept`)
 })

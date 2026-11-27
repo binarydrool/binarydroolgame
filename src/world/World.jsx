@@ -143,6 +143,7 @@ function Scene({ quality, sectors, progress, veiled, compiled, onCompiled, onRea
       <FinaleScene which="processor" progress={progress} veiled={veiled} water={water} />
       <FinaleScene which="runStone" progress={progress} veiled={veiled} water={water} />
       <FinaleScene which="wingStone" progress={progress} veiled={veiled} water={water} />
+      <FinaleScene which="workbench" progress={progress} veiled={veiled} water={water} />
       <Finale progress={progress} water={water} />
       <Holograms sectors={sectors} progress={progress} near={near} veiled={veiled} water={water} />
       <Surges sectors={sectors} water={water} />

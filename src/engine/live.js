@@ -7,6 +7,7 @@ export const live = {
   yaw: 0, // radians (0 = facing north, + = turned left)
   mapOpen: false,
   codexOpen: false, // (Run 16) the Codex (or its cheat sheet) is open: walking stops, the mouse is free
+  sheetOpen: false, // (Run 16) ...its cheat sheet is open over it (Esc goes back to the Codex)
   power: { run: false, fly: false }, // (Run 16) the power ups (App.jsx copies them from the progress): Shift runs; Space flies, map flights
   flight: null, // (Run 16) a map flight under way (engine/fly.js createFlight), flown by Player.jsx
   alt: 0, // (Run 16) how high your feet are over the sand (meters: flying)
