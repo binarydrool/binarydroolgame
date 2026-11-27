@@ -2,6 +2,270 @@
 
 ---
 
+## Run 15: the Gate finale
+
+**Model:** Claude Opus 5.5 (`claude-opus-5-5`).
+
+**Read this first:** I still can't run the game (no browser allowed), so
+**none of it has been seen**. Every rule, answer, path, placement and
+clearance below is proven by Node tests, and every new shape was built in
+Node (no NaNs; its pieces and select channels fit the fixed sizes). The
+build is clean. How it looks on your screen needs your eyes.
+
+### How to play the finale (with every answer)
+
+1. **Finish Ring Lock E** (the 7th gem). The branch runs into the brass
+   ring round the Gate column, and sector 33 turns new. Two things appear:
+   - **the processor's hologram** rises at the Gate's foot, on the south
+     east side (the side facing the Pulley, to your right as you land,
+     9.6 m from the middle);
+   - **the gem cradle** shows at the Pulley (sector 29, behind you as you
+     land), on a stone pedestal 2.6 m to the left of the frame as you
+     face it from the Gate.
+2. **Set the 7 gems.** Look at the cradle and press E (or click). In the
+   close view, **click the cradle once per gem**: 7 clicks. Each one:
+   - spends a gem (the map's count drops),
+   - lights a socket with the gem's pale gold light,
+   - rides the crown mirror up one notch behind the frame.
+   The 7th takes it over the top beam to the front, where it tips up to
+   face the cube. With no gems left a click is only a dull tick.
+3. **Solve the processor.** Walk into its hologram (it turns solid), then
+   press E. In the close view you see:
+   - the roll (5 lines, opcodes punched **LOAD, FLASH, jump if zero, ADD,
+     JUMP**),
+   - the memory wall (16 rows of lamps, each address carved as 4 dots),
+   - the flash register (the bytes flashed this run).
+   Read the four bands on the column (L, O, V, E, bottom to top) and find
+   their rows: **L is row 4, O row 8, V row C, E row 0**. Set the wheels:
+   - **LOAD 4** (line 0: 4 clicks),
+   - **jump if zero to 5** (line 2: 5 clicks, or 1 right click),
+   - **ADD 4** (line 3: 4 clicks),
+   - **JUMP 1** (line 4: 1 click).
+   That is 14 50 45 24 31, the only one of 9,216 settings. It completes the
+   beat its run ends (15 beats after the last change): a chime, and its
+   Codex entry *"You just ran the whole machine: memory, a loop and a
+   choice, all in light."*
+4. **Watch.** The word now leaves the column as a warm beam, a beat a bit,
+   toward the Pulley.
+   - Without the crown up, it burns a red spot on the Pulley's top beam.
+   - With the crown up, it bounces up into the cube.
+   Once the cube has taken the whole word: a deep chord, the cube slows to
+   a stop and opens like a flower, and 7.5 s later a glass jar sinks
+   (26 s) to the sand beside the landing spot.
+5. **Read the note.** Click the jar. Its lid lifts and the note rises and
+   unrolls: **"you won ♥"**.
+6. **The final shot.** Close the note (Esc, E or a step). The camera rises
+   to the top of the dome and looks straight down: the floor reads LOVE.
+   It holds 8 s and comes back. Walking or Esc skips back early.
+
+The order of steps 2 and 3 doesn't matter. The beam waits for the crown,
+and the crown waits for the beam.
+
+### The crown mirror and its path
+
+- **A's cube stays at notch 6 for good.** The held loop never breaks.
+- **The crown mirror** is a 0.42 m mirror plate in a brass bezel. It
+  rests on two brass rails **behind the frame** (0.62 m up, 0.62 m back).
+  - Each gem rides it one notch up (0.71 m), to 4.9 m.
+  - The 7th takes it along a curved rail **over the top beam** (through
+    5.35 m) to the front.
+  - There it hangs at **4.52 m, 0.48 m in front of the top beam, tipped
+    up 37.2°**, so the beam leaves it straight for the cube's bottom
+    (tested to 0.1°).
+- **Its chain** runs from a sheave on a brass gantry over the top beam
+  (5.75 m). Its links run as it rides, and it is shown only down to the
+  crown. The sheave, the Pulley's wheel and its gears all turn with it.
+  It rides at 0.55 m/s along its 6.3 m path.
+- **Clearances (tested):** the whole path keeps **0.88 m** from the held
+  loop (at 1.92 m it passes about 0.35 m behind A's cube) and **16.6 m** from
+  the branch. The held loop, traced with the crown standing at every
+  point of its path, still comes home. With everything won it stays
+  locked, A still at notch 6.
+
+### The finale beam
+
+- It leaves the column's surface on the side facing the Pulley at
+  **4.52 m** and runs due south along x = 0 to the Pulley.
+- **It clears everything (tested):**
+  - the held loop's first leg runs 2.6 m under it;
+  - nothing but the Pulley stands within 2 m of its line;
+  - the processor is over 3 m off it;
+  - the Gate's furniture and crystals stay at least 1 m under it;
+  - every loop and branch leg is over 1.5 m away in 3D.
+- Without the crown up it strikes the **top beam's brass face**: a red
+  spot (a hot glow) and sparks from the particle pool, the sparks on 1
+  bits.
+- With the crown up its **up leg** goes to the cube's bottom, 228 m up
+  over the Gate. At the top of the bands it is 34 m from the column.
+- **The bits:** L, O, V, E, high bit first, one beat (0.75 s) a bit. A
+  1 is bright, a 0 faint, then 4 dark beats.
+- The cube takes the word only when **one whole word** has gone in with
+  the crown up, from its first bit to its last (tested).
+- It is drawn by **its own instance of the laser material** (the same
+  warmed-up shader) with 2 fixed strips. It lights nothing, so it takes
+  no light slots and no spark slot.
+
+### The cube, the jar, the note and the final shot
+
+- **The cube**: 16 m, its middle 236 m up over the Gate (the dome is
+  250 m). It is black (the slot black), with faint glowing edges and a
+  ring on each face, and it spins once in 40 s. It has its own thin fog,
+  so it shows from the Gate.
+  - It is new this run: the design always had it, but it was never drawn.
+  - Once won, it stops over 3.5 s and its 4 sides swing out 112° like
+    petals (from 3 s, over 5 s). The lid lifts and the core glows.
+  - It stays open.
+- **The jar** lands at **x −2.6, z 6.2**: on the sand, 4.8 m from the
+  landing spot, in sight as you land.
+  - Tested clear of the column, the processor, every beam (its swaying
+    fall too), the furniture and the landing spot.
+  - Bubbles rise while it sinks. It glows softly, and you walk round it.
+- **The note**: Caveat (installed: `@fontsource/caveat` 5.3.0, SIL OFL
+  1.1, added to `public/assets/LICENSES.md`).
+  - Before the warm-up, the font is loaded and the note is drawn once
+    into a texture, uploaded with the others: warm ink on old paper with
+    blotches, fibers, a fold and darker edges.
+  - The heart is drawn by hand with curves (Caveat has no ♥).
+  - Its small material is one new shader program, in the warm-up and the
+    shader check.
+  - The close view's bottom note shows only "E, Esc or a step to back
+    away", so the note's are the only words.
+- **The final shot**: it starts from where the camera is (the jar's close
+  view) and ends there, then eases back to your eyes as a close view
+  does.
+  - It rises straight up to 112 m (over the column and its bands), then
+    glides in over the middle up to **220 m**. From far out it glides in
+    from the start, in a straight line.
+  - It turns to look straight down with north at the top, and the field
+    of view widens to 92°.
+  - While it is up, the fog thins to 5%, the floor's glow brightens 7
+    times, the seams show from 460 m and the sand sheet spreads 2.6
+    times wider. All of that is uniforms and a scale: nothing compiles.
+  - **Tested from 7 starts** (the jar, the landing spot, the column's
+    edge, the disc's edge): always 4 m inside the dome, never through
+    the column, at least 8 m under the cube, back where it began. A skip
+    gets back in 1.6 s.
+  - The corner map, the dot and the notes hide while it flies.
+  - It plays once (saved). "replay the finale" plays it again.
+
+### The Run 14 fix
+
+- **A right click (or a Shift click) turns a wheel back one face.** This
+  covers every hex wheel and Choices' step wheels on the four program
+  machines, The Broken Program's open line (both wheels), and the
+  processor. The drums turn back too.
+- A close view never shows the browser's menu on a right click.
+- Machines without wheels ignore a right click. Their Shift click works
+  as a plain click.
+
+### Dev buttons (locally)
+
+- **skip to the Gate** (new): everything through Ring Lock E solved,
+  7 gems, the branch in the Gate's receiver (sector 33 new).
+- **replay the finale** (new): the cradle full, the processor solved, the
+  cube shut and spinning again. The word goes up again, the jar sinks
+  again, and closing the note plays the final shot again.
+- **solve this sector** now works in the Gate's area (it solves the
+  processor). At the Pulley, once the cradle shows, it sets every gem the
+  cradle lacks (the gems you have are spent).
+
+### Expected draw calls (scene draws; the glow and finish passes unchanged)
+
+- **At the processor:** about 15 as at a Run 14 machine, +1 for the
+  processor, +1 for its hologram until it turns solid, +1 for the finale
+  beam while it carries a bit.
+- **Looking up:** the cube, +1.
+- **At the Pulley:** +1 for the cradle (with the crown and its chain), and
+  +1 for the red spot while the beam burns the top beam.
+- **At the jar:** +1, and +1 for the note in its close view.
+- **Shaders:** one new program (the note's). The sand's and the bands'
+  shaders changed (a floor boost uniform; the flashed byte). All are
+  compiled under the black and pass the shader check.
+- **Vertex counts:**
+
+  | processor | cradle and crown | cube | jar |
+  | --- | --- | --- | --- |
+  | 82.0k | 16.2k | 3.0k | 1.8k |
+
+### Tests and sizes
+
+- `npm run build` passes with no warnings. `npm test`: **139 pass, 0 fail**
+  (Run 14: 125).
+- **New tests** (`test/run15.test.js`, 14):
+  - **The cradle and the crown:** a gem a click and the count drops, the
+    crown a notch a gem, the 7th to the front tipped to send the beam
+    into the cube, its path clear, the held loop home and locked with it
+    up, the cradle on the sand.
+  - **The processor:** FLASH and the 5th flash clearing red, the answer
+    unique of 9,216, and its place (on the sand, off the landing view
+    but for its low rods and collar, off the furniture, crystals and
+    every leg).
+  - **The finale:** the finale beam, the word as light and the cube
+    taking it only with the crown up, the jar's spot, the final shot.
+  - **The Run 14 fix:** the right click wheels.
+  - **The save:** version 9.
+  - **The heap check:** the new frame code reads **3.0 kB** over 10,000
+    frames.
+  - I found one heap leak while measuring: a number read through a
+    non-inlined call made 55 kB. It is fixed.
+- **Older tests adjusted:** Run 14's save test allows version 9.
+- **Sizes:**
+
+  | | Before (Run 14) | Part 1 commit | Part 2 commit | After |
+  | --- | --- | --- | --- | --- |
+  | first chunk (`index`) | 1,687.38 kB (gzip 489.86) | 1,726.78 kB (gzip 504.46) | 1,727.20 kB (gzip 504.66) | 1,727.81 kB (gzip 504.92) |
+  | `dist/` in all | 5.8 MB | | | 6.0 MB |
+
+  The "before" I built myself at the start of the run.
+  - `public/assets/` is unchanged at 2.9 MB.
+  - The font adds 48.8 kB (woff2) in `dist/assets/`.
+
+### Weak or unseen
+
+- **All of it is unseen.** The likeliest things to need a tweak:
+  - **The processor stands 9.6 m out, not against the column.** "Off the
+    landing spot's view north" (|x| over 6 m) can't be met right at the
+    column's foot. Its glass rods run low (0.22 m) to a brass and stone
+    collar round the column's foot, so it is still "built round the
+    column's foot", in a way.
+  - **The crown's chain** is one piece that turns toward the crown, shown
+    in 12 cm pieces. Its lower end may look ragged by a link or two. On
+    the arc over the top beam it is short.
+  - **The finale beam's height** (4.52 m) is the top beam's. That is
+    "over everything" by 2.2 m at the most, and only 0.4 m over the
+    Pulley's work lamp rod.
+  - **The cube's petals** hang 6 m under its bottom when open. The final
+    shot stays at least 8 m under the cube; whether the petals show at
+    the edge of that view is unseen.
+  - **The final shot's floor glow** comes from 7 times the sectors' usual
+    glow, with the fog thinned. Whether LOVE reads clearly from 220 m
+    needs your eyes.
+  - The rocks and sea grass round the Gate were placed again (they now
+    keep off the processor and the jar), so they sit differently.
+- **The commits were cut from work in progress.** The Part 1 commit
+  already held the first cut of the processor and the finale, wired in
+  but not yet tested. Part 2 added the processor's tests and the
+  furniture's keep-out. The end commit adds the finale's tests, the heap
+  fix and the docs.
+
+### Checks
+
+- **Committed** locally three times with the existing identity:
+  - `b2d7814`: part 1;
+  - `4284921`: part 2;
+  - then the end: the finale's tests, the heap fix, GAME_DESIGN.md,
+    CLAUDE.md and this summary.
+- **No push. No remote** (`.git/config` has no `[remote]` section). Git
+  config was not changed.
+- **No keychain or password prompts.**
+- **Internet:** only `npm install @fontsource/caveat` (with the project's
+  npm cache).
+- **Nothing outside this folder changed,** apart from throwaway check
+  scripts in my session scratchpad.
+- **Nothing left running** (no server was ever started).
+
+---
+
 ## Run 14: Instructions, Loops, Choices, The Broken Program, Ring Lock E
 
 **Model:** Claude Opus 5.5 (`claude-opus-5-5`).

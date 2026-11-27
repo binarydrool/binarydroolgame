@@ -190,6 +190,8 @@ export default function Finale({ progress, water }) {
       writeStrips(up === 1)
     }
     beam.mat.uniforms.uStrength.value = f.beam
+    // (a pixel's size 1 m away, so the beam is never thinner than a few pixels: as the laser's)
+    beam.mat.uniforms.uPixel.value = (2 * Math.tan((state.camera.fov * Math.PI) / 360)) / Math.max(1, state.size.height * state.viewport.dpr)
     const burn = on && !f.up
     spotRef.current.visible = burn
     if (burn) spot.uniforms.uIntensity.value = config.beam.hitGlow * (f.bit === 1 ? 1 : 0.35) * (0.85 + 0.15 * Math.sin(now * 29))
@@ -252,7 +254,7 @@ export default function Finale({ progress, water }) {
     <>
       <mesh ref={beamRef} geometry={beam.geo} material={beam.mat} visible={false} frustumCulled={false} renderOrder={48} />
       <mesh ref={spotRef} geometry={spotGeo} material={spot} position={[g.spot.x, g.spot.y, g.spot.z]} visible={false} frustumCulled={false} renderOrder={49} />
-      <mesh ref={cubeRef} geometry={cube.geo} material={cube.mat} position={[g.cube.x, g.cube.y, g.cube.z]} />
+      <mesh ref={cubeRef} geometry={cube.geo} material={cube.mat} position={[g.cube.x, g.cube.y, g.cube.z]} frustumCulled={false} />
       <group ref={jarRef} position={[F.jar.at[0], -100, F.jar.at[1]]} rotation={[0, jf.turn, 0]} visible={false}>
         <mesh geometry={jar.geo} material={jar.mat} />
         <mesh ref={jarAimRef} geometry={jar.aim} visible={false} />

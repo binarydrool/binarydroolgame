@@ -217,5 +217,246 @@ test("the processor stands at the Gate's foot on the side facing the Pulley, eve
   assert.ok(shape.length >= 8, 'its hologram is its real shape')
 })
 
+// ── PART 3: THE FINALE ──────────────────────────────────────────────────
+import { branchLayouts, STOPS } from '../src/beam/branch.js'
+import { FURNITURE } from '../src/world/furniture.js'
+
+// meters between two segments in 3D (sampled finely: plenty for these lengths)
+function segDist(a, b, c, d, n = 400) {
+  let best = Infinity
+  for (let i = 0; i <= n; i++) {
+    const t = i / n
+    const p = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t }
+    const vx = d.x - c.x
+    const vy = d.y - c.y
+    const vz = d.z - c.z
+    const u = Math.max(0, Math.min(1, ((p.x - c.x) * vx + (p.y - c.y) * vy + (p.z - c.z) * vz) / (vx * vx + vy * vy + vz * vz || 1)))
+    best = Math.min(best, Math.hypot(p.x - c.x - vx * u, p.y - c.y - vy * u, p.z - c.z - vz * u))
+  }
+  return best
+}
+const leg3 = (l) => [{ x: l.ax, y: l.y, z: l.az }, { x: l.bx, y: l.y, z: l.bz }]
+
+test('the finale beam: from the column toward the Pulley at its height, high over everything, into the top beam (a red spot) or, with the crown up, off the crown up into the cube; clear of every machine, the loop and the branch', () => {
+  const g = Fn.finaleGeometry()
+  const F = config.finale
+  assert.ok(Math.abs(Math.hypot(g.from.x, g.from.z) - config.world.gate.radius) < 1e-9, 'it leaves the column\'s surface')
+  assert.ok(g.from.y === F.beamY && g.spot.y === F.beamY && g.crown.y === F.beamY)
+  assert.ok(Math.abs(F.beamY - (config.pulley.height + 0.02)) < 0.06, "the red spot on the top beam's brass face")
+  assert.ok(g.spot.z > g.crown.z, 'the crown up stands in front of the top beam (the Gate side)')
+  // clear of the loop and the branch (3D)
+  const across = [g.from, g.crown]
+  const up = [g.crown, g.bottom]
+  for (const l of [...held, ...branch]) {
+    const [c, d] = leg3(l)
+    assert.ok(segDist(across[0], across[1], c, d) > 1.5, 'the beam over the loop and the branch')
+    assert.ok(segDist(up[0], up[1], c, d) > 1.5, 'the up leg clear')
+  }
+  // over every machine: nothing but the Pulley stands within 2 m of its line (and the Gate's furniture is low)
+  const lays = branchLayouts()
+  for (const k of STOPS) for (const b of lays.stops[k].blockers) assert.ok(legDistance([{ ax: g.from.x, az: g.from.z, bx: g.crown.x, bz: g.crown.z }], b.x, b.z) > 2, `${k} off its line`)
+  for (const r of Object.values(lays.relays)) assert.ok(legDistance([{ ax: g.from.x, az: g.from.z, bx: g.crown.x, bz: g.crown.z }], r.center.x, r.center.z) > 2)
+  for (const c of FURNITURE.ruins.columns) assert.ok(c.h < F.beamY - 1)
+  assert.ok(config.furniture.rocks.gateSize[1] < F.beamY - 2 && config.crystals.height[1] < F.beamY - 1.5)
+  const pl = processorLayout()
+  for (const b of pl.blockers) assert.ok(legDistance([{ ax: g.from.x, az: g.from.z, bx: g.crown.x, bz: g.crown.z }], b.x, b.z) > 3, 'the processor off it')
+  // the up leg never through the column or its bands
+  for (let i = 0; i <= 200; i++) {
+    const t = i / 200
+    const y = g.crown.y + (g.bottom.y - g.crown.y) * t
+    const r = Math.hypot(g.crown.x + (g.bottom.x - g.crown.x) * t, g.crown.z + (g.bottom.z - g.crown.z) * t)
+    if (y < config.gateBands.rings[3][1] + 4) assert.ok(r > config.gateBands.radius + 1, 'off the column')
+  }
+  assert.ok(Math.hypot(g.bottom.x, g.bottom.z) < 1e-9 && g.bottom.y < config.world.dome.radius, 'the cube hangs at the top of the dome, over the Gate')
+})
+
+test('the word as light: L, O, V, E a beat a bit (lit = 1), then dark; the cube takes it whole only with the crown up: the chord, it stops and opens, the jar sinks and lands', () => {
+  const bits = Array.from({ length: Fn.cycleBeats() }, (_, b) => Fn.streamBit(b))
+  assert.equal(bits.slice(0, 32).join(''), '01001100010011110101011001000101')
+  assert.ok(bits.slice(32).every((b) => b === -1) && bits.length === 32 + config.finale.gapBeats)
+  const f = Fn.createFinale()
+  f.dt = 1 / 60
+  f.ran = true
+  f.crownGoal = Fn.notchOf(6)
+  const beat = config.act5.beat
+  let taken = -1
+  let landed = -1
+  for (let i = 0; i < 60 * 60 && taken < 0; i++) {
+    f.now += f.dt
+    if (Fn.stepFinale(f) === Fn.TAKEN) taken = i
+  }
+  assert.equal(taken, -1, 'with 6 gems the beam only burns the top beam')
+  f.crownGoal = 1
+  let upAt = -1
+  for (let i = 0; i < 60 * 200 && landed < 0; i++) {
+    f.now += f.dt
+    const ev = Fn.stepFinale(f)
+    if (f.up && upAt < 0) upAt = f.now
+    if (ev === Fn.TAKEN) taken = f.now
+    if (ev === Fn.LANDED) landed = f.now
+  }
+  assert.ok(upAt > 0 && taken > upAt, 'it takes the word only after the crown is up')
+  const n = Fn.cycleBeats() * beat
+  assert.ok(taken - upAt <= 2 * n + beat && taken - upAt >= Fn.WORD_BEATS * beat - 1e-6, `a whole word went in (${(taken - upAt).toFixed(1)} s)`)
+  assert.ok(f.won && f.rate === 0 && f.open === 1, 'still and open')
+  assert.ok(Math.abs(landed - taken - config.finale.jarAt - config.finale.fallSeconds) < 0.1, 'the jar lands after its fall')
+  const j = jarSpot()
+  assert.ok(f.landed && f.jarX === j.x && f.jarZ === j.z && Math.abs(f.jarY - j.y) < 1e-9)
+  // a loaded won game: the cube open, the jar down; ?dev's replay: shut and spinning, no jar
+  const w = Fn.createFinale()
+  Fn.syncFinale(w, { cradle: 7, ran: true, won: true }, true)
+  assert.ok(w.up && w.open === 1 && w.landed)
+  Fn.syncFinale(w, { cradle: 7, ran: true, won: false })
+  assert.ok(!w.won && w.open === 0 && !w.landed && w.rate > 0)
+})
+
+test("the jar's spot: on the sand at the landing spot's side of the Gate, clear of the column, the processor, every beam (its fall too), the furniture and the landing spot", () => {
+  const j = jarSpot()
+  const P = config.player
+  assert.ok(Math.abs(groundAt(j.x, j.z) - j.y) < 1e-9 && j.z > 0, "on the sand, the landing spot's side")
+  assert.ok(Math.hypot(j.x, j.z) > config.world.gate.radius + P.gateClearance + 1.5, 'off the column')
+  assert.ok(Math.hypot(j.x, j.z - P.startDistance) > 3 && Math.hypot(j.x, j.z - P.startDistance) < 6, 'beside the landing spot (in sight as you land)')
+  assert.ok(legDistance(allBeamLegs(), j.x, j.z) > 2, 'off every beam leg')
+  const g = Fn.finaleGeometry()
+  assert.ok(legDistance([{ ax: g.from.x, az: g.from.z, bx: g.crown.x, bz: g.crown.z }], j.x, j.z) > 1.5 + config.finale.sway, 'its fall off the finale beam')
+  for (const b of FURNITURE.blockers) assert.ok(Math.hypot(b.x - j.x, b.z - j.z) > b.r + 0.8, 'off the furniture')
+  for (const b of processorLayout().blockers) assert.ok(Math.hypot(b.x - j.x, b.z - j.z) > 3, 'off the processor')
+  assert.equal(sectorIdAt(j.x, j.z), GATE_ID)
+})
+
+test('the final shot: from the camera up to the top of the dome, looking straight down, holding, back down to where it began; never through the dome, the column or the cube; walking or Esc skips it back', () => {
+  const S = config.shot
+  const R = config.world.dome.radius
+  const cubeLow = config.finale.cube.y - config.finale.cube.size / 2
+  const starts = [[0, 1.7, 10], [-2.6, 1.15 + 0.4, 7.4], [0, 1.7, 3.71], [3.5, 1.7, -1.5], [0, 1.7, -219], [155, 1.7, 155], [-219, 1.7, 0]]
+  for (const [x, y, z] of starts) {
+    const s = Fn.createShot()
+    Fn.startShot(s, x, y, z)
+    let top = 0
+    let looked = 0
+    let t = 0
+    let ended = false
+    while (!ended && t < 60) {
+      ended = Fn.stepShot(s, 1 / 60)
+      t += 1 / 60
+      assert.ok(Math.hypot(s.x, s.y, s.z) < R - S.domeClear, `inside the dome (${s.x.toFixed(1)}, ${s.y.toFixed(1)}, ${s.z.toFixed(1)})`)
+      if (s.y < S.clearColumn) assert.ok(Math.hypot(s.x, s.z) > config.world.gate.radius + 0.3 || s.y < 0, 'never through the column')
+      assert.ok(s.y < cubeLow - 3, 'under the cube')
+      top = Math.max(top, s.y)
+      looked = Math.max(looked, s.look)
+    }
+    assert.ok(ended, 'it ends')
+    assert.ok(Math.abs(t - S.riseSeconds - S.holdSeconds - S.downSeconds) < 0.1, `it takes ${t.toFixed(1)} s`)
+    assert.ok(Math.abs(top - S.top) < 1e-6 && looked === 1, 'up to the top, looking straight down')
+    assert.ok(Math.hypot(s.x - x, s.y - y, s.z - z) < 1e-6 && s.k === 0, 'back where it began')
+  }
+  const s = Fn.createShot()
+  Fn.startShot(s, 0, 1.7, 10)
+  for (let i = 0; i < 60 * 9; i++) Fn.stepShot(s, 1 / 60)
+  Fn.skipShot(s)
+  let t = 0
+  while (Fn.shotOn(s)) {
+    Fn.stepShot(s, 1 / 60)
+    t += 1 / 60
+  }
+  assert.ok(t <= S.skipSeconds + 0.05, `skipped back in ${t.toFixed(2)} s`)
+})
+
+// ── PART 4: THE RUN 14 FIX ──────────────────────────────────────────────
+import * as Fx from '../src/levels/programFx.js'
+import * as In from '../src/levels/instructions.js'
+import * as Cs from '../src/levels/choices.js'
+import * as Bp from '../src/levels/brokenProgram.js'
+
+test('the Run 14 fix: every hex wheel and the step wheels turn back a face on a right click (or a Shift click), on the program machines and the processor; their drums turn back too', () => {
+  for (const L of [In.level, Cs.level, Pr.level]) {
+    for (let i = 0; i < L.wheels.length; i++) {
+      const m = L.wheels[i].faces.length
+      let s = L.create(0)
+      s = L.click(s, i, -1).state
+      assert.equal(s.vals[i], m - 1, 'back from the first face to the last')
+      s = L.click(s, i, 1).state
+      assert.equal(s.vals[i], 0, 'and on again')
+    }
+  }
+  // Choices' step wheels: 1 → F (back) → C (back)
+  let c = Cs.level.create(0)
+  c = Cs.level.click(c, 0, -1).state
+  c = Cs.level.click(c, 0, -1).state
+  assert.equal(Cs.level.wheels[0].faces[c.vals[0]], 0xc)
+  // The Broken Program: an open line's opcode and number wheels back
+  let b = Bp.createBroken()
+  b = Bp.clickBroken(b, 2).state
+  b = Bp.clickBroken(b, Bp.OP_WHEEL + 2, -1).state
+  assert.equal(b.byte >> 4, 2, 'JUMP back to ADD')
+  b = Bp.clickBroken(b, Bp.ARG_WHEEL + 2, -1).state
+  assert.equal(b.byte & 15, 3)
+  b = Bp.clickBroken(b, Bp.OP_WHEEL + 2, 1).state
+  b = Bp.clickBroken(b, Bp.OP_WHEEL + 2, 1).state
+  b = Bp.clickBroken(b, Bp.ARG_WHEEL + 2, 1).state
+  assert.equal(b.byte, 0x44, 'the fix, reached back and on')
+  // the drum turns back (its angle goes down a face)
+  const spec = { n: 5, wheels: [{ piece: 0, step: false }, { piece: 1, step: true }], bot: 39, cell: 0, demo: null, hornets: [], mask: 0, bellows: 30, flywheel: 31, piston: 32, bead: -1, shutter: -1, lift: 0 }
+  const fx = Fx.createProgramFx(spec, Uint8Array.from([0x10, 0x20, 0x30, 0x40, 0x50]), [3, 0])
+  const g0 = fx.goal[0]
+  Fx.turnWheelFx(fx, 0, 2, -1)
+  assert.ok(Math.abs(fx.goal[0] - (g0 - (Math.PI * 2) / 16)) < 1e-9, 'a hex wheel back one face')
+  Fx.turnWheelFx(fx, 1, 3, -1)
+  assert.ok(Math.abs(fx.goal[1] + Math.PI / 2) < 1e-9, 'a step wheel back one face')
+})
+
 v8.setFlagsFromString('--expose-gc')
 const gc = vm.runInNewContext('gc')
+function measure(frame, n = 10000) {
+  for (let i = 0; i < 3 * n; i++) frame(i)
+  let best = { alloc: Infinity, kept: Infinity }
+  for (let w = 0; w < 3; w++) {
+    gc()
+    gc()
+    const h0 = process.memoryUsage().heapUsed
+    let alloc = 0
+    for (let c = 0; c < n; c += 1000) {
+      gc()
+      const a = process.memoryUsage().heapUsed
+      for (let i = c; i < c + 1000; i++) frame(i)
+      alloc += process.memoryUsage().heapUsed - a
+    }
+    gc()
+    gc()
+    const h2 = process.memoryUsage().heapUsed
+    if (alloc < best.alloc) best = { alloc, kept: h2 - h0 }
+  }
+  return best
+}
+
+test("Run 15's frame code makes no garbage (10,000 frames): the finale (the crown riding, the word as light, the cube opening, the jar sinking), the cradle's and the processor's looks, the flash's light, the final shot", (t) => {
+  const f = Fn.createFinale()
+  f.dt = 1 / 60
+  f.ran = true
+  const pieces = new Float32Array(160)
+  const sel = new Float32Array(16)
+  const look = Fn.createCradleLook(pieces, sel, 22, 21, config.crown.link * 0.78)
+  const fx = Pr.createProcessorFx(Pr.level.programOf(Pr.level.facesOf(Pr.ANSWER)), Pr.ANSWER)
+  fx.dt = 1 / 60
+  const fl = new Float32Array(4)
+  const bits = new Float32Array(8)
+  const shot = Fn.createShot()
+  const frame = (i) => {
+    f.now += f.dt
+    f.crownGoal = ((i >> 9) % 8) / 7 // (it rides up and down a notch at a time)
+    if ((i & 8191) === 0 && f.won) Fn.unWin(f)
+    Fn.stepFinale(f)
+    look.set = (i >> 9) % 8
+    look.now = f.now
+    Fn.writeCradle(f, look)
+    fx.now += fx.dt
+    Pr.stepProcessorFx(fx)
+    Pr.writeFlash(fx, fl, bits)
+    if (!Fn.shotOn(shot)) Fn.startShot(shot, 0, 1.7, 10)
+    Fn.stepShot(shot, 1 / 60)
+  }
+  const r = measure(frame)
+  assert.ok(r.alloc < 24 * 1024, `allocated ${(r.alloc / 1024).toFixed(1)} kB over 10,000 frames`)
+  assert.ok(r.kept < 16 * 1024, `kept ${(r.kept / 1024).toFixed(1)} kB`)
+  t.diagnostic(`run 15 frame code: ${(r.alloc / 1024).toFixed(1)} kB allocated in 10,000 frames, ${(r.alloc / 1024 / 10).toFixed(2)} kB per 1,000; ${(r.kept / 1024).toFixed(1)} kB kept`)
+})

@@ -135,6 +135,28 @@ packages: `glslang-validator-prebuilt-predownloaded` (the shader check),
   calls it every frame, drawn or not, with the time in `kit.t[0]`): Light
   Jars lands its write there, and a program completes there, by the
   Gate's clock wherever you are.
+- Run 15, the Gate finale (sector 33): `src/levels/finale.js` (the gem
+  cradle, the crown mirror's path (a notch a gem behind A's frame, the 7th
+  over the top beam; A's cube stays at notch 6 for good), the word as
+  light (a beat a bit), the finale machine (the cube taking the word, its
+  petals, the jar), the final shot's path, the cradle's look;
+  `finaleMachine` and `finalShot` are this visit's), `processor.js` (the
+  processor: the memory wall of letters, its wheel level, its look and
+  its flash's light), `program.js` (FLASH, 50: a run keeps its flashes; a
+  5th stops it red), `gateLayout.js` (the cradle in the Pulley's frame,
+  the processor off the landing view at 122°, 9.6 m, its rods in to a
+  collar round the column's foot, the jar's spot, `gateKeep`: what the
+  Gate's furniture and crystals keep off); the 3D side: `src/world/
+  gateParts.js` (the cradle with the crown and its chain, the processor,
+  the cube, the jar), `gateKits.js`, `FinaleScene.jsx` (one generic scene
+  for the cradle and the processor), `Finale.jsx` (the finale beam: its
+  own laser material and 2 strips, no light slots; the red spot; the
+  cube; the jar and its note; the fog thinning in the final shot),
+  `note.js` (the note: Caveat loaded and drawn once into a texture under
+  the black, its small material warmed up), `GateBands.jsx` (FLASH_UNIFORMS:
+  the flashed byte up the column, the same draw), `Player.jsx` (flies the
+  final shot), `Sand.jsx` (the shot spreads it and brightens the floor).
+  The one font: `@fontsource/caveat` (SIL OFL), in `public/assets/LICENSES.md`.
 - `src/sectors/jump.js`: exact map jumps (map point → the sand, pushed to
   the nearest free spot). `src/beam/legs.js`: the beam's legs (furniture,
   crystals and tests keep out of them).
@@ -227,6 +249,11 @@ numbers in components. Code reads `config.*` directly.
   `uPiece` / `uSel` arrays, `src/levels/pieces.js`); new machines from
   Run 11 on use it too (`act2Parts.js` asPiece, showIf, finish; Run 11's
   in `act3Parts.js`).
+- **The finale beam (Run 15)** is not a third laser: it lights nothing
+  (no light slots, no spark slot) and is drawn by its own instance of the
+  laser material (the same shader, warmed up) with its own fixed 2 strips,
+  pulsed by a uniform. The cube, the jar, the cradle and the processor are
+  one pieces draw each.
 - **Two lasers (Run 10)**: the Act 1 loop and the branch share the laser
   mesh, the beam's light uniforms (a fixed 8 pieces each) and the spark
   slots (0 and 1). A later act's beam extends the branch (more stops in
@@ -261,8 +288,9 @@ numbers in components. Code reads `config.*` directly.
   this sector, unlock everything, skip to the laser, skip to Act 2, skip
   to Act 3 end (the branch at The Multiplier), skip to Act 4 (the branch
   at Doors, 3 gems), skip to Act 4 end (the branch at The Cipher, 3
-  gems), skip to Act 5 (the branch at Instructions, 4 gems), fire the
-  laser, aim the mirrors), and `?states` /
+  gems), skip to Act 5 (the branch at Instructions, 4 gems), skip to the
+  Gate (the branch in the Gate's receiver, 7 gems), replay the finale,
+  fire the laser, aim the mirrors), and `?states` /
   `?states=all` previews. F hides or shows
   the meter. `?play` turns all of that off (test as a player).
 - **Any other host** (the public site): no dev tools at all (`?dev` does
@@ -270,7 +298,20 @@ numbers in components. Code reads `config.*` directly.
 
 ## Tests
 
-- `npm test` must pass with no failures. Run 14's tests (`test/run14.test.js`):
+- `npm test` must pass with no failures. Run 15's tests (`test/run15.test.js`):
+  the cradle (a gem a click, 7 full, the count drops, saved), the crown
+  mirror (a notch a gem, the 7th to the front at the beam's height,
+  tipped to send it into the cube; its path clear of the held loop and
+  the branch; the held loop home and locked with it up), FLASH and the
+  processor's solver (only LOAD 4, FLASH, jump if zero to 5, ADD 4, JUMP
+  1 of 16 × 6 × 16 × 6), the processor on the sand, off the landing view
+  (all but its low rods and collar), the furniture, the crystals and
+  every leg, the finale beam clear of every machine, the loop and the
+  branch, the word a beat a bit and the cube taking it only with the
+  crown up, the jar's spot, the final shot's path (inside the dome, off
+  the column, under the cube, back where it began, skipped back), the
+  right click wheels, save version 9, and the heap check over the new
+  frame code. Run 14's tests (`test/run14.test.js`):
   the program engine (LOAD, ADD with its wrap, JUMP, jump if zero, the
   trail, the end and its rest, the sting, a run that never ends), a
   solver for each of the five (each answer the only one: Instructions of

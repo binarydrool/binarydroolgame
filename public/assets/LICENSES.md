@@ -17,3 +17,15 @@ https://creativecommons.org/publicdomain/zero/1.0/). Made by `tools/fetch-assets
 | env.hdr | reflections (industrial pipes and valves) | Poly Haven `industrial_pipe_and_valve_01` (1k) | https://polyhaven.com/a/industrial_pipe_and_valve_01 | CC0 1.0 |
 
 Poly Haven: https://polyhaven.com/license · ambientCG: https://docs.ambientcg.com/license/
+
+## The font (Run 15)
+
+The note in the jar ("you won ♥", the game's only words) is drawn in **Caveat**, a
+handwriting font, under the **SIL Open Font License 1.1** (https://openfontlicense.org).
+It is not in this folder: it comes from the npm package `@fontsource/caveat` (5.3.0)
+and Vite bundles its files into the build (`src/styles.css` imports `latin-400.css`).
+The note is drawn into a texture once, under the black (`src/world/note.js`).
+
+| Font | What | Source | Page | License |
+| --- | --- | --- | --- | --- |
+| Caveat (latin, 400) | the note's handwriting | Fontsource `@fontsource/caveat` (Copyright 2014 The Caveat Project Authors, https://github.com/googlefonts/caveat) | https://fontsource.org/fonts/caveat | SIL OFL 1.1 |

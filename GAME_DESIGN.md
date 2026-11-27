@@ -131,8 +131,8 @@ disagree, this file wins (or gets updated on purpose).
   ring order, section 4).
 - **Nobody tells the player the word.** When a ring is done, its 8 bits
   appear on the Gate column and the player reads the letter themselves.
-- **Final shot**: the camera rises to the dome and looks down; the floor reads
-  LOVE in binary.
+- **Final shot** (Run 15): the camera rises to the dome and looks down; the
+  floor reads LOVE in binary (section 6, "The Gate (sector 33): the finale").
 
 ## 4. Flow: the beam spine
 
@@ -306,7 +306,7 @@ clockwise from the dome: S3 east, S5 south, S7 west).
 | 31 (R4 S7) | 0 | Choices (built) | 30 jump if zero | 30 | 8 | blocker: a great iron shutter in the branch lifts once the bot reaches the nest; 1 gem |
 | 8 (R1 S8) | 0 | The Broken Program (built) | 31 find and fix the bug | 31 | 32 | receiver: its top mirror turns once the bot draws the E; it stands 10° round Ring 1 toward slice 7; 1 gem |
 | 32 (R4 S8) | 1 | Ring Lock (E) (built) | 32 read E off the Gate | 8 | 33 | receiver; its mirror sends the branch into the Gate's receiver; it stands 4 m south west of its sector's middle; 1 gem (7) |
-| 33 | | The Gate | the finale | 32 | | the branch ends in a brass ring round its column (Run 14); the processor flashes LOVE through the mirrors, up the pulley mirror into the cube (Run 15) |
+| 33 | | The Gate (built, Run 15) | the finale | 32 | | the branch ends in a brass ring round its column (Run 14); the processor at its foot flashes L, O, V, E as a beam to the Pulley, off the crown mirror (lifted by the 7 gems in the cradle) up into the cube (Run 15) |
 
 **Notes.**
 - **Ring Locks**: each opens when its act's other lessons are done and
@@ -323,10 +323,15 @@ clockwise from the dome: S3 east, S5 south, S7 west).
   none; Choices makes **5**, The Broken Program **6**, Ring Lock E **7**.
   Overflow (Run 11) no longer uses gems as its weights: it has its own 5
   brass weights, so a gem is never spent to solve a lesson.
-- **The finale**: the 7 gems lift A's pulley to the top of its frame,
-  where its mirror tips up: the Gate's processor sends the 4 ring bytes as
-  light through the mirror network, onto the pulley mirror and up into the
-  cube at the top of the dome.
+- **The finale (Run 15)**: A's cube stays at notch 6 for good (the held
+  loop never breaks). The 7 gems, set one by one in **the gem cradle**
+  beside the Pulley, lift a **second mirror, the crown mirror**, on its
+  own chain behind A's frame, a notch a gem; the 7th takes it over the
+  top beam, where it tips up to face the cube. The Gate's processor
+  (sector 33) flashes L, O, V, E as a beam of light from the column to
+  the Pulley at 4.52 m (it burns a red spot on the top beam until the
+  crown is up), off the crown mirror and up into the cube at the top of
+  the dome (section 6, "The Gate (sector 33): the finale").
 - **Power ups**: the **Run Stone** stands at the edge of First Words' pad
   (sector 4, Ring 1), readable once lesson 7 teaches letters; the **Wing
   Stone** at the edge of The Vault's pad (sector 11, Ring 2), solvable once
@@ -524,7 +529,7 @@ look: its act's theme, crystals, materials and life; section 2b)
 | 12 | Lessons 17 to 22: Doors, Poppy Field, Truth Stones, One Crystal, Half Adder, Full Adder, Act 4 Logic and Light (**done**) |
 | 13 | Lessons 23 to 27: The Cipher, Ring Lock V, The Clock, Light Jars, Addresses, the end of Act 4 and the start of Act 5 (**done**) |
 | 14 | Lessons 28 to 32: Instructions, Loops, Choices, The Broken Program, Ring Lock E, the end of Act 5, the branch to the Gate (**done**) |
-| 15 | The Gate finale: the pulley mirror, the cube, the jar, "you won ♥" |
+| 15 | The Gate finale: the gem cradle and the crown mirror, the Gate's processor, LOVE up into the cube, the jar, "you won ♥", the final shot (**done**) |
 | 16 | The Codex and its cheat sheet, the Workbench, the power ups (Run Stone, Wing Stone), polish, and a full step by step test guide (`TEST_GUIDE.md`) for playing the whole game start to finish |
 
 ### The lessons, by what they teach
@@ -581,12 +586,118 @@ look: its act's theme, crystals, materials and life; section 2b)
 | 31 | The Broken Program | Find and fix the bug. |
 | 32 | Ring Lock | E. |
 
-### The Gate (sector 33): the finale
+### The Gate (sector 33): the finale (Run 15)
 
-Program the Gate's processor to read the 4 ring bytes and flash them as
-light through the mirror network, up the pulley mirror, into the cube. The
-cube stops spinning and opens; a jar sinks through the water and lands at the
-Gate. The note inside says **"you won ♥"** in a handwriting style font.
+Program the Gate's processor to flash the 4 ring bytes, L, O, V, E, as
+light from the column to the Pulley, onto the crown mirror the 7 gems
+lifted, and up into the cube at the top of the dome. The cube stops
+spinning and opens; a jar sinks through the water and lands at the Gate.
+The note inside says **"you won ♥"** in Caveat, a handwriting font (SIL
+OFL). Then the final shot. Rules in plain JS: `src/levels/finale.js` (the
+cradle, the crown's path, the word as light, the cube, the jar, the final
+shot), `src/levels/processor.js` (the processor), `src/levels/program.js`
+(FLASH); places: `src/levels/gateLayout.js`; shapes: `src/world/gateParts.js`;
+kits: `src/world/gateKits.js`; the 3D: `src/world/FinaleScene.jsx` (the
+cradle and the processor), `src/world/Finale.jsx` (the beam, the cube, the
+jar), `src/world/note.js` (the note); tests: `test/run15.test.js`.
+
+- **The crown mirror, and why the cube stays.** The held loop must never
+  break: A's mirror cube stays at **notch 6 for good** (the loop's
+  light still runs A → B → C → home and stays locked). The 7 gems lift a
+  **second mirror** instead: **the crown mirror**, a thin mirror plate in
+  a brass bezel, on its own iron chain. It rests low **behind the frame**
+  (0.62 m up, 0.62 m behind the posts, away from the Gate) on two brass
+  rails. Each gem set rides it **one notch** up its rails (6 notches
+  behind the frame, to 4.9 m); the 7th takes it **over the top beam**
+  (along a curved rail, through 5.35 m) to the front, where it hangs in
+  front of the top beam at the finale beam's height (4.52 m) and **tips
+  up 37°** to face the cube. Its chain runs from a sheave on a brass
+  gantry over the top beam (5.75 m), its links running as it rides; the
+  Pulley's wheel and gears turn with it. Its whole path keeps **0.88 m**
+  from the held loop and **16.6 m** from the branch (tested: at least
+  0.35 m), and with it up (and standing anywhere on its path) the held
+  loop still comes home and stays locked (tested).
+- **The gem cradle** (a carved stone pedestal beside the Pulley, 2.6 m to
+  its left as you face it from the Gate): a brass ring of **7 sockets**,
+  leaning toward you, shown once sector 33 is new (the branch has landed
+  in the Gate's receiver). Look at it and press E (or click): a close
+  view. **Each click sets one gem**: the gem count drops by one, the
+  socket glows with the gem's pale gold light, the crown rides a notch.
+  Fewer than 7: it rides partway and waits. No gem to set: a dull tick.
+  Gems set stay set (saved). The 7th: a chime, and the crown goes over.
+- **The processor** (sector 33's puzzle): a brass and carved stone console
+  at the Gate's foot on the side facing the Pulley (122° round from north,
+  9.6 m from the middle: off the landing spot's view north), its 8 glass
+  rods running low along the sand (0.22 m) into **a brass and stone collar
+  round the column's foot** (0.32 m tall). When the branch lands in the
+  Gate's receiver, sector 33 is new and **its hologram rises at the Gate's
+  foot**; walk in (2.6 m) and it turns solid. ONE draw, Act 5's organ and
+  engine hall look (organ pipes, bellows, a flywheel and piston, a gauge,
+  gears, steam, two lanterns), its close view as the program machines'.
+  - **It runs the program engine with one more opcode: 50 FLASH** (its
+    number is punched 0): it sends the byte at memory address A up the
+    column as light: that memory row's brass shutter swings open, its
+    glass rods glow with its bits, and **its byte runs up the column as 8
+    bands of light** (lit = 1; 0.7 m to 11.5 m in 2.2 s; GateBands.jsx).
+  - **The memory wall**: 16 rows of 8 lamps, address 0 at the top, each
+    address carved as 4 dots (filled = 1), a pointer lamp on the row
+    register A points at. Each row holds a capital letter's ASCII byte:
+    **0 E, 1 I, 2 D, 3 R, 4 L, 5 A, 6 W, 7 N, 8 O, 9 S, A T, B H, C V,
+    D G, E K, F U**. The player matches rows against the four rings'
+    bands on the column (L, O, V, E: Ring Locks L, O, V and E showed them).
+  - **The flash register**: the bytes flashed this run, in order, as rows
+    of 8 lamps (up to 4; a 5th flash clears it red: the run stops, like a
+    sting, and reruns).
+  - **The roll has 5 lines**, opcodes punched: **LOAD, FLASH, jump if
+    zero, ADD, JUMP**; the player sets the four numbers (LOAD and ADD 0 to
+    F, the jumps 0 to 5, the end stop). It completes when a run flashes
+    **exactly L, O, V, E and ends**: **LOAD 4, FLASH, jump if zero to 5,
+    ADD 4, JUMP 1** (14 50 45 24 31: A = 4, 8, C, 0 wraps to 0 and the
+    jump if zero lets it out; the only one of 16 × 6 × 16 × 6 = 9,216
+    settings: tested). It completes by the Gate's clock the beat its run
+    ends (15 beats). Codex: *"You just ran the whole machine: memory, a
+    loop and a choice, all in light."*
+- **The finale beam.** Once the processor is solved, its word runs as **a
+  beam of light** (warm white gold; the bits pulse **1 beat a bit, lit =
+  1** bright, 0 faint, 32 beats, then 4 dark beats) **leaving the column
+  toward the Pulley at 4.52 m**, high over everything (the landing spot,
+  the held loop's first leg 2.6 m under it, every machine; nothing but
+  the Pulley stands within 2 m of its line: tested). **Until the crown
+  mirror is up it burns a red spot** (a hot glow and sparks) on the
+  Pulley's top beam's brass face. **With it up it bounces up into the
+  cube** (236 m up over the Gate; the up leg passes 34 m from the column
+  at the top of its bands). One draw (the laser's shader, its own two
+  strips; it lights nothing, so it takes no light slots).
+- **The cube**: the spinning black cube at the top of the dome (16 m, its
+  middle 236 m up, its edges glowing faintly, a glowing ring on each face;
+  it sees the fog thin, so it shows from the Gate). **When the cube has
+  taken the whole word once** (the crown up from its first bit to its
+  last): **a deep chord**; the cube slows to a stop (3.5 s), **its faces
+  open like petals** (the four sides swing out, the lid lifts; 3 s after,
+  over 5 s), its core glows. Saved: won; sector 33 solved.
+- **The jar**: 7.5 s after, **a glass jar sinks slowly through the water**
+  (26 s, from 70 m up; bubbles from the particle pool), swaying a little,
+  and **lands on the sand at the landing spot's side of the Gate** (x −2.6,
+  z 6.2: 4.8 m from the landing spot, in sight as you land), glowing
+  softly. **Click it** (E or a click): a close view; **its lid lifts and
+  the rolled note rises and opens: "you won ♥"** in Caveat, warm ink on
+  old paper (the game's only words; drawn once into a texture under the
+  black).
+- **The final shot**: when the note's close view is closed (the first
+  time), **the camera rises smoothly from where it is to the top of the
+  dome** (220 m, under the open cube) and turns to **look straight down**,
+  north at the top of the view: the floor reads **LOVE** in its solved
+  bits (the fog thins, the floor's glow brightens and its seams show from
+  there while it is up; the field of view widens to 92°). It rises
+  straight up until it is over the column and its bands (112 m), gliding
+  in over the middle as it goes on up (from far out it glides in from the
+  start, in a straight line), never through the dome (4 m inside it),
+  the column or the cube (tested). It holds **8 s**, then glides back down
+  to you (8 s up, 7 s down). **Walking or Esc during it skips back** (1.6 s).
+  The corner map, the dot and the notes hide while it flies.
+- **After**: the world stays won (saved): the cube stays open, the jar
+  stays (its note can be read again; the shot plays only the first time),
+  the processor keeps flashing LOVE into the cube. Sector 33 solved.
 
 ### Lesson 1 in detail: the Switchboard (its first play; its second byte below)
 
@@ -1215,7 +1326,7 @@ kits: `src/world/act5Parts.js`, `act5Kits.js`; tests:
   digit), **an opcode wheel and a number wheel** (16 sided brass drums, a
   hex digit carved on each face; a punched wheel carries a brass pin and
   is not clickable; a click turns a wheel one face on, round again after
-  the last) and **8 lamps showing the line's byte**. Under the last line
+  the last; Run 15: a right click or a Shift click turns it one face back) and **8 lamps showing the line's byte**. Under the last line
   **the carved end stop**: a brass bar and the line count.
 - **Opcodes** (the line's high hex digit): **1n LOAD** (A = n), **2n
   ADD** (A = A + n, wrapping in 4 bits: 1 is a step right, 4 down, F
@@ -1401,8 +1512,9 @@ kits: `src/world/act5Parts.js`, `act5Kits.js`; tests:
 - **Ring save points**; replay rings for missed gems.
 - **Saves live in the browser** (from M3): sector states, which sectors have
   turned solid, which layers are done, gems and codex entries, saved to
-  localStorage under one versioned key (`binarydroolgame.save`, version 8
-  since Run 14's machines),
+  localStorage under one versioned key (`binarydroolgame.save`, version 9
+  since Run 15's finale: the gems set in the cradle, the processor's
+  wheels, won, the final shot played),
   read and written inside try/catch, loaded on start. A broken, old or odd
   save (or storage switched off) falls back to a fresh game. Later maybe a
   hex save code.
@@ -1430,6 +1542,7 @@ kits: `src/world/act5Parts.js`, `act5Kits.js`; tests:
 | W A S D or arrow keys | Walk (relative to where you look); a step also backs out of a close view |
 | Shift | A light jog (with the Run power up: run) |
 | E or click | Use what's under the center dot (within 3.2 m of your eyes); in a machine's close view a click works the part under the mouse (a lever, a weight), E backs out |
+| Right click (or Shift click) | (Run 15) in a program machine's or the processor's close view: turns a wheel back a face (a close view never shows the browser's menu) |
 | M | Open or close the full map (with the Fly power up: click an unlocked sector to fly there) |
 | F | Show or hide the frame rate meter (on by default when run locally) |
 | Run power up | Shift runs (later: after more Ring 1 levels) |
@@ -1555,7 +1668,13 @@ fine.
   and Addresses too), **skip to Act 5** (Run 14: everything through
   Addresses solved, 4 gems, the branch at Instructions; "solve this
   sector" works on Instructions, Loops, Choices, The Broken Program and
-  Ring Lock E too), fire the laser (on or off, whatever the progress says), aim
+  Ring Lock E too), **skip to the Gate** (Run 15: everything through Ring
+  Lock E solved, 7 gems, the branch in the Gate's receiver; "solve this
+  sector" solves the processor in the Gate's area, and at the Pulley sets
+  every gem the cradle lacks), **replay the finale** (the cradle full, the
+  processor solved, the cube shut and spinning again: the word goes up
+  again, the jar sinks again and the note's close view plays the final
+  shot again), fire the laser (on or off, whatever the progress says), aim
   the mirrors (the machines set to the solver's answers: the beam loops
   back into the Switchboard and locks after 9 s; again: back to where the
   first puzzles left them);
@@ -1599,7 +1718,8 @@ fine.
 - [x] **M7**: Logic and Light (V) (Run 12: lessons 17 to 22; Run 13: The Cipher and Ring Lock V).
 - [x] **Run 14**: lessons 28 to 32: Instructions (hex opcodes move a pixel bot), Loops (a program that counts), Choices (jump if zero through the hornet maze; an iron shutter in the branch; 1 gem), The Broken Program (fix the one bad line; 1 gem), Ring Lock E (its bands, the 7th gem); the program engine; the branch from Addresses by a second fixed relay round to Loops, out to The Broken Program (10° round Ring 1, its pad with it) and through Ring Lock E (4 m south west) into a brass ring round the Gate column (31 legs, `branch.maxLegs` 36); the Run 13 fix (a Light Jars write lands from the Gate's clock wherever you are); save version 8; "skip to Act 5".
 - [x] **M8**: The Machine (E) (Run 13: lessons 25 to 27; Run 14: lessons 28 to 32).
-- [ ] **M9**: the Gate finale, the cube and the jar.
+- [x] **Run 15**: the Gate finale (sector 33): the gem cradle and the crown mirror at the Pulley (A's cube stays at notch 6: the held loop never breaks), the Gate's processor (FLASH, the memory wall of letters, the flash register; LOAD 4, FLASH, jump if zero to 5, ADD 4, JUMP 1), the finale beam (the word a beat a bit, a red spot on the top beam, up off the crown mirror into the cube), the cube opening like petals, the jar and its note ("you won ♥" in Caveat), the final shot; the Run 14 fix (right click or Shift click turns a wheel back); save version 9; "skip to the Gate", "replay the finale".
+- [x] **M9**: the Gate finale, the cube and the jar (Run 15).
 - [ ] **M10**: the Codex, the Workbench, saves and polish.
 
 ## 15. Standing rules for every run
@@ -1632,7 +1752,7 @@ fine.
 - **Ring names on the map**: Signal, Arithmetic, Logic and Light, The Machine,
   or something more in-world?
 - **Which art** goes in the Shattered Painting bonus puzzle.
-- **Handwriting font** for the final note (needs a free license).
+- ~~**Handwriting font** for the final note~~ **Answered in Run 15**: Caveat (SIL OFL 1.1, `@fontsource/caveat`).
 - **Hex save code**: wanted at launch, or later?
 - **Power ups** (Run and Fly, section 8): they come after more Ring 1 levels
   are built (the Run Stone needs level 7, First Words, to be readable).

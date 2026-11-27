@@ -1179,7 +1179,7 @@ const config = {
     view: { x: 0, distance: 1.25, height: 1.15, lookHeight: 0.62, seconds: 0.9 }, // the jar's close view
   },
   shot: {
-    top: 228, // the final shot rises to this height over the Gate (meters: under the dome, under the open cube)
+    top: 220, // the final shot rises to this height over the Gate (meters: under the dome, under the open cube)
     clearColumn: 112, // it rises straight up until it is over the column and its bands (meters), then glides in over the middle
     riseSeconds: 8, // up in this long
     holdSeconds: 8, // it holds, looking straight down (the floor reads LOVE), this long

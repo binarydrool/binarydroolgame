@@ -91,9 +91,14 @@ export function finaleGeometry() {
   return geo
 }
 export function crownAt(c, out) {
+  out.c = c
+  return crownPose(out)
+}
+// (the same, reading c from out.c: a frame hands no number over, so V8 never boxes it)
+export function crownPose(out) {
   const W = config.crown
   const F = config.finale
-  const t = Math.min(1, Math.max(0, c))
+  const t = Math.min(1, Math.max(0, out.c))
   if (t <= ARC) {
     out.y = lerp(W.restY, W.topY, t / ARC)
     out.z = W.backZ
@@ -109,13 +114,15 @@ export function crownAt(c, out) {
   const d = u * u
   out.y = a * W.topY + b * y1 + d * F.beamY
   out.z = a * W.backZ + b * z1 + d * W.frontZ
-  out.tilt = smooth(u) * finaleGeometry().tilt
+  if (TILT.v > 9) TILT.v = finaleGeometry().tilt // (kept: once)
+  out.tilt = u * u * (3 - 2 * u) * TILT.v
   return out
 }
+const TILT = { v: 10.5 }
 // The crown's path in the world, sampled (the tests): [{ x, y, z, c }].
 export function crownPath(n = 140) {
   const g = finaleGeometry()
-  const p = { y: 0, z: 0, tilt: 0 }
+  const p = { c: 0, y: 0, z: 0, tilt: 0 }
   const out = []
   for (let i = 0; i <= n; i++) {
     crownAt(i / n, p)
@@ -175,7 +182,11 @@ export function createFinale() {
     jarZ: 0.5,
     jarTilt: 0.5, // its little sway (radians)
     landed: false,
+    len: 0.5, // (the crown's path length and the sand under the jar, kept: a frame calls nothing that hands a number back)
+    ground: 0.5,
   }
+  f.len = crownLength()
+  f.ground = jarGround()
   f.now = 0
   f.dt = 0
   f.crown = 0
@@ -245,7 +256,7 @@ export function stepFinale(f) {
   const dt = f.dt
   let ev = 0
   // the crown rides toward its notch at crown.speed (meters a second along its path)
-  const len = crownLength()
+  const len = f.len
   const d = f.crownGoal - f.crown
   if (d !== 0) {
     const step = (W.speed * dt) / len
@@ -282,18 +293,20 @@ export function stepFinale(f) {
   if (f.won) {
     const s = Math.max(0.1, F.stopSeconds)
     f.rate = Math.max(0, f.rate - (dt * (Math.PI * 2)) / Math.max(1, F.cube.spinSeconds) / s)
-    f.open = smooth((f.t - F.openAt) / Math.max(0.1, F.openSeconds))
+    let o = (f.t - F.openAt) / Math.max(0.1, F.openSeconds)
+    o = o < 0 ? 0 : o > 1 ? 1 : o
+    f.open = o * o * (3 - 2 * o)
     // the jar sinks through the water, swaying a little, slowing as it nears the sand
     if (!f.landed && f.t >= F.jarAt) {
       const p = Math.min(1, (f.t - F.jarAt) / Math.max(1, F.fallSeconds))
       f.jar = p
       const e = 1 - (1 - p) * (1 - p) // (eased out: it settles softly)
       const J = F.jar
-      const g = jarGround()
+      const g = f.ground
       const sway = F.sway * (1 - e) * Math.sin(((f.t - F.jarAt) / Math.max(0.5, F.swaySeconds)) * Math.PI * 2)
       f.jarX = J.at[0] + sway
       f.jarZ = J.at[1] + sway * 0.4
-      f.jarY = lerp(g + F.jarFrom, g, e)
+      f.jarY = g + F.jarFrom * (1 - e)
       f.jarTilt = sway * 0.35
       if (p >= 1) {
         f.landed = true
@@ -322,7 +335,7 @@ export const SHOT_UP = 1
 export const SHOT_HOLD = 2
 export const SHOT_DOWN = 3
 export function createShot() {
-  const s = { phase: SHOT_OFF, t: 0.5, down: 0.5, sx: 0.5, sy: 0.5, sz: 0.5, x: 0.5, y: 0.5, z: 0.5, look: 0.5, k: 0.5, done: false }
+  const s = { phase: SHOT_OFF, t: 0.5, down: 0.5, sx: 0.5, sy: 0.5, sz: 0.5, x: 0.5, y: 0.5, z: 0.5, look: 0.5, k: 0.5, e: 0.5, w: 0.5, done: false }
   s.t = 0
   s.down = config.shot.downSeconds
   s.look = 0
@@ -337,7 +350,36 @@ export function startShot(s, x, y, z) {
   s.sz = z
   s.down = config.shot.downSeconds
   s.done = false
+  // how far out it starts: from 8 m out (clear of the column) it begins gliding in at once
+  let w = (Math.hypot(x, z) - 8) / 22
+  w = w < 0 ? 0 : w > 1 ? 1 : w
+  s.w = w * w * (3 - 2 * w)
   shotPose(s, 0)
+}
+// the pose at s.e (worked out in place)
+function posed(s) {
+  const S = config.shot
+  const e = s.e
+  const y = s.sy + (S.top - s.sy) * e
+  let h = (y - S.clearColumn) / Math.max(1, S.top - S.clearColumn)
+  h = h < 0 ? 0 : h > 1 ? 1 : h
+  h = h * h * (3 - 2 * h)
+  // (from far out it glides in from the start, in a straight line: inside the dome all the way)
+  const w = s.w * e
+  if (w > h) h = w
+  s.x = s.sx * (1 - h)
+  s.z = s.sz * (1 - h)
+  s.y = y
+  let l = e * 1.25
+  l = l > 1 ? 1 : l
+  s.look = l * l * (3 - 2 * l)
+  s.k = e * e * (3 - 2 * e)
+}
+// eases s.e from a linear fraction (in s.e): slow at both ends
+function eased(s) {
+  let x = s.e
+  x = x < 0 ? 0 : x > 1 ? 1 : x
+  s.e = x < 0.5 ? 4 * x * x * x : 1 - ((-2 * x + 2) * (-2 * x + 2) * (-2 * x + 2)) / 2
 }
 // Walking or Esc: back down now (from wherever it is).
 export function skipShot(s) {
@@ -350,19 +392,9 @@ export function skipShot(s) {
 }
 // The pose at path fraction e (0 your eyes .. 1 the top).
 export function shotPose(s, e) {
-  const S = config.shot
-  const y = lerp(s.sy, S.top, e)
-  const h = smooth((y - S.clearColumn) / Math.max(1, S.top - S.clearColumn))
-  s.x = s.sx * (1 - h)
-  s.z = s.sz * (1 - h)
-  s.y = y
-  s.look = smooth(e * 1.25)
-  s.k = smooth(e)
+  s.e = e
+  posed(s)
   return s
-}
-const easeInOut = (t) => {
-  const x = Math.min(1, Math.max(0, t))
-  return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2
 }
 // One frame (dt seconds). Returns true the frame it ends (back at your eyes).
 export function stepShot(s, dt) {
@@ -370,20 +402,26 @@ export function stepShot(s, dt) {
   const S = config.shot
   s.t += dt
   if (s.phase === SHOT_UP) {
-    shotPose(s, easeInOut(s.t / Math.max(0.1, S.riseSeconds)))
+    s.e = s.t / Math.max(0.1, S.riseSeconds)
+    eased(s)
+    posed(s)
     if (s.t >= S.riseSeconds) {
       s.phase = SHOT_HOLD
       s.t = 0
     }
   } else if (s.phase === SHOT_HOLD) {
-    shotPose(s, 1)
+    s.e = 1
+    posed(s)
     if (s.t >= S.holdSeconds) {
       s.phase = SHOT_DOWN
       s.t = 0
       s.down = S.downSeconds
     }
   } else {
-    shotPose(s, 1 - easeInOut(s.t / Math.max(0.1, s.down)))
+    s.e = s.t / Math.max(0.1, s.down)
+    eased(s)
+    s.e = 1 - s.e
+    posed(s)
     if (s.t >= s.down) {
       s.phase = SHOT_OFF
       s.k = 0
@@ -399,3 +437,56 @@ export const shotOn = (s) => s.phase !== SHOT_OFF
 // The finale and the final shot of this visit (the scenes, the camera and the dev panel share them).
 export const finaleMachine = createFinale()
 export const finalShot = createShot()
+
+// ── THE CRADLE'S LOOK (no garbage) ──────────────────────────────────────
+// Writes the crown mirror (it rides and tips), its chain (turned toward
+// its hook ring from the sheave, its links running, shown only down to
+// the crown) and the gems set into the cradle's pieces and selects (world/
+// gateParts.js buildCradle: pieces 0 the crown, 1 the chain, 2..8 the gems,
+// 9 the sheave; selects 0, 1 the chain's pieces, 2 the gems). look: {
+// piece, sel, set (gems set), now, segs (the chain's pieces), bits (a
+// select channel's), pitch (a chain link's), p (a scratch pose) }.
+export function createCradleLook(piece, sel, segs, bits, pitch) {
+  return { piece, sel, set: 0, now: 0.5, segs, bits, pitch, p: { c: 0.5, y: 0.5, z: 0.5, tilt: 0.5 } }
+}
+export function writeCradle(f, look) {
+  const W = config.crown
+  const P = look.piece
+  const sel = look.sel
+  const pose = look.p
+  pose.c = f.crown
+  crownPose(pose)
+  // the crown: turn about −x (its tilt), slide up, slide2 back (along −z)
+  P[0] = pose.tilt
+  P[1] = pose.y - W.restY
+  P[2] = -(pose.z - W.backZ)
+  // its chain, from the sheave to its hook ring
+  const sy = W.sheave[0]
+  const sz = W.sheave[1]
+  const hy = pose.y + Math.cos(pose.tilt) * (W.size / 2 + 0.03)
+  const hz = pose.z - Math.sin(pose.tilt) * (W.size / 2 + 0.03)
+  const dy = hy - sy
+  const dz = hz - sz
+  const len = Math.sqrt(dy * dy + dz * dz)
+  const per = 2 * look.pitch
+  const run = f.travel % per
+  P[4] = Math.atan2(-dz, -dy)
+  P[5] = run
+  let a = 0
+  let b = 0
+  for (let s = 0; s < look.segs; s++) {
+    if (0.08 + (s + 1) * W.segment - run > len + 0.02) break
+    if (s < look.bits) a += 1 << s
+    else b += 1 << (s - look.bits)
+  }
+  sel[0] = a
+  sel[1] = b
+  // the sheave turns with the chain; the gems set glow in their sockets
+  P[9 * 4] = -f.travel / 0.07
+  let m = 0
+  for (let g = 0; g < GEMS; g++) {
+    if (g < look.set) m += 1 << g
+    P[(2 + g) * 4 + 3] = 0.85 + 0.15 * Math.sin(look.now * 1.7 + g * 0.9)
+  }
+  sel[2] = m
+}

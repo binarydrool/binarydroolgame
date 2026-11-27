@@ -5,12 +5,12 @@ import { live } from '../engine/live.js'
 import { GATE_ID } from '../sectors/geometry.js'
 import { setCradleGem, setGate, solveProcessor } from '../progress/progress.js'
 import { getProgress, updateProgress } from '../progress/store.js'
-import { GEMS, crownAt, finaleMachine, setGem } from '../levels/finale.js'
+import { GEMS, createCradleLook, finaleMachine, setGem, writeCradle } from '../levels/finale.js'
 import { cradleLayout, processorLayout } from '../levels/gateLayout.js'
 import * as Pr from '../levels/processor.js'
 import { beatAt, restartBoard } from '../levels/program.js'
 import { turnProgramFx } from '../levels/programFx.js'
-import { CHAIN_BITS, CRADLE_PIECES, SEL_GEMS, buildCradle, buildProcessor, chainPitch, chainSegments } from './gateParts.js'
+import { CHAIN_BITS, buildCradle, buildProcessor, chainPitch, chainSegments } from './gateParts.js'
 import { pick } from './kitTools.js'
 import { newPieces, newSelects } from '../levels/pieces.js'
 import { driven, gearAt, needle, setAngle } from './motion.js'
@@ -42,7 +42,6 @@ const motionOf = (m) => {
 function cradle() {
   const lay = cradleLayout()
   const C = config.cradle
-  const W = config.crown
   const k = { key: 'cradle', owner: 'gate cradle', lay, origin: lay.pulley, hint: 'click the cradle to set a gem', lit: [C.gem, C.gemGlow], height: C.top + 0.2, backs: false, sel: null }
   k.geo = buildCradle(lay)
   const [cx, cz] = C.at
@@ -59,12 +58,11 @@ function cradle() {
   k.motion = (m) => setAngle(m, 0)
   k.shows = (p, veiled) => gateOpen(p, veiled)
   k.solid = () => true
-  k.p = new Float64Array(4) // [0] y, [1] z, [2] tilt (the crown, local), [3] spare
-  const pose = { y: 0, z: 0, tilt: 0 }
   k.start = (p) => {
     k.set = p.gate.cradle
     k.piece = newPieces()
     k.sel = newSelects()
+    k.look = createCradleLook(k.piece, k.sel, chainSegments(), CHAIN_BITS, chainPitch())
   }
   k.sync = (p) => {
     k.set = p.gate.cradle
@@ -85,47 +83,10 @@ function cradle() {
     return r.events.includes('full') ? 'match' : 'move'
   }
   k.solve = () => {}
-  k.frame = (now, dt) => {
-    const P = k.piece
-    const sel = k.sel
-    const f = finaleMachine
-    crownAt(f.crown, pose)
-    // the crown rides (slide up, slide2 back along −z) and tips (turn about −x)
-    const j = CRADLE_PIECES.crown * 4
-    P[j] = pose.tilt
-    P[j + 1] = pose.y - W.restY
-    P[j + 2] = -(pose.z - W.backZ)
-    // its chain: from the sheave to the crown's hook ring, turned toward it, its links running up as it rides
-    const [sy, sz] = W.sheave
-    const hy = pose.y + Math.cos(pose.tilt) * (W.size / 2 + 0.03)
-    const hz = pose.z - Math.sin(pose.tilt) * (W.size / 2 + 0.03)
-    const dy = hy - sy
-    const dz = hz - sz
-    const len = Math.sqrt(dy * dy + dz * dz)
-    const c = CRADLE_PIECES.chain * 4
-    const per = 2 * chainPitch()
-    const run = f.travel % per
-    P[c] = Math.atan2(-dz, -dy)
-    P[c + 1] = run
-    let a = 0
-    let b = 0
-    const segs = chainSegments()
-    for (let s = 0; s < segs; s++) {
-      if (0.08 + (s + 1) * W.segment - run > len + 0.02) break
-      if (s < CHAIN_BITS) a += 1 << s
-      else b += 1 << (s - CHAIN_BITS)
-    }
-    sel[0] = a
-    sel[1] = b
-    // the sheave turns with the chain
-    P[CRADLE_PIECES.sheave * 4] = -f.travel / 0.07
-    // the gems set glow in their sockets
-    let m = 0
-    for (let g = 0; g < GEMS; g++) {
-      if (g < k.set) m += 1 << g
-      P[CRADLE_PIECES.gems[g] * 4 + 3] = 0.85 + 0.15 * Math.sin(now * 1.7 + g * 0.9)
-    }
-    sel[SEL_GEMS] = m
+  k.frame = (now) => {
+    k.look.set = k.set
+    k.look.now = now
+    writeCradle(finaleMachine, k.look)
   }
   return k
 }
@@ -206,16 +167,7 @@ function processor() {
     Pr.stepProcessorFx(k.fx)
     m.target[2] = k.fx.board.run.flashes / 4 // the gauge: how many bytes it has flashed this run
     // a flashed byte's light runs up the column (GateBands.jsx draws it)
-    const up = k.fx.up
-    const fl = FU.uFlash.value
-    const bits = FU.uFlashBits.value
-    if (up[1] >= 0) {
-      const e = up[1]
-      fl[0] = C.flashFrom + (C.flashTo - C.flashFrom) * e * (2 - e)
-      fl[1] = C.flashBand
-      fl[2] = Math.min(1, (1 - e) * 4) * Math.min(1, e * 12)
-      for (let j = 0; j < 8; j++) bits[j] = (up[0] >> (7 - j)) & 1
-    } else fl[2] = 0
+    Pr.writeFlash(k.fx, FU.uFlash.value, FU.uFlashBits.value)
     const stung = k.fx.board.run.status
     if (stung !== k.stung && stung === 2 && live.reading?.owner === k.owner) click(0.18) // (a 5th flash: the register clears red)
     k.stung = stung

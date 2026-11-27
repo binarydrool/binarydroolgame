@@ -123,3 +123,19 @@ export function stepProcessorFx(fx) {
   if (r.status === STING) fx.v[2] = Math.max(fx.v[2], config.program.red * 0.8)
 }
 export const runEnded = (fx) => fx.board.run.status === END
+
+// The flashed byte's light up the column, for GateBands.jsx's uniforms
+// (fl: [its lowest band's bottom, a band's height, how bright, −]; bits: its 8 bits, the top band first).
+export function writeFlash(fx, fl, bits) {
+  const C = config.processor
+  const up = fx.up
+  if (up[1] < 0) {
+    fl[2] = 0
+    return
+  }
+  const e = up[1]
+  fl[0] = C.flashFrom + (C.flashTo - C.flashFrom) * e * (2 - e)
+  fl[1] = C.flashBand
+  fl[2] = Math.min(1, (1 - e) * 4) * Math.min(1, e * 12)
+  for (let j = 0; j < 8; j++) bits[j] = (up[0] >> (7 - j)) & 1
+}
