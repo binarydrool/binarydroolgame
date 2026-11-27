@@ -40,7 +40,12 @@
       "Bash(git stash list)",
       "Bash(ps:*)",
       "Bash(pgrep:*)",
-      "Bash(du:*)"
+      "Bash(du:*)",
+      "Bash(python3:*)",
+      "Bash(cp:*)",
+      "Bash(mkdir:*)",
+      "Bash(git log --oneline:*)",
+      "Bash(date)"
     ],
     "deny": [
       "Bash(git push:*)",

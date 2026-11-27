@@ -446,7 +446,7 @@ test('the heap check: every new frame update (the drifts\' slots, the sand you s
     lod.d = (i % 300) * 0.3
     CO(lod)
     RUN18_LAYERS.elements(ctx)
-  }, 10000, 90000)
+  }, 10000, 300000) // (Run 20: 300,000, was 90,000: the rabbit and the jester now keep out of the light installations and the sector gates' fences too, so their rarest branches are first reached later in this walk; Run 19's own check warms 250,000)
   assert.ok(Number.isFinite(P.sum))
   assert.ok(res.alloc < 24 * 1024, `allocated ${(res.alloc / 1024).toFixed(1)} kB over 10,000 frames`)
   t.diagnostic(`run 18 frame code: ${(res.alloc / 1024).toFixed(1)} kB allocated in 10,000 frames; ${(res.kept / 1024).toFixed(1)} kB kept`)

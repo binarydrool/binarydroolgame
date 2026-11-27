@@ -340,9 +340,9 @@ const config = {
   //  counts; texBias: texture detail (a mip bias: 0 = full, 1 = half, 2 = a quarter).
   //  Run 18: props: share of the four elements' props (instance counts).
   qualityLevels: {
-    high: { bloom: true, bloomLevels: 5, detail: 2, binary: 1, bits: 1, sand: 200, particles: 1, columns: 1, edges: 1, crystals: 1, grass: 1, scatter: 1, texBias: 0, props: 1 },
-    medium: { bloom: true, bloomLevels: 4, detail: 1, binary: 0.5, bits: 0.55, sand: 140, particles: 0.5, columns: 0.65, edges: 0.6, crystals: 0.75, grass: 0.6, scatter: 0.6, texBias: 0.6, props: 0.6 },
-    low: { bloom: false, bloomLevels: 3, detail: 0, binary: 0.3, bits: 0.3, sand: 90, particles: 0.25, columns: 0.4, edges: 0.35, crystals: 0.5, grass: 0.3, scatter: 0.35, texBias: 1.4, props: 0.35 },
+    high: { bloom: true, bloomLevels: 5, detail: 2, binary: 1, bits: 1, sand: 200, particles: 1, columns: 1, edges: 1, crystals: 1, grass: 1, scatter: 1, texBias: 0, props: 1, installs: 1, pools: 12 },
+    medium: { bloom: true, bloomLevels: 4, detail: 1, binary: 0.5, bits: 0.55, sand: 140, particles: 0.5, columns: 0.65, edges: 0.6, crystals: 0.75, grass: 0.6, scatter: 0.6, texBias: 0.6, props: 0.6, installs: 0.7, pools: 8 },
+    low: { bloom: false, bloomLevels: 3, detail: 0, binary: 0.3, bits: 0.3, sand: 90, particles: 0.25, columns: 0.4, edges: 0.35, crystals: 0.5, grass: 0.3, scatter: 0.35, texBias: 1.4, props: 0.35, installs: 0.45, pools: 4 },
   },
 
   // ── FINDING YOUR WAY: the lantern lighthouse ─────────────────────────
@@ -1777,6 +1777,51 @@ const config = {
     },
   },
 
+  // ── (Run 20) THE LIGHT INSTALLATIONS (world/installs.js the plan, installParts.js the shapes, Installs.jsx the draws) ─
+  // 1 or 2 small, purely visual light installations near every sector's pad (and a few round the Gate): steampunk
+  // meets Mozart meets jester, their light fitted to the act's color, their dressing to the ring's element. No use.
+  installs: {
+    perSector: [1, 2], // installations by each sector's pad (fewest, most)
+    gate: [3, 4], // ...and round the Gate's area
+    ring: [11.5, 18], // they stand this far from a pad's middle (meters: off the pad, 8.5)...
+    gateRing: [16, 34], // ...or the Gate's middle
+    legClear: 3, // ...this far off every beam leg (the held loop, the branch, the finale beam) and Act 1's surge paths, past their size (meters)
+    fenceClear: 2, // ...this far outside every sector gate's fence (meters)
+    clear: 1.2, // ...this far off every machine, lantern, stone, relay, crystal cluster and prop, past both sizes (meters)
+    neighbor: 50, // no two of a kind within this far of each other (meters)
+    sink: 0.03, // their feet sink this far into the sand (meters)
+    range: 70, // only those within this far of you are drawn (meters)...
+    repack: 6, // ...chosen again after you walk this far (meters)
+    // (each quality's share of them, an instance count, and its pools on the sand: qualityLevels.*.installs, pools)
+    glow: 2.4, // their glass glows this bright (over 1 blooms)...
+    fogLeft: 0.55, // ...seeing the fog this much (share of the distance: warm points read farther in the dark)
+    flicker: 0.14, // ...flickering or breathing this much by its own seeded rhythm (0 = steady)
+    light: { strength: 1.9, reach: 6 }, // each throws this much light on the machines and props near it (the nearest light slots, shared with the lanterns)
+    // their light's color by act (warm, tinted by the act's lamp color): Act 1 to 5, the Gate
+    tints: ['#ffb48a', '#ffc070', '#e6eda0', '#f0c0e6', '#cfe4ee', '#ffe2a0'],
+    ember: '#ff6a24', // the Fire ring's braziers' embers
+    // THE SAND'S LIGHT POOLS: the nearest `slots` within `range` (uniforms), fading with distance and as one is about to give its slot up (so none pops)
+    pools: { slots: 12, range: 60, fadeFrom: 44, rankFade: 10, strength: 0.55, radius: 3.6 },
+    // ...and every one, far or near, a soft warm point of light (one draw of small glows, seen through the fog)
+    sprite: { size: 0.7, strength: 0.75, near: 12, shotKeep: 0.4 }, // its size (meters, × the installation), brightness, how near you it fades (it is lit glass there), how much of it stays in the final shot
+    // the kinds (sizes: × each one's shape; foot: its keep out radius, × size; lightY: its lamp's height, × size; pool: its pool's radius, × size)
+    kinds: {
+      streetLamp: { size: [0.9, 1.15], foot: 0.35, lightY: 2.35, pool: 1.2, lean: 0.12 }, // a lone ornate brass street lamp leaning a little
+      globeTree: { size: [0.85, 1.1], foot: 0.5, lightY: 1.45, pool: 1.3, lean: 0.04 }, // a brass tree of glass globes
+      chandelier: { size: [0.85, 1.15], foot: 0.7, lightY: 0.45, pool: 1.1, lean: 0.35 }, // a half buried crystal chandelier
+      birdcage: { size: [0.9, 1.1], foot: 0.4, lightY: 1.45, pool: 0.9, lean: 0.05 }, // a brass birdcage with a glowing orb, swinging from its hook
+      diveHelmet: { size: [0.9, 1.2], foot: 0.45, lightY: 0.4, pool: 0.9, lean: 0.2 }, // an old diving helmet glowing from inside
+      shipLantern: { size: [0.9, 1.1], foot: 0.4, lightY: 1.95, pool: 1.2, lean: 0.18 }, // a ship's lantern on a broken mast with a torn sail
+      mushrooms: { size: [0.85, 1.2], foot: 0.7, lightY: 0.45, pool: 1.0, lean: 0.03 }, // a cluster of glass mushroom lamps
+      lighthouse: { size: [0.9, 1.1], foot: 0.6, lightY: 1.15, pool: 1.3, lean: 0.02 }, // a lighthouse lens on a stone stump, turning slowly
+      buoys: { size: [0.9, 1.1], foot: 0.9, lightY: 0.7, pool: 1.2, lean: 0 }, // a ring of little lamp buoys bobbing on chains
+      jesterLantern: { size: [0.9, 1.1], foot: 0.35, lightY: 1.9, pool: 1.0, lean: 0.06 }, // a jester's lantern on a crooked pole with bells
+      musicBox: { size: [0.9, 1.15], foot: 0.4, lightY: 0.5, pool: 0.9, lean: 0.03 }, // a glowing music box with a tiny turning dancer
+      telescope: { size: [0.9, 1.1], foot: 0.6, lightY: 0.45, pool: 1.0, lean: 0.06 }, // a tipped over brass telescope, light spilling from its lens
+    },
+    motion: { turn: 0.35, swing: 0.22, swingSeconds: 3.4, bob: 0.07, bobSeconds: 3.8, dancer: 0.9 }, // the lens turns (radians a second), the cage swings (radians, one swing in seconds), the buoys bob (meters, seconds), the dancer turns (radians a second)
+  },
+
   // ── (Run 18) THE GATE'S LEVEL OF DETAIL (world/gateLod.js): the speed pass ─
   gateLod: {
     machine: 40, // the Workbench and the processor are drawn only within this far of you (meters)...
@@ -1849,6 +1894,7 @@ const config = {
       fenceWidth: 1.6, // (Run 20) a sector gate's fence: its ring's line (CSS pixels), in its act's lamp color...
       fenceDashes: 24, // ...dashed once open (this many dashes round it)
       archWidth: 3, // ...its arch's mark, a short thicker line (CSS pixels)
+      installDot: 1.8, // (Run 20) a light installation: a small warm dot this big (CSS pixels)
       extraFill: 'rgba(159, 230, 255, 0.4)', // the Gate's own pieces, both relay masts, both stones and the prism: sea-glass
       extraEdge: '#9fe6ff',
       columnFill: '#fff1c4', // the Gate column

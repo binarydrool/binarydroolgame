@@ -704,7 +704,7 @@ test('the heap check: the new frame code (the jester walking and his pose, the r
     P.sum += fl[0] + jp[3] + rp[0] + (finaleCue(gate, f) === 'gate' ? 1 : 0)
     m.dt = 1 / 60
     stepMachine(m)
-  }, 10000, 250000) // (a long warm up: the rare branches, the rabbit settling or aiming, the jester's choices of a spot, tier up late; their recompiles are not frame garbage)
+  }, 10000, 500000) // (a long warm up: the rare branches, the rabbit settling or aiming, the jester's choices of a spot, tier up late; their recompiles are not frame garbage. Run 20: 500,000, was 250,000: they now keep out of the 55 light installations and the gates' fences too, so they reach their rare branches later in this walk)
   allFootprintsOn(false)
   assert.ok(Number.isFinite(P.sum))
   assert.ok(alloc < 24 * 1024, `allocated ${(alloc / 1024).toFixed(1)} kB over 10,000 frames`)

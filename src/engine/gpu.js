@@ -36,6 +36,8 @@ export function rendererOf(gl) {
   try {
     const ext = gl.getExtension('WEBGL_debug_renderer_info')
     const u = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '') : ''
+    // (Run 20) Brave's fingerprint shield answers with only its own name: say so (the ladder judges by the frames anyway)
+    if (/^\s*brave\s*$/i.test(u)) return 'hidden by Brave (its fingerprint shield; the quality ladder still judges by the frames)'
     if (u) return u
     return `not given (RENDERER says "${String(gl.getParameter(gl.RENDERER) || '')}")`
   } catch {

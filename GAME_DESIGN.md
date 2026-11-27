@@ -89,6 +89,56 @@ disagree, this file wins (or gets updated on purpose).
   rocks and sea grass across the whole disc travels with you like the sand
   (small enough to stay under the beam, never on a puzzle pad).
 
+- **(Run 20) The light installations**: the world is dark (as it should
+  be) but needs a little more light across the map, so **1 or 2 small,
+  purely visual light installations stand by every sector's pad, and 3 or
+  4 round the Gate's area** (55 in all; no use, no puzzle;
+  `world/installs.js` the seeded plan, `installParts.js` the shapes,
+  `Installs.jsx` the draws; `config.installs`). Twelve kinds, steampunk
+  meets Mozart meets jester: a lone ornate brass **street lamp** leaning a
+  little; a brass **tree of glass globes**; a half buried crystal
+  **chandelier**; a brass **birdcage** with a glowing orb inside, swinging
+  from its hook; an old **diving helmet** glowing from inside its
+  portholes; a sunken **ship's lantern** on a broken mast with a torn sail;
+  a cluster of glass **mushroom lamps**; a **lighthouse lens** on a stone
+  stump, turning slowly; a ring of little **lamp buoys** bobbing on chains;
+  a **jester's lantern** on a crooked pole with bells and a harlequin
+  pennant; a glowing **music box** with a tiny turning dancer; a tipped
+  over brass **telescope**, light spilling from its lens. Their light is
+  the act's, warm and tinted (`installs.tints`); their dressing the ring's
+  element: kelp wrapped round them in Water, rocks nesting them in Earth, a
+  jellyfish float with a hanging lamp in Air, an ember brazier beside them
+  in Fire (none at the Gate). Each lamp flickers or breathes gently by its
+  own seeded rhythm; the lens, the cage, the buoys and the dancer move in
+  the vertex shader (rates in whole turns per 300 s).
+  - **Placement** (a seeded plan, tested): 11.5 to 18 m from a pad's
+    middle (16 to 34 m from the Gate's), off every pad, 2 m outside every
+    sector gate's fence, 3 m (past their size) off every beam leg (the held
+    loop, the branch, the finale beam's level leg) and Act 1's surge
+    paths, never in the landing spot's view north, off the Gate's machines
+    and the jar, clear of every machine, lantern, stone, relay, crystal
+    cluster and prop; on the sand's real height (their feet sunk 3 cm); no
+    two of a kind within 50 m. They are **keep outs** (small soft circles):
+    you, the rabbit and the jester walk round them, and no jump, flight or
+    "next step" stands you in one (the big jester may still juggle near
+    one: it is no machine).
+  - **Light, cheap**: their glass glows (a new machine part, PART.glow, in
+    its tint; it sees the fog a little thinner, so from a distance they read
+    as warm points in the dark), and **one draw of soft warm points** marks
+    every installation, far or near (additive, seeing the fog thinner). Each
+    throws **a soft warm pool on the sand**: the nearest 12 within 60 m go
+    into fixed uniforms (`installs.pools`), fading with distance and as one
+    is about to give its slot up, so none pops. Nearby machines and props
+    catch their light through the existing nearest light slot picking (one
+    light each in the lanterns' list; the slot count unchanged: the nearest
+    lights win, lanterns or installations).
+  - **Draws**: one instanced draw a kind (12), only kinds within 70 m drawn,
+    instances within 70 m sent after a 6 m walk, shrinking away at the edge;
+    medium and low quality thin the instances and the pools
+    (`qualityLevels.*.installs` 1, 0.7, 0.45; `pools` 12, 8, 4). In the
+    final shot they are soft warm dots, stepped back so LOVE reads
+    (`sprite.shotKeep`). The big map shows small warm dots.
+
 ## 2c. The world upgrade and the Gate fixes (Run 18)
 
 **The Gate (fixes from the first browser test).**
@@ -809,6 +859,8 @@ look: its act's theme, crystals, materials and life; section 2b)
 | 16 | The Codex and its cheat sheet, the Workbench, the power ups (Run Stone, Wing Stone), polish, and a full step by step test guide (`TEST_GUIDE.md`) for playing the whole game start to finish (**done**) |
 | 17 | Two testing tools: the dev panel's **"next step"** button (the whole game, 40 steps, one click at a time, from the real progress) and **the big map** (a click on the corner map opens it; every machine's footprint, the live beams, zoom to 8×, pan, the dev crosshair and exact jumps) (**done**) |
 | 18 | **The Gate fixes and its speed pass** (the bands drawn inside the column, the receiver ring, the beam's red capped, glassy crystals, the column's clouds by distance and quality, the Gate's machines culled), then **the world upgrade**: hills; sand drifted against the machines; contact shadows; **the four elements, one per ring** (Ring 1 Water, Ring 2 Earth, Ring 3 Air, Ring 4 Fire); jester accents; **a white rabbit that follows you**; **a clockwork jester who tinkers with machines**; the big map's hills and element rings (section 2c) (**done**) |
+| 19 | **The second browser test's fixes**: the column's bands as one ray of light, the processor's soft pulses, the receiver ring's mount, odometer windows on the drums, the held loop locked for good, step 37's note, the finale's cues, the jester a real walking character, the rabbit's company and hints, one more ladder step (section 2d) (**done**) |
+| 20 | **The pointer** (a 4.5 m use reach, a growing hover ring round the dot: section 4), **the sector gates** (8 fenced sectors, their gate machines teaching electricity, their dwarf jesters: section 6b) and **the light installations** (1 or 2 in every sector, 3 or 4 at the Gate: section 2b); save version 11 (**done**) |
 | after | **Testing from `TEST_GUIDE.md`**: the whole game played start to finish on the 2018 MacBook Pro in Brave; fixes from what it finds. Later, after launch: hints and Master layers, the bonus puzzles (section 8), a hex save code |
 
 ### The lessons, by what they teach
@@ -2308,7 +2360,8 @@ fine.
 - [x] **Run 17**: the testing tools: the dev panel's "next step" button (`src/dev/walkthrough.js`: 40 steps from the real progress, standing you in front of each machine, facing it) and the big map (one canvas: every footprint, the live beams, zoom to 8×, pan, the dev crosshair and exact jumps; a click on the corner map opens it).
 - [x] **Run 18**: the Gate fixes (the bands inside the column, the receiver ring, the beam's red capped, the ruins never red, glassy pale gold crystals) and its speed pass (the column's clouds by distance and quality, the Workbench and processor within 40 m and their fine parts within 15 m, the binary rain culled, the ladder back up 20 s after leaving the Gate); the world upgrade (hills, sand drifts, contact shadows, the four elements one per ring, jester accents, the white rabbit, the clockwork jester; section 2c).
 - [x] **Run 19**: the second browser test's fixes: the column's bands as one ray of light and the processor's flashes as soft pulses; the receiver ring's mount; odometer windows on every program drum; the held loop locked to its aim for good; step 37's note opened at once; the finale's cues; the jester a real walking character (the masks gone); the rabbit's new company and its hints; one more ladder step (section 2d).
-- [ ] **Next**: testing from `TEST_GUIDE.md` on the 2018 MacBook Pro in Brave (its new "Run 19" checklist first), and fixes from what it finds.
+- [x] **Run 20**: the pointer (the use reach 4.5 m, the hover ring growing as you come near), the sector gates (Honeycomb, First Words, The Abacus, The Vault, Doors, One Crystal, Light Jars and Loops fenced with laser fences, each with a gate machine that teaches electricity and a dwarf jester; their Codex entries, hints and walkthrough steps: 48; save version 11), the light installations (55, twelve kinds, their pools on the sand) (sections 2b, 4, 6b).
+- [ ] **Next**: testing from `TEST_GUIDE.md` on the 2018 MacBook Pro in Brave (its new "Run 20" checklist first), and fixes from what it finds.
 
 ## 15. Standing rules for every run
 

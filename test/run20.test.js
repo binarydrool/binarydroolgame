@@ -422,3 +422,209 @@ test('the heap check: the new frame code (the little jesters walking and posing,
   assert.ok(alloc < 24 * 1024, `allocated ${(alloc / 1024).toFixed(1)} kB over 10,000 frames`)
   t.diagnostic(`run 20 part B frame code: ${(alloc / 1024).toFixed(1)} kB allocated in 10,000 frames`)
 })
+
+// ── PART C: THE LIGHT INSTALLATIONS ─────────────────────────────────────
+test('the light installations: 1 or 2 by every sector\'s pad, 3 or 4 round the Gate, all 12 kinds, no two neighbors alike; their light the act\'s, their dressing the ring\'s element', async () => {
+  const { KINDS, installPlan } = await import('../src/world/installs.js')
+  const { sectorIdAt } = await import('../src/sectors/geometry.js')
+  const { installGeometry } = await import('../src/world/installParts.js')
+  const C = config.installs
+  const list = installPlan().list
+  assert.equal(KINDS.length, 12)
+  const per = {}
+  for (const q of list) {
+    const id = sectorIdAt(q.x, q.z)
+    per[id] = (per[id] ?? 0) + 1
+  }
+  for (let id = 1; id <= 32; id++) assert.ok(per[id] >= C.perSector[0] && per[id] <= C.perSector[1], `sector ${id}: ${per[id]}`)
+  assert.ok(per[33] >= C.gate[0] && per[33] <= C.gate[1], `the Gate: ${per[33]}`)
+  for (const k of KINDS) assert.ok(list.some((q) => q.kind === k), `${k} is used`)
+  for (const a of list) for (const b of list) if (a !== b && a.kind === b.kind) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) >= C.neighbor, `two ${a.kind}s ${Math.hypot(a.x - b.x, a.z - b.z).toFixed(1)} m apart`)
+  for (const q of list) {
+    assert.ok(q.tint >= 0 && q.tint < C.tints.length)
+    if (q.ring > 0) assert.equal(q.elem, config.elements.rings.indexOf(config.elements.rings[q.ring - 1]), 'its ring\'s element')
+    else assert.equal(q.elem, -1, 'none at the Gate')
+  }
+  // every kind carries the four element dressings and a glowing glass
+  for (const k of KINDS) {
+    const g = installGeometry(k)
+    const e = new Set(g.attributes.aElem.array)
+    for (const v of [-1, 0, 1, 2, 3]) assert.ok(e.has(v), `${k}: dressing ${v}`)
+    assert.ok([...g.attributes.aPart.array].includes(33), `${k}: its glass glows`)
+  }
+  // some move (the lens, the cage, the buoys, the dancer), in the vertex shader
+  for (const [k, ch] of [['lighthouse', 0], ['birdcage', 1], ['buoys', 2], ['musicBox', 3]]) {
+    const s = installGeometry(k).attributes.aSpin.array
+    let found = false
+    for (let i = 3; i < s.length; i += 4) if (s[i] === ch) found = true
+    assert.ok(found, `${k} moves`)
+  }
+})
+
+test('every installation: 3 m off every beam leg and surge path, 2 m outside every fence, clear of the machines, lanterns, relays, stones, crystals, props, the Workbench, the processor and the jar; never in the landing view; on the sand', async () => {
+  const { installPlan } = await import('../src/world/installs.js')
+  const { keepOffLegs, propPlan } = await import('../src/world/props.js')
+  const { legDistance, allBeamLegs } = await import('../src/beam/legs.js')
+  const { FENCED, fenceAt } = await import('../src/levels/gates/fences.js')
+  const { jumpObstacles } = await import('../src/sectors/jump.js')
+  const { FURNITURE_BLOCKERS } = await import('../src/world/furniture.js')
+  const { crystalPlan, inLandingView } = await import('../src/world/crystals.js')
+  const { makeSectors } = await import('../src/sectors/sectors.js')
+  const { groundAt, padDist } = await import('../src/world/ground.js')
+  const { inGateKeep } = await import('../src/levels/gateLayout.js')
+  const { DRIFT_MAX } = await import('../src/world/drifts.js')
+  const C = config.installs
+  const legs = keepOffLegs()
+  const obs = jumpObstacles(makeSectors(), FURNITURE_BLOCKERS)
+  const clusters = crystalPlan(makeSectors(), allBeamLegs()).clusters
+  const props = Object.values(propPlan(clusters).kinds).flatMap((k) => k.list)
+  for (const q of installPlan().list) {
+    const at = `${q.kind} at ${q.x.toFixed(1)}, ${q.z.toFixed(1)}`
+    assert.ok(legDistance(legs, q.x, q.z) >= C.legClear + q.foot, `${at}: off the beams and surges`)
+    for (const k of FENCED) {
+      const f = fenceAt(k)
+      assert.ok(Math.hypot(q.x - f.center.x, q.z - f.center.z) >= f.radius + C.fenceClear + q.foot, `${at}: outside ${k}'s fence by 2 m`)
+    }
+    for (const o of obs) assert.ok(Math.hypot(q.x - o.x, q.z - o.z) >= o.r + q.foot + C.clear - 1e-6, `${at}: clear of every machine, lantern, stone and relay`)
+    for (const c of clusters) assert.ok(Math.hypot(q.x - c.x, q.z - c.z) >= config.crystals.spread + q.foot, `${at}: clear of the crystals`)
+    for (const p of props) assert.ok(Math.hypot(q.x - p.x, q.z - p.z) >= p.s * 0.6 + q.foot, `${at}: clear of the props`)
+    assert.ok(!inLandingView(q.x, q.z) && !inGateKeep(q.x, q.z, q.foot), `${at}: off the landing view, the Gate's machines and the jar`)
+    assert.ok(padDist(q.x, q.z) > config.world.sand.padRadius + q.foot, `${at}: off its pad`)
+    assert.ok(Math.abs(q.y - groundAt(q.x, q.z)) < 1e-6 && C.sink > 0 && C.sink <= DRIFT_MAX, `${at}: on the sand, its foot sunk a little`)
+  }
+})
+
+test('the installations are keep outs: you, the rabbit, the big jester, map jumps and the walkthrough never stand in one', async () => {
+  const { installBlockers, installPlan } = await import('../src/world/installs.js')
+  const { allObstacles } = await import('../src/sectors/obstacles.js')
+  const { freeSpot } = await import('../src/sectors/jump.js')
+  const { createWalker, stepWalker } = await import('../src/engine/fly.js')
+  const { STEPS, runNextStep } = await import('../src/dev/walkthrough.js')
+  const { freshProgress } = await import('../src/progress/progress.js')
+  const obs = allObstacles()
+  const ib = installBlockers()
+  assert.ok(ib.every((b) => obs.some((o) => o.x === b.x && o.z === b.z && o.r === b.r)), 'in the one obstacle list')
+  for (const q of installPlan().list) {
+    const j = freeSpot(q.x, q.z, obs)
+    assert.ok(Math.hypot(j.x - q.x, j.z - q.z) >= q.foot, `a jump onto a ${q.kind} lands beside it`)
+    const w = createWalker(q.x + 4, q.z)
+    w.yaw = Math.PI / 2 // (facing west, at it)
+    for (let i = 0; i < 300; i++) {
+      w.dt = 1 / 60
+      stepWalker(w, { f: true }, obs)
+      assert.ok(Math.hypot(w.x - q.x, w.z - q.z) >= q.foot - 1e-6, `you walk round a ${q.kind}`)
+    }
+  }
+  let p = freshProgress()
+  for (let i = 0; i < STEPS.length; i++) {
+    const r = runNextStep(p, obs)
+    for (const b of ib) assert.ok(Math.hypot(r.stand.x - b.x, r.stand.z - b.z) >= b.r, `step ${i + 1}: not in an installation`)
+    p = r.p
+  }
+  // (the rabbit and the jester keep to the same list: Critters.jsx steps them with live.blockers, which Installs.jsx fills)
+  assert.ok(src('world/Installs.jsx').includes('live.blockers.push(...bs)'))
+})
+
+test("the sand's light pools: never more than the slots (fewer at medium and low), only within 60 m, fading with distance and before a slot changes hands (no pop); the light slots unchanged (the nearest win)", async () => {
+  const { POOL_SLOTS, POOL_UNIFORMS, createPools, stepPools } = await import('../src/world/installs.js')
+  const { LIGHT_SLOTS, lanterns } = await import('../src/world/lights.js')
+  const P = config.installs.pools
+  assert.equal(POOL_SLOTS, 12)
+  assert.equal(LIGHT_SLOTS, config.lantern.slots, 'the light slot count unchanged')
+  assert.ok(src('world/Installs.jsx').includes('addLights(installLights('), 'each installation one light in the lanterns\' list')
+  assert.ok(lanterns.taken.length >= 256)
+  const st = createPools()
+  for (const [level, n] of [['high', 12], ['medium', 8], ['low', 4]]) assert.equal(config.qualityLevels[level].pools, n)
+  for (const count of [12, 8, 4]) {
+    st.count = count
+    st.keep = 1
+    let before = new Map()
+    let worst = 0
+    for (let i = 0; i < 20000; i++) {
+      const t = i / 60
+      const a = t * 0.05
+      const r = 30 + 150 * (0.5 - 0.5 * Math.cos(t * 0.01))
+      st.camX = Math.sin(a) * r
+      st.camZ = Math.cos(a) * r
+      stepPools(st, POOL_UNIFORMS)
+      const u = POOL_UNIFORMS.uPool.value
+      let on = 0
+      for (let s = 0; s < POOL_SLOTS; s++) {
+        const w = u[s * 4 + 3]
+        if (w > 0) {
+          on++
+          const d = Math.hypot(u[s * 4] - st.camX, u[s * 4 + 1] - st.camZ)
+          assert.ok(d <= P.range + 1e-6, 'only within 60 m')
+          assert.ok(w <= P.strength + 1e-6)
+        }
+      }
+      assert.ok(on <= count, `never more than ${count} pools (${on})`)
+      // no pop: each pool's strength changes only a little a frame (a pool that moves to another slot carries on: matched by its spot)
+      const now = new Map()
+      for (let s = 0; s < POOL_SLOTS; s++) if (u[s * 4 + 3] > 0) now.set(`${u[s * 4]},${u[s * 4 + 1]}`, u[s * 4 + 3])
+      if (i > 0) {
+        for (const [k, w] of now) worst = Math.max(worst, Math.abs(w - (before.get(k) ?? 0)))
+        for (const [k, w] of before) if (!now.has(k)) worst = Math.max(worst, w)
+      }
+      before = now
+    }
+    assert.ok(worst < 0.05 * P.strength + 0.02, `no pool pops (${count} slots: the biggest step in a frame ${worst.toFixed(3)})`)
+  }
+})
+
+test('the installations\' draws: one instanced draw a kind, only those within 70 m (re-sent after a 6 m walk), thinned by quality; a warm point each, far or near; in the final shot they step back; the big map shows small warm dots', async () => {
+  const { createInstalls, stepInstalls, installPlan } = await import('../src/world/installs.js')
+  const st = createInstalls()
+  assert.equal(st.packs.length, 12)
+  st.camX = 0
+  st.camZ = 150
+  st.share = 1
+  assert.equal(stepInstalls(st), 1)
+  const near = installPlan().list.filter((q) => Math.hypot(q.x, q.z - 150) <= config.installs.range).length
+  assert.equal(st.packs.reduce((a, p) => a + p.count, 0), near, 'every one within 70 m')
+  st.camZ = 153
+  assert.equal(stepInstalls(st), 0, 'not re-sent within a 6 m walk')
+  st.share = config.qualityLevels.low.installs
+  stepInstalls(st)
+  assert.ok(st.packs.reduce((a, p) => a + p.count, 0) < near || near < 3, 'fewer at low quality')
+  const I = src('world/Installs.jsx')
+  assert.ok(I.includes('g.instanceCount = list.length') && I.includes('AdditiveBlending'), 'a warm point for every one (one draw)')
+  assert.ok(I.includes('uShotK') && config.installs.sprite.shotKeep < 1, 'stepped back in the final shot')
+  assert.ok(src('map/bigMap.js').includes('drawInstalls(ctx, st)'))
+  assert.ok(src('world/World.jsx').includes('installsWarmUp(water)'), 'compiled under the black')
+})
+
+test('the heap check: the installations\' frame code (their choice, the sand\'s pools, the lights with them)', async (t) => {
+  const { createInstalls, createPools, stepInstalls, stepPools, installLights, POOL_UNIFORMS } = await import('../src/world/installs.js')
+  const { stepLights } = await import('../src/world/lights.js')
+  const st = createInstalls()
+  const pools = createPools()
+  const L = { list: installLights(), taken: new Uint8Array(256), now: 0.5, camX: 0.5, camZ: 0.5 }
+  const P = { x: 0.5, z: 0.5 } // (numbers in an object's fields, never a closure's variables: those would be boxed)
+  const alloc = measure((i) => {
+    const tt = i / 60
+    const a = tt * 0.05
+    const r = 30 + 150 * (0.5 - 0.5 * Math.cos(tt * 0.01))
+    P.x = Math.sin(a) * r
+    P.z = Math.cos(a) * r
+    st.camX = P.x
+    st.camZ = P.z
+    pools.camX = P.x
+    pools.camZ = P.z
+    L.camX = P.x
+    L.camZ = P.z
+    L.now = tt
+    stepInstalls(st)
+    stepPools(pools, POOL_UNIFORMS)
+    stepLights(L)
+  }, 10000, 60000)
+  assert.ok(alloc < 24 * 1024, `allocated ${(alloc / 1024).toFixed(1)} kB over 10,000 frames`)
+  t.diagnostic(`run 20 part C frame code: ${(alloc / 1024).toFixed(1)} kB allocated in 10,000 frames`)
+})
+
+test('?perf: Brave\'s hidden renderer string reads as hidden, not as a GPU named "Brave"', async () => {
+  const { rendererOf } = await import('../src/engine/gpu.js')
+  const fake = (name) => ({ getExtension: () => ({ UNMASKED_RENDERER_WEBGL: 1 }), getParameter: (k) => (k === 1 ? name : 'WebKit WebGL'), RENDERER: 2 })
+  assert.ok(rendererOf(fake('Brave')).startsWith('hidden by Brave'))
+  assert.equal(rendererOf(fake('ANGLE (Intel, Intel(R) Iris(TM) Plus Graphics 655)')), 'ANGLE (Intel, Intel(R) Iris(TM) Plus Graphics 655)')
+})

@@ -184,7 +184,7 @@ packages: `glslang-validator-prebuilt-predownloaded` (the shader check),
   dev panel and the tests share. `src/beam/legs.js`: the beam's legs
   (furniture, crystals and tests keep out of them).
 - Run 17, the testing tools: `src/dev/walkthrough.js` (plain JS: **the
-  40 steps**, TEST_GUIDE.md section 3's 38 then the two stones; each
+  40 steps** (Run 20: 48, each sector gate just before its lesson), TEST_GUIDE.md section 3's 38 then the two stones; each
   step's done(p), solve(p) through the real solve paths, its machine's
   layout; standFor: in front of it, facing it, `config.dev.walk`),
   `src/dev/nextStep.js` (the button's click: the branch grown at once
@@ -243,6 +243,40 @@ packages: `glslang-validator-prebuilt-predownloaded` (the shader check),
   before you see them); one more ladder step (`performance.lowScale`,
   0.7x low at 60 fps) and the game's own WebGL renderer string in ?perf
   (`gpu.js` rendererOf, `pace.webglRenderer`).
+- Run 20, the pointer, the sector gates, the light installations
+  (GAME_DESIGN.md 4, 6b, 2b): **the pointer** (`config.interact.reach`
+  4.5 m; `src/engine/hoverRing.js`: the ring's size curve, its width
+  strings made once, nearestUsable (the nearest hit wins and hides what is
+  behind it); Interact.jsx sets `--ring`; the ring is CSS in styles.css).
+  **The sector gates** (`config.fences`, `circuit`, `dwarves`): the rules
+  in `src/levels/gates/` (`circuit.js` a tiny DC solver and the settings'
+  digits; one file a puzzle: `closedLoop.js`, `seriesParallel.js`,
+  `ohm.js`, `divider.js`, `diode.js`, `magnet.js`, `transistor.js`,
+  `capacitor.js`; `index.js` PUZZLES, FENCE_SECTORS; `specs.js` each
+  machine's board (where its parts and wires sit, their pieces);
+  `look.js` the machine's frame look; `fences.js` **the fence plan** (the
+  posts, the arch, the gate machine's and the jester's spots, the keep
+  outs: fenceBlockers, outsideFences); `fenceLook.js` the strands' fade and
+  the doors; `figures.js` the Codex's circuit drawings); the 3D side:
+  `world/fenceParts.js` (the fence, one draw), `circuitParts.js` (a gate
+  machine, one draw), `fenceKits.js` (their kits, mounted by
+  FinaleScene.jsx through gateKits.js: 'fence:H' ...), `Fences.jsx` (the
+  fences, their keep outs in live.blockers, the crackle, the dwarves),
+  `dwarves.js` (plain JS: the dwarf jesters' walkers and poses on
+  DWARF_BONES, the big jester's family) and `dwarfParts.js` (their
+  shapes). New machine parts: PART.copper, PART.current (light running
+  along a wire), PART.strand (a fence's strand of light), PART.glow (an
+  installation's glass); `uVelvetA`, `uVelvetB` (the motley's velvets).
+  The progress keeps `fences` (save version 11; a version 10 save is
+  carried over with its solved sectors' gates open; solveSector opens a
+  fenced sector's gate). **The light installations** (`config.installs`):
+  `world/installs.js` (plain JS: the seeded plan, the keep outs, the
+  instanced packs, the sand's pools: POOL_UNIFORMS, stepPools, their
+  lights), `installParts.js` (12 kinds, each with its 4 element dressings:
+  aElem), `Installs.jsx` (one instanced draw a kind, one draw of warm
+  points, the pools, the lights, the keep outs); the sand's pool slots in
+  `Sand.jsx`; obstacles.js includes them (soft keep outs: the big jester
+  may juggle near one).
 - `src/sectors/`: the 33 sectors (`sectors.js`), the disc's math (`geometry.js`,
   shared by the world, the maps and the tests), what's near (`nearby.js`),
   the surge's straight path to the sector it opens (`surge.js`).
@@ -363,6 +397,16 @@ numbers in components. Code reads `config.*` directly.
   `groundAt` / `sandAt` (those box their numbers: fine at load and in
   tests). The height function is big: V8 needs some 60,000 calls to
   optimize it, so its heap checks warm up longer.
+- **The sector gates and the light installations (Run 20)**: a fence, a
+  gate machine and a dwarf jester are one draw each (the pieces material
+  and the big jester's skinned material: no new program); the
+  installations are one instanced draw a kind plus one draw of warm
+  points; their light reaches the machines only through the lanterns'
+  fixed slots (one light each in the list) and the sand only through its
+  fixed pool slots (`installs.pools.slots`, uniforms). A shut fence is one
+  keep out in live.blockers; the critters' rare branches tier up late
+  with more keep outs (the Run 18 and 19 heap checks warm 300,000 and
+  500,000 frames).
 - **The particle pool (Run 9)**: one instanced draw, a fixed pool, a fixed
   number of emitter slots (`particles.js`). Never spawn particles on the
   CPU or grow the pool at runtime: register emitters once (`addEmitters`),
@@ -379,7 +423,7 @@ numbers in components. Code reads `config.*` directly.
   corner map opens the full map, the big map, where a click jumps you to
   that exact spot (always facing north; a crosshair reads the world x and
   z; with Fly a Shift click flies), the dev panel (**next step** (Run 17:
-  the whole game one click at a time, 40 steps, from the real progress,
+  the whole game one click at a time, 48 steps (Run 20; 40 before), from the real progress,
   you standing in front of each machine facing it), reset progress, solve
   this sector, unlock everything, skip to the laser, skip to Act 2, skip
   to Act 3 end (the branch at The Multiplier), skip to Act 4 (the branch
@@ -396,7 +440,23 @@ numbers in components. Code reads `config.*` directly.
 
 ## Tests
 
-- `npm test` must pass with no failures. Run 19's tests (`test/run19.test.js`):
+- `npm test` must pass with no failures. Run 20's tests (`test/run20.test.js`):
+  the use reach and the hover ring's size curve (the nearest hit wins);
+  every gate puzzle's one answer by brute force (no setting starts right,
+  whole numbers); every fence and gate machine 3 m off the held loop,
+  under the branch, clear of the receivers, crystals and lanterns, its
+  posts on the sand, both stones inside a fence; the keep outs (you
+  walking and flying, the rabbit, the big jester, jumps, flights, the
+  walkthrough; open: you walk in through the arch); the walkthrough's 48
+  steps (each gate just before its lesson, the held loop home and locked
+  after each, a version 10 save carried on from the right step); the
+  gates' hints (never their numbers, settings or orientations); the
+  Codex's gate entries and the circuits table; the installations (1 or 2
+  a sector, 3 or 4 at the Gate, all 12 kinds, no two neighbors alike,
+  their dressings and moving parts; every one off the beams, the fences,
+  the machines, crystals and props, on the sand; keep outs); the sand's
+  pools (never over the slots, within 60 m, no pop); the instanced draws;
+  and the heap checks over the new frame code. Run 19's tests (`test/run19.test.js`):
   the bands' readability from each Ring Lock (and the processor) as a
   ray of light, the pulses (8 soft, fading at both ends), the ring's four
   struts clear of every beam and the processor's rods, every drum's window

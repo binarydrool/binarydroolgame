@@ -232,6 +232,13 @@ void main() {
 }
 `
 
+// (Run 20) the light installations' tints (installs.tints: Act 1 to 5, the Gate), × their glow
+const vec3s = (h, k) => {
+  const n = parseInt(h.slice(1), 16)
+  return `vec3(${[((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255].map((c) => (c * k).toFixed(4)).join(', ')})`
+}
+const INSTALL_TINTS = config.installs.tints.map((h, i) => `const vec3 T${i} = ${vec3s(h, 1)};`).join('\n')
+
 // THE MACHINE FAMILY'S LOOK (Run 9): one fragment shader for every
 // machine piece (the Switchboard, the Pulley, B and C, the Gate's sunken
 // furniture). Each vertex says what it is (aPart, switchboardParts.js
@@ -259,7 +266,7 @@ void main() {
 // velvet, 25 black velvet, 26 porcelain, 27 fur; (Run 19) 28 a window's
 // glass (only its shine is drawn: the drums' odometer windows), 29 pink skin;
 // (Run 20) 30 copper, 31 a live copper wire (current runs along it as light),
-// 32 a fence's strand of light
+// 32 a fence's strand of light, 33 a light installation's glass
 // (the rabbit's inner ears and nose).
 export const PART_FRAG = /* glsl */ `
 uniform highp sampler2DArray uMatColor;
@@ -308,6 +315,7 @@ uniform vec3 uVelvetB;
 uniform vec3 uCopper;     // (Run 20) copper's tint
 uniform vec3 uHot;        // (Run 20) a shorted wire's hot glow
 uniform mat4 modelMatrix;
+${INSTALL_TINTS}
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec3 vLocal;
@@ -573,6 +581,16 @@ void main() {
     float near = 1.0 - smoothstep(0.0, ${config.fences.crackle.reach.toFixed(2)}, distance(cameraPosition, vWorld));
     float cr = step(0.93, fract(sin(floor(uWorldTime * 11.0) * 12.9898 + floor(vWorld.x * 1.3 + vWorld.z * 1.7) * 78.233) * 43758.5453)) * near;
     glow = uLit * vGlow * (sh + cr * 1.6) + uLit * vGlow * pow(1.0 - facing, 2.0) * 0.3;
+  } else if (part == 33.0) {
+    // (Run 20) a light installation's glass: glowing in its installation's
+    // tint (vLever − 100: installs.tints), flickering or breathing by its seed (vGlow)
+    glass = true;
+    albedo = vec3(0.025, 0.02, 0.015);
+    metal = 0.0;
+    rough = 0.08;
+    float ti = vLever - 100.0;
+    vec3 tc = ${'ti < 0.5 ? T0 : ti < 1.5 ? T1 : ti < 2.5 ? T2 : ti < 3.5 ? T3 : ti < 4.5 ? T4 : T5'};
+    glow = tc * vGlow * (0.55 + 0.45 * facing) + tc * vGlow * pow(1.0 - facing, 2.0) * 0.35;
   } else if (part == 20.0) {
     // Run 10: paper (the telegraph's tapes, the typewriter's sheet): cream, matte
     albedo = vec3(0.74, 0.68, 0.53) * (0.9 + 0.1 * vnoise(vLocal.xy * 40.0));
@@ -615,7 +633,7 @@ void main() {
     col = mix(col, uRedColor * (lum * 2.4 + 0.035), uRed * uRedShare);
   }
   // (Run 20) a fence's strands of light see the fog a little thinner (they read farther in the dark)
-  vec3 fogAt = part == 32.0 ? cameraPosition + (vWorld - cameraPosition) * ${config.fences.fogLeft.toFixed(3)} : vWorld;
+  vec3 fogAt = part == 32.0 ? cameraPosition + (vWorld - cameraPosition) * ${config.fences.fogLeft.toFixed(3)} : part == 33.0 ? cameraPosition + (vWorld - cameraPosition) * ${config.installs.fogLeft.toFixed(3)} : vWorld;
   gl_FragColor = vec4(applyFog(col, fogAt), 1.0);
 }
 `

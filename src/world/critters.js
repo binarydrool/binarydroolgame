@@ -86,6 +86,19 @@ function inside(w, blockers) {
   for (let i = 0; i < blockers.length; i++) if (isIn(w, blockers[i])) return true
   return false
 }
+// (Run 20) the same, but a light installation (a small soft keep out: b.soft 1) only counts by its own circle, never the open sand's clearance
+function insideMachines(w, blockers) {
+  if (isIn(w, COLUMN)) return true
+  const pad = w.pad
+  for (let i = 0; i < blockers.length; i++) {
+    const b = blockers[i]
+    w.pad = b.soft === 1 ? config.jester.walker.radius + 0.05 : pad
+    const hit = isIn(w, b)
+    w.pad = pad
+    if (hit) return true
+  }
+  return false
+}
 function isIn(w, b) {
   const r = b.r + w.pad - 1e-9
   const dx = w.x - b.x
@@ -734,7 +747,7 @@ function pickSpot(j, away) {
     // open sand: he juggles there (well off any machine)
     if (!spotOk(j)) continue
     spot.pad = J.radius + J.openClear
-    if (inside(spot, BLOCKERS)) continue
+    if (insideMachines(spot, BLOCKERS)) continue
     spot.fx = j.px
     spot.fz = j.pz
     spot.act = 1

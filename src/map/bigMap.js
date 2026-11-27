@@ -10,6 +10,7 @@ import { live } from '../engine/live.js'
 import { machine } from '../levels/act1.js'
 import { branchMachine } from '../levels/act2.js'
 import { FENCED, fenceAt, fenceOpen } from '../levels/gates/fences.js'
+import { installPlan } from '../world/installs.js'
 
 // THE BIG MAP (Run 17): the full map (M, or a click on the corner map) as
 // ONE canvas, north up, in plain JavaScript (no React, no three.js: the
@@ -443,6 +444,21 @@ function drawFences(ctx, st) {
     ctx.stroke()
   }
 }
+// (Run 20) the light installations: small warm dots
+function drawInstalls(ctx, st) {
+  const C = B()
+  const px = 1 / st.view.k
+  const list = INSTALL_DOTS()
+  for (let i = 0; i < list.length; i++) {
+    const q = list[i]
+    ctx.fillStyle = q.color
+    ctx.beginPath()
+    ctx.arc(q.x, q.z, C.installDot * px, 0, TAU)
+    ctx.fill()
+  }
+}
+let DOTS = null
+const INSTALL_DOTS = () => DOTS ?? (DOTS = installPlan().list.map((q) => ({ x: q.x, z: q.z, color: config.installs.tints[q.tint] })))
 let MARKS = null
 const FENCE_MARKS = () =>
   MARKS ??
@@ -606,6 +622,7 @@ export function drawMap(ctx, st) {
   drawLines(ctx, st)
   drawPlan(ctx, st)
   drawFences(ctx, st)
+  drawInstalls(ctx, st)
   drawBeams(ctx, st)
   screenSpace(ctx, st)
   drawLabels(ctx, st)

@@ -41,6 +41,7 @@ import Particles from './Particles.jsx'
 import Crystals from './Crystals.jsx'
 import Furniture from './Furniture.jsx'
 import Props, { propsWarmUp } from './Props.jsx'
+import Installs, { installsWarmUp } from './Installs.jsx'
 import Critters from './Critters.jsx'
 import { elementEmitters, propPlan } from './props.js'
 import { crystalPlan } from './crystals.js'
@@ -141,6 +142,7 @@ function Scene({ quality, sectors, progress, veiled, compiled, onCompiled, onRea
       <Crystals quality={quality} water={water} plan={plan} />
       <Furniture quality={quality} water={water} />
       <Props quality={quality} water={water} clusters={plan.clusters} />
+      <Installs quality={quality} water={water} />
       <Critters water={water} />
       <SwitchboardScene sector={byId(SPINE_IDS.switchboard)} sectors={sectors} progress={progress} veiled={veiled} water={water} />
       <PulleyScene sector={byId(SPINE_IDS.A)} progress={progress} veiled={veiled} water={water} />
@@ -225,7 +227,7 @@ function WarmUp({ water, compiled, onCompiled }) {
   const camera = useThree((s) => s.camera)
   const group = useRef()
   const box = useMemo(() => new BoxGeometry(0.2, 0.2, 0.2), [])
-  const mats = useMemo(() => [holoMaterial(water, '#ffffff'), solidMaterial(water, '#ffffff'), beamMaterial(water, 0, '#ffffff', 1, 1, 1), laserMaterial(water), mirrorMaterial(water), noteMaterial(water), ...propsWarmUp(water), ...switchboardWarmUp(water)], [water])
+  const mats = useMemo(() => [holoMaterial(water, '#ffffff'), solidMaterial(water, '#ffffff'), beamMaterial(water, 0, '#ffffff', 1, 1, 1), laserMaterial(water), mirrorMaterial(water), noteMaterial(water), ...propsWarmUp(water), ...installsWarmUp(water), ...switchboardWarmUp(water)], [water])
   useEffect(() => {
     let gone = false
     const finish = () => {

@@ -700,6 +700,11 @@ Tick each line, or note what is wrong (section 9). Grouped by place.
 - [ ] **The Codex**: a new entry after each fenced lesson, "a sector gate" (???) until solved, then its name and a small ink circuit drawing; the cheat sheet gets a "Circuits: Ohm's law" table once any gate is solved, and still fits one page.
 - [ ] **The maps**: each fence a thin ring in its act's color round its sector, its arch marked; dashed once open (the corner map and the big map).
 - [ ] **A Run 19 save** (version 10) loads with your progress: every gate of a sector you had already solved is open; the next one you reach is shut.
+- [ ] **The light installations in each act and element** (1 or 2 by every sector's pad, 3 round the Gate; the big map shows them as small warm dots): the street lamp, the globe tree, the half buried chandelier, the swinging birdcage, the diving helmet, the ship's lantern on its broken mast, the glass mushrooms, the turning lighthouse lens, the bobbing buoys, the jester's lantern, the music box with its dancer, the tipped telescope. Their light tinted by the act; kelp round them in Ring 1 (Water), rocks in Ring 2 (Earth), a jellyfish float over them in Ring 3 (Air), an ember brazier beside them in Ring 4 (Fire). None in a beam, on a pad, in a fence, or in the view north from the landing spot; you walk round them.
+- [ ] **The pools on the sand**: a soft warm pool under each near one; walking about, none pops on or off (they fade).
+- [ ] **The glow from far**: across the dark water they read as small warm points; the world a little less dark overall, still dark.
+- [ ] **The frame rate near them** (and near a fence with its machine and jester): 60 fps held; note the ?perf meter's long frame causes ("world: light installations", "world: sector gates").
+- [ ] **LOVE from the dome** (the final shot): the installations step back to soft warm dots; the word still reads clearly.
 
 ### The power ups, the Codex, the sheet
 
