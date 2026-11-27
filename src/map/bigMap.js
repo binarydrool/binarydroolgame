@@ -9,7 +9,7 @@ import { runStoneLayout, wingStoneLayout, workbenchLayout } from '../levels/powe
 import { live } from '../engine/live.js'
 import { machine } from '../levels/act1.js'
 import { branchMachine } from '../levels/act2.js'
-import { FENCED, fenceAt, fenceOpen } from '../levels/gates/fences.js'
+import { FENCED, fenceAt, fenceOpen, fenceUp } from '../levels/gates/fences.js'
 import { installPlan } from '../world/installs.js'
 
 // THE BIG MAP (Run 17): the full map (M, or a click on the corner map) as
@@ -418,24 +418,26 @@ function drawPlan(ctx, st) {
   ctx.arc(0, 0, config.world.gate.radius, 0, TAU)
   ctx.fill()
 }
-// (Run 20) the sector gates' fences: a thin ring in the act's lamp color, the arch marked; dashed once open (short arcs: no dash arrays)
+// (Run 20) the sector gates' fences: (Run 21) a thin line round its sector in the act's lamp color, the arch marked; dashed once open (every other span: no dash arrays); not drawn before it rises
 function drawFences(ctx, st) {
   const C = B()
   const px = 1 / st.view.k
   const list = FENCE_MARKS()
-  const n = C.fenceDashes
   for (let i = 0; i < list.length; i++) {
     const f = list[i]
+    if (st.fenceOpen[i] === 2) continue
+    const P = f.pts
+    const n = P.length / 2
     ctx.strokeStyle = f.color
     ctx.lineWidth = C.fenceWidth * px
     ctx.beginPath()
-    if (st.fenceOpen[i] === 1) {
-      for (let k = 0; k < n; k++) {
-        const a0 = (k / n) * TAU
-        ctx.moveTo(f.x + Math.cos(a0) * f.r, f.z + Math.sin(a0) * f.r)
-        ctx.arc(f.x, f.z, f.r, a0, a0 + (TAU / n) * 0.5)
-      }
-    } else ctx.arc(f.x, f.z, f.r, 0, TAU)
+    const open = st.fenceOpen[i] === 1
+    for (let k = 0; k + 1 < n + f.closed; k++) {
+      if (open && k % 2 === 1) continue
+      const j = (k + 1) % n
+      ctx.moveTo(P[k * 2], P[k * 2 + 1])
+      ctx.lineTo(P[j * 2], P[j * 2 + 1])
+    }
     ctx.stroke()
     ctx.lineWidth = C.archWidth * px
     ctx.beginPath()
@@ -464,15 +466,18 @@ const FENCE_MARKS = () =>
   MARKS ??
   (MARKS = FENCED.map((key) => {
     const fc = fenceAt(key)
-    const k = config.map.fence.arch / fc.radius
-    const ux = fc.arch.x - fc.center.x
-    const uz = fc.arch.z - fc.center.z
-    // (along the ring at the arch: its tangent)
-    return { key, x: fc.center.x, z: fc.center.z, r: fc.radius, color: fc.lamp, ax0: fc.arch.x - uz * k, az0: fc.arch.z + ux * k, ax1: fc.arch.x + uz * k, az1: fc.arch.z - ux * k }
+    const k = config.map.fence.arch * 2
+    // (Run 21) its wedge's line through its posts (x, z pairs, a plain typed array: no garbage in a redraw), its arch's mark out of it
+    const pts = new Float64Array(fc.posts.length * 2)
+    fc.posts.forEach((p, i) => {
+      pts[i * 2] = p.x
+      pts[i * 2 + 1] = p.z
+    })
+    return { key, pts, closed: fc.line.closed ? 1 : 0, color: fc.lamp, ax0: fc.arch.x, az0: fc.arch.z, ax1: fc.arch.x + fc.arch.nx * k, az1: fc.arch.z + fc.arch.nz * k }
   }))
 // (Run 20) the fences as the progress has them (open: dashed)
 export function setFences(st, p) {
-  for (let i = 0; i < FENCED.length; i++) st.fenceOpen[i] = fenceOpen(p, FENCED[i]) ? 1 : 0
+  for (let i = 0; i < FENCED.length; i++) st.fenceOpen[i] = !fenceUp(p, FENCED[i]) ? 2 : fenceOpen(p, FENCED[i]) ? 1 : 0 // (Run 21: 2 = not risen yet: not drawn)
   st.dirty = true
 }
 function drawTrace(ctx, tr, st) {

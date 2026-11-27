@@ -1,6 +1,5 @@
 import config from '../../game.config.js'
 import * as Ohm from './ohm.js'
-import * as Divider from './divider.js'
 import * as Magnet from './magnet.js'
 import * as Cap from './capacitor.js'
 
@@ -48,12 +47,6 @@ export function boardOf(key) {
         wires: [W(0, [-0.6, bot + 0.02], [-0.6, top], [-0.44, top], [-0.44, yc]), W(0, [0.33, yc], [0.46, yc], [0.46, top - 0.2]), W(0, [0.46, top + 0.04], [0.58, top + 0.04], [0.58, bot + 0.02], [0.22, bot + 0.02])],
       }
     }
-    // a divider: two drums in a row, the voltmeter across the lower one (its target), the ammeter (its limit)
-    case 'V':
-      return {
-        els: [{ type: 'battery', x: -0.5, y: (top + bot) / 2, cells: 12, vertical: true, studs: true }, { type: 'drum', control: 0, x: 0.0, y: top - 0.12, labels: 8 }, { type: 'drum', control: 1, x: 0.0, y: bot + 0.16, labels: 8 }, { type: 'meter', x: 0.38, y: bot + 0.18, r: 0.1, channel: 0, marks: [{ f: Divider.TARGET / Divider.VOLTS, kind: 'target' }], scale: ['0', String(Divider.VOLTS)], label: String(Divider.TARGET) }, { type: 'meter', x: 0.38, y: top - 0.1, r: 0.08, channel: 1, marks: [{ f: Divider.LIMIT / Divider.AMP_SCALE, kind: 'limit' }], scale: ['0', String(Divider.AMP_SCALE)], label: String(Divider.LIMIT) }],
-        wires: [W(0, [-0.5, (top + bot) / 2 + 0.2], [-0.5, top + 0.04], [0.0, top + 0.04], [0.0, top - 0.04]), W(0, [0.08, top + 0.04], [0.38, top + 0.04], [0.38, top - 0.02]), W(1, [0.0, top - 0.2], [0.0, bot + 0.24]), W(1, [0.0, (top + bot) / 2 - 0.02], [0.38, (top + bot) / 2 - 0.02], [0.38, bot + 0.29]), W(2, [0.0, bot + 0.08], [0.0, bot - 0.03], [-0.5, bot - 0.03], [-0.5, (top + bot) / 2 - 0.2]), W(2, [0.38, bot + 0.07], [0.38, bot - 0.03], [0.0, bot - 0.03])],
-      }
     // the diodes: three flippable glass diodes, two lamps; a carved picture of the left lamp dark, the right lit
     case 'G': {
       const yt = top

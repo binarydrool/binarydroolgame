@@ -32,17 +32,17 @@ function nearestPiece(lay, x, z) {
 
 // ── PART 1: THE "NEXT STEP" BUTTON ──────────────────────────────────────
 test('the walkthrough: 40 steps in TEST_GUIDE.md section 3\'s order (38), then the Run Stone and the Wing Stone, each labelled', () => {
-  // (Run 20: 48 steps: each of the 8 sector gates just before its lesson, test/run20.test.js)
-  assert.equal(STEPS.length, 48)
-  assert.deepEqual(STEPS.map((s) => s.n), Array.from({ length: 48 }, (_, i) => i + 1))
+  // (Run 20: 48 steps: each sector gate just before its lesson; Run 21: 47, 7 gates, test/run21.test.js)
+  assert.equal(STEPS.length, 47)
+  assert.deepEqual(STEPS.map((s) => s.n), Array.from({ length: 47 }, (_, i) => i + 1))
   assert.equal(STEPS[0].name, 'The Switchboard')
   assert.equal(STEPS[5].name, 'Aim the laser and hold the loop')
   assert.equal(STEPS[6].name, "Honeycomb's gate")
   assert.equal(STEPS[7].name, 'Honeycomb')
   assert.deepEqual(STEPS.filter((s) => s.key).map((s) => s.key), STOPS.slice(0, -1), 'the lessons in the branch\'s order')
-  assert.equal(STEPS[41].name, 'Ring Lock E')
-  assert.deepEqual(STEPS.slice(42).map((s) => s.name), ['The gem cradle', 'The processor', 'The word goes up', 'The final shot', 'The Run Stone', 'The Wing Stone'])
-  assert.equal(stepLabel(STEPS[7]), 'step 8 of 48: Honeycomb')
+  assert.equal(STEPS[40].name, 'Ring Lock E')
+  assert.deepEqual(STEPS.slice(41).map((s) => s.name), ['The gem cradle', 'The processor', 'The word goes up', 'The final shot', 'The Run Stone', 'The Wing Stone'])
+  assert.equal(stepLabel(STEPS[7]), 'step 8 of 47: Honeycomb')
   assert.equal(stepLabel(null), 'all done')
 })
 
@@ -108,7 +108,7 @@ test('the walkthrough picks up from the real progress: after a skip it does the 
   assert.equal(nextStep(skipToLaser(freshProgress())).n, 6, 'skip to the laser: aim it')
   assert.equal(nextStep(skipToAct4(freshProgress())).name, "Doors' gate") // (Run 20: its sector gate first)
   let p = skipToAct4(freshProgress())
-  for (let i = 0; i < 24; i++) p = runNextStep(p, obstacles).p // Doors' gate (23) .. the final shot (46)
+  for (let i = 0; i < 24; i++) p = runNextStep(p, obstacles).p // Doors' gate (22) .. the final shot (45) (Run 21: one gate fewer before them)
   assert.equal(nextStep(p).name, 'The Run Stone')
   assert.equal(p.sectors[GATE_ID].state, 'solved')
 })

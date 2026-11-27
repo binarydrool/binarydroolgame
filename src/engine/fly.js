@@ -39,6 +39,10 @@ export function createWalker(x = 0, z = config.player.startDistance) {
 
 // round things you can't walk (or fly) into: slide round them (b: { x, z, r }; numbers never cross a call: V8 would box them)
 function pushOut(m, b) {
+  if (b.wedge === 1) {
+    pushWedge(m, b) // (Run 21) a shut fence: its whole wedge (its velocity into it goes too)
+    return
+  }
   const min = b.r
   const ddx = m.x - b.x
   const ddz = m.z - b.z
@@ -48,6 +52,50 @@ function pushOut(m, b) {
   const nz = d > 1e-4 ? ddz / d : 1
   m.x = b.x + nx * min
   m.z = b.z + nz * min
+  const inward = m.vx * nx + m.vz * nz
+  if (inward < 0) {
+    m.vx -= nx * inward
+    m.vz -= nz * inward
+  }
+}
+
+// (Run 21) out of a shut fence's wedge (fences.js wedgeZone) the shortest way, your velocity into it gone.
+// The walker's own copy of fences.js wedgeOut: one shape of walker only (a shared one turns
+// megamorphic once the rabbit and the jester use it too, and then boxes its numbers every frame).
+function pushWedge(m, b) {
+  const x = m.x
+  const z = m.z
+  const dx = x - b.x
+  const dz = z - b.z
+  if (dx * dx + dz * dz > b.r * b.r) return
+  const p0 = x * b.c0 + z * b.s0 - b.lo
+  if (p0 <= 0) return
+  const p1 = -(x * b.c1 + z * b.s1) - b.lo
+  if (p1 <= 0) return
+  const rr = Math.sqrt(x * x + z * z)
+  const pi = rr - b.rIn
+  if (pi <= 0) return
+  const po = b.rOut - rr
+  if (po <= 0) return
+  let nx = 0
+  let nz = 0
+  let d = 0
+  if (p0 <= p1 && p0 <= pi && p0 <= po) {
+    nx = -b.c0
+    nz = -b.s0
+    d = p0
+  } else if (p1 <= pi && p1 <= po) {
+    nx = b.c1
+    nz = b.s1
+    d = p1
+  } else {
+    const k = rr > 1e-6 ? 1 / rr : 0
+    nx = pi <= po ? -x * k : x * k
+    nz = pi <= po ? -z * k : z * k
+    d = pi <= po ? pi : po
+  }
+  m.x = x + nx * (d + 1e-4)
+  m.z = z + nz * (d + 1e-4)
   const inward = m.vx * nx + m.vz * nz
   if (inward < 0) {
     m.vx -= nx * inward
@@ -158,7 +206,7 @@ export function flightTo(x, z, alt, sector, obstacles, p = null) {
   let obs = obstacles
   if (p) {
     const fk = fenceOfSector(sector.id)
-    if (fk && closedFenceAt(p, aim.x, aim.z)) aim = fenceAt(fk).stand
+    if (fk && closedFenceAt(p, aim.x, aim.z, L.landClear)) aim = fenceAt(fk).stand
     obs = [...obstacles, ...fenceBlockers(p)]
   }
   const to = freeSpot(aim.x, aim.z, obs, L.landClear)

@@ -104,7 +104,7 @@ receiver (often behind you or high over your head). **Run 16:** that
 receiver's rim pulses gold until you look at it, and a faint gold glow
 runs along the sand under the branch's last leg for 6 s.
 
-**Before 7: Honeycomb's gate: The Closed Loop** (Run 20, the dev panel's step 7 of 48). This sector is **fenced**: when it opens, its hologram rises inside a ring of brass posts with 4 strands of glowing light between them, and you can't walk, fly or jump in. The fence's arch faces west north west (the way the branch comes in); its **gate machine** stands outside on the arch's right as you face the arch, its little jester (a little drummer in amber and black, a three point cap) on the other side. *See:* a battery of 6 cells on the left, 3 knife switches in the loop round a glass lamp, and a 4th knife switch standing upright on the right, straight across the lamp. *Answer:* close the **3 switches in the loop** (the 2 along the top and the 1 along the bottom); leave the **upright switch beside the lamp open**. Closing that one too shorts the lamp: it goes dark and its wire glows hot orange. *Solved:* a chime; the strands fade out post by post from the arch, the doors swing open, the little jester bows and sits on his stool. *Teaches:* a closed circuit, and a short circuit.
+**Before 7: Honeycomb's gate: The Closed Loop** (Run 20, the dev panel's step 7 of 47). This sector is **fenced** (Run 21: round its whole sector): when it opens, a fence rises out of the sand along the sector's edges (its two slice lines and its ring edges; none along the disc's wall), brass posts about every 4 m with 4 strands of glowing light between them, and you can't walk, fly or jump in. Its arch (on the sector's edge where the branch comes in, a few meters along from the beam) faces west north west; its **gate machine** stands outside on the arch's right as you face the arch, its little jester (a little drummer in amber and black, a three point cap) on the other side. *See:* a battery of 6 cells on the left, 3 knife switches in the loop round a glass lamp, and a 4th knife switch standing upright on the right, straight across the lamp. *Answer:* close the **3 switches in the loop** (the 2 along the top and the 1 along the bottom); leave the **upright switch beside the lamp open**. Closing that one too shorts the lamp: it goes dark and its wire glows hot orange. *Solved:* a chime; the strands fade out post by post from the arch, the doors swing open, the little jester bows, steps aside and sits down on the sand by the arch, legs out (Run 21: no stool). *Teaches:* a closed circuit, and a short circuit.
 
 **7. Honeycomb (sector 2, Ring 1 slice 2).** 151 m ESE of the Switchboard.
 *See:* a honeycomb wall of 16 hex cells (0 to F, each with 4 lamps),
@@ -116,7 +116,7 @@ the Gate). *See:* a 4 by 4 grid of stones, parity stones at the row ends
 and column feet, 3 example grids. *Answer:* click the stone in **row 2,
 column 3** (counting from the top left, 1). The grid slides down. Gems 1.
 
-**Before 9: First Words' gate: Two Lamps** (Run 20, the dev panel's step 10 of 48). This sector is **fenced**: when it opens, its hologram rises inside a ring of brass posts with 4 strands of glowing light between them, and you can't walk, fly or jump in. The fence's arch faces north north east (the way the branch comes in); its **gate machine** stands outside on the arch's right as you face the arch, its little jester (a lute player in gold and teal, a two point cap) on the other side. *See:* a battery, two glass lamps, three plug links (one lying flat between the lamps, one upright under the left lamp, one upright over the right lamp), a carved picture of two bright lamps; it starts with only the flat plug in: both lamps glow dim (in series). *Answer:* pull the **flat plug out** and push **both upright plugs in**: the lamps side by side (in parallel), both bright. All three in shorts the battery. *Solved:* a chime; the strands fade out post by post from the arch, the doors swing open, the little jester bows and sits on his stool. *Teaches:* series and parallel.
+**Before 9: First Words' gate: Two Lamps** (Run 20, the dev panel's step 10 of 47). This sector is **fenced** (Run 21: round its whole sector): when it opens, a fence rises out of the sand along the sector's edges (its two slice lines and its ring edges; none along the disc's wall), brass posts about every 4 m with 4 strands of glowing light between them, and you can't walk, fly or jump in. Its arch (on the sector's edge where the branch comes in, a few meters along from the beam) faces north north east; its **gate machine** stands outside on the arch's right as you face the arch, its little jester (a lute player in gold and teal, a two point cap) on the other side. *See:* a battery, two glass lamps, three plug links (one lying flat between the lamps, one upright under the left lamp, one upright over the right lamp), a carved picture of two bright lamps; it starts with only the flat plug in: both lamps glow dim (in series). *Answer:* pull the **flat plug out** and push **both upright plugs in**: the lamps side by side (in parallel), both bright. All three in shorts the battery. *Solved:* a chime; the strands fade out post by post from the arch, the doors swing open, the little jester bows, steps aside and sits down on the sand by the arch, legs out (Run 21: no stool). *Teaches:* series and parallel.
 
 **9. First Words (sector 4, Ring 1 slice 4).** 151 m SSW. *See:* a
 telegraph mast, a paper tape of 5 bytes (8 holes across, high bit on
@@ -131,7 +131,7 @@ wheel to **L** (11 clicks on from A, or 15 back with the left handle).
 
 ### Act 3, Arithmetic: a clockwork counting house (emerald)
 
-**Before 11: The Abacus' gate: The Coil Bank** (Run 20, the dev panel's step 13 of 48). This sector is **fenced**: when it opens, its hologram rises inside a ring of brass posts with 4 strands of glowing light between them, and you can't walk, fly or jump in. The fence's arch faces south (the way the branch comes in); its **gate machine** stands outside on the arch's left as you face the arch, its little jester (a bell ringer in green and gold, a floppy single point cap) on the other side. *See:* 12 brass studs (a 12 V battery), 4 copper coils wound with 8, 4, 2 and 1 turns (8, 4, 2 and 1 ohms) left to right, each with a lever (up: in the loop; down: a brass bar bypasses it), an ammeter carved **2** at its target mark. It starts with every coil in (0.8 A). *Answer:* only the **4 and the 2 coils up** (levers 2 and 3 from the left up, 1 and 4 down): 6 ohms, **12 ÷ 6 = 2 A**. Every coil down shorts it (the needle pegs, the bars glow hot). *Solved:* a chime; the strands fade out post by post from the arch, the doors swing open, the little jester bows and sits on his stool. *Teaches:* Ohm's law, V = I × R (and binary weights again).
+**Before 11: The Abacus' gate: The Coil Bank** (Run 20, the dev panel's step 13 of 47). This sector is **fenced** (Run 21: round its whole sector): when it opens, a fence rises out of the sand along the sector's edges (its two slice lines and its ring edges; none along the disc's wall), brass posts about every 4 m with 4 strands of glowing light between them, and you can't walk, fly or jump in. Its arch (on the sector's edge where the branch comes in, a few meters along from the beam) faces south; its **gate machine** stands outside on the arch's right as you face the arch, its little jester (a bell ringer in green and gold, a floppy single point cap) on the other side. *See:* 12 brass studs (a 12 V battery), 4 copper coils wound with 8, 4, 2 and 1 turns (8, 4, 2 and 1 ohms) left to right, each with a lever (up: in the loop; down: a brass bar bypasses it), an ammeter carved **2** at its target mark. It starts with every coil in (0.8 A). *Answer:* only the **4 and the 2 coils up** (levers 2 and 3 from the left up, 1 and 4 down): 6 ohms, **12 ÷ 6 = 2 A**. Every coil down shorts it (the needle pegs, the bars glow hot). *Solved:* a chime; the strands fade out post by post from the arch, the doors swing open, the little jester bows, steps aside and sits down on the sand by the arch, legs out (Run 21: no stool). *Teaches:* Ohm's law, V = I × R (and binary weights again).
 
 **11. The Abacus (sector 13, Ring 2 slice 5).** 45 m due north of Ring
 Lock L. *See:* three rows of 8 bead rods; rows 1 and 2 fixed (01011011,
@@ -164,7 +164,7 @@ odometer of 8 wheels reading 11111010 (250), 5 weights (16, 8, 4, 2, 1),
 a plaque **3**. *Answer:* hang **8 and 1**; it rolls past 255 to
 00000011. Gems 2.
 
-**Before 17: The Vault's gate: The Divider** (Run 20, the dev panel's step 20 of 48). This sector is **fenced**: when it opens, its hologram rises inside a ring of brass posts with 4 strands of glowing light between them, and you can't walk, fly or jump in. The fence's arch faces north north west (the way the branch comes in); its **gate machine** stands outside on the arch's right as you face the arch, its little jester (a lantern bearer in plum and green, a crown of bells) on the other side. *See:* 12 studs (12 V), two number drums in a row (1 to 8 ohms each; the upper and the lower), a voltmeter across the lower drum carved **8** at its target, a small ammeter carved **1** at its red limit. It starts at 1 and 1 (6 V, 6 A: the wires glow hot). *Answer:* upper drum **4**, lower drum **8**: 12 × 8 ÷ 12 = **8 V** at exactly **1 A**. (1 and 2, 2 and 4, 3 and 6 give 8 V too, but too much current: the wires glow hot). *Solved:* a chime; the strands fade out post by post from the arch, the doors swing open, the little jester bows and sits on his stool. *Teaches:* a voltage divider.
+*(Run 21: The Vault's gate, The Divider, is gone: 7 gates now. The Vault is open to all once its sector opens.)*
 
 **17. The Vault (sector 11, Ring 2 slice 3).** 117 m SSE (153 m due east
 of the Gate). *See:* a great round door, three lecterns with equations
@@ -178,7 +178,7 @@ from A, or 12 back). **Gem 3.**
 
 ### Act 4, Logic and Light: a glass and optics observatory (violet)
 
-**Before 19: Doors' gate: The One Way Glass** (Run 20, the dev panel's step 23 of 48). This sector is **fenced**: when it opens, its hologram rises inside a ring of brass posts with 4 strands of glowing light between them, and you can't walk, fly or jump in. The fence's arch faces south (the way the branch comes in); its **gate machine** stands outside on the arch's right as you face the arch, its little jester (a key keeper in violet and silver jingling a big brass key ring, a three point cap) on the other side. *See:* a battery, three glass diodes each with an arrow of light inside (click one to flip it end for end), two lamps, a carved picture: the left lamp dark, the right lamp lit. It starts with every arrow as built: both lamps lit. *Answer:* flip **only the upper left diode** (the one feeding the left lamp from the battery's plus side): the left lamp goes dark, the right stays lit (fed by the top right diode; the middle one only lets current from the left lamp's side to the right). *Solved:* a chime; the strands fade out post by post from the arch, the doors swing open, the little jester bows and sits on his stool. *Teaches:* a diode (one way only).
+**Before 19: Doors' gate: The One Way Glass** (Run 20, the dev panel's step 22 of 47). This sector is **fenced** (Run 21: round its whole sector): when it opens, a fence rises out of the sand along the sector's edges (its two slice lines and its ring edges; none along the disc's wall), brass posts about every 4 m with 4 strands of glowing light between them, and you can't walk, fly or jump in. Its arch (on the sector's edge where the branch comes in, a few meters along from the beam) faces south south west; its **gate machine** stands outside on the arch's right as you face the arch, its little jester (a key keeper in violet and silver jingling a big brass key ring, a three point cap) on the other side. *See:* a battery, three glass diodes each with an arrow of light inside (click one to flip it end for end), two lamps, a carved picture: the left lamp dark, the right lamp lit. It starts with every arrow as built: both lamps lit. *Answer:* flip **only the upper left diode** (the one feeding the left lamp from the battery's plus side): the left lamp goes dark, the right stays lit (fed by the top right diode; the middle one only lets current from the left lamp's side to the right). *Solved:* a chime; the strands fade out post by post from the arch, the doors swing open, the little jester bows, steps aside and sits down on the sand by the arch, legs out (Run 21: no stool). *Teaches:* a diode (one way only).
 
 **19. Doors (sector 19, Ring 3 slice 3).** 108 m due north of Ring Lock O
 (108 m east of the Gate). *See:* tall glass doors; a console with input
@@ -197,7 +197,7 @@ south of the Gate, 45 m past the Pulley). *See:* a round stone door with
 (start OR). *Answer:* left **XOR** (1 click), middle **NOR** (3 clicks),
 right **AND** (5 clicks). The door rolls aside. Gems 3.
 
-**Before 22: One Crystal's gate: The Lifting Coil** (Run 20, the dev panel's step 27 of 48). This sector is **fenced**: when it opens, its hologram rises inside a ring of brass posts with 4 strands of glowing light between them, and you can't walk, fly or jump in. The fence's arch faces east south east (the way the branch comes in); its **gate machine** stands outside on the arch's right as you face the arch, its little jester (a juggler in blue and orange, a two point cap) on the other side. *See:* 2 cells with a cell lever between them, 4 levers worth 8, 4, 2 and 1 turns of a copper coil, an iron latch carved **22** (with a small red **23** beside it: its limit), a pull meter. It starts with no turns and 1 cell. *Answer:* levers **8, 2 and 1 up** (the 1st, 3rd and 4th from the left; 11 turns) and the **cell lever up** (2 cells): 11 × 2 = **22**: the latch lifts. More than 23 jams it (it rattles and stays down). *Solved:* a chime; the strands fade out post by post from the arch, the doors swing open, the little jester bows and sits on his stool. *Teaches:* an electromagnet: pull = turns × current.
+**Before 22: One Crystal's gate: The Lifting Coil** (Run 20, the dev panel's step 26 of 47). This sector is **fenced** (Run 21: round its whole sector): when it opens, a fence rises out of the sand along the sector's edges (its two slice lines and its ring edges; none along the disc's wall), brass posts about every 4 m with 4 strands of glowing light between them, and you can't walk, fly or jump in. Its arch (on the sector's edge where the branch comes in, a few meters along from the beam) faces east south east; its **gate machine** stands outside on the arch's right as you face the arch, its little jester (a juggler in blue and orange, a two point cap) on the other side. *See:* 2 cells with a cell lever between them, 4 levers worth 8, 4, 2 and 1 turns of a copper coil, an iron latch carved **22** (with a small red **23** beside it: its limit), a pull meter. It starts with no turns and 1 cell. *Answer:* levers **8, 2 and 1 up** (the 1st, 3rd and 4th from the left; 11 turns) and the **cell lever up** (2 cells): 11 × 2 = **22**: the latch lifts. More than 23 jams it (it rattles and stays down). *Solved:* a chime; the strands fade out post by post from the arch, the doors swing open, the little jester bows, steps aside and sits down on the sand by the arch, legs out (Run 21: no stool). *Teaches:* an electromagnet: pull = turns × current.
 
 **22. One Crystal (sector 22, Ring 3 slice 6).** 82 m WNW. *See:* three
 boards (targets NOT, AND, OR), every crystal a NAND, feed mirrors.
@@ -234,7 +234,7 @@ escapement and bell, 4 levers (worth 8, 4, 2, 1; the tick is the count ×
 1/8 s), a great shutter wheel in the branch. *Answer:* **0110** (levers 2
 and 3 up). The wheel lifts and turns in time. Gems 4.
 
-**Before 28: Light Jars' gate: The Little Lever** (Run 20, the dev panel's step 34 of 48). This sector is **fenced**: when it opens, its hologram rises inside a ring of brass posts with 4 strands of glowing light between them, and you can't walk, fly or jump in. The fence's arch faces west north west (the way the branch comes in); its **gate machine** stands outside on the arch's right as you face the arch, its little jester (a napper in navy and cream leaning on the arch (he wakes as you come near), a floppy cap) on the other side. *See:* a small cell with a tiny lever and a small lamp feeding the transistor's base (a brass can) through a fuse, a big battery of 4 cells with a knife switch and the big lamp, whose plug hangs loose by two sockets (the nearer: the collector, the farther: the base), a carved picture of both lamps lit. *Answer:* the **tiny lever up**, the **big lamp's plug in the nearer socket** (click the plug: it goes out, then the nearer socket, then the farther), the **knife switch closed**: both lamps light. The big current into the farther socket (the base) burns the fuse: it flares and the plug clacks back out after a moment. *Solved:* a chime; the strands fade out post by post from the arch, the doors swing open, the little jester bows and sits on his stool. *Teaches:* a transistor as a switch.
+**Before 28: Light Jars' gate: The Little Lever** (Run 20, the dev panel's step 33 of 47). This sector is **fenced** (Run 21: round its whole sector): when it opens, a fence rises out of the sand along the sector's edges (its two slice lines and its ring edges; none along the disc's wall), brass posts about every 4 m with 4 strands of glowing light between them, and you can't walk, fly or jump in. Its arch (on the sector's edge where the branch comes in, a few meters along from the beam) faces west north west; its **gate machine** stands outside on the arch's right as you face the arch, its little jester (a napper in navy and cream leaning on the arch (he wakes as you come near), a floppy cap) on the other side. *See:* a small cell with a tiny lever and a small lamp feeding the transistor's base (a brass can) through a fuse, a big battery of 4 cells with a knife switch and the big lamp, whose plug hangs loose by two sockets (the nearer: the collector, the farther: the base), a carved picture of both lamps lit. *Answer:* the **tiny lever up**, the **big lamp's plug in the nearer socket** (click the plug: it goes out, then the nearer socket, then the farther), the **knife switch closed**: both lamps light. The big current into the farther socket (the base) burns the fuse: it flares and the plug clacks back out after a moment. *Solved:* a chime; the strands fade out post by post from the arch, the doors swing open, the little jester bows, steps aside and sits down on the sand by the arch, legs out (Run 21: no stool). *Teaches:* a transistor as a switch.
 
 **28. Light Jars (sector 26, Ring 4 slice 2).** 42 m ESE. *See:* 8 jars,
 a data rail flashing 4 bytes a beat each (01000100, 01010101, 01000101,
@@ -254,7 +254,7 @@ a demo plinth. Run 16: **the drums turn sideways** (upright axles) with
 ADD C, JUMP 5, (ADD 8), ADD 1**. Clicks: line 0 nine, line 1 one right
 click, line 2 four right clicks, line 3 five, line 5 one. Gems 4.
 
-**Before 31: Loops' gate: The Charging Jar** (Run 20, the dev panel's step 38 of 48). This sector is **fenced**: when it opens, its hologram rises inside a ring of brass posts with 4 strands of glowing light between them, and you can't walk, fly or jump in. The fence's arch faces south east (the way the branch comes in); its **gate machine** stands outside on the arch's right as you face the arch, its little jester (a reader in red and cream with a tiny book, a crown of bells) on the other side. *See:* a battery, a resistor drum and a capacitor drum (1 to 8 each), a glass jar of light that slowly fills and flashes, and a small beat lamp in a brass ring fed from the Gate, carved **9**: it flashes every 9 beats. It starts at 1 and 1: the jar flashes every beat. *Answer:* both drums to **3**: the jar flashes every 3 × 3 = **9 beats**, in time with the beat lamp; it completes at the next flash. *Solved:* a chime; the strands fade out post by post from the arch, the doors swing open, the little jester bows and sits on his stool. *Teaches:* a capacitor's charge time, R × C.
+**Before 31: Loops' gate: The Charging Jar** (Run 20, the dev panel's step 37 of 47). This sector is **fenced** (Run 21: round its whole sector): when it opens, a fence rises out of the sand along the sector's edges (its two slice lines and its ring edges; none along the disc's wall), brass posts about every 4 m with 4 strands of glowing light between them, and you can't walk, fly or jump in. Its arch (on the sector's edge where the branch comes in, a few meters along from the beam) faces east south east; its **gate machine** stands outside on the arch's right as you face the arch, its little jester (a reader in red and cream with a tiny book, a crown of bells) on the other side. *See:* a battery, a resistor drum and a capacitor drum (1 to 8 each), a glass jar of light that slowly fills and flashes, and a small beat lamp in a brass ring fed from the Gate, carved **9**: it flashes every 9 beats. It starts at 1 and 1: the jar flashes every beat. *Answer:* both drums to **3**: the jar flashes every 3 × 3 = **9 beats**, in time with the beat lamp; it completes at the next flash. *Solved:* a chime; the strands fade out post by post from the arch, the doors swing open, the little jester bows, steps aside and sits down on the sand by the arch, legs out (Run 21: no stool). *Teaches:* a capacitor's charge time, R × C.
 
 **31. Loops (sector 30, Ring 4 slice 6).** 88 m due west (63 m SW of the
 Gate). *Answer:* **LOAD 0, ADD 5, ADD F, JUMP 1** (line 1 five clicks,
@@ -320,7 +320,7 @@ whole turn lights one of the plate's 3 lamps). Turning back, stepping off
 or taking too long starts the count again. *Done:* the strip's holes
 glow, a chime; **Shift now runs** (9 m/s). Its Codex entry appears.
 
-**The Wing Stone** (needs The Vault open): a carved slab at the left
+**The Wing Stone** (needs The Vault open; Run 21: The Vault has no gate now, the stone is free): a carved slab at the left
 edge of The Vault's pad, carved **x+0011=1010**, then **x=** and a row of
 4 small stones. *Answer:* light stones **2, 3 and 4** (0111). *Done:*
 wings of light unfold from the slab, a chime; **Fly** unlocks: Space
@@ -382,17 +382,17 @@ Only on the plain address (not `?play`), top left.
 ### The "next step" button (Run 17)
 
 At the top of the panel, with a label beside it saying what the next
-click does, e.g. **"step 8 of 48: Honeycomb"** (Run 20: 48 steps; after the last one:
+click does, e.g. **"step 8 of 47: Honeycomb"** (Run 20: 48 steps; Run 21: 47, 7 gates; after the last one:
 **"all done"**, and the button greys out). **Each click does one step of
 the whole game**, in section 3's order:
 
 | Steps | What a click does |
 | --- | --- |
 | 1 to 6 | 1 the Switchboard, 2 the Pulley, 3 the West Mirror, 4 the East Mirror, 5 the Switchboard's second byte, 6 aim the laser and hold the loop |
-| 7 to 42 | (Run 20) the 28 branch machines from Honeycomb to Ring Lock E, each fenced sector's **gate** just before its lesson: 7 Honeycomb's gate, 8 Honeycomb, 9 The Liar, 10 First Words' gate, 11 First Words, 12 Ring Lock L, 13 The Abacus' gate, 14 The Abacus, 15 Mirror Rails, 16 The Multiplier, 17 The Dark Ring, 18 Take Away, 19 Overflow, 20 The Vault's gate, 21 The Vault, 22 Ring Lock O, 23 Doors' gate, 24 Doors, 25 Poppy Field, 26 Truth Stones, 27 One Crystal's gate, 28 One Crystal, 29 Half Adder, 30 Full Adder, 31 The Cipher, 32 Ring Lock V, 33 The Clock, 34 Light Jars' gate, 35 Light Jars, 36 Addresses, 37 Instructions, 38 Loops' gate, 39 Loops, 40 Choices, 41 The Broken Program, 42 Ring Lock E |
-| 43 to 46 | 43 the gem cradle, 44 the processor, 45 the word goes up, 46 the final shot |
-| 47 | the Run Stone (section 4): Run unlocks |
-| 48 | the Wing Stone (section 4): Fly unlocks |
+| 7 to 41 | (Run 20) the 28 branch machines from Honeycomb to Ring Lock E, each fenced sector's **gate** just before its lesson (Run 21: 7 gates): 7 Honeycomb's gate, 8 Honeycomb, 9 The Liar, 10 First Words' gate, 11 First Words, 12 Ring Lock L, 13 The Abacus' gate, 14 The Abacus, 15 Mirror Rails, 16 The Multiplier, 17 The Dark Ring, 18 Take Away, 19 Overflow, 20 The Vault, 21 Ring Lock O, 22 Doors' gate, 23 Doors, 24 Poppy Field, 25 Truth Stones, 26 One Crystal's gate, 27 One Crystal, 28 Half Adder, 29 Full Adder, 30 The Cipher, 31 Ring Lock V, 32 The Clock, 33 Light Jars' gate, 34 Light Jars, 35 Addresses, 36 Instructions, 37 Loops' gate, 38 Loops, 39 Choices, 40 The Broken Program, 41 Ring Lock E |
+| 42 to 45 | 42 the gem cradle, 43 the processor, 44 the word goes up, 45 the final shot |
+| 46 | the Run Stone (section 4): Run unlocks |
+| 47 | the Wing Stone (section 4): Fly unlocks |
 
 What one click does:
 
@@ -410,25 +410,26 @@ What one click does:
    sector" and the skips), so you see the machine change in front of you:
    - step 6: A's weights 6 and dial 5, B 9, C 14, and the loop locks at
      once with its gem: the prism stands and the branch reaches Honeycomb;
-   - (Run 20) a gate step (7, 10, 13, 20, 23, 27, 34, 38): it stands you
+   - (Run 20) a gate step (Run 21: 7, 10, 13, 22, 26, 33, 37): it stands you
      outside the fence's arch facing the gate machine and solves it: the
-     strands fade out post by post, the doors swing open, the little
-     jester bows and sits; the next click does the lesson as before;
-   - steps 8 to 42 (the lessons): the machine's answer; its mirror turns (or its door
+     strands fade out from the arch round both ways, the doors swing open,
+     the little jester bows and sits down on the sand; the next click does
+     the lesson as before;
+   - steps 8 to 41 (the lessons): the machine's answer; its mirror turns (or its door
      opens) and the branch grows on toward the next sector (the next
      click finishes it at once if it hasn't landed yet);
-   - step 43: all 7 gems set in the cradle (the crown rides up);
-   - step 44: the processor solved (the word starts up the beam);
-   - step 45: the cube opens and the jar sinks **at once** (fast
+   - step 42: all 7 gems set in the cradle (the crown rides up);
+   - step 43: the processor solved (the word starts up the beam);
+   - step 44: the cube opens and the jar sinks **at once** (fast
      forwarded): the jar is on the sand and **its note's close view
      opens** ("you won ♥"), wherever you stand when you click (Run 19:
      it no longer waits for the scene);
-   - step 46 (its label: **"The final shot: close the note"**): **the
+   - step 45 (its label: **"The final shot: close the note"**): **the
      final shot plays** (Esc or a step skips it);
-   - steps 47 and 48: each stone done: Run, then Fly unlocks (the
+   - steps 46 and 47: each stone done: Run, then Fly unlocks (the
      stone shows itself done).
 
-So a full walk from a fresh game is: **reset progress**, then 48 clicks.
+So a full walk from a fresh game is: **reset progress**, then 47 clicks.
 To check one part, use a skip first (e.g. "skip to Act 4") and the
 button carries on from Doors' gate (step 23). The save format, the puzzles,
 the branch and the held loop are all unchanged by it.
@@ -470,7 +471,7 @@ click does nothing.
 | skip to Act 5 | everything through Addresses (4 gems): the branch at Instructions |
 | skip to the Gate | everything through Ring Lock E (7 gems): the branch in the Gate's receiver, the processor's hologram up, the cradle at the Pulley |
 | **unlock power ups** (Run 16) | Run and Fly unlocked (both stones done, their Codex entries) |
-| **next step** (Run 17) | see above: the next of the 48 steps (Run 20; 40 before) done, you in front of its machine |
+| **next step** (Run 17) | see above: the next of the 47 steps (Run 21; 48 in Run 20, 40 before) done, you in front of its machine |
 | replay the finale | the cradle full, the processor solved, the cube shut: the word goes up again, the jar sinks, the note plays the final shot again |
 | fire the laser | the laser on or off whatever the progress says |
 | aim the mirrors | A, B and C set to the loop's answers (or back to the first puzzles') |
@@ -496,11 +497,12 @@ done (titled "this way"): "Head *compass direction*. Look for *what
 to look for*." (the last column below). With everything done: "You did everything! Wander, fly and enjoy the light."
 
 Every hint, by step (Run 20: the step numbers are the dev panel's "next
-step" walkthrough's 48, section 7: section 3's play order with the 8
+step" walkthrough's 47 (Run 21), section 7: section 3's play order with the 7
 sector gates in it, then the two stones). All of them live in
 `src/progress/hints.js`. **(Run 20) At a fenced sector** (its gate still
-shut) the hints are about its gate machine (steps 7, 10, 13, 20, 23, 27,
-34 and 38): never its numbers, settings or which way a part goes.
+shut) the hints are about its gate machine (steps 7, 10, 13, 22, 26, 33
+and 37): never its numbers, settings or which way a part goes. (Run 21)
+Standing by a gate machine (just outside its fence) gives its hints too.
 
 | Step | What | Nudge (first click) | Stronger hint (next clicks) | Look for (a way to go) |
 | --- | --- | --- | --- | --- |
@@ -523,35 +525,34 @@ shut) the hints are about its gate machine (steps 7, 10, 13, 20, 23, 27,
 | 17 | The Dark Ring | The dark marks are negative numbers. The plaque wants its minus number as a byte. | Set the plain number, pull the invert lever to flip every bit, then pull the plus lever. | a ring of marks, half of them dark, beside a bank of levers |
 | 18 | Take Away | This engine can only add. To take away, add a negative number instead. | Make the number you take away negative: flip all its bits, add the smallest bit, set the row. | an adding engine with a subtraction carved on its plaque |
 | 19 | Overflow | The odometer is almost full. Push it past the top and it rolls over! | Work out how far it is to the top, plus the extra to reach the plaque. Hang that much. | an odometer of wheels that is nearly full, with weights to hang |
-| 20 | The Vault's gate | The voltmeter wants its carved mark, and the little ammeter must stay under its carved line. | The lower drum takes the bigger share. Keep their ratio, and make both bigger to calm the current. | a glowing fence round the vault, a jester holding a lantern |
-| 21 | The Vault | Each lectern hides a mystery number. Solve its little equation to find it. | Work backward: undo the adding, the taking away or the doubling, then set each answer. | a great round vault door with lecterns of equations |
-| 22 | Ring Lock O | Check the Gate column. A new byte of light glows above the older bands. | Read the new bands top to bottom, bright means on, and find that letter on the wheel. | another great brass ring with a letter wheel |
-| 23 | Doors' gate | Each glass arrow lets current pass only the way it points. Match the carved picture. | Trace each path from the battery. Point the arrows so current reaches the lit lamp, not the dark lamp. | a glowing fence round the glass doors, a jester jingling big keys |
-| 24 | Doors | The target row lights only for some inputs. Each crystal changes what passes through. | Click a crystal to change its gate. Watch the inputs cycle until the lights match the row. | tall glass doors and a console of crystals |
-| 25 | Poppy Field | Pressing a poppy flips it and its neighbors. Can you light the whole field? | Order never matters, and pressing twice undoes it. Fix the field row by row from the far side. | rows of glass poppies, a few of them glowing |
-| 26 | Truth Stones | Each sealed stone hides a logic gate. Try its levers and watch when it lights. | Note which lever pairs light each stone, then click its cradle until its crystal matches. | a round stone door with sealed stones and crystal cradles |
-| 27 | One Crystal's gate | The latch lifts at its carved pull, never more. Pull too hard and it jams. | The pull is the coil turns times the cells. Find the turns that make exactly the carved pull. | a glowing fence round the great crystal, a juggling jester at its arch |
-| 28 | One Crystal | Every crystal here is the same gate. Clever wiring makes it act like others. | A crystal fed the same input twice flips it. Chain crystals to build each board. | boards of crystals fed by little mirrors |
-| 29 | Half Adder | Adding a pair of bits makes a sum bit and a carry bit. Each socket needs a gate. | In the table, the sum lights when the bits differ, the carry when both are on. | two crystal sockets and a carved table of sums |
-| 30 | Full Adder | A carry must pass from station to station. Every socket and mirror plays a part. | A carry comes out if either path makes a carry. Set every carry socket alike, then link the mirrors. | stations with carry mirrors and lecterns of sums |
-| 31 | The Cipher | The key flips the coded bytes into a word. You have seen this key before! | The key is the byte you read on the Gate for the outer ring. Set it on the levers. | coded bytes, key levers and little type wheels |
-| 32 | Ring Lock V | Another byte of light just rose on the Gate column. Go have a look! | Read the newest bands top to bottom, bright means on, and turn the wheel to that letter. | a brass letter ring standing just off the beam |
-| 33 | The Clock | The lamp pulses with the Gate. The tick should land right on its beat. | The levers set the tick in eighths of a second. Count how many eighths fill a beat. | a beat lamp, a bell and a great shutter wheel |
-| 34 | Light Jars' gate | The tiny lever opens the way for the big current. That big current must never pass through it. | Plug the big lamp into the path the tiny current controls, never into the tiny lever's own wire. | a glowing fence round the jars, a sleepy jester by its arch |
-| 35 | Light Jars | The rail flashes bytes in turn. The write lever stores the byte that comes next. | Find the plaque's byte on the rail, then pull write just before it comes round. | a row of glass jars under a flashing rail |
-| 36 | Addresses | Each row of the wall has an address. Find the row holding Light Jars' byte. | Number the rows from the top, starting with the smallest number. Set that row's number on the dial. | a memory wall of rows with a little lever dial |
-| 37 | Instructions | The roll is a program. Each line's wheels say what it does and to what. | Follow the target's path cell by cell. Each line should move the little bot to the next cell. | a punched brass roll, a pixel board and a carved target |
-| 38 | Loops' gate | The jar fills and flashes. Its blink should keep time with the Gate's little lamp. | The blink waits resistance times capacitance beats. Count the little lamp's beats between its flashes. | a glowing fence round the program roll, a jester reading a tiny book |
-| 39 | Loops | This program should run forever, round and round the carved cycle. | Make the bot step along the carved path, then jump back up so it repeats. | a program roll beside a ring of tiny mirrors |
-| 40 | Choices | The bot must reach its nest without landing on a hornet. Some lines can choose. | Arrow wheels pick a direction. A conditional jump can stop the run once the bot is home. | a program roll with arrow wheels and hornets on its board |
-| 41 | The Broken Program | The board draws a letter with a mistake. Only a single line is wrong. | Watch which step draws the stray cell. Open that line's number and nudge its opcode. | a long program roll drawing a broken letter |
-| 42 | Ring Lock E | Look high up the Gate column: the very top bands are new. | Read the highest bands top to bottom, bright means on, and turn the wheel to that letter. | the last brass letter ring, near the Gate |
-| 43 | The gem cradle | Your gems belong in the cradle by the Pulley. Each gem lifts a mirror higher. | Click the cradle for each gem you carry. When it is full, the crown mirror tips over the top. | a stone pedestal with a ring of sockets beside the Pulley |
-| 44 | The processor | The processor flashes letters up the column. Make it spell the word the bands spell. | Load a letter's address, flash it, add your way to the next letter, and loop until done. | a brass console with a wall of letters at the Gate's foot |
-| 45 | The word goes up | Look way up at the black cube on the dome. Something wonderful is coming. | Wait for the cube to open, then find the glowing jar on the sand near where you landed. | the black cube high above the Gate |
-| 46 | The final shot | There is a jar on the sand! Click it and read what is inside. | Read the note, then step back out of it, and enjoy the view. | the glowing jar on the sand near the landing spot |
-| 47 | The Run Stone | The slab's brass strip spells a word in punched holes. Do what it says! | Stand on the round plate and keep turning the same way, quickly, without stopping. | a carved slab with a round brass plate in front of it |
-| 48 | The Wing Stone | Solve the slab's little sum to find the mystery number. | Take the added part away from the result, then light the small stones to spell it. | a carved slab with a little sum and a row of small stones |
+| 20 | The Vault | Each lectern hides a mystery number. Solve its little equation to find it. | Work backward: undo the adding, the taking away or the doubling, then set each answer. | a great round vault door with lecterns of equations |
+| 21 | Ring Lock O | Check the Gate column. A new byte of light glows above the older bands. | Read the new bands top to bottom, bright means on, and find that letter on the wheel. | another great brass ring with a letter wheel |
+| 22 | Doors' gate | Each glass arrow lets current pass only the way it points. Match the carved picture. | Trace each path from the battery. Point the arrows so current reaches the lit lamp, not the dark lamp. | a glowing fence round the glass doors, a jester jingling big keys |
+| 23 | Doors | The target row lights only for some inputs. Each crystal changes what passes through. | Click a crystal to change its gate. Watch the inputs cycle until the lights match the row. | tall glass doors and a console of crystals |
+| 24 | Poppy Field | Pressing a poppy flips it and its neighbors. Can you light the whole field? | Order never matters, and pressing twice undoes it. Fix the field row by row from the far side. | rows of glass poppies, a few of them glowing |
+| 25 | Truth Stones | Each sealed stone hides a logic gate. Try its levers and watch when it lights. | Note which lever pairs light each stone, then click its cradle until its crystal matches. | a round stone door with sealed stones and crystal cradles |
+| 26 | One Crystal's gate | The latch lifts at its carved pull, never more. Pull too hard and it jams. | The pull is the coil turns times the cells. Find the turns that make exactly the carved pull. | a glowing fence round the great crystal, a juggling jester at its arch |
+| 27 | One Crystal | Every crystal here is the same gate. Clever wiring makes it act like others. | A crystal fed the same input twice flips it. Chain crystals to build each board. | boards of crystals fed by little mirrors |
+| 28 | Half Adder | Adding a pair of bits makes a sum bit and a carry bit. Each socket needs a gate. | In the table, the sum lights when the bits differ, the carry when both are on. | two crystal sockets and a carved table of sums |
+| 29 | Full Adder | A carry must pass from station to station. Every socket and mirror plays a part. | A carry comes out if either path makes a carry. Set every carry socket alike, then link the mirrors. | stations with carry mirrors and lecterns of sums |
+| 30 | The Cipher | The key flips the coded bytes into a word. You have seen this key before! | The key is the byte you read on the Gate for the outer ring. Set it on the levers. | coded bytes, key levers and little type wheels |
+| 31 | Ring Lock V | Another byte of light just rose on the Gate column. Go have a look! | Read the newest bands top to bottom, bright means on, and turn the wheel to that letter. | a brass letter ring standing just off the beam |
+| 32 | The Clock | The lamp pulses with the Gate. The tick should land right on its beat. | The levers set the tick in eighths of a second. Count how many eighths fill a beat. | a beat lamp, a bell and a great shutter wheel |
+| 33 | Light Jars' gate | The tiny lever opens the way for the big current. That big current must never pass through it. | Plug the big lamp into the path the tiny current controls, never into the tiny lever's own wire. | a glowing fence round the jars, a sleepy jester by its arch |
+| 34 | Light Jars | The rail flashes bytes in turn. The write lever stores the byte that comes next. | Find the plaque's byte on the rail, then pull write just before it comes round. | a row of glass jars under a flashing rail |
+| 35 | Addresses | Each row of the wall has an address. Find the row holding Light Jars' byte. | Number the rows from the top, starting with the smallest number. Set that row's number on the dial. | a memory wall of rows with a little lever dial |
+| 36 | Instructions | The roll is a program. Each line's wheels say what it does and to what. | Follow the target's path cell by cell. Each line should move the little bot to the next cell. | a punched brass roll, a pixel board and a carved target |
+| 37 | Loops' gate | The jar fills and flashes. Its blink should keep time with the Gate's little lamp. | The blink waits resistance times capacitance beats. Count the little lamp's beats between its flashes. | a glowing fence round the program roll, a jester reading a tiny book |
+| 38 | Loops | This program should run forever, round and round the carved cycle. | Make the bot step along the carved path, then jump back up so it repeats. | a program roll beside a ring of tiny mirrors |
+| 39 | Choices | The bot must reach its nest without landing on a hornet. Some lines can choose. | Arrow wheels pick a direction. A conditional jump can stop the run once the bot is home. | a program roll with arrow wheels and hornets on its board |
+| 40 | The Broken Program | The board draws a letter with a mistake. Only a single line is wrong. | Watch which step draws the stray cell. Open that line's number and nudge its opcode. | a long program roll drawing a broken letter |
+| 41 | Ring Lock E | Look high up the Gate column: the very top bands are new. | Read the highest bands top to bottom, bright means on, and turn the wheel to that letter. | the last brass letter ring, near the Gate |
+| 42 | The gem cradle | Your gems belong in the cradle by the Pulley. Each gem lifts a mirror higher. | Click the cradle for each gem you carry. When it is full, the crown mirror tips over the top. | a stone pedestal with a ring of sockets beside the Pulley |
+| 43 | The processor | The processor flashes letters up the column. Make it spell the word the bands spell. | Load a letter's address, flash it, add your way to the next letter, and loop until done. | a brass console with a wall of letters at the Gate's foot |
+| 44 | The word goes up | Look way up at the black cube on the dome. Something wonderful is coming. | Wait for the cube to open, then find the glowing jar on the sand near where you landed. | the black cube high above the Gate |
+| 45 | The final shot | There is a jar on the sand! Click it and read what is inside. | Read the note, then step back out of it, and enjoy the view. | the glowing jar on the sand near the landing spot |
+| 46 | The Run Stone | The slab's brass strip spells a word in punched holes. Do what it says! | Stand on the round plate and keep turning the same way, quickly, without stopping. | a carved slab with a round brass plate in front of it |
+| 47 | The Wing Stone | Solve the slab's little sum to find the mystery number. | Take the added part away from the result, then light the small stones to spell it. | a carved slab with a little sum and a row of small stones |
 
 ## 8. The checklist (what to look for)
 
@@ -641,9 +642,9 @@ Tick each line, or note what is wrong (section 9). Grouped by place.
 
 ### The testing tools (Run 17)
 
-- [ ] "next step" from a fresh game: 48 clicks (Run 20: the 8 gates too) play the whole game; each one lands you facing the right machine, close enough to use it; the label always names the next step (Run 17).
+- [ ] "next step" from a fresh game: 47 clicks (Run 21: the 7 gates too; 48 in Run 20) play the whole game; each one lands you facing the right machine, close enough to use it; the label always names the next step (Run 17).
 - [ ] After a skip or a hand solve, "next step" carries on from the first step not done, never repeating one (Run 17).
-- [ ] Step 37 opens the jar's note at once; step 38 plays the final shot (Run 17).
+- [ ] Step 44 opens the jar's note at once; step 45 plays the final shot (Run 17; Run 21's numbers).
 - [ ] A click on the corner map opens the big map; the wheel zooms smoothly round the mouse to 8×; a drag pans; a short drag never jumps you (Run 17).
 - [ ] The crosshair's x and z, and a click landing you exactly there (facing north); the footprints match the machines where you land (Run 17).
 - [ ] The sector names stay readable at every zoom; the live loop and branch lines match the beams in the world (Run 17).
@@ -678,7 +679,7 @@ Tick each line, or note what is wrong (section 9). Grouped by place.
 - [ ] **The drums**: on every program machine, the processor and the Workbench, each drum sits behind a brass faceplate with one window: only the digit facing you shows (an odometer), with a faint glint on its glass; turning it shows the next digit in the window; clicks still work as before (Run 19).
 - [ ] The drums' digits are narrower (odometer digits): still easy to read at 2.5 m? (Run 19)
 - [ ] **The held loop**: through the whole game (and after the finale), ?perf's laser line says "ends at switchboard · LOCKED"; if it ever says "re-aimed", tell me what you did just before (Run 19).
-- [ ] **Step 45** ("next step"; 37 before Run 20): the cube opens at once and the jar is down with its note open, wherever you stand. The label then reads "step 46 of 48: The final shot: close the note" (Run 19).
+- [ ] **Step 44** ("next step"; 45 in Run 20, 37 before): the cube opens at once and the jar is down with its note open, wherever you stand. The label then reads "step 45 of 47: The final shot: close the note" (Run 19; Run 21's numbers).
 - [ ] **The finale for a player**: once the processor is solved, a soft gold chime, and the corner map's Gate pulses gold until the cube opens; once the jar lands, its glow pulses and the corner map shows a small jar mark beside the Gate until you read the note (Run 19).
 - [ ] **The jester, a real character**: about 1.5 m, a clockwork body with ball joints, worn red and black velvet, a porcelain face, a cap with three bouncing bells, his key turning. He walks with a real gait (legs bend, arms swing, cap bounces), skips lightly now and then, turns smoothly (Run 19).
 - [ ] He is easy to find: usually 12 to 35 m from you, often crossing ahead of you; now and then he fiddles at a machine's side or back (sparks, a tiny tick near), juggles three brass balls on open sand, or peeks out from behind a machine at you, then skips off. Walk at him: he skips away before you get within 8 m. Never in a beam, on a machine's front, through a machine or the column, or in the landing spot's view north; gone in the final shot (Run 19).

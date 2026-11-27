@@ -2,7 +2,7 @@ import config from '../game.config.js'
 import { DISC, pointAt } from '../sectors/geometry.js'
 import { actOf, makeSectors } from '../sectors/sectors.js'
 import { allBeamLegs, legDistance } from '../beam/legs.js'
-import { FENCED, fenceAt } from '../levels/gates/fences.js'
+import { nearFenceLine } from '../levels/gates/fences.js'
 import { inGateKeep } from '../levels/gateLayout.js'
 import { jumpObstacles } from '../sectors/jump.js'
 import { crystalPlan, inLandingView } from './crystals.js'
@@ -47,7 +47,6 @@ export function installPlan() {
   const props = Object.values(propPlan(clusters).kinds).flatMap((k) => k.list)
   const legs = keepOffLegs()
   const obstacles = [...jumpObstacles(sectors, FURNITURE_BLOCKERS)]
-  const fences = FENCED.map((k) => fenceAt(k))
   const r = rand(2020)
   const list = []
   const free = (x, z, size) => {
@@ -56,7 +55,7 @@ export function installPlan() {
     if (padDist(x, z) < config.world.sand.padRadius + 1.5 + size) return false
     if (legDistance(legs, x, z) < C.legClear + size) return false
     if (inLandingView(x, z) || inGateKeep(x, z, size + 1)) return false
-    for (const f of fences) if (Math.hypot(x - f.center.x, z - f.center.z) < f.radius + C.fenceClear + size) return false
+    if (nearFenceLine(x, z, C.fenceClear + size)) return false // (Run 21: off every fence's line, inside or out)
     for (const o of obstacles) if (Math.hypot(x - o.x, z - o.z) < o.r + C.clear + size) return false
     for (const c of clusters) if (Math.hypot(x - c.x, z - c.z) < config.crystals.spread + C.clear + size) return false
     for (const p of props) if (Math.hypot(x - p.x, z - p.z) < p.s * 0.6 + C.clear + size) return false

@@ -14,6 +14,8 @@ import * as Broken from '../levels/brokenProgram.js'
 import * as Processor from '../levels/processor.js'
 import { FENCED, FENCE_SECTORS, PUZZLES, fenceKeyOf, settingsCount } from '../levels/gates/index.js'
 const FENCE_ID = (key) => FENCE_SECTORS[key]
+// (Run 21) Codex lines a save may hold that the game no longer has: The Vault's gate (The Divider)
+const DROPPED_CODEX = ['gate-divider']
 
 // PROGRESS: the unlock graph, each sector's state, gems, finished layers and
 // codex entries, and saving them in the browser. Plain JavaScript (no React,
@@ -397,9 +399,11 @@ export function parseSave(text) {
   } catch {
     return null
   }
-  // (Run 20) a version 10 save is carried over: its gates open for every fenced sector already solved
-  const v10 = !!d && typeof d === 'object' && d.v === 10 && config.save.version === 11
-  if (!d || typeof d !== 'object' || (d.v !== config.save.version && !v10)) return null
+  // (Run 20) a version 10 save is carried over: its gates open for every fenced sector already solved;
+  // (Run 21) a version 11 save too: The Vault's gate (its fence and its Codex line) is dropped, the rest kept
+  const v10 = !!d && typeof d === 'object' && d.v === 10 && config.save.version === 12
+  const v11 = !!d && typeof d === 'object' && d.v === 11 && config.save.version === 12
+  if (!d || typeof d !== 'object' || (d.v !== config.save.version && !v10 && !v11)) return null
   if (!d.sectors || typeof d.sectors !== 'object') return null
   if (!Number.isInteger(d.gems) || d.gems < 0 || d.gems > 999) return null
   if (!Array.isArray(d.codex) || !d.codex.every((c) => typeof c === 'string')) return null
@@ -434,7 +438,7 @@ export function parseSave(text) {
   if (!k || typeof k !== 'object' || !inRange(k.reg, 255) || !inRange(k.gates, 3) || !inRange(k.gate, 6) || !inRange(k.add, 255) || !okRoll(k.roll)) return null
   out.bench = { reg: k.reg, gates: k.gates, gate: k.gate, add: k.add, roll: [...k.roll] }
   out.gems = d.gems
-  out.codex = [...new Set(d.codex)]
+  out.codex = [...new Set(d.codex)].filter((c) => !DROPPED_CODEX.includes(c))
   if (v10) {
     for (const key of FENCED) if (out.sectors[FENCE_ID(key)].state === 'solved') out = openFence(out, key)
   } else {

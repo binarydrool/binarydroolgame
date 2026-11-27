@@ -1,4 +1,5 @@
 import config from '../game.config.js'
+import { nearFenceLine } from '../levels/gates/fences.js'
 import { DISC, pointAt } from '../sectors/geometry.js'
 import { makeSectors } from '../sectors/sectors.js'
 import { SPINE_IDS } from '../beam/spine.js'
@@ -59,6 +60,7 @@ export function propFree(x, z, size, legs, clusters) {
   if (padDist(x, z) < config.world.sand.padRadius + P.padClear + size) return false
   if (legDistance(legs, x, z) < P.clear + size) return false
   if (inLandingView(x, z)) return false
+  if (nearFenceLine(x, z, P.fenceClear + size)) return false // (Run 21: off every sector gate's fence line)
   for (const c of clusters) if (Math.hypot(c.x - x, c.z - z) < config.crystals.spread + 0.8 + size) return false
   return true
 }

@@ -331,7 +331,7 @@ test('The Vault keeps room for the Wing Stone; its door swings clear of the lect
   const p = { ...p0, act2: { ...freshAct2(), multiplier: 5, darkRing: 250, takeAway: 227, overflow: 9, vault: Vt.GOAL, lockO: 14 } }
   assert.deepEqual(parseSave(serialize(p)).act2, p.act2)
   assert.equal(parseSave(serialize({ ...p, v: 4 })), null, 'a Run 10 save starts fresh')
-  assert.equal(parseSave(serialize({ ...p, v: config.save.version - 2 })), null, 'an older save starts fresh') // (Run 20: a version 10 save is carried over with its gates: the older one is version 9)
+  assert.equal(parseSave(serialize({ ...p, v: 9 })), null, 'an older save starts fresh') // (Run 20: a version 10 save is carried over with its gates; Run 21: a version 11 too: the older one is version 9)
   for (const bad of [{ multiplier: 16 }, { overflow: 32 }, { vault: 4096 }, { lockO: 26 }, { darkRing: -1 }, { takeAway: 1.5 }, { vault: undefined }]) assert.equal(parseSave(serialize({ ...p, act2: { ...p.act2, ...bad } })), null)
   for (let l = 11; l <= 16; l++) {
     assert.ok(REAL.has(l) && SHAPES[l].length >= 6, `lesson ${l}: a real machine's shape`)

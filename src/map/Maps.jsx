@@ -6,7 +6,7 @@ import { DISC, MAP_R, mapArrowDegrees, mapPoint, mapScale, wedgePath, worldToMap
 import BigMap from './BigMap.jsx'
 import { getProgress } from '../progress/store.js'
 import { finaleCue, finaleMachine } from '../levels/finale.js'
-import { FENCED, fenceAt, fenceOpen } from '../levels/gates/fences.js'
+import { FENCED, fenceAt, fenceOpen, fenceUp } from '../levels/gates/fences.js'
 
 // THE MAPS: a round UN-emblem style map of the disc, north up (north is
 // straight ahead of where you land). The 33 sectors, the Gate in the middle,
@@ -58,15 +58,17 @@ function usePlayerMarker(svgRef, markerRef) {
   }, [svgRef, markerRef])
 }
 
-// (Run 20) each fence on the map: its ring (map units) and a short mark across its arch
+// (Run 20) each fence on the map (Run 21: its wedge's line, through its posts; a short mark out of its arch)
 function fenceMarks() {
   const M = config.map.fence
   return FENCED.map((key) => {
     const fc = fenceAt(key)
-    const c = worldToMap(fc.center.x, fc.center.z)
-    const a0 = worldToMap(fc.arch.x + (fc.arch.x - fc.center.x) * (-M.arch / fc.radius), fc.arch.z + (fc.arch.z - fc.center.z) * (-M.arch / fc.radius))
-    const a1 = worldToMap(fc.arch.x + (fc.arch.x - fc.center.x) * (M.arch / fc.radius), fc.arch.z + (fc.arch.z - fc.center.z) * (M.arch / fc.radius))
-    return { key, x: c.x, y: c.y, r: fc.radius * mapScale, ax0: a0.x, ay0: a0.y, ax1: a1.x, ay1: a1.y, color: fc.lamp }
+    const pts = fc.posts.map((p) => worldToMap(p.x, p.z))
+    const d = `M ${pts.map((q) => `${q.x.toFixed(2)} ${q.y.toFixed(2)}`).join(' L ')}${fc.line.closed ? ' Z' : ''}`
+    const a = fc.arch
+    const a0 = worldToMap(a.x, a.z)
+    const a1 = worldToMap(a.x + a.nx * M.arch * 2, a.z + a.nz * M.arch * 2)
+    return { key, d, ax0: a0.x, ay0: a0.y, ax1: a1.x, ay1: a1.y, color: fc.lamp }
   })
 }
 
@@ -88,7 +90,7 @@ function Disc({ sectors }) {
     return out
   }, [])
   const north = mapPoint(0, MAP_R + 4.2)
-  // (Run 20) the sector gates' fences: a thin ring in the act's lamp color, its arch marked; dashed once open
+  // (Run 20) the sector gates' fences: a thin line in the act's lamp color round its sector (Run 21), its arch marked; dashed once open; shown once it has risen
   const fences = useMemo(() => fenceMarks(), [])
   const progress = getProgress()
   const jar = worldToMap(config.finale.jar.at[0], config.finale.jar.at[1])
@@ -124,9 +126,9 @@ function Disc({ sectors }) {
       {spokes.map(([a, b], i) => (
         <line key={i} className="disc-line" x1={a.x} y1={a.y} x2={b.x} y2={b.y} />
       ))}
-      {fences.map((f) => (
+      {fences.map((f) => fenceUp(progress, f.key) && (
         <g key={f.key} className="fence-mark">
-          <circle cx={f.x} cy={f.y} r={f.r} stroke={f.color} strokeDasharray={fenceOpen(progress, f.key) ? config.map.fence.dash : undefined} />
+          <path d={f.d} fill="none" stroke={f.color} strokeDasharray={fenceOpen(progress, f.key) ? config.map.fence.dash : undefined} />
           <line x1={f.ax0} y1={f.ay0} x2={f.ax1} y2={f.ay1} stroke={f.color} />
         </g>
       ))}

@@ -7,7 +7,7 @@ import { note } from '../engine/busy.js'
 import { live } from '../engine/live.js'
 import { click } from '../engine/sound.js'
 import { finalShot, shotOn } from '../levels/finale.js'
-import { FENCED, fenceAt, fenceBlockers, fenceOpen } from '../levels/gates/fences.js'
+import { FENCED, fenceAt, fenceBlockers, fenceOpen, fenceUp, riseCheck } from '../levels/gates/fences.js'
 import { createFenceLook, nearLiveRing, stepFenceLook } from '../levels/gates/fenceLook.js'
 import { newPieces } from '../levels/pieces.js'
 import { groundContact, pieceMaterial, skinnedMaterial } from './switchboardMaterials.js'
@@ -34,10 +34,12 @@ export default function Fences({ progress, water }) {
       FENCED.map((key) => {
         const fc = fenceAt(key)
         const mat = pieceMaterial(water, fc.lamp, config.fences.glow)
-        groundContact(mat, fc.center.y, false)
+        groundContact(mat, -100, false) // (Run 21: a fence's posts stand on their own feet: no machine contact band)
+        mat.uniforms.uFine.value[1] = config.fences.fine // (Run 21) its posts' fine parts only near each post
+        mat.uniforms.uStrand.value.set(config.fences.strandGrow) // ...its strands swell a little far off
         const piece = newPieces()
         mat.uniforms.uPiece.value = piece
-        const look = createFenceLook(piece, fc.spans, fenceOpen(progress, key))
+        const look = createFenceLook(piece, fc.groups, fenceOpen(progress, key), fenceUp(progress, key))
         // his little jester: his own bones (the big jester's family, his proportions), bound once at rest
         const style = config.dwarves.styles[key]
         const dmat = skinnedMaterial(water)
@@ -59,7 +61,7 @@ export default function Fences({ progress, water }) {
         mesh.visible = false
         const dwarf = createDwarf(fc, style)
         if (fenceOpen(progress, key)) seatDwarf(dwarf)
-        return { key, fc, geo: buildFence(fc), mat, look, dwarf: { mesh, bones, k, mat: dmat, d: dwarf, pose: new Float32Array(POSE.length) } }
+        return { key, fc, geo: buildFence(fc), mat, look, near: { x: 0.5, z: 0.5, pad: config.fences.crackle.reach + 1, d: 0.5 }, dwarf: { mesh, bones, k, mat: dmat, d: dwarf, pose: new Float32Array(POSE.length) } }
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [water],
@@ -76,9 +78,12 @@ export default function Fences({ progress, water }) {
     },
     [items],
   )
-  // the keep outs (a shut fence's ring, an open one's posts), as the progress has them
-  const openKey = FENCED.map((k) => (fenceOpen(progress, k) ? 1 : 0)).join('')
+  // the keep outs (a shut fence's wedge, an open one's posts; a fence not risen yet, none), as the progress has them
+  const openKey = FENCED.map((k) => (fenceUp(progress, k) ? 1 : 0) + (fenceOpen(progress, k) ? 2 : 0)).join('')
   useEffect(() => {
+    // (Run 21) a fence just rose round you: you are set outside its arch, facing it
+    const r = riseCheck(progress, live.x, live.z)
+    if (r) live.teleport = { x: r.x, z: r.z, yaw: r.yaw }
     const bs = fenceBlockers(progress).map((b) => ({ ...b, h: config.fences.top }))
     live.blockers.push(...bs)
     return () => {
@@ -90,7 +95,10 @@ export default function Fences({ progress, water }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openKey])
   useEffect(() => {
-    items.forEach((it) => (it.look.open = fenceOpen(progress, it.key) ? 1 : 0))
+    items.forEach((it) => {
+      it.look.open = fenceOpen(progress, it.key) ? 1 : 0
+      it.look.up = fenceUp(progress, it.key) ? 1 : 0
+    })
   }, [items, progress])
   const roots = useRef([])
   const fx = useRef({ nextTick: 0 })
@@ -107,16 +115,23 @@ export default function Fences({ progress, water }) {
       const dz = live.z - fc.center.z
       const d2 = dx * dx + dz * dz
       const root = roots.current[i]
-      const shown = d2 < F.range * F.range
-      if (root) root.visible = shown
       it.look.now = now
-      if (shown) stepFenceLook(it.look)
-      const nr = nearLiveRing(fc, it.look.open === 1, live.x, live.z)
-      if (nr < nearest) nearest = nr
+      stepFenceLook(it.look)
+      const shown = it.look.up === 1 && d2 < (F.range + fc.closed.r) * (F.range + fc.closed.r) // (its wedge's middle: a big fence's nearest posts are nearer)
+      if (root) {
+        root.visible = shown
+        root.position.y = it.look.y // (Run 21) rising out of the sand once its sector opens
+      }
+      it.near.x = live.x
+      it.near.z = live.z
+      nearLiveRing(fc, it.look.open === 1 || it.look.up === 0, it.near)
+      if (it.near.d < nearest) nearest = it.near.d
       // his little jester (only near)
       const D = it.dwarf
       const dd = D.d
-      const near = d2 < (config.dwarves.range + F.radius) ** 2
+      const ddx = live.x - it.dwarf.d.x
+      const ddz = live.z - it.dwarf.d.z
+      const near = it.look.up === 1 && ddx * ddx + ddz * ddz < config.dwarves.range * config.dwarves.range
       D.mesh.visible = near && !shot
       if (!near) continue
       dd.px = live.x
@@ -149,7 +164,7 @@ export default function Fences({ progress, water }) {
   return (
     <>
       {items.map((it, i) => (
-        <group key={it.key} ref={(g) => (roots.current[i] = g)} position={[it.fc.center.x, it.fc.center.y, it.fc.center.z]} rotation={[0, it.fc.turn, 0]} visible={false}>
+        <group key={it.key} ref={(g) => (roots.current[i] = g)} position={[it.fc.center.x, 0, it.fc.center.z]} visible={false}>
           <mesh geometry={it.geo} material={it.mat} />
         </group>
       ))}

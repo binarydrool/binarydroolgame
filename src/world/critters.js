@@ -1,4 +1,5 @@
 import config from '../game.config.js'
+import { wedgeHas, wedgeOut } from '../levels/gates/fences.js'
 import { DISC } from '../sectors/geometry.js'
 import { FOOTPRINTS, sandInto } from './drifts.js'
 import { keepOffLegs } from './props.js'
@@ -40,6 +41,7 @@ for (let z = -38; z <= 9; z += 3.5) VIEW_KEEP.push({ x: 0, z, r: config.furnitur
 
 // slide w out of circle b (grown by w.pad): the walker's rule; 1 if it moved
 function pushOut(w, b) {
+  if (b.wedge === 1) return wedgeOut(w, b) // (Run 21) a shut fence: its whole wedge (grown by w.pad)
   const r = b.r + w.pad
   const dx = w.x - b.x
   const dz = w.z - b.z
@@ -100,6 +102,7 @@ function insideMachines(w, blockers) {
   return false
 }
 function isIn(w, b) {
+  if (b.wedge === 1) return wedgeHas(b, w)
   const r = b.r + w.pad - 1e-9
   const dx = w.x - b.x
   const dz = w.z - b.z
@@ -199,6 +202,7 @@ function aiming(r, blockers) {
   r.aim = 0
   for (let i = 0; i < blockers.length; i++) {
     const b = blockers[i]
+    if (b.wedge === 1) continue // (a shut fence is no machine to aim at)
     const dx = b.x - r.eyeX
     const dz = b.z - r.eyeZ
     const reach = R.aimRange + b.r
@@ -265,6 +269,14 @@ export function stepRabbit(r, blockers) {
   if (!warmedAll) warmCritters(blockers)
   const R = config.jester.rabbit
   const dt = r.dt
+  // (Run 21) a fence rose on it (or a machine turned solid): out the shortest way first
+  if (r.state === 0 && inside(r, blockers)) {
+    r.ox = r.x
+    r.oz = r.z
+    keepOut(r, blockers)
+    r.fromX = r.toX = r.x
+    r.fromZ = r.toZ = r.z
+  }
   const fx = -Math.sin(r.pyaw)
   const fz = -Math.cos(r.pyaw) // forward (north at yaw 0)
   const sx = Math.cos(r.pyaw)

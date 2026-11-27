@@ -6,7 +6,7 @@ import { pulleyLayout, switchboardLayout, turntableLayout } from '../levels/layo
 import { branchLayouts } from '../beam/branch.js'
 import { runStoneLayout, wingStoneLayout, workbenchLayout } from '../levels/powerLayout.js'
 import { cradleLayout, jarSpot, processorLayout } from '../levels/gateLayout.js'
-import { FENCED, fenceAt } from '../levels/gates/fences.js'
+import { FENCED, fenceAt, insideBlocker, outOfWedge } from '../levels/gates/fences.js'
 
 // EXACT MAP JUMPS (Run 9, dev tools): a click on the corner map or the
 // full map drops you on the exact spot of the sand under the click, always
@@ -43,7 +43,7 @@ export function jumpObstacles(sectors = makeSectors(), extra = []) {
   const run20 = FENCED.flatMap((k) => {
     const f = fenceAt(k)
     const D = config.fences
-    return [...f.open, ...f.machine.blockers, { x: f.dwarf.x, z: f.dwarf.z, r: D.dwarfKeep }, { x: f.stool.x, z: f.stool.z, r: D.dwarfKeep }]
+    return [...f.open, ...f.machine.blockers, { x: f.dwarf.x, z: f.dwarf.z, r: D.dwarfKeep }, { x: f.seat.x, z: f.seat.z, r: D.dwarfKeep }] // (Run 21: where he sits, no stool)
   })
   for (const b of [...sb.blockers, ...pa.blockers, ...tb.blockers, ...tc.blockers, ...more, ...run16, ...run15, ...run20, ...extra]) out.push({ x: b.x, z: b.z, r: b.r })
   return out
@@ -55,7 +55,7 @@ export function jumpObstacles(sectors = makeSectors(), extra = []) {
 export function freeSpot(x, z, obstacles, clear = config.dev.jumpClearance) {
   const wall = DISC.edge - config.world.wallInset - clear
   const inside = (px, pz) => {
-    for (const o of obstacles) if (Math.hypot(px - o.x, pz - o.z) < o.r + clear - 1e-9) return o
+    for (const o of obstacles) if (insideBlocker(o, px, pz, clear)) return o // (Run 21: a shut fence's wedge, or a circle)
     return null
   }
   let px = x
@@ -68,6 +68,13 @@ export function freeSpot(x, z, obstacles, clear = config.dev.jumpClearance) {
     }
     const o = inside(px, pz)
     if (!o) return { x: px, z: pz }
+    if (o.wedge === 1) {
+      // (Run 21) out of a shut fence's wedge the shortest way
+      const q = outOfWedge(o, px, pz, clear + 1e-3)
+      px = q.x
+      pz = q.z
+      continue
+    }
     let dx = px - o.x
     let dz = pz - o.z
     let d = Math.hypot(dx, dz)

@@ -137,7 +137,8 @@ attribute vec3 aSlide;
 attribute vec3 aShow;
 uniform vec4 uPiece[PIECES];
 uniform float uSel[${SELECTS}];
-uniform vec2 uFine;       // (Run 18) x: farther than this from the machine's middle (m) its fine parts (lamps, carved digits) are not drawn (0 = always drawn)
+uniform vec2 uFine;       // (Run 18) x: farther than this from the machine's middle (m) its fine parts (lamps, carved digits) are not drawn (0 = always drawn); (Run 21) y: a part marked fine (aShow.x −2) is not drawn farther than this from its own place (aPivot: a fence's post) (0 = always drawn)
+uniform vec2 uStrand;     // (Run 21) a fence's strands of light swell far off: meters of radius per meter past 8 m, at most (0: never)
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec3 vLocal;
@@ -165,7 +166,12 @@ void main() {
       return;
     }
   }
-  if (aShow.x > -0.5) {
+  if (aShow.x < -1.5) {
+    if (uFine.y > 0.0 && distance(cameraPosition.xz, (modelMatrix * vec4(aPivot, 1.0)).xz) > uFine.y) {
+      gl_Position = vec4(0.0, 0.0, 2.0, 1.0); // a far post's fine part: its whole triangle (one place) dropped
+      return;
+    }
+  } else if (aShow.x > -0.5) {
     float s = floor(uSel[int(aShow.x + 0.5)] + 0.5);
     bool on = aShow.y < 0.5 ? abs(s - aShow.z) < 0.5 : ((mod(floor(s / exp2(aShow.z) + 0.001), 2.0) > 0.5) == (aShow.y < 1.5));
     if (!on) {
@@ -188,6 +194,10 @@ void main() {
     vLever = aPiece;
   }
   vec4 wp = modelMatrix * vec4(q, 1.0);
+  if (uStrand.x > 0.0 && abs(aPart - 32.0) < 0.5) {
+    float sd = distance(cameraPosition, wp.xyz);
+    wp.xyz += normalize(mat3(modelMatrix) * nn) * min(uStrand.y, max(0.0, sd - 8.0) * uStrand.x); // (Run 21) far off a strand swells: a soft line of light
+  }
   vWorld = wp.xyz;
   vNormal = normalize(mat3(modelMatrix) * nn);
   vLocal = (aSpin.w > -0.5 || aPiece > -0.5) ? position : q; // a moving piece's texture moves with it
@@ -855,6 +865,7 @@ export function pieceMaterial(water, lit = config.act2.lit, litGlow = config.act
   m.uniforms.uPiece = { value: new Float32Array(PIECES * 4) }
   m.uniforms.uSel = { value: new Float32Array(SELECTS) }
   m.uniforms.uFine = { value: new Float32Array(2) }
+  m.uniforms.uStrand = { value: new Float32Array(2) }
   return m
 }
 

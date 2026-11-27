@@ -14,8 +14,10 @@ import { JB, POSE } from './critters.js'
 //          juggled, a nap leaning on the arch (he wakes as you come within
 //          wake), a tiny book read
 //  bow     you solved his gate: he bows...
-//  walk    ...then steps aside to his stool...
-//  sit     ...and sits on it for good (a solved gate's jester is found sitting)
+//  walk    ...then steps aside...
+//  sit     ...and sits down on the sand by the arch, legs out, leaning back
+//          on his hands, for good (Run 21: no stool; a solved gate's jester
+//          is found sitting there)
 // Never in a beam (he stands outside the fence, 30 m and more from every
 // held loop leg: tested), never saved.
 export const PROPS = ['drum', 'lute', 'bell', 'lantern', 'keys', 'juggle', 'nap', 'book']
@@ -58,11 +60,11 @@ export function createDwarf(fc, style) {
   d.sx = d.x = fc.dwarf.x
   d.sz = d.z = fc.dwarf.z
   d.sy = d.y = fc.dwarf.y
-  d.tx = fc.stool.x
-  d.tz = fc.stool.z
-  d.ty = fc.stool.y
-  d.face = fc.turn
-  d.yaw = fc.turn
+  d.tx = fc.seat.x
+  d.tz = fc.seat.z
+  d.ty = fc.seat.y
+  d.face = fc.dwarf.turn
+  d.yaw = fc.dwarf.turn
   d.t = 0
   d.px = 0
   d.pz = 0
@@ -80,7 +82,7 @@ export function createDwarf(fc, style) {
   d.lean = 0
   return d
 }
-// his gate was already open (a load, a skip): sitting on his stool
+// his gate was already open (a load, a skip): sitting on the sand by the arch
 export function seatDwarf(d) {
   d.state = 3
   d.x = d.tx
@@ -115,7 +117,7 @@ export function stepDwarf(d) {
       d.bow = 0
     }
   } else if (d.state === 2) {
-    // a few steps aside to his stool, facing the way he goes, then round to face out
+    // a few steps aside, facing the way he goes, then round to face out
     const u = Math.min(1, d.t / D.walkSeconds)
     const e = u * u * (3 - 2 * u)
     d.x = d.sx + (d.tx - d.sx) * e
@@ -182,19 +184,19 @@ export function dwarfPose(d, out) {
   // tapping a foot (standing only)
   const tap = Math.max(0, Math.sin((t * TAU) / D.tapEvery)) * (1 - s) * (1 - wk) * (1 - nap) * (1 - bw)
   for (let i = 0; i < out.length; i++) out[i] = 0
-  // legs: walking, sitting (thighs forward, knees bent: his feet dangle), the tap
-  out[I.hipL] = -stride - 1.45 * s
-  out[I.kneeL] = Math.max(0, Math.sin(ph + 1.3)) * 0.6 * wk + 1.35 * s
-  out[I.hipR] = stride - 1.45 * s
-  out[I.kneeR] = Math.max(0, Math.sin(ph + 1.3 + Math.PI)) * 0.6 * wk + 1.35 * s
-  out[I.ankleR] = -0.35 * tap
-  out[I.ankleL] = 0.05 * s
-  out[POSE.rootY] = 0.02 * Math.abs(Math.cos(ph)) * wk + D.seatRise * s
+  // legs: walking, sitting on the sand (Run 21: thighs forward, legs out straight, one knee a little up), the tap
+  out[I.hipL] = -stride - 1.5 * s
+  out[I.kneeL] = Math.max(0, Math.sin(ph + 1.3)) * 0.6 * wk + 0.12 * s
+  out[I.hipR] = stride - 1.3 * s
+  out[I.kneeR] = Math.max(0, Math.sin(ph + 1.3 + Math.PI)) * 0.6 * wk + 0.5 * s
+  out[I.ankleR] = -0.35 * tap - 0.15 * s
+  out[I.ankleL] = -0.25 * s
+  out[POSE.rootY] = 0.02 * Math.abs(Math.cos(ph)) * wk - D.seatDrop * s
   // the body: the bow (from the hips), the nap (leaning back on the arch), a little breath
   const breath = Math.sin(t * 1.9 + d.seed * 9) * 0.03
   out[I.pelvis] = 0.85 * bw - 0.18 * nap
   out[I.pelvis + 2] = 0.12 * nap
-  out[I.chest] = 0.35 * bw + breath + 0.08 * s
+  out[I.chest] = 0.35 * bw + breath - D.sitLean * s
   // the head: looking at you (or bowed, or nodding off)
   out[I.neck] = 0.3 * bw + 0.35 * nap - d.headUp * 0.3
   out[I.head] = 0.15 * nap + Math.sin(t * 0.8) * 0.04
@@ -271,9 +273,13 @@ export function dwarfPose(d, out) {
   sR += -0.7 * bw
   eR += -1.2 * bw
   sL += 0.5 * bw
-  // sitting: hands on his knees
-  sL += -0.6 * s
-  sR += -0.6 * s
+  // sitting: leaning back on his hands, on the sand behind him
+  sL += 0.55 * s
+  sR += 0.55 * s
+  eL += 0.2 * s
+  eR += 0.2 * s
+  zL += -0.25 * s
+  zR += 0.25 * s
   out[I.shoulderL] = sL
   out[I.shoulderL + 2] = zL
   out[I.elbowL] = eL

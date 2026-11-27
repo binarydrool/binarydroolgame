@@ -74,13 +74,12 @@ export const GATE_HINTS = {
   H: { look: 'a glowing brass fence round the honeycomb, a drumming jester at its arch', nudge: 'The lamp wants a whole loop of copper. Follow the wire round from the battery and back.', strong: 'Every switch along the loop must close. But a switch across the lamp only gives the current a shortcut.' },
   W: { look: 'a glowing fence round the telegraph, a jester with a lute at its arch', nudge: 'The carving shows both lamps shining brightly. Dim lamps are sharing the battery between them.', strong: 'Give each lamp its own path to the battery, side by side, instead of end to end.' },
   A: { look: 'a glowing fence round the counting frame, a jester ringing a bell', nudge: 'The needle shows the current. Each coil you switch in makes the current harder to push.', strong: 'Current is the push divided by the resistance. Count the battery studs, then pick coils to match the mark.' },
-  V: { look: 'a glowing fence round the vault, a jester holding a lantern', nudge: 'The voltmeter wants its carved mark, and the little ammeter must stay under its carved line.', strong: 'The lower drum takes the bigger share. Keep their ratio, and make both bigger to calm the current.' },
   G: { look: 'a glowing fence round the glass doors, a jester jingling big keys', nudge: 'Each glass arrow lets current pass only the way it points. Match the carved picture.', strong: 'Trace each path from the battery. Point the arrows so current reaches the lit lamp, not the dark lamp.' },
   N: { look: 'a glowing fence round the great crystal, a juggling jester at its arch', nudge: 'The latch lifts at its carved pull, never more. Pull too hard and it jams.', strong: 'The pull is the coil turns times the cells. Find the turns that make exactly the carved pull.' },
   J: { look: 'a glowing fence round the jars, a sleepy jester by its arch', nudge: 'The tiny lever opens the way for the big current. That big current must never pass through it.', strong: "Plug the big lamp into the path the tiny current controls, never into the tiny lever's own wire." },
   Lp: { look: 'a glowing fence round the program roll, a jester reading a tiny book', nudge: "The jar fills and flashes. Its blink should keep time with the Gate's little lamp.", strong: "The blink waits resistance times capacitance beats. Count the little lamp's beats between its flashes." },
 }
-// every step's hint, in the walkthrough's order (48: its first 40 and the 8 gates)
+// every step's hint, in the walkthrough's order (47: its first 40 and the 7 gates)
 export const HINTS = STEPS.map((s) => (s.fence ? GATE_HINTS[s.fence] : BASE[s.base - 1]))
 // all done: one last card
 export const ALL_DONE = 'You did everything! Wander, fly and enjoy the light.'
