@@ -3,11 +3,11 @@ import { useFrame } from '@react-three/fiber'
 import { Bone, BoxGeometry, Skeleton, SkinnedMesh, Sphere, Vector3 } from 'three'
 import config from '../game.config.js'
 import { note } from '../engine/busy.js'
-import { live } from '../engine/live.js'
+import { live, onLifeEvent } from '../engine/live.js'
 import { chime, click } from '../engine/sound.js'
 import { finalShot, shotOn } from '../levels/finale.js'
 import { getProgress } from '../progress/store.js'
-import { hintFor } from '../progress/hints.js'
+import { LIFE_HINT, TITLES, hintFor } from '../progress/hints.js'
 import { getCard, hideCard, showCard } from '../progress/hintCard.js'
 import { pieceMaterial, skinnedMaterial } from './switchboardMaterials.js'
 import { buildJester, buildRabbit, jesterScale } from './critterParts.js'
@@ -86,6 +86,9 @@ export default function Critters({ water }) {
     })
   }, [st])
 
+  // (Run 23) after each life the spider's lock takes: the rabbit pops up with its "psst…" (once each)
+  const lifeHint = useRef(0)
+  useEffect(() => onLifeEvent((kind) => (kind === 'hit' || kind === 'back' ? (lifeHint.current = 1) : 0)), [])
   useFrame((state, dt) => {
     const t0 = performance.now()
     const cam = state.camera
@@ -96,7 +99,8 @@ export default function Critters({ water }) {
     r.px = live.x
     r.pz = live.z
     r.pyaw = live.yaw ?? 0
-    r.alt = live.alt
+    const riding = live.ride.on && live.ride.moving === 1 // (Run 23) riding the spider: they wait out of sight, and pop in behind you when it stops
+    r.alt = riding ? 2 : live.alt
     // your sight line: from your eyes along the center dot (or a close view's camera to what it looks at)
     cam.getWorldDirection(st.dir)
     const RD = live.reading
@@ -115,13 +119,20 @@ export default function Critters({ water }) {
     rabbit.current.visible = !shot && r.shown === 1 && !RD // (never in a close view)
     rabbit.current.position.set(r.x, r.y, r.z)
     rabbit.current.rotation.set(0, r.yaw, 0)
+    // (Run 23) a life lost: its hint, once (as soon as it is beside you again)
+    if (lifeHint.current === 1 && r.shown === 1 && !shot && !live.ride.on) {
+      lifeHint.current = 0
+      rabbitAlert(r)
+      showCard({ n: 0, level: 'life', title: TITLES.nudge, text: LIFE_HINT, at: r.now, x: live.x, z: live.z, owner: RABBIT_OWNER, stay: true }) // (it stays while you run: you are fleeing)
+      chime(config.jester.rabbit.cardChime)
+    }
     // its card goes away after a while, or once you move
     const card = getCard()
     if (card && card.owner === RABBIT_OWNER) {
       const R = config.jester.rabbit
       const mx = live.x - card.x
       const mz = live.z - card.z
-      if (r.now - card.at > R.cardSeconds || r.now < card.at || mx * mx + mz * mz > R.cardMove * R.cardMove || shot) hideCard()
+      if (r.now - card.at > R.cardSeconds || r.now < card.at || (!card.stay && mx * mx + mz * mz > R.cardMove * R.cardMove) || shot) hideCard()
     }
 
     const j = st.jester
@@ -130,7 +141,10 @@ export default function Critters({ water }) {
     j.px = live.x
     j.pz = live.z
     j.pyaw = live.yaw ?? 0
-    stepJester(j, live.blockers)
+    if (riding) {
+      j.state = 0 // (Run 23: he pops in again once the spider stops)
+      j.shown = 0
+    } else stepJester(j, live.blockers)
     const P = st.pose
     jesterPose(j, P)
     const m = rig.mesh

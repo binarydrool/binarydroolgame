@@ -112,12 +112,12 @@ export function freshProgress() {
   const sectors = {}
   for (const id of ALL_IDS) sectors[id] = { state: 'locked', solid: false, layers: {} }
   sectors[START_ID].state = 'new'
-  return { v: config.save.version, sectors, gems: 0, codex: [], act1: freshAct1(), act2: freshAct2(), gate: freshGate(), power: freshPower(), bench: freshBench(), fences: freshFences(), crew: freshCrew(), lives: config.lives.count, spider: { gone: false } }
+  return { v: config.save.version, sectors, gems: 0, codex: [], act1: freshAct1(), act2: freshAct2(), gate: freshGate(), power: freshPower(), bench: freshBench(), fences: freshFences(), crew: freshCrew(), lives: config.lives.count, spider: { tame: false } }
 }
 
 // (Run 22, save version 13) THE PARADE: each gate's dwarf collected
-// (he follows you); YOUR LIVES (3 brass bulbs); THE SPIDER gone for good (all
-// 7 collected: it powers down).
+// (he follows you); YOUR LIVES (3 brass bulbs). (Run 23, save version 14)
+// THE SPIDER tame for good once all 7 are collected (Run 22: gone).
 export function freshCrew() {
   const out = {}
   for (const k of FENCED) out[k] = false
@@ -129,7 +129,7 @@ export function collectDwarf(p, key) {
   if (!FENCED.includes(key) || !p.fences[key].open || p.crew[key]) return p
   const out = copy(p)
   out.crew[key] = true
-  if (crewCount(out) === FENCED.length) out.spider = { gone: true }
+  if (crewCount(out) === FENCED.length) out.spider = { tame: true }
   return out
 }
 // the spider caught you: one bulb goes dark (0: all lost)
@@ -429,11 +429,14 @@ export function parseSave(text) {
   }
   // (Run 20) a version 10 save is carried over: its gates open for every fenced sector already solved;
   // (Run 21) a version 11 save too: The Vault's gate (its fence and its Codex line) is dropped, the rest kept;
-  // (Run 22) a version 12 save too (and 11, 10): no dwarf collected, 3 lives, the spider about
-  const v10 = !!d && typeof d === 'object' && d.v === 10 && config.save.version === 13
-  const v11 = !!d && typeof d === 'object' && d.v === 11 && config.save.version === 13
-  const v12 = !!d && typeof d === 'object' && d.v === 12 && config.save.version === 13
-  if (!d || typeof d !== 'object' || (d.v !== config.save.version && !v10 && !v11 && !v12)) return null
+  // (Run 22) a version 12 save too (and 11, 10): no dwarf collected, 3 lives, the spider about;
+  // (Run 23) a version 13 save too: its collected little ones kept, its "spider gone" now "spider tame"
+  const old = (n) => !!d && typeof d === 'object' && d.v === n && config.save.version === 14
+  const v10 = old(10)
+  const v11 = old(11)
+  const v12 = old(12)
+  const v13 = old(13)
+  if (!d || typeof d !== 'object' || (d.v !== config.save.version && !v10 && !v11 && !v12 && !v13)) return null
   if (!d.sectors || typeof d.sectors !== 'object') return null
   if (!Number.isInteger(d.gems) || d.gems < 0 || d.gems > 999) return null
   if (!Array.isArray(d.codex) || !d.codex.every((c) => typeof c === 'string')) return null
@@ -484,10 +487,11 @@ export function parseSave(text) {
     // (Run 22) the parade, your lives, the spider
     const c = d.crew
     if (!c || typeof c !== 'object' || !FENCED.every((k) => typeof c[k] === 'boolean')) return null
-    if (!inRange(d.lives, config.lives.count) || !d.spider || typeof d.spider.gone !== 'boolean') return null
-    for (const k of FENCED) out.crew[k] = c[k] && out.fences[k].open
+    const flag = v13 ? 'gone' : 'tame' // (Run 23: version 13's "gone" is "tame" now)
+    if (!inRange(d.lives, config.lives.count) || !d.spider || typeof d.spider[flag] !== 'boolean') return null
+    for (const k of FENCED) out.crew[k] = c[k] && (v13 ? out.fences[k].open : true) // (Run 23: collected wherever he hangs out; version 13: only by an open gate)
     out.lives = d.lives > 0 ? d.lives : config.lives.count // (saved with none left: you start again with all 3)
-    out.spider = { gone: d.spider.gone || crewCount(out) === FENCED.length }
+    out.spider = { tame: d.spider[flag] || crewCount(out) === FENCED.length }
   }
   // something must be playable: at least one sector new, open or solved
   if (!ALL_IDS.some((id) => out.sectors[id].state !== 'locked')) return null

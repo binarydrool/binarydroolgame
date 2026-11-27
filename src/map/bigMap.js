@@ -190,6 +190,10 @@ export function createMapState(size = 600) {
     now: 0.5, // this frame's time (ms): set it, then tickMap(st)
     left: 0.5, // (drawing a beam: the meters of it still to draw)
     lastAt: -1e9, // when it last redrew (ms)
+    spX: 0.5, // (Run 23) what it last drew of the spider (its place, heading, shown, tame)
+    spZ: 0.5,
+    spYaw: 0.5,
+    spLook: 0,
     youX: 0.5, // what it last drew of you and the beams
     youZ: 0.5,
     yaw: 0.5,
@@ -214,6 +218,8 @@ export function createMapState(size = 600) {
   st.rx = st.rz = NaN
   st.pulse = 0
   st.youX = st.youZ = st.yaw = NaN
+  st.spX = st.spZ = st.spYaw = NaN
+  st.spLook = -1
   return st
 }
 
@@ -276,6 +282,8 @@ export function tickMap(st) {
   let due = st.dirty
   if (now - st.lastAt >= 1000 / Math.max(1, B().hz) - 4) {
     if (live.x !== st.youX || live.z !== st.youZ || live.yaw !== st.yaw) due = true
+    const sp = live.spider
+    if (sp.x !== st.spX || sp.z !== st.spZ || sp.yaw !== st.spYaw || sp.shown + sp.tame * 2 !== st.spLook) due = true
     if (st.anyNew) due = true
     const m = st.loop
     const b = st.branch
@@ -289,6 +297,10 @@ export function tickMap(st) {
   st.youX = live.x
   st.youZ = live.z
   st.yaw = live.yaw
+  st.spX = live.spider.x
+  st.spZ = live.spider.z
+  st.spYaw = live.spider.yaw
+  st.spLook = live.spider.shown + live.spider.tame * 2
   st.loopOn = st.loop.on
   st.loopSeen = st.loop.traced
   st.branchOn = st.branch.lit && st.branch.prism >= 1
@@ -575,6 +587,29 @@ function drawYou(ctx, st) {
   ctx.arc(p.x, p.y, 2, 0, TAU)
   ctx.fill()
 }
+// (Run 23) the spider: a small red marker with its heading (grey once tame; none when it is switched off)
+function drawSpider(ctx, st) {
+  if ((st.spLook & 1) === 0) return
+  const C = B().spider
+  const v = st.view
+  const p = st.p
+  p.x = v.size / 2 + (st.spX - v.cx) * v.k
+  p.y = v.size / 2 + (st.spZ - v.cz) * v.k
+  const s = C.size
+  const fx = Math.sin(st.spYaw) // its heading on the screen (x right, y down: z)
+  const fy = Math.cos(st.spYaw)
+  ctx.fillStyle = (st.spLook & 2) === 2 ? C.tame : C.color
+  ctx.strokeStyle = C.edge
+  ctx.lineWidth = 1.2
+  ctx.beginPath()
+  ctx.moveTo(p.x + fx * s, p.y + fy * s)
+  ctx.lineTo(p.x - fx * s * 0.6 - fy * s * 0.7, p.y - fy * s * 0.6 + fx * s * 0.7)
+  ctx.lineTo(p.x - fx * s * 0.3, p.y - fy * s * 0.3)
+  ctx.lineTo(p.x - fx * s * 0.6 + fy * s * 0.7, p.y - fy * s * 0.6 - fx * s * 0.7)
+  ctx.closePath()
+  ctx.fill()
+  ctx.stroke()
+}
 function drawCrosshair(ctx, st) {
   const C = B()
   const v = st.view
@@ -630,6 +665,7 @@ export function drawMap(ctx, st) {
   drawBeams(ctx, st)
   screenSpace(ctx, st)
   drawLabels(ctx, st)
+  drawSpider(ctx, st)
   drawYou(ctx, st)
   if (st.dev && st.mouseOn) drawCrosshair(ctx, st)
 }

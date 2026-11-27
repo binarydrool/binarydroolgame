@@ -732,59 +732,40 @@ test('the spider: modern gunmetal, 8 jointed legs, a lens cluster, a thin red la
   assert.ok(bobs.size > 10, 'its body bobs')
 })
 
-test('the spider\'s strength by the little jesters collected (0 to 7): faster than your walk, slower than the jog at 0, slower and shorter sighted with each one; at 7 it powers down, gone for good (saved)', async () => {
+// (Run 23: the strength table is gone: its speed is the same at every jester count and its sensors weaken instead, test/run23.test.js; at 7 it is tame, not gone)
+test('(Run 23) the spider\'s speed: faster than your walk, slower than the jog, the same with any number of jesters collected; at 7 tame for good (saved)', async () => {
   const S = config.spider
   const P = config.player
-  assert.equal(S.speed.length, 8)
-  assert.equal(S.sight.length, 8)
-  assert.ok(S.speed[0] > P.walkSpeed && S.speed[0] < P.jogSpeed, 'Shift outruns it')
-  assert.ok(S.speed[0] < P.runSpeed * 0.6, 'Run outruns it easily')
-  for (let k = 1; k < 8; k++) assert.ok(S.speed[k] < S.speed[k - 1] && S.sight[k] < S.sight[k - 1], `weaker with ${k}`)
-  assert.equal(S.speed[7], 0)
-  const { createSpider, stepSpider, spiderGait, SPOSE } = await import('../src/world/spider.js')
+  assert.ok(S.huntSpeed > P.walkSpeed && S.huntSpeed < P.jogSpeed, 'Shift outruns it')
+  assert.ok(S.huntSpeed < P.runSpeed * 0.6, 'Run outruns it easily')
+  const { createSpider, stepSpider } = await import('../src/world/spider.js')
   const { freshProgress, unlockAll, openFence, collectDwarf, serialize, parseSave } = await import('../src/progress/progress.js')
   const { FENCED } = await import('../src/levels/gates/fences.js')
-  // it really hunts at its table's speed (on open sand, you in its sight)
+  // it really hunts at the same speed (on open sand, you in front of it, in range)
   for (const k of [0, 3, 6]) {
     const s = createSpider()
     s.x = 0
     s.z = 120
+    let hv = 0
     for (let i = 0; i < 400; i++) {
       s.dt = 1 / 60
       s.now = i / 60
       s.px = 0
-      s.pz = 120 - Math.min(S.sight[k] * 0.8, 40) // (in front of it, in sight)
+      s.pz = 120 - Math.min(S.detect.range[k] * 0.8, 40)
       s.dwarfs = k
       s.frozen = 0
       stepSpider(s, [])
-      if (s.pd < 3) break
+      if (s.mode === 1 || s.mode === 3) hv = Math.max(hv, s.v[0]) // (hunting, or closing in to aim)
     }
-    assert.equal(s.mode, 1, `it hunts with ${k}`)
-    assert.ok(Math.abs(s.v[0] - S.speed[k]) < 0.15 || s.pd < 3, `${s.v[0].toFixed(2)} m/s with ${k}`)
+    assert.ok(Math.abs(hv - S.huntSpeed) < 0.15, `${hv.toFixed(2)} m/s with ${k}`)
   }
-  // all 7: lenses dark, legs fold, sinks, gone
-  const s = createSpider()
-  const out = new Float32Array(SPOSE.length)
-  s.dwarfs = 7
-  let glow = 1
-  for (let i = 0; i < 60 * (S.downSeconds + 1); i++) {
-    s.dt = 1 / 60
-    s.now = i / 60
-    s.frozen = 0
-    stepSpider(s, [])
-    if (s.shown) {
-      spiderGait(s, out)
-      glow = Math.min(glow, out[SPOSE.glow])
-    }
-  }
-  assert.ok(s.gone === 1 && s.shown === 0 && glow === 0, 'powered down and gone')
   let p = unlockAll(freshProgress())
   for (const k of FENCED) p = collectDwarf(openFence(p, k), k)
-  assert.ok(p.spider.gone, 'the 7th collected: gone for good')
-  assert.ok(parseSave(serialize(p)).spider.gone, 'saved')
+  assert.ok(p.spider.tame, 'the 7th collected: tame for good')
+  assert.ok(parseSave(serialize(p)).spider.tame, 'saved')
 })
 
-test('the spider keeps out over a long walk (the column and the Gate\'s area, every machine, every shut wall, every installation, the wall); it starts far on the north side; it freezes in close views, the map, the Codex and a hint card; it catches you: a life, and it backs off at least 120 m out of your view; 3 lost: back at the start, the bulbs refilled', async () => {
+test('the spider keeps out over a long walk (the column and the Gate\'s area, every machine, every shut wall, every installation, the wall); it starts far on the north side; (Run 23: it pauses only for the big map and the Codex) it catches you (Run 23: its laser lock): a life, and it backs off at least 120 m out of your view; 3 lost: back at the start, the bulbs refilled', async () => {
   const { createSpider, stepSpider, spiderGait, SPOSE } = await import('../src/world/spider.js')
   const { allObstacles } = await import('../src/sectors/obstacles.js')
   const { fenceBlockers, inWedge } = await import('../src/levels/gates/fences.js')
@@ -810,7 +791,7 @@ test('the spider keeps out over a long walk (the column and the Gate\'s area, ev
     stepSpider(s, bl)
     if (s.pd < S.drawRange) spiderGait(s, out)
     else s.feetOk = 0
-    if (s.mode === 1) hunting++
+    if (s.mode === 1 || s.mode === 3) hunting++ // (Run 23: hunting or aiming)
     if (s.caught === 1) {
       catches++
       const d = Math.hypot(s.x - w.x, s.z - w.z)
@@ -845,14 +826,14 @@ test('the spider keeps out over a long walk (the column and the Gate\'s area, ev
     f.dt = 1 / 60
     f.now = 1 + i / 60
     f.px = 0
-    f.pz = 121 // (right by it: no catch while frozen)
+    f.pz = 110 // (Run 23: in its lock's range: no lock while frozen)
     f.frozen = 1
     stepSpider(f, [])
     spiderGait(f, out)
     assert.equal(f.caught, 0)
   }
   assert.deepEqual([f.x, f.z, f.yaw, f.dotX, f.dotZ, f.phase], at, 'frozen in place, laser and all')
-  assert.match(read('src/world/Spider.jsx'), /s\.frozen = live\.reading \|\| live\.mapOpen \|\| live\.codexOpen \|\| getCard\(\) \|\| shot/)
+  assert.match(read('src/world/Spider.jsx'), /s\.frozen = live\.mapOpen \|\| live\.codexOpen \|\| shot \|\| st\.resetT > 0 \? 1 : 0/) // (Run 23: a close view or a hint card no longer)
   // the lives: 3, one a catch, refilled at the start
   let p = freshProgress()
   assert.equal(p.lives, 3)
@@ -902,7 +883,7 @@ test('the walkthrough: 47 steps from a fresh game to won (every gate step collec
     p = r.p
   }
   assert.equal(nextStep(p), null)
-  assert.ok(p.gate.won && crewCount(p) === FENCED.length && p.spider.gone, 'won, all 7 collected, the spider gone')
+  assert.ok(p.gate.won && crewCount(p) === FENCED.length && p.spider.tame, 'won, all 7 collected, the spider tame') // (Run 23: tame, not gone)
   resetProgress()
   for (let n = 1; n <= 47; n++) {
     assert.equal(doNextStep()?.n, n)
@@ -913,7 +894,7 @@ test('the walkthrough: 47 steps from a fresh game to won (every gate step collec
     }
     if (getProgress().act1.loop) assert.ok(machine.locked && endsIn(machine.trace, 'switchboard'), `step ${n}: the loop home and locked`)
   }
-  assert.ok(getProgress().spider.gone)
+  assert.ok(getProgress().spider.tame) // (Run 23)
   resetProgress()
   // a version 12 save (Run 21) made mid game: carried over, none collected, 3 lives
   let q = freshProgress()
@@ -924,10 +905,10 @@ test('the walkthrough: 47 steps from a fresh game to won (every gate step collec
   delete v12.lives
   delete v12.spider
   const b = parseSave(JSON.stringify(v12))
-  assert.ok(b && b.v === 13 && crewCount(b) === 0 && b.lives === 3 && !b.spider.gone)
+  assert.ok(b && b.v === 14 && crewCount(b) === 0 && b.lives === 3 && !b.spider.tame) // (Run 23: into version 14)
   assert.deepEqual(b.sectors, q.sectors)
   assert.equal(nextStep(b).name, 'Doors')
-  assert.equal(config.save.version, 13)
+  assert.equal(config.save.version, 14) // (Run 23)
 })
 
 test('the warm up covers the spider, its laser, the walls and the studs: their programs built and their textures (the spider\'s bone texture) uploaded under the black, nothing late', async () => {

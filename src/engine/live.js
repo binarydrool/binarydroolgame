@@ -32,9 +32,16 @@ export const live = {
   reading: null,
   shot: false, // (Run 15) the final shot is flying the camera
   // (Run 22) the spider, for ?perf (world/Spider.jsx writes it): its state, speed (m/s), how far from you (m), its sight (m), how often it caught you
-  spider: { state: 'roaming', speed: 0, dist: 0, sight: 0, catches: 0 },
+  // (Run 23) and for the maps: where it is (x, z), its heading (yaw: 0 north, + turned left), shown (1: on and not hidden), tame (1); its lock (0 to 1: the screen's red glow), the lock's seconds
+  spider: { state: 'roaming', speed: 0, dist: 0, sight: 0, catches: 0, x: 0, z: 0, yaw: 0, shown: 0, tame: 0, lock: 0, lockSeconds: 0 },
   spiderOn: true, // (Run 22) the dev panel's "spider on/off" (on by default everywhere)
   spiderAway: false, // (Run 22) the dev panel's reset: the spider far from the start (Spider.jsx clears it)
+  spiderToMe: false, // (Run 23) the dev panel's "spider to me": it comes in 40 m from you, out of view, hunting (Spider.jsx clears it)
+  // (Run 23) RIDING THE TAME SPIDER (Spider.jsx and Player.jsx share it): on (you are on it); your keys for it (f, b, l, r, fast:
+  // 1 or 0) and where you look (yaw) from Player.jsx; where it is (x, z, y: the sand under it) and moving (1: faster than
+  // spider.ride.stopped) from Spider.jsx; off: E asked to get off (Spider.jsx sets you down beside it)
+  ride: { on: false, off: false, f: 0, b: 0, l: 0, r: 0, fast: 0, yaw: 0, x: 0, z: 0, y: 0, moving: 0 },
+  walkthrough: false, // (Run 23) the dev panel's "play the whole game" is running (dev/playthrough.js): the spider is off until its last step
 }
 
 // (Run 22) a life's events for the screen (world/Spider.jsx says; codex/Lives.jsx shows): 'hit' (a short red flash), 'dim' (all lost: the screen dims), 'back' (refilled at the start)

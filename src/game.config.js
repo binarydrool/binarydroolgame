@@ -1858,28 +1858,48 @@ const config = {
     reach: 0.95, // a foot rests this far out from its hip, along the sand (meters)
     splay: [52, 18, -18, -52], // the legs' rest angles, front to back, toward the front (degrees off straight out)
     look: { gunmetal: '#2b3038', steel: '#9aa2ad', gunmetalRough: 0.72, panel: 0.15, eye: '#7fd8ff', eyeGlow: 1.5 }, // its armored plates' dark gunmetal and their worn bright steel edges, how rough, its panel lines this far apart (meters); its lenses' cold blue glint and how bright
-    gait: { stride: 0.5, strideGrow: 0.2, lift: 0.16, bob: 0.04, settle: 0.22, settleRate: 2.2, turnReach: 0.9 }, // its legs' step: a stride's length (meters, + this many per meter a second of speed), how high a foot lifts, how much its body bobs; standing still, a foot farther than settle (m) from its rest steps back (this many steps a second); turning counts as moving this far a radian
+    gait: { stride: 0.5, strideGrow: 0.2, strideMax: 2.6, rateMax: 8.5, lift: 0.16, bob: 0.04, settle: 0.22, settleRate: 2.2, turnReach: 0.9 }, // its legs' step: a stride's length (meters, + this many per meter a second of speed, at most strideMax: Run 23, so a planted foot stays in reach), the stride rate at most rateMax (strides a second; faster still, the stride grows), how high a foot lifts, how much its body bobs; standing still, a foot farther than settle (m) from its rest steps back (this many steps a second); turning counts as moving this far a radian
     turnRate: 2.4, // it turns this fast at most (radians a second)
     accel: 3, // how quickly it gets up to speed (bigger = snappier)
-    // ITS STRENGTH by the little jesters you have collected (0 to 7): with none it is faster than your walk (3.2) and slower than the jog (4.8): Shift outruns it, Run easily
-    speed: [4.1, 3.75, 3.4, 3.05, 2.7, 2.35, 2.0, 0], // how fast it hunts (meters a second)...
-    roamShare: 0.55, // ...roaming, this share of that
-    sight: [62, 54, 46, 39, 32, 26, 20, 0], // how far it sees you (meters; past machines only: its line of sight is blocked by them)
-    sightCheck: 0.25, // it looks for you this often (seconds)
-    lose: 1.35, // hunting, it loses you beyond this share of its sight (or out of sight this long: loseSeconds)
-    loseSeconds: 4,
+    // (Run 23) ITS SPEED is the same at every jester count: hunting faster than your walk (3.2) and slower than the jog (4.8): Shift outruns it, Run easily
+    huntSpeed: 4.1, // hunting you (or heading for where it guesses you are) (meters a second)
+    roamSpeed: 2.3, // roaming, searching (meters a second)
+    // (Run 23) ITS SENSORS get worse with each little jester you collect (they throw them off), 0 to 7:
+    detect: {
+      range: [1e4, 140, 100, 70, 50, 35, 22, 0], // it finds you within this far (meters; 0 jesters: the whole disc, no line of sight needed; from 1 on, a clear line past the machines too; 7: never)
+      rescan: [0, 2, 2.5, 3, 3.5, 4, 4.5, 0], // it looks for you this often (seconds; 0: always)
+      error: [0, 1.5, 3, 4.5, 6, 8, 10, 0], // its guess of your spot is off by this much (meters; a new seeded guess each rescan)
+      wobble: [0, 0.02, 0.04, 0.06, 0.09, 0.12, 0.16, 0], // its laser's dot wobbles this much (radians, as seen from it)
+    },
+    searchSeconds: 6, // it reached its guess and has no fresh sight of you: it searches round there this long, then roams
+    searchRadius: 9, // ...within this far of its guess (meters)
+    sightCheck: 0.25, // it checks its line to you (past the machines) this often (seconds)
+    // (Run 23) THE LASER LOCK (it replaces the touch catch): it has you within lockRange with a clear line: it stops about stand away and aims
+    lock: {
+      range: 18, // it aims at you within this far (meters, a clear line past the machines)
+      stand: 8, // ...stopping about this far from you
+      climb: 7, // its dot climbs onto you this fast (meters a second along the sand, then up you)
+      on: 0.5, // the dot is on you within this far of you (meters, after the wobble)
+      seconds: 3, // on you this long in all: a life lost
+      drainSeconds: 1, // off you (or out of range, behind a machine, in the Gate's area): a full lock drains away over this long
+      chest: 1.15, // the dot rides up to this high on you (meters over the sand)
+      glow: { color: '#ff1e10', max: 0.85, steps: 32 }, // the red glow at the screen's edges: its color, how strong at a full lock (0 to 1), in this many steps (a fixed table of strings: no garbage)
+      tone: { from: 220, to: 660, volume: 0.05 }, // a rising tone while it builds: from this pitch to this (Hz) at a full lock, this loud
+    },
+    path: { cell: 2, every: 1, ahead: 5 }, // (Run 23) its way round long walls of light: a grid of this size (meters), worked out again at most this often (seconds), steering for the cell this many down the way
+    tame: { eye: '#dff0ff', eyeGlow: 1.1, reach: 4.5 }, // (Run 23) all 7 collected: tame (never powered down): its lenses a calm cold white (and how bright); you can climb on within this far (the dot on it)
+    // (Run 23) RIDING IT (tame): your eyes this high over the sand under its back (meters), its speeds (meters a second: Shift the faster), how fast it gets up to speed and turns (radians a second)
+    ride: { eye: 2.3, speed: 15, fast: 22, accel: 2.2, turnRate: 3, grip: 14, offSide: 2.4, stopped: 0.6 }, // it turns at most grip ÷ its speed (meters a second², so its planted feet keep up: a slower turn the faster it goes); E gets you off this far to its side (meters); the rabbit, the parade and the big jester pop in behind you once it goes slower than stopped (meters a second)
+    toMe: 40, // (Run 23) the dev panel's "spider to me": it comes in this far from you (meters), out of your view, hunting
     roam: [35, 75], // roaming, its next spot is this far away (meters, between)
     stuckSeconds: 2.2, // held up this long it takes a detour
-    catch: 1.2, // it reaches you within this far (meters): a life lost
-    backOff: [130, 175], // ...then it backs off and comes back this far away (meters, out of your view: at least 120)
+    backOff: [130, 175], // a life lost: it backs off and comes back this far away (meters, out of your view: at least 120)
     calmSeconds: 5, // ...and leaves you alone this long
     gateKeep: 42.5, // it never comes within this far of the Gate's middle (meters: the Gate area is 40)
     radius: 1.1, // it keeps this far off the machines, the walls of light, the installations and the disc's wall (meters)
     start: { bearing: 0, distance: 150 }, // a fresh game: it starts far from you, on the north side (bearing degrees, meters from the middle)
     drawRange: 130, // drawn and walking its legs within this far (meters; farther it just moves)
     whir: { reach: 16, volume: 0.03 }, // a soft servo whir at each step within this far (meters), this loud
-    downSeconds: 4.5, // all 7 collected: its lenses go dark, its legs fold, it sinks into the sand over this long (seconds)
-    sink: 1.3, // ...this far (meters)
     // its thin red laser from a small emitter on top, always pointing where it is heading (purely visual: never in the beam engine)
     laser: { color: '#ff2a18', width: 0.006, ahead: 6.5, sweep: 0.32, sweepSeconds: 2.8, dot: 0.075, strength: 1.5, fogLeft: 0.75 }, // its half width (meters: thinner than the puzzle beams), where it meets the sand ahead (meters), its slow scan side to side (radians, one scan in seconds), the dot's size (meters), how bright, the fog it sees
   },
@@ -1961,7 +1981,7 @@ const config = {
   // ── SAVING ──────────────────────────────────────────────────────────
   save: {
     key: 'binarydroolgame.save', // the browser storage key (localStorage)
-    version: 13, // (Run 22: 13 = the little jesters collected, your lives, the spider gone or not; a version 12, 11 or 10 save carries over with none collected and 3 lives) (Run 21: 12 = 7 sector gates, The Vault's dropped; a version 11 save loads without it, a version 10 save as in Run 20) (Run 20: 11 = the sector gates: each fence open or not, each gate machine as left; a version 10 save loads with every gate of a solved sector open) (Run 16: 10 = the power ups (Run, Fly, the two stones) and the Workbench's tools) bump when the save's shape changes: an old save then starts a fresh game (3 = Run 8's Act 1 settings and the loop; 4 = Run 10's Act 2 and 3 machines; 5 = Run 11's Ring 2 machines; 6 = Run 12's Act 4 machines; 7 = Run 13's Cipher, Ring Lock V, Clock, Light Jars and Addresses; 8 = Run 14's Instructions, Loops, Choices, The Broken Program and Ring Lock E; 9 = Run 15's gems set in the cradle, the processor's wheels, won)
+    version: 14, // (Run 23: 14 = the spider tame (not gone) once all 7 are collected, the little jesters collected anywhere (their hangouts); a version 13, 12, 11 or 10 save carries over) (Run 22: 13 = the little jesters collected, your lives, the spider gone or not; a version 12, 11 or 10 save carries over with none collected and 3 lives) (Run 21: 12 = 7 sector gates, The Vault's dropped; a version 11 save loads without it, a version 10 save as in Run 20) (Run 20: 11 = the sector gates: each fence open or not, each gate machine as left; a version 10 save loads with every gate of a solved sector open) (Run 16: 10 = the power ups (Run, Fly, the two stones) and the Workbench's tools) bump when the save's shape changes: an old save then starts a fresh game (3 = Run 8's Act 1 settings and the loop; 4 = Run 10's Act 2 and 3 machines; 5 = Run 11's Ring 2 machines; 6 = Run 12's Act 4 machines; 7 = Run 13's Cipher, Ring Lock V, Clock, Light Jars and Addresses; 8 = Run 14's Instructions, Loops, Choices, The Broken Program and Ring Lock E; 9 = Run 15's gems set in the cradle, the processor's wheels, won)
   },
 
   // ── THE MAPS ─────────────────────────────────────────────────────────
@@ -2017,6 +2037,7 @@ const config = {
       branchColor: 'rgba(255, 150, 90, 0.95)', // the branch's legs (as far as it has grown)
       beamWidth: 2, // their line (CSS pixels)
       youSize: 9, // your arrow's length (CSS pixels)
+      spider: { size: 7, color: '#ff3a24', tame: '#9aa2ad', edge: 'rgba(30, 4, 2, 0.9)' }, // (Run 23) the spider's marker: its length (CSS pixels), its red (grey once tame), its edge
       youHalo: 'rgba(255, 241, 207, 0.18)', // the soft disc round you
       youArrow: '#fffaf0', // your arrow
       youDot: '#ffd27a', // your dot

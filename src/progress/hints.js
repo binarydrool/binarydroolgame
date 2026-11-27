@@ -85,6 +85,8 @@ export const GATE_HINTS = {
 export const HINTS = STEPS.map((s) => (s.fence ? GATE_HINTS[s.fence] : BASE[s.base - 1]))
 // (Run 22) a gate just opened, its little jester not collected yet: the rabbit's one new hint (near him)
 export const DWARF_HINT = 'The little jester looks lonely. Click him!'
+// (Run 23) shown once after each life the spider's lock takes (the rabbit pops up with it)
+export const LIFE_HINT = "The spider's eyes get muddled by company. The big jester knows where the little ones hide."
 // all done: one last card
 export const ALL_DONE = 'You did everything! Wander, fly and enjoy the light.'
 // the card's titles (Caveat): a nudge, a stronger hint, a way to go

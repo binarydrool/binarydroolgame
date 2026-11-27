@@ -89,7 +89,7 @@ export default function Player({ onLock }) {
       if (!k) return
       if (k === 'fly') {
         e.preventDefault() // (Space never scrolls the page)
-        if (!live.power.fly || live.reading || live.flight || e.repeat) return
+        if (!live.power.fly || live.reading || live.flight || live.ride.on || e.repeat) return // (Run 23: riding the spider: no Fly)
         walker.jump = 1
         keys.current.fly = true
         return
@@ -183,7 +183,24 @@ export default function Player({ onLock }) {
     if (live.mapOpen || live.codexOpen || live.reading || flying || live.flight) clearKeys() // the map or the Codex is open (or a close view, the final shot, a map flight): walking slows to a stop
     // (Run 16) walking, running and flying (engine/fly.js); a map flight flies you
     const w = walker
-    if (live.flight) {
+    const R = live.ride
+    if (R.on) {
+      // (Run 23) riding the tame spider: your keys steer it (world/Spider.jsx), you ride where it goes
+      const k = keys.current
+      R.f = k.f ? 1 : 0
+      R.b = k.b ? 1 : 0
+      R.l = k.l ? 1 : 0
+      R.r = k.r ? 1 : 0
+      R.fast = k.jog ? 1 : 0
+      R.yaw = m.yaw
+      live.flight = null
+      w.x = R.x
+      w.z = R.z
+      w.alt = 0
+      w.vx = 0
+      w.vz = 0
+      w.vy = 0
+    } else if (live.flight) {
       const fl = live.flight
       fl.dt = dt
       stepFlight(fl)
@@ -213,7 +230,8 @@ export default function Player({ onLock }) {
     foot.x = m.x
     foot.z = m.z
     sandInto(foot)
-    cam.position.set(m.x, foot.y + w.alt + P.eyeHeight, m.z)
+    if (R.on) cam.position.set(m.x, R.y + config.spider.ride.eye, m.z) // (Run 23: your eyes up on its back)
+    else cam.position.set(m.x, foot.y + w.alt + P.eyeHeight, m.z)
     cam.rotation.set(m.pitch, m.yaw, 0, 'YXZ')
     // ...eased toward a close view's pose while in one
     const rd0 = live.reading

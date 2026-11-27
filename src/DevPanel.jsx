@@ -56,6 +56,7 @@ import { START } from './sectors/start.js'
 //  next sector; Run 15: in the Gate's area it solves the processor, and at
 //  the Pulley, once the cradle shows, it sets every gem it lacks)
 //  spider on / off (Run 22): the spider robot switched off (it stands still, hidden) and on again, for testing
+//  spider to me (Run 23): it comes in 40 m from you, out of your view, hunting (and on, if it was off)
 //  next step (Run 17): the whole game one click at a time (dev/walkthrough.js:
 //    TEST_GUIDE.md section 3's 38 steps, then the Run Stone and the Wing
 //    Stone): the first step the saved progress hasn't done, solved with its
@@ -199,6 +200,9 @@ export default function DevPanel({ sectors }) {
       </button>
       <button type="button" onClick={() => setSpider((live.spiderOn = !live.spiderOn))}>
         {spider ? 'spider off' : 'spider on'}
+      </button>
+      <button type="button" onClick={() => ((live.spiderToMe = true), setSpider((live.spiderOn = true)))}>
+        spider to me
       </button>
       <button type="button" onClick={fire}>
         {laser ? 'stop the dev laser' : 'fire the laser'}

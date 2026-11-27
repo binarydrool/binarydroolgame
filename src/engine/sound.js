@@ -365,3 +365,30 @@ export function zap(volume = 0.12) {
   osc.stop(t + 0.47)
   release(out, osc)
 }
+// (Run 23) THE SPIDER'S LOCK: one soft rising tone while its laser holds you (k: 0 to 1, the lock's share).
+// One voice made once (on the first lock) and kept; only its pitch and volume move (set when k changes a step:
+// Spider.jsx calls it only then), silent at 0.
+let lockVoice = null
+export function lockTone(k, from = 220, to = 660, volume = 0.05) {
+  if (!lockVoice && k <= 0) return
+  const c = audio()
+  if (!c) return
+  if (!lockVoice) {
+    const out = c.createGain()
+    out.gain.value = 0
+    const lp = c.createBiquadFilter()
+    lp.type = 'lowpass'
+    lp.frequency.value = 1400
+    const osc = c.createOscillator()
+    osc.type = 'triangle'
+    osc.frequency.value = from
+    osc.connect(lp)
+    lp.connect(out)
+    out.connect(c.destination)
+    osc.start()
+    lockVoice = { out, osc }
+  }
+  const t = c.currentTime
+  lockVoice.osc.frequency.setTargetAtTime(from + (to - from) * k, t, 0.05)
+  lockVoice.out.gain.setTargetAtTime(k > 0 ? volume * (0.35 + 0.65 * k) : 0, t, 0.06)
+}

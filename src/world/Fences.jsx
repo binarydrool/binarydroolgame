@@ -182,7 +182,7 @@ export default function Fences({ progress, water }) {
         dd.eyeZ = cam.position.z
         dd.lookX = lookX
         dd.lookZ = lookZ
-        dd.alt = live.alt
+        dd.alt = live.ride.on && live.ride.moving === 1 ? 2 : live.alt // (Run 23: riding the spider, as flying: out of sight, popping in behind you when it stops)
         dd.now = now
         dd.dt = dt
         followDwarf(dd, live.blockers)
