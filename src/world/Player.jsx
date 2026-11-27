@@ -2,10 +2,10 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three'
 import config from '../game.config.js'
-import { DISC } from '../sectors/geometry.js'
 import { live, setReading, setShotOn } from '../engine/live.js'
 import { finalShot, shotOn, skipShot, stepShot } from '../levels/finale.js'
 import { groundAt } from './ground.js'
+import { createWalker, stepFlight, stepWalker } from '../engine/fly.js'
 
 // YOU, in first person: the camera is your eyes (player.eyeHeight up).
 // You start at the landing spot (player.startDistance south of the Gate's
@@ -24,10 +24,6 @@ import { groundAt } from './ground.js'
 
 const DEG = Math.PI / 180
 const clamp01 = (v) => Math.max(0, Math.min(1, v))
-const smoothstep = (a, b, v) => {
-  const t = clamp01((v - a) / (b - a || 1e-6))
-  return t * t * (3 - 2 * t)
-}
 
 const WALK_KEYS = {
   KeyW: 'f',
@@ -40,23 +36,7 @@ const WALK_KEYS = {
   ArrowRight: 'r',
   ShiftLeft: 'jog',
   ShiftRight: 'jog',
-}
-
-// round things you can't walk into (the gate column, the panel's posts): slide around them
-function pushOut(m, cx, cz, min) {
-  const ddx = m.x - cx
-  const ddz = m.z - cz
-  const d = Math.hypot(ddx, ddz)
-  if (d >= min) return
-  const nx = d > 1e-4 ? ddx / d : 0
-  const nz = d > 1e-4 ? ddz / d : 1
-  m.x = cx + nx * min
-  m.z = cz + nz * min
-  const inward = m.vx * nx + m.vz * nz
-  if (inward < 0) {
-    m.vx -= nx * inward
-    m.vz -= nz * inward
-  }
+  Space: 'fly', // (Run 16) with the Fly power up: jump; held, hover and glide
 }
 
 // Ease in and out (k = 2: gentle at both ends).
@@ -70,12 +50,11 @@ function easeInOut(p, k = 2) {
 export default function Player({ onLock }) {
   const gl = useThree((s) => s.gl)
   const P = config.player
-  const keys = useRef({ f: false, b: false, l: false, r: false, jog: false })
+  const keys = useRef({ f: false, b: false, l: false, r: false, jog: false, fly: false })
+  const walker = useMemo(() => createWalker(0, P.startDistance), [P]) // (Run 16: walking, running and flying: engine/fly.js)
   const me = useRef({
     x: 0, // where you stand (meters)
     z: P.startDistance,
-    vx: 0,
-    vz: 0,
     yaw: 0, // which way you look (0 = north, + = turned left)
     pitch: (P.startPitch ?? 0) * DEG,
     read: 0, // 0..1: eased into a close view
@@ -88,16 +67,16 @@ export default function Player({ onLock }) {
   }, [P])
   const clearKeys = () => {
     const k = keys.current
-    k.f = k.b = k.l = k.r = k.jog = false
+    k.f = k.b = k.l = k.r = k.jog = k.fly = false
   }
 
   // keys (only once you are in the world)
   useEffect(() => {
     const down = (e) => {
-      if (!live.started || live.mapOpen || e.metaKey || e.ctrlKey || e.altKey) return
+      if (!live.started || live.mapOpen || live.codexOpen || e.metaKey || e.ctrlKey || e.altKey) return
       if (shotOn(finalShot)) {
         // (Run 15) the final shot: walking or Esc skips it back down
-        if (e.key === 'Escape' || (WALK_KEYS[e.code] && WALK_KEYS[e.code] !== 'jog')) skipShot(finalShot)
+        if (e.key === 'Escape' || (WALK_KEYS[e.code] && WALK_KEYS[e.code] !== 'jog' && WALK_KEYS[e.code] !== 'fly')) skipShot(finalShot)
         return
       }
       if (e.key === 'Escape' && live.reading) {
@@ -106,6 +85,13 @@ export default function Player({ onLock }) {
       }
       const k = WALK_KEYS[e.code]
       if (!k) return
+      if (k === 'fly') {
+        e.preventDefault() // (Space never scrolls the page)
+        if (!live.power.fly || live.reading || live.flight || e.repeat) return
+        walker.jump = 1
+        keys.current.fly = true
+        return
+      }
       if (live.reading && k !== 'jog') {
         // a step ends a close view (and locks the mouse again after a free one)
         const free = live.reading.free
@@ -127,7 +113,7 @@ export default function Player({ onLock }) {
       window.removeEventListener('keyup', up)
       window.removeEventListener('blur', clearKeys)
     }
-  }, [])
+  }, [walker])
 
   // mouse look: click locks the mouse, Esc frees it (the browser does that)
   useEffect(() => {
@@ -183,58 +169,45 @@ export default function Player({ onLock }) {
       m.z = j.z
       m.yaw = j.yaw
       m.pitch = (P.startPitch ?? 0) * DEG
-      m.vx = 0
-      m.vz = 0
+      walker.x = j.x
+      walker.z = j.z
+      walker.vx = 0
+      walker.vz = 0
+      walker.alt = 0
+      walker.vy = 0
+      live.flight = null
     }
     const flying = shotOn(finalShot) // (Run 15: the final shot flies the camera)
-    if (live.mapOpen || live.reading || flying) clearKeys() // the map is open (or a close view, or the final shot): walking slows to a stop
-    const k = keys.current
-    const R = config.world.gate.radius
-    const wall = DISC.edge - config.world.wallInset
-    let fx = (k.f ? 1 : 0) - (k.b ? 1 : 0)
-    let sx = (k.r ? 1 : 0) - (k.l ? 1 : 0)
-    const len = Math.hypot(fx, sx)
-    if (len > 0) {
-      fx /= len
-      sx /= len
+    if (live.mapOpen || live.codexOpen || live.reading || flying || live.flight) clearKeys() // the map or the Codex is open (or a close view, the final shot, a map flight): walking slows to a stop
+    // (Run 16) walking, running and flying (engine/fly.js); a map flight flies you
+    const w = walker
+    if (live.flight) {
+      const fl = live.flight
+      fl.dt = dt
+      stepFlight(fl)
+      w.x = fl.x
+      w.z = fl.z
+      w.alt = fl.alt
+      w.vx = 0
+      w.vz = 0
+      w.vy = 0
+      if (fl.done) live.flight = null
+    } else {
+      w.dt = dt
+      w.yaw = m.yaw
+      w.run = live.power.run ? 1 : 0
+      w.fly = live.power.fly ? 1 : 0
+      w.hold = keys.current.fly ? 1 : 0
+      stepWalker(w, keys.current, live.blockers)
     }
-    const speed = k.jog ? P.jogSpeed : P.walkSpeed
-    // forward is north (−z) at yaw 0; right is east (+x) (geometry.js forwardOf / rightOf)
-    const sy = Math.sin(m.yaw)
-    const cy = Math.cos(m.yaw)
-    const tx = (-sy * fx + cy * sx) * speed
-    const tz = (-cy * fx - sy * sx) * speed
-    const a = 1 - Math.exp(-P.acceleration * dt)
-    m.vx += (tx - m.vx) * a
-    m.vz += (tz - m.vz) * a
-    // near the wall, the outward part of the step slows to nothing
-    let r = Math.hypot(m.x, m.z)
-    if (r > 0.001) {
-      const nx = m.x / r
-      const nz = m.z / r
-      const out = m.vx * nx + m.vz * nz
-      if (out > 0) {
-        const keep = smoothstep(wall, wall - Math.max(0.1, config.world.wallSoftness), r)
-        m.vx -= nx * out * (1 - keep)
-        m.vz -= nz * out * (1 - keep)
-      }
-    }
-    m.x += m.vx * dt
-    m.z += m.vz * dt
-    pushOut(m, 0, 0, R + P.gateClearance)
-    const bl = live.blockers
-    for (let i = 0; i < bl.length; i++) pushOut(m, bl[i].x, bl[i].z, bl[i].r)
-    // the invisible wall
-    r = Math.hypot(m.x, m.z)
-    if (r > wall) {
-      m.x *= wall / r
-      m.z *= wall / r
-    }
+    m.x = w.x
+    m.z = w.z
+    live.alt = w.alt
     m.pitch = Math.max(-P.maxPitch * DEG, Math.min(P.maxPitch * DEG, m.pitch))
 
     // the camera: your eyes...
     const gy = groundAt(m.x, m.z)
-    cam.position.set(m.x, gy + P.eyeHeight, m.z)
+    cam.position.set(m.x, gy + w.alt + P.eyeHeight, m.z)
     cam.rotation.set(m.pitch, m.yaw, 0, 'YXZ')
     // ...eased toward a close view's pose while in one
     const rd0 = live.reading

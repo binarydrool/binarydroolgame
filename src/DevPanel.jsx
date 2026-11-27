@@ -4,7 +4,9 @@ import { sectorIdAt } from './sectors/geometry.js'
 import { CODEX_IDS, AFTER_PUZZLES, AIMED, machine, setLaser, setSettings, skipToLaser } from './levels/act1.js'
 import { REAL } from './levels/shapes.js'
 import { SPINE_IDS } from './beam/spine.js'
-import { addCodex, fillCradle, finishLayer, opensOf, replayFinale, setAct1, solveProcessor, unlockAll } from './progress/progress.js'
+import { addCodex, fillCradle, finishLayer, opensOf, replayFinale, setAct1, solveProcessor, unlockAll, unlockFly, unlockPowers, unlockRun } from './progress/progress.js'
+import { runStoneLayout, wingStoneLayout } from './levels/powerLayout.js'
+import config from './game.config.js'
 import { GATE_ID } from './sectors/geometry.js'
 import { getProgress, resetProgress, unveil, updateProgress, veil } from './progress/store.js'
 import { branchMachine, branchOn, keyOfSector, skipToAct2, skipToAct4, skipToAct4End, skipToAct5, skipToGate, skipToRing2, solveLevel } from './levels/act2.js'
@@ -40,6 +42,9 @@ import { branchMachine, branchOn, keyOfSector, skipToAct2, skipToAct4, skipToAct
 //  replay the finale (Run 15): the cradle full, the processor solved, the
 //    cube shut and spinning again: the word goes up again, the cube opens,
 //    the jar sinks, and its note's close view plays the final shot again
+//  unlock power ups (Run 16): Run and Fly (both stones done)
+//  (Run 16: solve this sector next to the Run Stone or the Wing Stone, within
+//  dev.stoneReach of it, does that stone: its power up unlocks)
 //  (solve this sector on an Act 2, 3, 4 or 5 machine sets its real answer:
 //  its mirror turns, or its door opens, and the branch reaches on to the
 //  next sector; Run 15: in the Gate's area it solves the processor, and at
@@ -52,6 +57,10 @@ export default function DevPanel({ sectors }) {
   const [laser, setLaserShown] = useState(machine.devFire)
   const [aim, setAim] = useState(false)
   const solveHere = () => {
+    // (Run 16) beside a power up's stone: that stone
+    const near = (lay) => Math.hypot(live.x - lay.center.x, live.z - lay.center.z) < config.dev.stoneReach
+    if (near(runStoneLayout())) return updateProgress(unlockRun)
+    if (near(wingStoneLayout())) return updateProgress(unlockFly)
     const id = sectorIdAt(live.x, live.z)
     const s = sectors.find((x) => x.id === id)
     if (!s) return
@@ -157,6 +166,9 @@ export default function DevPanel({ sectors }) {
       </button>
       <button type="button" onClick={skipGate}>
         skip to the Gate
+      </button>
+      <button type="button" onClick={() => updateProgress(unlockPowers)}>
+        unlock power ups
       </button>
       <button type="button" onClick={() => updateProgress(replayFinale)}>
         replay the finale

@@ -119,7 +119,7 @@ test('the cradle on the sand beside the Pulley (2 cm), on its pad, clear of the 
 })
 
 test('the save (version 9): gems set, the processor\'s wheels, ran, won, the shot; an older save or a bad value starts fresh; ?dev replays the finale', () => {
-  assert.equal(config.save.version, 9)
+  assert.ok(config.save.version >= 9) // (Run 16: version 10, test/run16.test.js)
   const p0 = freshProgress()
   assert.deepEqual(p0.gate, { cradle: 0, processor: 0, ran: false, won: false, shot: false })
   const p = setGate(skipToGate(p0), { cradle: 5, processor: 0x0123, ran: true, won: true, shot: true })

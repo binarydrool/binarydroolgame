@@ -1,0 +1,205 @@
+import config from '../game.config.js'
+import { DISC } from '../sectors/geometry.js'
+import { freeSpot } from '../sectors/jump.js'
+import { middleOfSector } from '../beam/branch.js'
+
+// HOW YOU MOVE (Run 16), in plain JavaScript (no three.js, no React):
+// Player.jsx runs it every frame, the Node tests run it 10,000 times (no
+// garbage) and check its rules. Every number a frame changes lives in the
+// walker's own fields (set them, then call).
+//  • walking: W A S D relative to where you look; Shift jogs, or (the Run
+//    power up) runs at player.runSpeed. The Gate column, the machines'
+//    circles (blockers) and the invisible wall at the disc's edge stop you,
+//    at any height (you never fly through the column or a machine).
+//  • flying (the Fly power up): Space jumps; held, you rise (player.fly.lift)
+//    to the ceiling (player.fly.ceiling over the sand, never past the dome
+//    less shot.domeClear) and hover there, gliding at glideSpeed; let go and
+//    you settle back to the sand (a tap is a small hop).
+//  • the map flight: with Fly, a click on an unlocked sector of the M map
+//    flies you there in a smooth arc (round the column: the path goes by
+//    angle and radius, so it never comes nearer the Gate's middle than
+//    where it starts or ends), landing on a free spot.
+
+const TAU = Math.PI * 2
+
+export function createWalker(x = 0, z = config.player.startDistance) {
+  const m = { x: 0.5, z: 0.5, vx: 0.5, vz: 0.5, yaw: 0.5, alt: 0.5, vy: 0.5, dt: 0.5, run: 0, fly: 0, hold: 0, jump: 0 }
+  m.x = x
+  m.z = z
+  m.vx = 0
+  m.vz = 0
+  m.yaw = 0
+  m.alt = 0
+  m.vy = 0
+  m.dt = 0
+  return m
+}
+
+// round things you can't walk (or fly) into: slide round them (b: { x, z, r }; numbers never cross a call: V8 would box them)
+function pushOut(m, b) {
+  const min = b.r
+  const ddx = m.x - b.x
+  const ddz = m.z - b.z
+  const d = Math.sqrt(ddx * ddx + ddz * ddz)
+  if (d >= min) return
+  const nx = d > 1e-4 ? ddx / d : 0
+  const nz = d > 1e-4 ? ddz / d : 1
+  m.x = b.x + nx * min
+  m.z = b.z + nz * min
+  const inward = m.vx * nx + m.vz * nz
+  if (inward < 0) {
+    m.vx -= nx * inward
+    m.vz -= nz * inward
+  }
+}
+const smoothstep = (a, b, v) => {
+  const t = Math.max(0, Math.min(1, (v - a) / (b - a || 1e-6)))
+  return t * t * (3 - 2 * t)
+}
+
+// The highest your feet may be here (meters over the sand): the ceiling,
+// and never so high your eyes come within shot.domeClear of the dome (the
+// sand's mounds are never taller than world.sand.dunes).
+const COLUMN = { x: 0, z: 0, r: config.world.gate.radius + config.player.gateClearance }
+const DOME_R2 = config.world.dome.radius ** 2
+const DOME_KEEP = config.shot.domeClear + config.player.eyeHeight + config.world.sand.dunes
+export function ceilingAt(x, z) {
+  const dome = Math.sqrt(Math.max(0, DOME_R2 - x * x - z * z)) - DOME_KEEP
+  return Math.max(0, Math.min(config.player.fly.ceiling, dome))
+}
+
+// One frame: k is the keys ({ f, b, l, r, jog }: true or false), blockers
+// the circles you can't pass ({ x, z, r }). Set m.dt, m.yaw, m.run (Run
+// unlocked), m.fly (Fly unlocked), m.hold (Space held), m.jump (Space just
+// pressed: 1 once) first.
+export function stepWalker(m, k, blockers) {
+  const P = config.player
+  const F = P.fly
+  const dt = m.dt
+  // up and down (only with Fly)
+  if (!m.fly) {
+    m.alt = 0
+    m.vy = 0
+    m.jump = 0
+  } else {
+    if (m.jump) {
+      m.jump = 0
+      if (m.alt <= 1e-3 && m.vy <= 0) m.vy = F.jump
+    }
+    const air = m.alt > 1e-3 || m.vy > 0
+    if (m.hold && air) m.vy += (F.lift - m.vy) * (1 - Math.exp(-F.ease * dt))
+    else if (air) m.vy = Math.max(-F.sink, m.vy - F.gravity * dt)
+    m.alt += m.vy * dt
+    const cap = Math.max(0, Math.min(F.ceiling, Math.sqrt(Math.max(0, DOME_R2 - m.x * m.x - m.z * m.z)) - DOME_KEEP)) // (ceilingAt, inline)
+    if (m.alt >= cap) {
+      m.alt = cap
+      if (m.vy > 0) m.vy = 0
+    }
+    if (m.alt <= 0) {
+      m.alt = 0
+      if (m.vy < 0) m.vy = 0
+    }
+  }
+  // along the sand (or the air)
+  let fx = (k.f ? 1 : 0) - (k.b ? 1 : 0)
+  let sx = (k.r ? 1 : 0) - (k.l ? 1 : 0)
+  const len = Math.sqrt(fx * fx + sx * sx)
+  if (len > 0) {
+    fx /= len
+    sx /= len
+  }
+  const fast = m.run ? P.runSpeed : P.jogSpeed
+  const speed = m.alt > 0.05 ? (k.jog && m.run ? P.runSpeed : F.glideSpeed) : k.jog ? fast : P.walkSpeed
+  // forward is north (−z) at yaw 0; right is east (+x) (geometry.js forwardOf / rightOf)
+  const sy = Math.sin(m.yaw)
+  const cy = Math.cos(m.yaw)
+  const tx = (-sy * fx + cy * sx) * speed
+  const tz = (-cy * fx - sy * sx) * speed
+  const a = 1 - Math.exp(-P.acceleration * dt)
+  m.vx += (tx - m.vx) * a
+  m.vz += (tz - m.vz) * a
+  // near the wall, the outward part of the step slows to nothing
+  const wall = DISC.edge - config.world.wallInset
+  let r = Math.sqrt(m.x * m.x + m.z * m.z)
+  if (r > 0.001) {
+    const nx = m.x / r
+    const nz = m.z / r
+    const out = m.vx * nx + m.vz * nz
+    if (out > 0) {
+      const keep = smoothstep(wall, wall - Math.max(0.1, config.world.wallSoftness), r)
+      m.vx -= nx * out * (1 - keep)
+      m.vz -= nz * out * (1 - keep)
+    }
+  }
+  m.x += m.vx * dt
+  m.z += m.vz * dt
+  pushOut(m, COLUMN)
+  for (let i = 0; i < blockers.length; i++) pushOut(m, blockers[i])
+  r = Math.sqrt(m.x * m.x + m.z * m.z)
+  if (r > wall) {
+    m.x *= wall / r
+    m.z *= wall / r
+  }
+}
+
+// ── THE MAP FLIGHT ──────────────────────────────────────────────────────
+// From (x, z, alt) to a free spot by `sector`'s machine (its middle; Take
+// Away, The Broken Program and the shifted Ring Locks: the machine's own),
+// or null if it can't (a locked sector is never flown to: App.jsx).
+export function flightTo(x, z, alt, sector, obstacles) {
+  if (!sector || sector.state === 'locked') return null
+  const L = config.player.flight
+  const mid = (sector.ring > 0 && middleOfSector(sector.id)) || sector.center
+  // (the Gate's own area: land just south of the column, by the landing spot)
+  const aim = sector.ring === 0 ? { x: 0, z: config.player.startDistance } : mid
+  const to = freeSpot(aim.x, aim.z, obstacles, L.landClear)
+  return createFlight(x, z, alt, to.x, to.z)
+}
+export function createFlight(x0, z0, alt0, x1, z1) {
+  const L = config.player.flight
+  const r0 = Math.hypot(x0, z0)
+  const r1 = Math.hypot(x1, z1)
+  const a0 = Math.atan2(x0, z0)
+  let da = Math.atan2(x1, z1) - a0
+  da = Math.atan2(Math.sin(da), Math.cos(da)) // the short way round
+  const length = Math.abs(da) * (r0 + r1) * 0.5 + Math.abs(r1 - r0)
+  const peak = Math.min(L.peak[1], Math.max(L.peak[0], length * L.peakShare))
+  const f = { a0, da, r0, dr: r1 - r0, alt0, peak, seconds: Math.max(L.minSeconds, length / L.speed), t: 0.5, x: x0, z: z0, alt: alt0, done: 0, tx: x1, tz: z1, length, dt: 0.5 }
+  f.t = 0
+  f.dt = 0
+  return f
+}
+// One frame of a flight (set f.dt, seconds): its x, z and alt (your feet over the sand). 1 the frame it lands.
+export function stepFlight(f) {
+  if (f.done) return 0
+  f.t = Math.min(1, f.t + f.dt / f.seconds)
+  const t = f.t
+  const s = t * t * (3 - 2 * t) // along the ground: easing in and out
+  const a = f.a0 + f.da * s
+  const r = f.r0 + f.dr * s
+  f.x = Math.sin(a) * r
+  f.z = Math.cos(a) * r
+  // up: a quick rise and a soft landing (it clears what stands by its ends), never past the ceiling over the dome
+  const lift = Math.sqrt(Math.max(0, Math.sin(Math.PI * t)))
+  const cap = Math.sqrt(Math.max(0, DOME_R2 - r * r)) - DOME_KEEP
+  f.alt = Math.min(cap, f.alt0 * (1 - s) + f.peak * lift)
+  if (t >= 1) {
+    f.done = 1
+    f.x = f.tx
+    f.z = f.tz
+    f.alt = 0
+    return 1
+  }
+  return 0
+}
+// (for the tests) every point of a whole flight, a step of dt
+export function flightPath(f, dt = 1 / 30) {
+  const out = []
+  const g = { ...f, t: 0, done: 0, dt }
+  while (!g.done) {
+    stepFlight(g)
+    out.push({ x: g.x, z: g.z, alt: g.alt, t: g.t })
+  }
+  return out
+}
+export { TAU }

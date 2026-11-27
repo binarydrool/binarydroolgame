@@ -23,7 +23,7 @@ export default function Interact() {
     if (t < next.current && next.current - t < 1) return
     next.current = t + 1 / Math.max(1, I.hz)
     let best = null
-    if (live.started && !live.mapOpen && !live.reading?.free && usables.length) {
+    if (live.started && !live.mapOpen && !live.codexOpen && !live.reading?.free && usables.length) {
       ray.setFromCamera(center, state.camera)
       ray.far = I.reach // from your eyes
       let bestD = Infinity
@@ -60,13 +60,13 @@ export default function Interact() {
       if (u && u.enabled()) u.use()
     }
     const onKey = (e) => {
-      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || live.mapOpen || !live.started) return
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || live.mapOpen || live.codexOpen || !live.started) return
       if (e.key.toLowerCase() === (I.key || 'e').toLowerCase()) use()
     }
     // a click uses things only while you're already looking around (the
     // first click just locks the mouse)
     const onDown = (e) => {
-      if (e.button === 0 && document.pointerLockElement && !live.mapOpen) use()
+      if (e.button === 0 && document.pointerLockElement && !live.mapOpen && !live.codexOpen) use()
     }
     window.addEventListener('keydown', onKey)
     document.addEventListener('mousedown', onDown)

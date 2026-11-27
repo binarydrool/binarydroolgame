@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import config from '../game.config.js'
 import { onFrame } from '../engine/loop.js'
 import { live } from '../engine/live.js'
-import { DISC, MAP_R, mapArrowDegrees, mapPoint, mapScale, wedgePath, worldToMap } from '../sectors/geometry.js'
+import { DISC, MAP_R, mapArrowDegrees, mapPoint, mapScale, sectorIdAt, wedgePath, worldToMap } from '../sectors/geometry.js'
 import { isUnlocked } from '../sectors/sectors.js'
 import { mapToWorld } from '../sectors/jump.js'
 
@@ -16,6 +16,9 @@ import { mapToWorld } from '../sectors/jump.js'
 //  • dev (locally): clicking either map drops you on the exact spot under
 //    the click (onPick gets the world point; App.jsx pushes it to the
 //    nearest free spot and faces you north).
+//  • (Run 16) with the Fly power up, a click on an unlocked sector of the
+//    full map flies you there (onPick gets the sector too); the full map
+//    has a button that opens the Codex.
 // Both are SVG drawn once; only your dot, the arrow and the pulse change,
 // about 15 times a second (map.legendHz), on the frame loop's beat.
 // All angle math comes from sectors/geometry.js (the same as the world's).
@@ -91,7 +94,9 @@ function Disc({ sectors, full, onPick }) {
         if (!ctm) return
         e.stopPropagation()
         const m = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse())
-        onPick(mapToWorld(m.x, m.y))
+        const w = mapToWorld(m.x, m.y)
+        const id = sectorIdAt(w.x, w.z)
+        onPick(w, sectors.find((s) => s.id === id) ?? null) // (Run 16: the sector under it, for a map flight)
       }
     : undefined
 
@@ -190,7 +195,7 @@ export function LegendMap({ sectors, hidden, onPick }) {
   )
 }
 
-export function FullMap({ sectors, gems = 0, onClose, onLook, onPick }) {
+export function FullMap({ sectors, gems = 0, onClose, onLook, onPick, canFly = false, onCodex }) {
   const M = config.map
   const size = `min(${M.fullSize * 100}vh, ${M.fullMaxSize}px)`
   const solved = sectors.filter((s) => s.ring > 0 && s.state === 'solved').length
@@ -238,6 +243,12 @@ export function FullMap({ sectors, gems = 0, onClose, onLook, onPick }) {
             </li>
           </ul>
           <p className="full-map-help">
+            {canFly && (
+              <>
+                click a sector you have opened to fly there
+                <br />
+              </>
+            )}
             M or Esc closes the map
             <br />
             click outside it to look around
@@ -245,6 +256,11 @@ export function FullMap({ sectors, gems = 0, onClose, onLook, onPick }) {
           <button type="button" className="full-map-close" onClick={onClose}>
             close
           </button>
+          {onCodex && (
+            <button type="button" className="full-map-codex" onClick={onCodex}>
+              the Codex (C)
+            </button>
+          )}
         </aside>
       </div>
     </div>

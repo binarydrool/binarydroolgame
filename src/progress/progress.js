@@ -108,7 +108,49 @@ export function freshProgress() {
   const sectors = {}
   for (const id of ALL_IDS) sectors[id] = { state: 'locked', solid: false, layers: {} }
   sectors[START_ID].state = 'new'
-  return { v: config.save.version, sectors, gems: 0, codex: [], act1: freshAct1(), act2: freshAct2(), gate: freshGate() }
+  return { v: config.save.version, sectors, gems: 0, codex: [], act1: freshAct1(), act2: freshAct2(), gate: freshGate(), power: freshPower(), bench: freshBench() }
+}
+
+// THE POWER UPS (Run 16, save version 10), optional: run: Shift runs (the
+// Run Stone done); fly: Space flies and the M map flies you to unlocked
+// sectors (the Wing Stone done); wing: the Wing Stone's 4 small stones (a
+// 4 bit number, lit = 1). The stones' codex lines come with them.
+export function freshPower() {
+  return { run: false, fly: false, wing: 0 }
+}
+export const RUN_CODEX = 'run-stone'
+export const FLY_CODEX = 'wing-stone'
+export function setPower(p, change) {
+  const out = copy(p)
+  for (const k of ['run', 'fly']) if (typeof change[k] === 'boolean') out.power[k] = change[k]
+  if (inRange(change.wing, 15)) out.power.wing = change.wing
+  return out
+}
+// The Run Stone done: Run unlocks (its codex line).
+export const unlockRun = (p) => addCodex(setPower(p, { run: true }), RUN_CODEX)
+// The Wing Stone done: Fly unlocks (its stones keep 0111; its codex line).
+export const unlockFly = (p) => addCodex(setPower(p, { fly: true, wing: 0b0111 }), FLY_CODEX)
+// ?dev: both power ups.
+export const unlockPowers = (p) => unlockFly(unlockRun(p))
+
+// THE WORKBENCH (Run 16, save version 10): its tools as you left them.
+// reg: the byte register's 8 levers (a byte); gates: the gate bench's A
+// and B levers (bit 1 A, bit 0 B); gate: its crystal (0..6: AND, OR, XOR,
+// NAND, NOR, XNOR, NOT on A); add: the 4 bit adder's two rows (a | b << 4);
+// roll: the program roll's 8 lines (a byte each: opcode, number).
+export const BENCH_LINES = 8
+export function freshBench() {
+  return { reg: 0, gates: 0, gate: 0, add: 0, roll: new Array(BENCH_LINES).fill(0x10) }
+}
+const okRoll = (r) => Array.isArray(r) && r.length === BENCH_LINES && r.every((b) => inRange(b, 255) && b >> 4 >= 1 && b >> 4 <= 5)
+export function setBench(p, change) {
+  const out = copy(p)
+  if (inRange(change.reg, 255)) out.bench.reg = change.reg
+  if (inRange(change.gates, 3)) out.bench.gates = change.gates
+  if (inRange(change.gate, 6)) out.bench.gate = change.gate
+  if (inRange(change.add, 255)) out.bench.add = change.add
+  if (okRoll(change.roll)) out.bench.roll = [...change.roll]
+  return out
 }
 
 // THE GATE (Run 15, save version 9): cradle: gems set in the cradle at the
@@ -198,7 +240,7 @@ const ACT2_RANGES = { multiplier: 15, overflow: 31, vault: 4095, lockO: 25, door
 const inRange = (v, max) => Number.isInteger(v) && v >= 0 && v <= max
 const okWords = (w) => typeof w === 'string' && w.length <= 5 && /^[A-Z]*$/.test(w)
 
-const copy = (p) => ({ ...p, sectors: { ...p.sectors }, codex: [...p.codex], act1: { ...p.act1 }, act2: { ...p.act2 }, gate: { ...p.gate } })
+const copy = (p) => ({ ...p, sectors: { ...p.sectors }, codex: [...p.codex], act1: { ...p.act1 }, act2: { ...p.act2 }, gate: { ...p.gate }, power: { ...p.power }, bench: { ...p.bench, roll: [...p.bench.roll] } })
 const withSector = (p, id, change) => {
   const out = copy(p)
   out.sectors[id] = { ...p.sectors[id], ...change, layers: { ...p.sectors[id].layers, ...(change.layers ?? {}) } }
@@ -346,6 +388,12 @@ export function parseSave(text) {
   const g = d.gate
   if (!g || typeof g !== 'object' || !inRange(g.cradle, 7) || !inRange(g.processor, Processor.level.max) || !GATE_FLAGS.every((k) => typeof g[k] === 'boolean')) return null
   out.gate = { cradle: g.cradle, processor: g.processor, ran: g.ran, won: g.won, shot: g.shot }
+  const w = d.power // (Run 16)
+  if (!w || typeof w !== 'object' || typeof w.run !== 'boolean' || typeof w.fly !== 'boolean' || !inRange(w.wing, 15)) return null
+  out.power = { run: w.run, fly: w.fly, wing: w.wing }
+  const k = d.bench
+  if (!k || typeof k !== 'object' || !inRange(k.reg, 255) || !inRange(k.gates, 3) || !inRange(k.gate, 6) || !inRange(k.add, 255) || !okRoll(k.roll)) return null
+  out.bench = { reg: k.reg, gates: k.gates, gate: k.gate, add: k.add, roll: [...k.roll] }
   out.gems = d.gems
   out.codex = [...new Set(d.codex)]
   // something must be playable: at least one sector new, open or solved

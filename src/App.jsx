@@ -15,6 +15,9 @@ import { applyProgress } from './progress/progress.js'
 import { useProgress, useVeiled } from './progress/store.js'
 import { FullMap, LegendMap } from './map/Maps.jsx'
 import DevPanel from './DevPanel.jsx'
+import Codex from './codex/Codex.jsx'
+import CheatSheet from './codex/CheatSheet.jsx'
+import { flightTo } from './engine/fly.js'
 import { freeSpot, jumpObstacles } from './sectors/jump.js'
 import { FURNITURE_BLOCKERS } from './world/furniture.js'
 
@@ -65,6 +68,8 @@ export default function App() {
   const [locked, setLocked] = useState(false)
   const [everLocked, setEverLocked] = useState(false)
   const [mapOpen, setMapOpen] = useState(false)
+  const [codexOpen, setCodexOpen] = useState(false) // (Run 16) the Codex
+  const [sheetOpen, setSheetOpen] = useState(false) // (Run 16) its cheat sheet, over it
   const progress = useProgress()
   const veiled = useVeiled() // sectors the surge hasn't reached yet still look locked
   const sectors = useMemo(() => {
@@ -77,6 +82,11 @@ export default function App() {
   const [shot, setShot] = useState(false) // (Run 15) the final shot: no map, no dot, no notes
   useEffect(() => onShot(setShot), [])
   const small = useTooSmall()
+  // (Run 16) the power ups, for the player (Shift runs; Space flies; map flights)
+  useEffect(() => {
+    live.power.run = !!progress.power?.run
+    live.power.fly = !!progress.power?.fly
+  }, [progress])
   const { level, scale } = pace.ladder[step]
   const quality = useMemo(() => levelSettings(level), [level])
 
@@ -108,21 +118,66 @@ export default function App() {
   // a too-small window: free the mouse and close the map
   useEffect(() => {
     if (small && document.pointerLockElement) document.exitPointerLock?.()
-    if (small) setMapOpen(false)
+    if (small) {
+      setMapOpen(false)
+      setCodexOpen(false)
+      setSheetOpen(false)
+    }
   }, [small])
 
-  // M opens and closes the full map; Esc closes it
+  // M opens and closes the full map; Esc closes it. (Run 16) C opens and
+  // closes the Codex (Esc closes it; with the cheat sheet open, Esc goes
+  // back to the Codex). Never during the final shot.
   useEffect(() => {
     if (phase !== 'world') return
     const key = (config.map.key || 'm').toLowerCase()
+    const cKey = (config.codex.key || 'c').toLowerCase()
     const onKey = (e) => {
-      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return
-      if (e.key.toLowerCase() === key) setMapOpen((v) => !v)
-      else if (e.key === 'Escape') setMapOpen(false)
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || live.shot) return
+      const k = e.key.toLowerCase()
+      if (k === key) {
+        setCodexOpen(false)
+        setSheetOpen(false)
+        setMapOpen((v) => !v)
+      } else if (k === cKey) {
+        setMapOpen(false)
+        setSheetOpen(false)
+        setCodexOpen((v) => !v)
+      } else if (e.key === 'Escape') {
+        if (live.sheetOpen) setSheetOpen(false)
+        else setCodexOpen(false)
+        setMapOpen(false)
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [phase])
+  useEffect(() => {
+    live.sheetOpen = sheetOpen
+  }, [sheetOpen])
+  useEffect(() => {
+    live.codexOpen = codexOpen
+    if (!codexOpen) setSheetOpen(false)
+    if (codexOpen) {
+      note('codex opened')
+      hold('codex') // nobody watches the world's frame rate behind the book
+      if (document.pointerLockElement) document.exitPointerLock?.()
+      return () => {
+        live.codexOpen = false
+        release('codex')
+      }
+    }
+  }, [codexOpen])
+  const closeCodexAndLook = useCallback(() => {
+    setCodexOpen(false)
+    live.codexOpen = false
+    live.lockMouse?.()
+  }, [])
+  const openCodex = useCallback(() => {
+    setMapOpen(false)
+    live.mapOpen = false
+    setCodexOpen(true)
+  }, [])
 
   useEffect(() => {
     live.mapOpen = mapOpen
@@ -157,6 +212,26 @@ export default function App() {
     [jump, closeMapAndLook],
   )
 
+  // (Run 16) with Fly, a click on an unlocked sector of the full map flies you there in a smooth arc (locked ones do nothing)
+  const flyTo = useCallback(
+    (s) => {
+      if (!live.power.fly || !s || s.state === 'locked') return false
+      const f = flightTo(live.x, live.z, live.alt, s, JUMP_OBSTACLES)
+      if (!f) return false
+      live.flight = f
+      closeMapAndLook()
+      return true
+    },
+    [closeMapAndLook],
+  )
+  const pickOnFullMap = useCallback(
+    (pt, s) => {
+      if (live.power.fly && s && s.state !== 'locked') return flyTo(s)
+      if (DEV) jumpFromFullMap(pt)
+    },
+    [flyTo, jumpFromFullMap],
+  )
+
   if (!webgl) {
     return (
       <div className="note">
@@ -173,24 +248,26 @@ export default function App() {
       {/* the world builds under the black, then the black fades away */}
       <World quality={quality} scale={scale} sectors={sectors} progress={progress} veiled={veiled} running={!small} onReady={onWorldReady} onLock={onLock} />
       <div className={`blackout ${phase === 'world' ? 'is-gone' : ''}`} style={{ transitionDuration: `${config.start.fadeSeconds}s` }} aria-hidden="true" />
-      {inWorld && closeView && !mapOpen && !shot && <div className="controls-hint is-short">{closeView.trim() ? `${closeView} · ` : ''}E, Esc or a step to back away</div>}
-      {inWorld && !locked && !mapOpen && !closeView && !shot && (
+      {inWorld && closeView && !mapOpen && !codexOpen && !shot && <div className="controls-hint is-short">{closeView.trim() ? `${closeView} · ` : ''}E, Esc or a step to back away</div>}
+      {inWorld && !locked && !mapOpen && !codexOpen && !closeView && !shot && (
         <div className={`controls-hint ${everLocked ? 'is-short' : ''}`}>
           {everLocked ? (
             'click to look around'
           ) : (
             <>
               <span>click to look around</span>
-              <span>W A S D or arrows to walk · Shift to jog · E or click to use · M for the map</span>
+              <span>W A S D or arrows to walk · Shift to {progress.power?.run ? 'run' : 'jog'}{progress.power?.fly ? ' · Space to fly' : ''} · E or click to use · M for the map · C for the Codex</span>
               <span>Esc frees the mouse</span>
             </>
           )}
         </div>
       )}
       {inWorld && locked && !shot && <div className="crosshair" aria-hidden="true" />}
-      {inWorld && <LegendMap sectors={sectors} hidden={mapOpen || shot} onPick={DEV ? jump : null} />}
-      {inWorld && mapOpen && <FullMap sectors={sectors} gems={progress.gems} onClose={() => setMapOpen(false)} onLook={closeMapAndLook} onPick={DEV ? jumpFromFullMap : null} />}
-      {DEV && inWorld && !shot && <DevPanel sectors={sectors} />}
+      {inWorld && <LegendMap sectors={sectors} hidden={mapOpen || codexOpen || shot} onPick={DEV ? jump : null} />}
+      {inWorld && mapOpen && <FullMap sectors={sectors} gems={progress.gems} onClose={() => setMapOpen(false)} onLook={closeMapAndLook} onPick={DEV || progress.power?.fly ? pickOnFullMap : null} canFly={!!progress.power?.fly} onCodex={openCodex} />}
+      {inWorld && codexOpen && !sheetOpen && <Codex progress={progress} onClose={() => setCodexOpen(false)} onLook={closeCodexAndLook} onSheet={() => setSheetOpen(true)} />}
+      {inWorld && codexOpen && sheetOpen && <CheatSheet progress={progress} onClose={() => setSheetOpen(false)} />}
+      {DEV && inWorld && !shot && !codexOpen && <DevPanel sectors={sectors} />}
       {small && (
         <div className="note">
           <p>Make the window bigger</p>

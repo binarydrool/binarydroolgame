@@ -33,7 +33,26 @@ const config = {
     startDistance: 10, // how far south of the gate's center you start (meters), facing north at it
     fov: 68, // the camera's field of view (degrees, up and down)
     walkSpeed: 3.2, // meters per second
-    jogSpeed: 4.8, // with Shift held: a light jog (a faster Run is a power up, from Run 5)
+    jogSpeed: 4.8, // with Shift held: a light jog (until the Run power up)
+    runSpeed: 9, // (Run 16) with the Run power up (the Run Stone), Shift runs this fast (meters per second)
+    // (Run 16) THE FLY POWER UP (the Wing Stone): Space jumps; held, you rise and hover, gliding; let go and you settle back to the sand
+    fly: {
+      jump: 4.2, // a jump leaves the sand this fast (meters per second, up)
+      lift: 3.2, // held, you rise this fast (meters per second)...
+      ceiling: 14, // ...up to this high over the sand (your feet, meters); never through the dome (shot.domeClear)
+      sink: 1.6, // let go: you settle back down this fast (meters per second)
+      gravity: 9, // ...a jump without holding falls back this hard (meters per second, each second)
+      ease: 4, // how quickly the climb and the sink reach their speeds (bigger = snappier)
+      glideSpeed: 7.5, // walking in the air glides this fast (meters per second; Shift: runSpeed)
+    },
+    // (Run 16) THE MAP FLIGHT: with Fly, a click on an unlocked sector on the M map flies you there in a smooth arc
+    flight: {
+      speed: 38, // meters a second along the ground (the arc takes at least minSeconds)
+      minSeconds: 2.5,
+      peakShare: 0.22, // the arc's top is this share of the flight's length...
+      peak: [12, 42], // ...but at least and at most this high (meters, your feet over the sand)
+      landClear: 1.2, // it lands you this far from any machine (meters)
+    },
     acceleration: 10, // how quickly you get up to speed and stop (bigger = snappier)
     mouseSensitivity: 0.0022, // radians of turn per pixel of mouse movement
     maxPitch: 80, // how far up or down you can look (degrees)
@@ -1334,15 +1353,76 @@ const config = {
     mote: { size: 0.05, speed: 0.22, seconds: 5, strength: 0.9 }, // tiny glowing motes over crystals (their color is the act's)
   },
 
+  // ── THE CODEX AND THE CHEAT SHEET (Run 16): HTML overlays (no 3D cost) ─
+  // C opens the Codex (a brass bound book: pages by act, each solved
+  // lesson's entry; "???" for the rest); "make a cheat sheet" opens a one
+  // page sheet to print (the browser's print dialog saves it as a PDF).
+  codex: {
+    key: 'c', // opens and closes the Codex (Esc closes it too)
+  },
+  cheatSheet: {
+    columns: 3, // the printed page's columns
+    lines: 74, // ...each this many lines tall at most (the page budget: tested in Node with everything earned)
+    chars: 40, // a column's line wraps at about this many characters (a safe guess at its font size)
+    headLines: 2, // an act's heading takes this many lines (with its rule)
+    gapLines: 0.5, // the space after each block (lines)
+    font: 7, // its text (points)
+    lineHeight: 8.6, // ...one line (points): the column is lines × lineHeight tall
+    page: { width: 190, height: 255 }, // its printed size (millimeters): fits A4 (210 × 297) and US Letter (216 × 279) with 10 mm margins
+  },
+
+  // ── THE POWER UPS (Run 16): optional, never on the main path ────────
+  runStone: {
+    // (it stands at First Words' pad's front right edge: firstWords.runStone)
+    plateRadius: 0.9, // stand within this of the brass plate's middle (meters)...
+    seconds: 20, // ...and turn round 3 full times the same way within this long
+    jitter: 0.45, // turning back more than this (radians) starts the count again
+    slab: { width: 1.05, height: 1.6, depth: 0.28 }, // the carved stone slab (meters)
+    strip: { y: 1.05, hole: 0.022, pitch: 0.06, gap: 0.16 }, // its brass punched strip: middle height, a hole's radius, between holes (top to bottom), between bytes
+    plate: { z: 1.15, radius: 0.85 }, // the round brass plate in front (local z from the slab, its radius)
+    glow: 2.2, // the strip's glow once it is done
+    lanterns: [[-1.05, 0.55]], // its lantern (local x, z)
+    view: { x: 0, distance: 2.3, height: 1.7, lookHeight: 1.15, seconds: 0.7 }, // its close view (it has nothing to click: you read it)
+  },
+  wingStone: {
+    // (it stands at The Vault's pad's left edge: vault.wingStone)
+    slab: { width: 1.2, height: 1.5, depth: 0.28 }, // the carved stone slab (meters)
+    text: 0.1, // the carved equation's height (meters)
+    stones: { y: 0.82, gap: 0.2, radius: 0.065, hit: 0.18 }, // its row of 4 small stones: height, between them, size, the hit box (meters across)
+    wing: { length: 1.25, feathers: 5, seconds: 2.2 }, // the wings of light: how long, how many feathers each, how long they take to unfold
+    lanterns: [[1.0, 0.6]],
+    view: { x: 0, distance: 1.9, height: 1.55, lookHeight: 1.05, seconds: 0.7 },
+  },
+
+  // ── THE WORKBENCH (Run 16): a free play table at the Gate ───────────
+  // On the landing spot's left as you face north, off the view north.
+  // Each tool appears once its lesson is solved (until then a covered
+  // brass plate). One draw (the pieces shader), a close view.
+  workbench: {
+    bearing: 232, // it stands this many degrees round from north (clockwise from the dome: south west)...
+    radius: 10.4, // ...this far from the Gate's middle (meters), facing the landing spot
+    table: { width: 3.7, depth: 1.05, height: 0.86 }, // the brass and stone table (meters)
+    panelY: 1.32, // its tools' boards stand up behind the table top (their middles' height)
+    tools: [-1.38, -0.46, 0.46, 1.38], // each tool's board (local x): the byte register, the gate bench, the 4 bit adder, the program roll
+    hit: 0.15, // every lever's and wheel's hit box (meters across)
+    leverGap: 0.085, // between a row's levers
+    lanterns: [[-2.3, 0.6], [2.35, 0.55]],
+    view: { x: 0, distance: 2.7, height: 1.85, lookHeight: 1.25, seconds: 0.7 },
+    pitch: 0.112, // the program roll's lines (meters, top to bottom)
+    rollTop: 1.76, // its line 0's height
+    keep: 3.2, // the Gate's furniture and crystals keep this far off its middle (meters)
+  },
+
   // ── ?dev: testing helpers (only locally, see engine/env.js) ──────────
   dev: {
     jumpClearance: 0.45, // a map jump lands you exactly under the click, but at least this far from a machine, the Gate column or the wall (meters)
+    stoneReach: 6, // "solve this sector" solves a power up's stone when you stand this near it (meters)
   },
 
   // ── SAVING ──────────────────────────────────────────────────────────
   save: {
     key: 'binarydroolgame.save', // the browser storage key (localStorage)
-    version: 9, // bump when the save's shape changes: an old save then starts a fresh game (3 = Run 8's Act 1 settings and the loop; 4 = Run 10's Act 2 and 3 machines; 5 = Run 11's Ring 2 machines; 6 = Run 12's Act 4 machines; 7 = Run 13's Cipher, Ring Lock V, Clock, Light Jars and Addresses; 8 = Run 14's Instructions, Loops, Choices, The Broken Program and Ring Lock E; 9 = Run 15's gems set in the cradle, the processor's wheels, won)
+    version: 10, // (Run 16: 10 = the power ups (Run, Fly, the two stones) and the Workbench's tools) bump when the save's shape changes: an old save then starts a fresh game (3 = Run 8's Act 1 settings and the loop; 4 = Run 10's Act 2 and 3 machines; 5 = Run 11's Ring 2 machines; 6 = Run 12's Act 4 machines; 7 = Run 13's Cipher, Ring Lock V, Clock, Light Jars and Addresses; 8 = Run 14's Instructions, Loops, Choices, The Broken Program and Ring Lock E; 9 = Run 15's gems set in the cradle, the processor's wheels, won)
   },
 
   // ── THE MAPS ─────────────────────────────────────────────────────────

@@ -6,6 +6,10 @@ export const live = {
   z: 10, // meters (world z: south +)
   yaw: 0, // radians (0 = facing north, + = turned left)
   mapOpen: false,
+  codexOpen: false, // (Run 16) the Codex (or its cheat sheet) is open: walking stops, the mouse is free
+  power: { run: false, fly: false }, // (Run 16) the power ups (App.jsx copies them from the progress): Shift runs; Space flies, map flights
+  flight: null, // (Run 16) a map flight under way (engine/fly.js createFlight), flown by Player.jsx
+  alt: 0, // (Run 16) how high your feet are over the sand (meters: flying)
   lockMouse: null, // locks the mouse (set by Player.jsx; a click handler)
   near: null, // { full: [ids], cheap: [ids] }: the sectors near you (World → SectorLod, 4 times a second)
   started: false, // the black has begun to fade: you are in the world (App.jsx); walking and using things wait for it
