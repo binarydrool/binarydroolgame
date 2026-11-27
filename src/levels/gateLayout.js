@@ -127,3 +127,21 @@ export function jarSpot() {
   const [x, z] = config.finale.jar.at
   return { x, z, y: groundAt(x, z) }
 }
+
+// What the Gate's furniture and crystals keep off (Run 15): the processor
+// (its pieces and lanterns), its glass rods' lane in to the column's foot,
+// and the jar's spot. Circles { x, z, r } (meters).
+let keep = null
+export function gateKeep() {
+  if (keep) return keep
+  const lay = processorLayout()
+  const out = lay.blockers.map((b) => ({ x: b.x, z: b.z, r: b.r + 0.6 }))
+  const W = lay.wall
+  for (let z = lay.rods.z0; z > lay.rods.z1; z -= 0.8) out.push({ ...lay.place(W.x, z), r: 0.7 })
+  out.push({ ...lay.center, r: 3.2 })
+  const j = jarSpot()
+  out.push({ x: j.x, z: j.z, r: 1.4 })
+  keep = out
+  return keep
+}
+export const inGateKeep = (x, z, size = 0) => gateKeep().some((c) => Math.hypot(x - c.x, z - c.z) < c.r + size)

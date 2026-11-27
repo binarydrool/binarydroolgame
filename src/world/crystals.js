@@ -2,6 +2,7 @@ import config from '../game.config.js'
 import { DISC, pointAt } from '../sectors/geometry.js'
 import { actOf } from '../sectors/sectors.js'
 import { legDistance } from '../beam/legs.js'
+import { inGateKeep } from '../levels/gateLayout.js'
 import { groundAt, padCenter } from './ground.js'
 import { rand } from './rand.js'
 
@@ -74,7 +75,7 @@ export function crystalPlan(sectors, legs) {
   let placed = 0
   for (let tries = 0; tries < 200 && placed < C.gateClusters; tries++) {
     const p = pointAt(r() * Math.PI * 2, lerp(C.gateRing[0], C.gateRing[1], r()))
-    if (inLandingView(p.x, p.z) || legDistance(legs, p.x, p.z) < C.beamClear + C.spread + 0.5) continue
+    if (inLandingView(p.x, p.z) || legDistance(legs, p.x, p.z) < C.beamClear + C.spread + 0.5 || inGateKeep(p.x, p.z, C.spread + 0.4)) continue // (Run 15: off the processor and the jar)
     if (clusters.some((c) => Math.hypot(c.x - p.x, c.z - p.z) < 6)) continue
     grow(p.x, p.z, 0, Math.round(lerp(C.perCluster[0], C.perCluster[1], r())))
     placed++

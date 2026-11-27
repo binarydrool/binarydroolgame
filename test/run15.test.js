@@ -133,5 +133,89 @@ test('the save (version 9): gems set, the processor\'s wheels, ran, won, the sho
   assert.deepEqual([again.gate.won, again.gate.shot, again.gate.ran, again.gate.cradle, again.sectors[GATE_ID].state], [false, false, true, 7, 'open'])
 })
 
+// ── PART 2: THE GATE'S PROCESSOR ───────────────────────────────────────
+import * as Pg from '../src/levels/program.js'
+import * as Pr from '../src/levels/processor.js'
+import { gateKeep, inGateKeep, jarSpot, processorLayout } from '../src/levels/gateLayout.js'
+import { allBeamLegs } from '../src/beam/legs.js'
+import { inLandingView } from '../src/world/crystals.js'
+import { furniturePlan } from '../src/world/furniture.js'
+import { crystalPlan } from '../src/world/crystals.js'
+import { makeSectors } from '../src/sectors/sectors.js'
+import { processorShape } from '../src/levels/shapes.js'
+
+const P = (bytes) => Uint8Array.from(bytes)
+test('FLASH (50): it sends the byte at memory address A up the column; the register keeps the bytes flashed this run in order; a 5th clears it red and the run reruns', () => {
+  assert.equal(Pg.FLASH, 5)
+  assert.equal(String.fromCharCode(...Pr.MEMORY), 'EIDRLAWNOSTHVGKU')
+  assert.deepEqual([...Pr.MEMORY].slice(0, 1).concat(Pr.MEMORY[4], Pr.MEMORY[8], Pr.MEMORY[12]), [0b01000101, 0b01001100, 0b01001111, 0b01010110])
+  // LOAD 9, FLASH, LOAD 2, FLASH: S then D, and it ends
+  const r = Pg.simulate(P([0x19, 0x50, 0x12, 0x50]), 4)
+  assert.ok(r.ended && !r.stung)
+  assert.equal(String.fromCharCode(...Pr.bytesOf(r.flashes)), 'SD')
+  // LOAD 0, FLASH, jump if zero to 1: E, E, E, E, then the 5th clears it red (like a sting)
+  const run = Pg.createRun()
+  const prog = P([0x10, 0x50, 0x41])
+  let flashes = 0
+  for (let b = 0; b < 20 && run.status === Pg.RUN; b++) {
+    Pg.stepRun(run, prog, 3, 0)
+    if (run.flashed >= 0) flashes++
+  }
+  assert.equal(flashes, 4)
+  assert.equal(run.status, Pg.STING, 'the 5th flash stops it red')
+  for (let b = 0; b < config.program.stingBeats; b++) Pg.stepRun(run, prog, 3, 0)
+  assert.deepEqual([run.status, run.flashes, run.pc], [Pg.RUN, 0, 0], 'the register clears and the run starts again')
+  // the processor's look: the register's rows, the flashed row's shutter and its light up the column
+  const fx = Pr.createProcessorFx(Pr.level.programOf(Pr.level.facesOf(Pr.ANSWER)), Pr.ANSWER)
+  fx.dt = 1 / 60
+  const seen = []
+  for (let i = 0; i < 60 * 12; i++) {
+    fx.now += fx.dt
+    Pr.stepProcessorFx(fx)
+    if (fx.up[1] === 0 || (fx.up[1] > 0 && fx.up[1] < fx.dt / config.processor.flashSeconds + 1e-9)) seen.push(String.fromCharCode(fx.up[0]))
+  }
+  assert.equal(seen.slice(0, 4).join(''), 'LOVE', 'its light runs up the column a byte a flash')
+})
+
+test('the processor: only LOAD 4, FLASH, jump if zero to 5, ADD 4, JUMP 1 of all 16 × 6 × 16 × 6 settings flashes exactly L, O, V, E and ends', () => {
+  assert.deepEqual(Pr.level.wheels.map((w) => w.faces.length), [16, 6, 16, 6])
+  const out = []
+  for (let a = 0; a < 16; a++) for (let b = 0; b < 6; b++) for (let c = 0; c < 16; c++) for (let d = 0; d < 6; d++) if (Pr.level.works(Pr.level.programOf([a, b, c, d]))) out.push([a, b, c, d])
+  assert.deepEqual(out, [Pr.ANSWER], `${out.length} of ${16 * 6 * 16 * 6} work`)
+  const prog = Pr.level.programOf(Pr.level.facesOf(Pr.ANSWER))
+  assert.equal(Pg.hexOf(prog[0]) + Pg.hexOf(prog[1]) + Pg.hexOf(prog[2]) + Pg.hexOf(prog[3]) + Pg.hexOf(prog[4]), '1450452431')
+  const r = Pr.level.run(prog)
+  assert.equal(String.fromCharCode(...Pr.bytesOf(r.flashes)), 'LOVE')
+  assert.ok(r.ended && r.beats === Pr.level.doneBeats(prog) && r.beats === 15, 'it shows complete the beat its run ends (15 beats)')
+  // near misses: the end stop at 4 loops on E; ADD C flashes L then E; LOAD 8 flashes O, V, E
+  assert.ok(!Pr.level.works(Pr.level.programOf([4, 4, 4, 1])) && !Pr.level.works(Pr.level.programOf([4, 5, 12, 1])) && !Pr.level.works(Pr.level.programOf([8, 5, 4, 1])))
+  assert.equal(Pr.CODEX, 'You just ran the whole machine: memory, a loop and a choice, all in light.')
+  let p = solveProcessor(skipToGate(freshProgress()))
+  assert.ok(p.gate.ran && p.gate.processor === Pr.GOAL && p.codex.includes(Pr.CODEX_ID))
+})
+
+test("the processor stands at the Gate's foot on the side facing the Pulley, every piece on the sand (2 cm), clear of the landing spot's view north (all but its low rods and collar), the furniture, the crystals and every beam leg", () => {
+  const lay = processorLayout()
+  assert.equal(sectorIdAt(lay.center.x, lay.center.z), GATE_ID)
+  assert.ok(lay.center.z > 0 && lay.center.x > 0, 'south east: the side facing the Pulley')
+  for (const f of lay.foot) assert.ok(Math.abs(groundAt(f.x, f.z) - lay.center.y) < 0.02, 'on the sand')
+  for (const l of lay.lanterns) for (const f of l.foot) assert.ok(Math.abs(groundAt(f.x, f.z) - l.y) < 0.02, 'a lantern on the sand')
+  // the tall pieces (everything but the low glass rods and the collar round the column's foot) off the view north
+  const tall = [...lay.foot.filter((f) => !lay.posts.includes(f)), ...lay.blockers]
+  for (const q of tall) assert.ok(!inLandingView(q.x, q.z), `off the landing view (${q.x.toFixed(1)}, ${q.z.toFixed(1)})`)
+  assert.ok(config.processor.rods.y < 0.6 && config.processor.footRing.height < 0.6, 'its rods and collar stay low')
+  const legs = allBeamLegs()
+  for (const q of [...lay.foot, ...lay.blockers]) assert.ok(legDistance(legs, q.x, q.z) > 1.5, 'clear of every beam leg')
+  const F = furniturePlan()
+  for (const r of F.rocks) assert.ok(!inGateKeep(r.x, r.z, r.size * 0.5), 'no rock on it')
+  for (const g of F.grass) assert.ok(!inGateKeep(g.x, g.z), 'no sea grass on it')
+  for (const list of [F.ruins.columns, F.ruins.fallen, F.ruins.pipes, F.ruins.gears, [F.ruins.valve]]) for (const r of list) assert.ok(Math.hypot(r.x - lay.center.x, r.z - lay.center.z) > 5, 'the ruins clear of it')
+  const C = crystalPlan(makeSectors(), legs)
+  for (const c of C.crystals) assert.ok(!inGateKeep(c.x, c.z), 'no crystal on it')
+  assert.ok(gateKeep().length > 10)
+  const shape = processorShape()
+  assert.ok(shape.length >= 8, 'its hologram is its real shape')
+})
+
 v8.setFlagsFromString('--expose-gc')
-export const gc = vm.runInNewContext('gc')
+const gc = vm.runInNewContext('gc')

@@ -4,6 +4,7 @@ import { allBeamLegs, legDistance } from '../beam/legs.js'
 import { inLandingView } from './crystals.js'
 import { groundAt } from './ground.js'
 import { rand } from './rand.js'
+import { inGateKeep } from '../levels/gateLayout.js'
 
 // THE GATE'S FURNITURE (Run 9), placed in plain JavaScript (Node tests it:
 // on the sand, never in the beam's legs, never blocking the landing spot's
@@ -25,7 +26,7 @@ export function furniturePlan(legs = allBeamLegs()) {
   const F = config.furniture
   const r = rand(777)
   const lerp = (a, b, t) => a + (b - a) * t
-  const clear = (x, z, size) => !inLandingView(x, z) && legDistance(legs, x, z) > F.beamClear + size
+  const clear = (x, z, size) => !inLandingView(x, z) && legDistance(legs, x, z) > F.beamClear + size && !inGateKeep(x, z, size) // (Run 15: off the processor, its rods and the jar's spot)
   const R = F.ruins
   const ruins = {
     columns: R.columns.map(([b, d, h]) => ({ ...at(b, d), h })),
