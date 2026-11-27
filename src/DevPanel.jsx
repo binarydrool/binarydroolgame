@@ -55,6 +55,7 @@ import { START } from './sectors/start.js'
 //  its mirror turns, or its door opens, and the branch reaches on to the
 //  next sector; Run 15: in the Gate's area it solves the processor, and at
 //  the Pulley, once the cradle shows, it sets every gem it lacks)
+//  spider on / off (Run 22): the spider robot switched off (it stands still, hidden) and on again, for testing
 //  next step (Run 17): the whole game one click at a time (dev/walkthrough.js:
 //    TEST_GUIDE.md section 3's 38 steps, then the Run Stone and the Wing
 //    Stone): the first step the saved progress hasn't done, solved with its
@@ -68,6 +69,7 @@ const NAME = { [SPINE_IDS.switchboard]: 'switchboard', [SPINE_IDS.A]: 'A', [SPIN
 export default function DevPanel({ sectors }) {
   const [laser, setLaserShown] = useState(machine.devFire)
   const [aim, setAim] = useState(false)
+  const [spider, setSpider] = useState(live.spiderOn) // (Run 22) the spider on or off (on by default everywhere)
   const progress = useProgress() // (Run 17: the next step's label follows the real progress: a reset, a skip, a solve)
   const next = nextStep(progress)
   const solveHere = () => {
@@ -159,7 +161,7 @@ export default function DevPanel({ sectors }) {
         next step
       </button>
       <span className="dev-step">{stepLabel(next)}</span>
-      <button type="button" onClick={() => (unveil(), resetProgress(), (live.teleport = { x: START.x, z: START.z, yaw: START.yaw }))}>
+      <button type="button" onClick={() => (unveil(), resetProgress(), (live.teleport = { x: START.x, z: START.z, yaw: START.yaw }), (live.spiderAway = true))}>
         reset progress
       </button>
       <button type="button" onClick={solveHere}>
@@ -194,6 +196,9 @@ export default function DevPanel({ sectors }) {
       </button>
       <button type="button" onClick={() => updateProgress(replayFinale)}>
         replay the finale
+      </button>
+      <button type="button" onClick={() => setSpider((live.spiderOn = !live.spiderOn))}>
+        {spider ? 'spider off' : 'spider on'}
       </button>
       <button type="button" onClick={fire}>
         {laser ? 'stop the dev laser' : 'fire the laser'}

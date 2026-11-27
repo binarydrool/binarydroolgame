@@ -321,3 +321,47 @@ export function deepChord(volume = 0.45, seconds = 7) {
   }
   release(out, last)
 }
+
+// (Run 22) THE SPIDER'S SERVO WHIR at a step: a soft short rising square tone, filtered dull
+export function whir(volume = 0.03) {
+  if (volume <= 0.001) return
+  const c = audio()
+  if (!c) return
+  const t = c.currentTime + 0.005
+  const out = c.createGain()
+  out.gain.setValueAtTime(0.0001, t)
+  out.gain.exponentialRampToValueAtTime(volume, t + 0.03)
+  out.gain.exponentialRampToValueAtTime(0.0001, t + 0.2)
+  const lp = c.createBiquadFilter()
+  lp.type = 'lowpass'
+  lp.frequency.value = 900
+  lp.connect(out)
+  out.connect(c.destination)
+  const osc = c.createOscillator()
+  osc.type = 'square'
+  osc.frequency.setValueAtTime(240, t)
+  osc.frequency.linearRampToValueAtTime(330, t + 0.18)
+  osc.connect(lp)
+  osc.start(t)
+  osc.stop(t + 0.22)
+  release(out, osc)
+}
+// (Run 22) the spider caught you: a short falling electric zap
+export function zap(volume = 0.12) {
+  if (volume <= 0) return
+  const c = audio()
+  if (!c) return
+  const t = c.currentTime + 0.005
+  const out = c.createGain()
+  out.gain.setValueAtTime(volume, t)
+  out.gain.exponentialRampToValueAtTime(0.0001, t + 0.45)
+  out.connect(c.destination)
+  const osc = c.createOscillator()
+  osc.type = 'sawtooth'
+  osc.frequency.setValueAtTime(880, t)
+  osc.frequency.exponentialRampToValueAtTime(110, t + 0.4)
+  osc.connect(out)
+  osc.start(t)
+  osc.stop(t + 0.47)
+  release(out, osc)
+}

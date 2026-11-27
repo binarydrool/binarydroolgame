@@ -138,7 +138,7 @@ test('a broken, old or odd save falls back to a fresh game', () => {
     'not json {',
     'null',
     '42',
-    JSON.stringify({ ...good, v: config.save.version - 1 }),
+    JSON.stringify({ ...good, v: 9 }), // (Run 22: versions 10 to 12 are carried over: the newest older one that starts fresh is 9)
     JSON.stringify({ ...good, v: 1 }), // a Run 6 save (the straight chain): a fresh game
     JSON.stringify({ ...good, v: config.save.version + 1 }),
     JSON.stringify({ ...good, gems: -3 }),

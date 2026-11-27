@@ -112,7 +112,35 @@ export function freshProgress() {
   const sectors = {}
   for (const id of ALL_IDS) sectors[id] = { state: 'locked', solid: false, layers: {} }
   sectors[START_ID].state = 'new'
-  return { v: config.save.version, sectors, gems: 0, codex: [], act1: freshAct1(), act2: freshAct2(), gate: freshGate(), power: freshPower(), bench: freshBench(), fences: freshFences() }
+  return { v: config.save.version, sectors, gems: 0, codex: [], act1: freshAct1(), act2: freshAct2(), gate: freshGate(), power: freshPower(), bench: freshBench(), fences: freshFences(), crew: freshCrew(), lives: config.lives.count, spider: { gone: false } }
+}
+
+// (Run 22, save version 13) THE PARADE: each gate's dwarf collected
+// (he follows you); YOUR LIVES (3 brass bulbs); THE SPIDER gone for good (all
+// 7 collected: it powers down).
+export function freshCrew() {
+  const out = {}
+  for (const k of FENCED) out[k] = false
+  return out
+}
+export const crewCount = (p) => FENCED.filter((k) => p.crew?.[k]).length
+// his gate open: he is collected (the 7th: the spider powers down for good)
+export function collectDwarf(p, key) {
+  if (!FENCED.includes(key) || !p.fences[key].open || p.crew[key]) return p
+  const out = copy(p)
+  out.crew[key] = true
+  if (crewCount(out) === FENCED.length) out.spider = { gone: true }
+  return out
+}
+// the spider caught you: one bulb goes dark (0: all lost)
+export function loseLife(p) {
+  if (p.lives <= 0) return p
+  return { ...copy(p), lives: p.lives - 1 }
+}
+// all lost: set back at the start, the bulbs refilled (your progress kept)
+export function refillLives(p) {
+  if (p.lives === config.lives.count) return p
+  return { ...copy(p), lives: config.lives.count }
 }
 
 // THE SECTOR GATES (Run 20, save version 11): each fenced sector's gate
@@ -272,7 +300,7 @@ const ACT2_RANGES = { multiplier: 15, overflow: 31, vault: 4095, lockO: 25, door
 const inRange = (v, max) => Number.isInteger(v) && v >= 0 && v <= max
 const okWords = (w) => typeof w === 'string' && w.length <= 5 && /^[A-Z]*$/.test(w)
 
-const copy = (p) => ({ ...p, sectors: { ...p.sectors }, codex: [...p.codex], act1: { ...p.act1 }, act2: { ...p.act2 }, gate: { ...p.gate }, power: { ...p.power }, bench: { ...p.bench, roll: [...p.bench.roll] }, fences: copyFences(p.fences) })
+const copy = (p) => ({ ...p, sectors: { ...p.sectors }, codex: [...p.codex], act1: { ...p.act1 }, act2: { ...p.act2 }, gate: { ...p.gate }, power: { ...p.power }, bench: { ...p.bench, roll: [...p.bench.roll] }, fences: copyFences(p.fences), crew: { ...p.crew }, spider: { ...p.spider } })
 const withSector = (p, id, change) => {
   const out = copy(p)
   out.sectors[id] = { ...p.sectors[id], ...change, layers: { ...p.sectors[id].layers, ...(change.layers ?? {}) } }
@@ -400,10 +428,12 @@ export function parseSave(text) {
     return null
   }
   // (Run 20) a version 10 save is carried over: its gates open for every fenced sector already solved;
-  // (Run 21) a version 11 save too: The Vault's gate (its fence and its Codex line) is dropped, the rest kept
-  const v10 = !!d && typeof d === 'object' && d.v === 10 && config.save.version === 12
-  const v11 = !!d && typeof d === 'object' && d.v === 11 && config.save.version === 12
-  if (!d || typeof d !== 'object' || (d.v !== config.save.version && !v10 && !v11)) return null
+  // (Run 21) a version 11 save too: The Vault's gate (its fence and its Codex line) is dropped, the rest kept;
+  // (Run 22) a version 12 save too (and 11, 10): no dwarf collected, 3 lives, the spider about
+  const v10 = !!d && typeof d === 'object' && d.v === 10 && config.save.version === 13
+  const v11 = !!d && typeof d === 'object' && d.v === 11 && config.save.version === 13
+  const v12 = !!d && typeof d === 'object' && d.v === 12 && config.save.version === 13
+  if (!d || typeof d !== 'object' || (d.v !== config.save.version && !v10 && !v11 && !v12)) return null
   if (!d.sectors || typeof d.sectors !== 'object') return null
   if (!Number.isInteger(d.gems) || d.gems < 0 || d.gems > 999) return null
   if (!Array.isArray(d.codex) || !d.codex.every((c) => typeof c === 'string')) return null
@@ -449,6 +479,15 @@ export function parseSave(text) {
       if (!g || typeof g !== 'object' || typeof g.open !== 'boolean' || !inRange(g.set, settingsCount(key) - 1)) return null
       out.fences[key] = { open: g.open, set: g.open ? PUZZLES[key].ANSWER : g.set }
     }
+  }
+  if (!v10 && !v11 && !v12) {
+    // (Run 22) the parade, your lives, the spider
+    const c = d.crew
+    if (!c || typeof c !== 'object' || !FENCED.every((k) => typeof c[k] === 'boolean')) return null
+    if (!inRange(d.lives, config.lives.count) || !d.spider || typeof d.spider.gone !== 'boolean') return null
+    for (const k of FENCED) out.crew[k] = c[k] && out.fences[k].open
+    out.lives = d.lives > 0 ? d.lives : config.lives.count // (saved with none left: you start again with all 3)
+    out.spider = { gone: d.spider.gone || crewCount(out) === FENCED.length }
   }
   // something must be playable: at least one sector new, open or solved
   if (!ALL_IDS.some((id) => out.sectors[id].state !== 'locked')) return null

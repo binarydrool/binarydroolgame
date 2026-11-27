@@ -306,6 +306,37 @@ packages: `glslang-validator-prebuilt-predownloaded` (the shader check),
   light that breathes instead of flickering). Tests: `test/run21.test.js`
   (with `test/helpers/fakeGL.js`, the shader check's stand-in WebGL
   context, which can also report a program's uniforms).
+- Run 22, loading, the south start, the walls of light, the parade, the
+  spider (GAME_DESIGN.md 6b, 6c, 12): **the loading animation**
+  (`src/engine/loader.js`: HTML and CSS only, put into index.html by
+  vite.config.js's `game-loader` plugin, so it shows from the first byte;
+  App.jsx hideLoader fades it with the black); World.jsx startLoads (every
+  download at once). **The start** (`src/sectors/start.js` START,
+  inStartView; `config.player.start`): near the far south wall, facing the
+  Gate; `player.startDistance` is now **the Gate spot** (the old landing
+  spot: its view north, the jar's facing, flights to the Gate's area keep
+  using it). **The walls of light** (`src/levels/gates/walls.js`: the seam
+  plan, shared seams one piece with two owners, rays, studs and their
+  slots, each wall's look, writeWalls, the crackle's nearLiveRing;
+  `src/world/wallParts.js`: ONE additive draw for every wall, ONE pieces
+  draw for every stud, SHADERS; `config.fences.wall`, `fences.studs`;
+  fences.js: on the seams, the gate spot is `fc.arch`, `open` is []).
+  `tools/wall-cost.mjs` measures a shut wall's draws, vertices and pixels
+  (run by hand). **The parade** (`world/dwarves.js` collectLook,
+  joinParade, followDwarf, homeDwarf; Fences.jsx: their aim boxes and use;
+  `progress.crew`). **The spider** (`world/spider.js`: its walker, gait,
+  IK pose, warmSpider; `spiderParts.js`: its skinned shape, its laser's
+  draw; `Spider.jsx`; `config.spider`; PART.gunmetal and PART.lens, the
+  `uEye` uniform) and **the lives** (`config.lives`, `progress.lives`,
+  `codex/Lives.jsx`, live.js lifeEvent). Save version 13. Tests:
+  `test/run22.test.js` (its heap check runs before its spider and parade
+  tests: their rare states make V8 re-optimize late).
+- **Number fields a frame writes (Run 22)**: one field of the spider's
+  walker allocated a heap number on every write (a field V8 keeps tagged);
+  a number a frame rewrites in place can live in a typed array slot
+  (spider.js `s.v`). The sand's height for a new walker shape goes through
+  a scratch of the player's foot's own shape (`{ x, z, y }`), so sandInto
+  never turns megamorphic.
 - `src/sectors/`: the 33 sectors (`sectors.js`), the disc's math (`geometry.js`,
   shared by the world, the maps and the tests), what's near (`nearby.js`),
   the surge's straight path to the sector it opens (`surge.js`).
@@ -472,7 +503,7 @@ numbers in components. Code reads `config.*` directly.
   gems), skip to Act 5 (the branch at Instructions, 4 gems), skip to the
   Gate (the branch in the Gate's receiver, 7 gems), unlock power ups
   (Run 16: Run and Fly; "solve this sector" within 6 m of a stone does
-  that stone), replay the finale, fire the laser, aim the mirrors), and
+  that stone), replay the finale, fire the laser, aim the mirrors; Run 22: spider on/off), and
   `?states` /
   `?states=all` previews. F hides or shows
   the meter. `?play` turns all of that off (test as a player).
@@ -481,7 +512,7 @@ numbers in components. Code reads `config.*` directly.
 
 ## Tests
 
-- `npm test` must pass with no failures. Run 20's tests (`test/run20.test.js`):
+- `npm test` must pass with no failures. Run 22's tests (`test/run22.test.js`): the loading overlay (8 lamps counting in binary, injected into index.html, removed after the fade), the loads together, the south start's rules (the jar, the Workbench and the processor unchanged), the walls exactly on the seams (one wall on a shared seam, no gaps along every seam and corner, under every beam), their draws and drain, an opened wall leaves no keep out, every step reachable on foot from the start at every walkthrough state (a grid path search), the dwarf parade over a long walk, the spider (its shape, gait, speed and sight table, freeze, catch, backing off, Gate kept out, powering down), the lives, the rabbit's new hint, the 47 step walkthrough (all 7 collected, the spider gone), version 12 saves, the warm up covering the spider and the walls, and the heap check over the new frame code. Run 20's tests (`test/run20.test.js`):
   the use reach and the hover ring's size curve (the nearest hit wins);
   every gate puzzle's one answer by brute force (no setting starts right,
   whole numbers); every fence and gate machine 3 m off the held loop,

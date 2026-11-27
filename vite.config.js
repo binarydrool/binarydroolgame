@@ -31,7 +31,7 @@ export default defineConfig({
   server: { watch: { ignored: ['**/artifacts/**'] } },
   optimizeDeps: { entries: ['index.html'] },
   build: {
-    chunkSizeWarningLimit: 2000,
+    chunkSizeWarningLimit: 2200, // (Run 22: the one chunk passed 2,000 kB with the spider, the walls and the parade; one chunk on purpose: everything loads under the black)
     rolldownOptions: { treeshake: { moduleSideEffects: unusedHelpers } },
   },
   preview: { port: 4173, strictPort: true },

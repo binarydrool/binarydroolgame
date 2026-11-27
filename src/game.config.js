@@ -1819,6 +1819,20 @@ const config = {
     sitSeconds: 1.1, // ...and sits down on the sand over this long, legs out (Run 21: no stool)
     seatDrop: 0.25, // ...his hips this much lower than standing (meters, in his own size: on the sand)
     sitLean: 0.22, // ...leaning back this much on his hands (radians)
+    // (Run 22) THE PARADE: once his gate is open, click him (the center dot on him within interact.reach, E or a click): he hops up, waves and follows you
+    hopSeconds: 1.4, // he hops up and waves this long, then follows
+    hop: 0.16, // ...his hop's height (meters)
+    follow: { back: 2.4, row: 1.1, side: 1.05, spread: 0.3 }, // his place in the parade: this far behind you, each next pair a row farther back, this far to one side (and a little more each row) (meters)
+    near: 0.45, // he walks only when his place is farther than this (meters)
+    gain: 2.2, // ...at this many meters a second per meter he is off (meters a second, at most maxSpeed)
+    maxSpeed: 10, // ...never faster (he keeps up with your run)
+    stride: 9, // his little steps (radians of stride a meter)
+    sitAfter: 0.6, // you stop this long and he sits down on the sand (seconds)
+    sightClear: 0.7, // he keeps this far off the line from your eyes along the center dot (meters)...
+    sight: 7, // ...along its first this many meters
+    popFar: 22, // left farther behind than this (a jump, a flight) he pops in again near his place, out of view (meters)
+    radius: 0.22, // he keeps this far off the column, the machines, the walls and the wall (meters)
+    hintNear: 30, // (Run 22) within this far of a little jester sitting by his open gate (not collected yet), the rabbit's next hint is about him (once a visit)
     styles: {
       H: { a: '#c46a10', b: '#2b1a0c', cap: 'three', prop: 'drum' }, // amber and black, a three point cap, a little drum
       W: { a: '#b8862a', b: '#1d3a3a', cap: 'two', prop: 'lute' }, // gold and teal, a two point cap, a lute
@@ -1828,6 +1842,55 @@ const config = {
       J: { a: '#1c2a4a', b: '#e8e2d4', cap: 'floppy', prop: 'nap' }, // navy and cream, a floppy cap, napping against the arch
       Lp: { a: '#9a1c24', b: '#efe6d6', cap: 'crown', prop: 'book' }, // red and cream, a crown of bells, reading a tiny book
     },
+  },
+
+  // ── (Run 22) THE SPIDER ROBOT (world/spider.js its walker, gait and pose; spiderParts.js its shape; Spider.jsx in 3D) ─
+  // One enemy: modern and futuristic against the steampunk. It roams the disc and hunts you when it sees you; it never
+  // hurts you with its laser (purely visual). It catches you: one of your 3 lives (the brass bulbs by the corner map).
+  // Each little jester you collect slows it and shortens its sight; with all 7 it powers down for good.
+  spider: {
+    height: 1.2, // how tall, its knees and all (meters)
+    span: 2.4, // how wide across its legs (meters)
+    bodyHeight: 0.78, // its body's middle over the sand (meters)
+    coxa: 0.12, // a leg's hip drum stub (meters)
+    femur: 0.7, // its upper leg (meters)...
+    tibia: 1.15, // ...and its lower leg, to the foot
+    reach: 0.95, // a foot rests this far out from its hip, along the sand (meters)
+    splay: [52, 18, -18, -52], // the legs' rest angles, front to back, toward the front (degrees off straight out)
+    look: { gunmetal: '#2b3038', steel: '#9aa2ad', gunmetalRough: 0.72, panel: 0.15, eye: '#7fd8ff', eyeGlow: 1.5 }, // its armored plates' dark gunmetal and their worn bright steel edges, how rough, its panel lines this far apart (meters); its lenses' cold blue glint and how bright
+    gait: { stride: 0.5, strideGrow: 0.2, lift: 0.16, bob: 0.04, settle: 0.22, settleRate: 2.2, turnReach: 0.9 }, // its legs' step: a stride's length (meters, + this many per meter a second of speed), how high a foot lifts, how much its body bobs; standing still, a foot farther than settle (m) from its rest steps back (this many steps a second); turning counts as moving this far a radian
+    turnRate: 2.4, // it turns this fast at most (radians a second)
+    accel: 3, // how quickly it gets up to speed (bigger = snappier)
+    // ITS STRENGTH by the little jesters you have collected (0 to 7): with none it is faster than your walk (3.2) and slower than the jog (4.8): Shift outruns it, Run easily
+    speed: [4.1, 3.75, 3.4, 3.05, 2.7, 2.35, 2.0, 0], // how fast it hunts (meters a second)...
+    roamShare: 0.55, // ...roaming, this share of that
+    sight: [62, 54, 46, 39, 32, 26, 20, 0], // how far it sees you (meters; past machines only: its line of sight is blocked by them)
+    sightCheck: 0.25, // it looks for you this often (seconds)
+    lose: 1.35, // hunting, it loses you beyond this share of its sight (or out of sight this long: loseSeconds)
+    loseSeconds: 4,
+    roam: [35, 75], // roaming, its next spot is this far away (meters, between)
+    stuckSeconds: 2.2, // held up this long it takes a detour
+    catch: 1.2, // it reaches you within this far (meters): a life lost
+    backOff: [130, 175], // ...then it backs off and comes back this far away (meters, out of your view: at least 120)
+    calmSeconds: 5, // ...and leaves you alone this long
+    gateKeep: 42.5, // it never comes within this far of the Gate's middle (meters: the Gate area is 40)
+    radius: 1.1, // it keeps this far off the machines, the walls of light, the installations and the disc's wall (meters)
+    start: { bearing: 0, distance: 150 }, // a fresh game: it starts far from you, on the north side (bearing degrees, meters from the middle)
+    drawRange: 130, // drawn and walking its legs within this far (meters; farther it just moves)
+    whir: { reach: 16, volume: 0.03 }, // a soft servo whir at each step within this far (meters), this loud
+    downSeconds: 4.5, // all 7 collected: its lenses go dark, its legs fold, it sinks into the sand over this long (seconds)
+    sink: 1.3, // ...this far (meters)
+    // its thin red laser from a small emitter on top, always pointing where it is heading (purely visual: never in the beam engine)
+    laser: { color: '#ff2a18', width: 0.006, ahead: 6.5, sweep: 0.32, sweepSeconds: 2.8, dot: 0.075, strength: 1.5, fogLeft: 0.75 }, // its half width (meters: thinner than the puzzle beams), where it meets the sand ahead (meters), its slow scan side to side (radians, one scan in seconds), the dot's size (meters), how bright, the fog it sees
+  },
+  // (Run 22) YOUR 3 LIVES: three small brass bulbs beside the corner map (no words)
+  lives: {
+    count: 3, // how many
+    bulb: 15, // a bulb's size (CSS pixels)
+    gap: 6, // between them (CSS pixels)
+    flashSeconds: 0.7, // caught: a short red flash at the screen's edge this long...
+    zapVolume: 0.12, // ...a sound this loud
+    dimSeconds: 1.8, // all 3 lost: the screen dims this long, then you are set back at the start (your progress kept, the bulbs refilled)
   },
 
   // ── (Run 20) THE LIGHT INSTALLATIONS (world/installs.js the plan, installParts.js the shapes, Installs.jsx the draws) ─
@@ -1898,7 +1961,7 @@ const config = {
   // ── SAVING ──────────────────────────────────────────────────────────
   save: {
     key: 'binarydroolgame.save', // the browser storage key (localStorage)
-    version: 12, // (Run 21: 12 = 7 sector gates, The Vault's dropped; a version 11 save loads without it, a version 10 save as in Run 20) (Run 20: 11 = the sector gates: each fence open or not, each gate machine as left; a version 10 save loads with every gate of a solved sector open) (Run 16: 10 = the power ups (Run, Fly, the two stones) and the Workbench's tools) bump when the save's shape changes: an old save then starts a fresh game (3 = Run 8's Act 1 settings and the loop; 4 = Run 10's Act 2 and 3 machines; 5 = Run 11's Ring 2 machines; 6 = Run 12's Act 4 machines; 7 = Run 13's Cipher, Ring Lock V, Clock, Light Jars and Addresses; 8 = Run 14's Instructions, Loops, Choices, The Broken Program and Ring Lock E; 9 = Run 15's gems set in the cradle, the processor's wheels, won)
+    version: 13, // (Run 22: 13 = the little jesters collected, your lives, the spider gone or not; a version 12, 11 or 10 save carries over with none collected and 3 lives) (Run 21: 12 = 7 sector gates, The Vault's dropped; a version 11 save loads without it, a version 10 save as in Run 20) (Run 20: 11 = the sector gates: each fence open or not, each gate machine as left; a version 10 save loads with every gate of a solved sector open) (Run 16: 10 = the power ups (Run, Fly, the two stones) and the Workbench's tools) bump when the save's shape changes: an old save then starts a fresh game (3 = Run 8's Act 1 settings and the loop; 4 = Run 10's Act 2 and 3 machines; 5 = Run 11's Ring 2 machines; 6 = Run 12's Act 4 machines; 7 = Run 13's Cipher, Ring Lock V, Clock, Light Jars and Addresses; 8 = Run 14's Instructions, Loops, Choices, The Broken Program and Ring Lock E; 9 = Run 15's gems set in the cradle, the processor's wheels, won)
   },
 
   // ── THE MAPS ─────────────────────────────────────────────────────────

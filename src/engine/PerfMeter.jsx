@@ -103,6 +103,7 @@ export default function PerfMeter() {
           `webgl renderer: ${pace.webglRenderer || '—'}\n` +
           `pixels: screen ratio ${pace.dpr} · draw scale ${pace.scale}x · drawn ${pace.drawW} × ${pace.drawH}\n` +
           `sectors near: ${live.near ? `${live.near.full.length} full · ${live.near.cheap.length} cheap` : '—'}\n` +
+          `spider: ${live.spider.state} · ${live.spider.speed.toFixed(1)} m/s · ${Math.round(live.spider.dist)} m from you · sees ${Math.round(live.spider.sight)} m · caught you ${live.spider.catches}×\n` +
           `laser: ${live.laser.on ? `ends at ${live.laser.end}${live.laser.locked ? ' · LOCKED' : live.laser.held > 0 ? ` · loop held ${live.laser.held.toFixed(1)} s` : ''}${live.laser.reaimed ? ` · re-aimed ${live.laser.reaimed}×` : ''}` : 'off'}\n` +
           `clock ${pace.time.toFixed(0)} s${pace.drift ? ` (wrapped ${pace.drift.toFixed(0)} s)` : ''}\n` +
           `long tasks >50ms: ${ltText}\n` +

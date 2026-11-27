@@ -2,6 +2,350 @@
 
 ---
 
+## Run 22: loading, walls of light, the dwarf parade, the spider
+
+**Model:** Claude Opus 5.5 (`claude-opus-5-5`).
+
+**Read this first:** no browser was allowed, so **none of this has been
+seen**. Everything below is proven by Node tests, by measuring in Node, or
+by reading the code. TEST_GUIDE.md section 8 has a new **"Run 22"**
+checklist group.
+
+### Part A: loading and the start (committed: `eeddfa5`)
+
+**The loading animation** (`src/engine/loader.js`):
+- It is HTML and CSS only (no WebGL), so it costs the build nothing.
+- A small brass ring of 8 bit lamps **counts up in binary**, in pure CSS.
+  Each lamp blinks at twice the period of the one before it, all started
+  together, so the ring reads 0, 1, 2, 3 ... The top lamp is the highest
+  bit and the bits go clockwise, as the rings' bytes do (tested at
+  several ticks).
+- A soft pale gold Gate pulse breathes in its middle, and 7 digits (0s and
+  1s) drift slowly round it in Noto Sans Mono. No words.
+- **vite.config.js puts it straight into index.html** (a small
+  `transformIndexHtml` plugin, its numbers from `config.start.loader`). So
+  it shows from the page's first byte, including while the 2 MB of code
+  downloads and parses, which the black alone never covered.
+- It fades out with the black and is then removed from the page.
+
+**What made the load slower than it must be** (measured in Node or found
+by reading):
+1. **A waterfall (fixed).** The scene suspended on four loads in turn:
+   the desktop picture, then the textures and the HDR, then the note's
+   font, then the digits' font. Each started only after the one before had
+   arrived. They now all start together (`World.jsx` startLoads).
+2. **The fences' geometry took about 0.6 s of CPU under the black (fixed
+   by Part B).** The walls and studs now build in about 0.2 s.
+3. **Not changed:**
+   - `env.hdr` is 1.7 MB (1024 × 512), downloaded whole and parsed into
+     floats on the main thread, only to be prefiltered down to 256 × 128. A
+     smaller file made by the asset tool would load and parse faster.
+   - Other CPU work at load: the critters' warm up (0.16 s), the props' plan
+     (58 ms), the installations' plan (33 ms) and the module-level plans
+     (0.23 s of imports in Node).
+   - The one hidden draw of everything (Run 21) still costs one long frame
+     under the black.
+
+**The new start** (`src/sectors/start.js`, `config.player.start`):
+- It is at bearing 190°, 207 m from the Gate's middle: (−35.9, 203.9),
+  near the far south wall, a little west of due south.
+- **Facing north toward the Gate**: the yaw points straight at the Gate's
+  middle.
+- It is clear of everything (tested): 28 m from the nearest pad's edge,
+  36 m from every beam leg and surge path, 31.5 m from every installation,
+  36 m from every machine, 33 m from every fence line, and outside every
+  fence. The sand there is flat.
+- **Its own view toward the Gate** (70 m long, 6 m either side, plus 6 m
+  round it) is kept clear of props and installations:
+  - 26 props stood in it and are left out after the plan, so every other
+    prop stands where it did.
+  - No installation stood in it. The installations' plan is unchanged
+    (checked: the same 35 positions as Run 21).
+- A fresh game, "reset progress" (it now teleports you there) and losing
+  all 3 lives set you there.
+- **The old landing spot is now "the Gate spot"** (`player.startDistance`,
+  10 m south). It keeps every rule it had: its view north stays clear, the
+  jar lands at (−2.6, 6.2) and its close view faces that spot, a flight to
+  the Gate's area lands there, and the Workbench and the processor stand
+  where they did (tested).
+- The jar's two hints now say "just south of the Gate column".
+  TEST_GUIDE.md section 1 and GAME_DESIGN.md sections 4 and 12 are updated.
+
+### Part B: the walls of light (committed: `0907361`)
+
+**Their look** (`levels/gates/walls.js` the plan, `world/wallParts.js` the
+draws):
+- Each shut gate is a curtain of **thin soft vertical rays standing exactly
+  on its sector's seams** (no setback):
+  - about one ray every 42 cm, 5 cm wide up close, with dark between them;
+  - up to 1.5 m tall, brightest at the sand, fading to nothing at their tops
+    and edges;
+  - each ray breathes slowly on its own (3 to 7 s), with a slow shimmer
+    running along the wall, in the act's lamp color;
+  - additive, seeing the fog at half its distance, so a far wall reads as a
+    soft band.
+- **Never a slab**:
+  - the rays vanish within 1.1 m of your eyes and fade in by 3.6 m;
+  - their brightness is capped;
+  - far off a ray is never thinner than 1.25 pixels, but its light spreads
+    over that width and never brightens;
+  - there is no swelling at any distance.
+- Small flush **brass studs** stand along the seams (3.5 cm out of the
+  sand, every 3 m), each with a soft glow where the light rises.
+- No posts, no wire, no insulators, no arch, no doors. `fenceParts.js` and
+  `fenceLook.js` are deleted.
+
+**Shared seams**:
+- One Crystal's inner arc is Loops' outer arc. It is **one piece with two
+  owners**: drawn once, lit while either wall is shut, and its studs stand
+  until both are open.
+- Doors' and Light Jars' corners touch at one point. Every keep out
+  reaches 0.35 m past its seam, so neighbouring keep outs overlap: there
+  is no gap anywhere.
+- In all: 25 seam pieces, 1,606 m of wall, 3,823 rays and 536 studs.
+- Ring 1 still has no wall along the disc's edge.
+- Under the beams: every ray within 1.6 m (in plan) of a held loop or
+  branch leg stays 0.3 m under it. The beam traces are unchanged (31
+  branch legs, the held loop home and locked).
+
+**The cost**, measured with a new tool, `node tools/wall-cost.mjs`:
+- It renders at 1280 × 800 with every sector open and every gate shut.
+- It counts pixels with a small CPU rasterizer that follows the wall
+  shader's own vertex rules.
+
+| | draws | vertices | pixels covered | fragments | what each fragment runs |
+| --- | --- | --- | --- | --- | --- |
+| beside a shut wall, Run 21 | 3 | 92,914 | 49,288 | 105,373 | the machine family's full look (textures, normals, lights) |
+| beside a shut wall, Run 22 | 2 | 29,228 | 40,036 | 40,950 | a tiny additive shader, no textures (the studs: 528 fragments of the full look) |
+| at a gate machine, Run 21 | 3 | 79,042 | 49,262 | 112,137 | the full look |
+| at a gate machine, Run 22 | 2 | 29,228 | 40,309 | 43,308 | the tiny shader (3,082 of them the studs') |
+
+- That is a third of the vertices and under 40% of the fragments, and
+  nearly all of those fragments are far cheaper.
+- The pixels covered are only a little lower. A curtain covers more of
+  the view than thin strands do, so thin rays with dark between were the
+  way to keep it down.
+- All 7 walls together are 1 light draw (17,436 vertices) and 1 studs draw
+  (11,792 vertices). Run 21's 7 fences were 195,100 vertices.
+
+**The gate machine and its jester** stand outside the wall where the branch
+comes in. The gate spot is Run 21's arch spot, now a 2.2 m stretch of seam
+clear of every beam.
+
+**Opened**:
+- The light drains down into the sand in a ripple running both ways from
+  the gate machine along the whole wall (4 s, a brief swell riding the
+  front).
+- The studs then sink, and only the glowing seam on the sand is left.
+- It is gone for good, with no keep out: you walk in anywhere (tested). An
+  already open gate loads with no wall.
+- The maps no longer draw an open wall.
+
+**The keep out**: as in Run 21, but on the seam.
+- Tested: walking, jogging and flying straight and at a slant at every 3 m
+  of every wall and at every corner, and diagonally through both meeting
+  points (over 300 tries), never ends inside.
+- Run 21's rabbit and big jester checks pass on the new walls too.
+
+**The reachability test**: **all 47 steps are reachable on foot from the
+start, at every gate state the walkthrough passes through.**
+- It is a grid path search at 0.5 m round every shut wall, the column,
+  every machine and installation, and the wall.
+- It also passes in the worst case (every sector open, every gate shut):
+  every gate machine is still reachable.
+
+### Part C: the dwarf parade, the spider, 3 lives
+
+**The dwarf parade** (`world/dwarves.js`, `Fences.jsx`):
+- Once a gate is open, its seated jester is usable: the dot on him within
+  4.5 m, then E or a click.
+- He hops up, waves and **follows you**, each in his own place:
+  - 2.4 m behind you, each next pair a row 1.1 m farther back and a little
+    wider;
+  - out of every keep out;
+  - he steps out of the center dot's line, so he is never under the dot;
+  - he sits on the sand when you stop;
+  - after a jump or a flight he pops back in at his place behind you, out
+    of view;
+  - he is hidden in a close view, the final shot and while you fly.
+- Collected jesters are saved (`crew`). The ones not yet collected keep
+  their idle and sitting poses.
+- "Reset progress" sends them home. "Next step" gate steps collect theirs
+  (still 47 steps).
+
+**The spider robot** (`world/spider.js`, `spiderParts.js`, `Spider.jsx`):
+- **Its look**:
+  - Dark gunmetal plates: a new part, `PART.gunmetal`, with panel lines in
+    the plate's own space and worn bright edges.
+  - A flat eight-sided hull, a spine of three plates and a rear pod with
+    vents.
+  - 8 legs, each with a hip drum, an armored upper leg with a hydraulic
+    piston, a knee drum and a tapering lower leg.
+  - A head of six camera lenses (another new part, `PART.lens`, with a
+    cold blue glint from a new uniform, `uEye`).
+  - A small red laser emitter on top. No brass.
+- **Its size**: 1.18 m tall, 2.35 m across, 7,512 vertices, one
+  SkinnedMesh on 27 bones. It is drawn under the sand at the warm up, and a
+  test proves its program and bone texture are made then, with nothing
+  compiled or uploaded later.
+- **Its laser**: one small additive draw from the emitter to the sand
+  6.5 m ahead, scanning ±0.32 rad, with a flickering dot.
+  - It is 1.2 cm wide; the puzzle beams' core is 4 cm.
+  - It is never in the beam engine and lights nothing.
+- **Its gait**: the legs go in two alternating sets of four (left 1, right
+  2, left 3, right 4, and the others).
+  - Tested: the two sets are never in the air together, and no standing
+    foot ever slides.
+  - The phase advances with the distance it covers and its turning.
+  - Standing still, a foot far from its rest steps back.
+  - Each leg reaches its foot by two-bone IK, knee up.
+  - The body bobs, and there is a soft servo whir at each step near you.
+- **Its behavior**:
+  - It roams the disc and hunts you when it sees you (within its sight,
+    with a clear line past the machines).
+  - It keeps to every keep out and never enters the Gate's area (42.5 m:
+    it waits at its edge).
+  - It loses you beyond 1.35 times its sight, or after 4 s out of sight.
+  - It starts 150 m north of the Gate, so it begins about 350 m from you.
+  - It freezes in place, laser and all, in any close view, the map, the
+    Codex or a hint card. It is hidden in the final shot.
+  - Over a 15-minute walk, tested: never inside a machine, installation,
+    shut wall or the Gate's area; it hunted you and caught you.
+
+| little jesters collected | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| hunting speed (m/s) | 4.1 | 3.75 | 3.4 | 3.05 | 2.7 | 2.35 | 2.0 | powered down |
+| sight (m) | 62 | 54 | 46 | 39 | 32 | 26 | 20 | none |
+
+- With none it is faster than your walk (3.2 m/s) and slower than the jog
+  (4.8). Run (9) outruns it easily. Roaming, it goes at 55% of that.
+- **With all 7** its lenses go dark, its legs fold and it sinks into the
+  sand (4.5 s). It is gone for good: the 7th collection saves
+  `spider.gone`.
+
+**The 3 lives** (`codex/Lives.jsx`):
+- Three small brass bulbs sit beside the corner map, lit warm, with no
+  words.
+- When the spider catches you (within 1.2 m):
+  - a short red flash at the screen's edge and a zap;
+  - one bulb goes dark;
+  - the spider comes back 130 to 175 m away, out of your view (tested: at
+    least 120 m, behind you), and leaves you alone for 5 s.
+- When all 3 are lost: the screen dims for 1.8 s, then you are set back at
+  the start with your progress kept, the bulbs refilled and the spider far
+  away.
+- Lives are saved.
+
+**The other Part C pieces**:
+- **The rabbit's new hint**: "The little jester looks lonely. Click him!"
+  It shows within 30 m of an uncollected jester by his open gate, once a
+  visit. It is listed in TEST_GUIDE.md 7b.
+- **The dev panel**: a new "spider off / spider on" switch (on by default
+  everywhere).
+- **?perf**: a new line, "spider: (state) · (speed) m/s · (distance) m from
+  you · sees (sight) m · caught you N×".
+- **Save version 13**: collected jesters, lives, and the spider gone or
+  not. Version 12, 11 and 10 saves carry over with no jester collected and
+  3 lives (tested).
+
+**Two frame garbage fixes the heap check found** (both noted in CLAUDE.md):
+- **The spider's speed field** allocated a new heap number on every write,
+  and nothing else on it did; I could not find out why. The speed now
+  lives in a typed array slot (`s.v`). The new frame code went from 306 kB
+  to **6.6 kB per 10,000 frames**.
+- **The sand's height for the new walker shapes** now goes through a
+  scratch object of the player's foot's own shape, so `sandInto` never
+  turns megamorphic.
+
+### Tests
+
+- **`npm test`: 230 pass, 0 fail** (214 at the end of Run 21).
+- **`test/run22.test.js`**, 16 tests:
+  - the loading overlay (no DOM);
+  - the loads together;
+  - the start;
+  - the walls on the seams, their draws, the drain;
+  - the keep out with no gaps;
+  - the reachability search;
+  - the heap check (6.6 kB);
+  - the parade;
+  - the spider's shape and gait, its strength table and powering down, its
+    long walk, freeze, catch and the lives;
+  - the rabbit's hint, the dev switch and ?perf;
+  - the 47-step walkthrough to won (all 7 collected, the spider gone, the
+    held loop home and locked after every step) and version 12 saves;
+  - the warm up covering the spider, its laser, the walls and the studs.
+- **The heap check runs before the file's spider and parade tests.** After
+  those tests' rare states V8 re-optimized late (19.7 MB in the same
+  window). Run in the game's own order (the spider's warm up first, then
+  real frames), it reads 6.6 kB.
+- **The shader check** compiles the two new programs (the walls' light and
+  the spider's laser) and the changed machine family.
+- **Old tests changed, only where this run's changes must be counted:**
+  - `run21`:
+    - the posts and strands geometry test is cut to the 7 gates and the
+      whole outline on the seams;
+    - the arch's posts check is now the gate spot's stretch;
+    - the zones are on the seams;
+    - its heap check uses the walls' look;
+    - the loaded saves are version 13.
+  - `run16`: save version 13.
+  - `progress.test.js`: "an older version starts fresh" now uses version 9
+    (10 to 12 carry over).
+- **`npm run build`: clean, no warnings.** The one chunk passed Vite's
+  2,000 kB warning limit, so its `chunkSizeWarningLimit` is now 2,200 (a
+  comment in vite.config.js says why).
+
+### Sizes (the one JS chunk)
+
+| Build | JS | gzip |
+| --- | --- | --- |
+| before (Run 21 end) | 1,989.56 kB | 598.90 kB |
+| after Part A | 1,990.70 kB | 599.44 kB |
+| after Part B | 1,993.49 kB | 600.51 kB |
+| after (Run 22 end) | 2,021.95 kB | 610.91 kB |
+
+CSS went from 15.92 kB to 17.00 kB. index.html also carries the loader's
+markup and style (about 5 kB). No new assets.
+
+### Commits
+
+Three local commits with the existing identity (nothing set): Part A
+`eeddfa5`, Part B `0907361`, and the end (Part C, the docs and this
+summary). **Never pushed.**
+
+### Weak or unseen
+
+- **Nothing was seen.** These are all guesses that need your eyes:
+  - the walls' brightness, the rays' spacing and the fade near you (a wall
+    beside you has a small gap of rays around you, by design);
+  - the studs;
+  - the drain's ripple;
+  - the spider's look, its gait on hills and the laser;
+  - the bulbs and the red flash.
+- **The spider**:
+  - Its IK ignores the body's small tilt.
+  - It keeps 1.1 m off machines while its feet reach 1.2 m, so a foot may
+    touch a machine's edge.
+  - Its pathing is simple steering with a detour after 2.2 s held up. It
+    can lose time behind long walls of light.
+- **The parade** keeps up at up to 10 m/s and simply slides to its places.
+  After a flight it pops in.
+- **Not shrunk**: `env.hdr` (1.7 MB) and the studs' 11.8k vertices.
+- **The wall light is one draw for all walls.** Its vertex shader runs on
+  all 17k vertices whenever any wall stands, near or far. Cheap, but not
+  culled per wall.
+
+### Housekeeping
+
+- **No push, no remote** (`.git/config` has no `[remote]` section).
+- **No keychain or password prompts.**
+- **Nothing outside this folder changed.** Scratch scripts are in
+  `.cache/r22/`, which git ignores.
+- **Nothing I started is still running.**
+
+---
+
 ## Run 21: speed, the wedge gates, the installations rebuilt
 
 **Model:** Claude Opus 5.5 (`claude-opus-5-5`).

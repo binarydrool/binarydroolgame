@@ -44,6 +44,7 @@ import Furniture from './Furniture.jsx'
 import Props, { propsWarmUp } from './Props.jsx'
 import Installs, { installsWarmUp } from './Installs.jsx'
 import Critters from './Critters.jsx'
+import Spider from './Spider.jsx'
 import { elementEmitters, propPlan } from './props.js'
 import { crystalPlan } from './crystals.js'
 import { FURNITURE } from './furniture.js'
@@ -163,6 +164,7 @@ function Scene({ quality, sectors, progress, veiled, compiled, onCompiled, onRea
       <Props quality={quality} water={water} clusters={plan.clusters} />
       <Installs quality={quality} water={water} />
       <Critters water={water} />
+      <Spider progress={progress} water={water} />
       <SwitchboardScene sector={byId(SPINE_IDS.switchboard)} sectors={sectors} progress={progress} veiled={veiled} water={water} />
       <PulleyScene sector={byId(SPINE_IDS.A)} progress={progress} veiled={veiled} water={water} />
       <TurntableScene sector={byId(SPINE_IDS.B)} which="B" progress={progress} veiled={veiled} water={water} />

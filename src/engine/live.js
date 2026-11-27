@@ -31,6 +31,20 @@ export const live = {
   // it began) }
   reading: null,
   shot: false, // (Run 15) the final shot is flying the camera
+  // (Run 22) the spider, for ?perf (world/Spider.jsx writes it): its state, speed (m/s), how far from you (m), its sight (m), how often it caught you
+  spider: { state: 'roaming', speed: 0, dist: 0, sight: 0, catches: 0 },
+  spiderOn: true, // (Run 22) the dev panel's "spider on/off" (on by default everywhere)
+  spiderAway: false, // (Run 22) the dev panel's reset: the spider far from the start (Spider.jsx clears it)
+}
+
+// (Run 22) a life's events for the screen (world/Spider.jsx says; codex/Lives.jsx shows): 'hit' (a short red flash), 'dim' (all lost: the screen dims), 'back' (refilled at the start)
+const lifeSubs = new Set()
+export function lifeEvent(kind) {
+  for (const f of lifeSubs) f(kind)
+}
+export function onLifeEvent(f) {
+  lifeSubs.add(f)
+  return () => lifeSubs.delete(f)
 }
 
 // Starts or ends a close view (null ends it); App.jsx listens to show the right hint.

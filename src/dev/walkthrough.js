@@ -10,7 +10,7 @@ import { cradleLayout, jarSpot, processorLayout } from '../levels/gateLayout.js'
 import { runStoneLayout, wingStoneLayout } from '../levels/powerLayout.js'
 import { AFTER_PUZZLES, AIMED, CODEX_IDS } from '../levels/act1.js'
 import { solveLevel } from '../levels/act2.js'
-import { addCodex, fillCradle, finishLayer, fireLaser, lockLoop, makeSolid, openFence, setAct1, setGate, solveProcessor, unlockFly, unlockRun, winGate } from '../progress/progress.js'
+import { addCodex, collectDwarf, fillCradle, finishLayer, fireLaser, lockLoop, makeSolid, openFence, setAct1, setGate, solveProcessor, unlockFly, unlockRun, winGate } from '../progress/progress.js'
 import { FENCED, fenceAt, fenceBlockers, fenceOpen } from '../levels/gates/fences.js'
 
 // THE WALKTHROUGH (Run 17, ?dev's "next step" button), in plain JavaScript
@@ -85,8 +85,8 @@ export const STEPS = [
   // A's weights 6 and dial 5, B 9, C 14; the loop locked at once with its gem (skipToAct2's last part)
   { name: 'Aim the laser and hold the loop', machine: SWITCHBOARD, done: (p) => p.act1.loop, solve: (p) => addCodex(lockLoop(setAct1(p, AIMED)), CODEX_IDS.loop), view: 'snap' },
   ...MIRRORS.flatMap((k) => [
-    // (Run 20) a fenced sector's gate first: its machine beside the arch, solved through the progress (its fence opens, its codex line)
-    ...(FENCED.includes(k) ? [{ name: gateName(k), fence: k, machine: once(() => fenceAt(k).machine), done: (p) => fenceOpen(p, k), solve: (p) => openFence(p, k) }] : []),
+    // (Run 20) a fenced sector's gate first: its machine where the branch comes in, solved through the progress (its wall drains away, its codex line); (Run 22) its little jester collected too (he follows you: the 7th powers the spider down)
+    ...(FENCED.includes(k) ? [{ name: gateName(k), fence: k, machine: once(() => fenceAt(k).machine), done: (p) => fenceOpen(p, k), solve: (p) => collectDwarf(openFence(p, k), k) }] : []),
     { name: BRANCH_NAMES[k], key: k, machine: stopOf(k), done: (p) => solved(p, BRANCH_IDS[k]), solve: (p) => solveLevel(p, k) },
   ]),
   { name: 'The gem cradle', machine: once(cradleLayout), done: (p) => p.gate.cradle >= 7, solve: fillCradle },

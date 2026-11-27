@@ -19,6 +19,7 @@ import DevPanel from './DevPanel.jsx'
 import Codex from './codex/Codex.jsx'
 import HintCard from './codex/HintCard.jsx'
 import CheatSheet from './codex/CheatSheet.jsx'
+import Lives from './codex/Lives.jsx'
 import { flightTo } from './engine/fly.js'
 import { freeSpot } from './sectors/jump.js'
 import { allObstacles } from './sectors/obstacles.js'
@@ -288,6 +289,7 @@ export default function App() {
       )}
       {inWorld && locked && !shot && <div className="crosshair" aria-hidden="true" style={RING_STYLE} />}
       {inWorld && <LegendMap sectors={sectors} hidden={mapOpen || codexOpen || shot} onOpen={openMap} />}
+      {inWorld && <Lives lives={progress.lives ?? config.lives.count} hidden={mapOpen || codexOpen || shot || progress.spider?.gone} />}
       {inWorld && mapOpen && <FullMap sectors={sectors} gems={progress.gems} onClose={() => setMapOpen(false)} onLook={closeMapAndLook} onPick={DEV || progress.power?.fly ? pickOnFullMap : null} canFly={!!progress.power?.fly} dev={DEV} onCodex={openCodex} />}
       {inWorld && codexOpen && !sheetOpen && <Codex progress={progress} onClose={() => setCodexOpen(false)} onLook={closeCodexAndLook} onSheet={() => setSheetOpen(true)} />}
       {inWorld && codexOpen && sheetOpen && <CheatSheet progress={progress} onClose={() => setSheetOpen(false)} />}

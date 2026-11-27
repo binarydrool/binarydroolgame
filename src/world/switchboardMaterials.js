@@ -323,6 +323,7 @@ uniform float uWorldTime; // (Run 18) seconds (wrapped by whole 300 s loops): th
 uniform vec3 uVelvetA;    // (Run 20) the motley's two velvets (the big jester's red and black; each little jester's own)
 uniform vec3 uVelvetB;
 uniform vec3 uCopper;     // (Run 20) copper's tint
+uniform vec3 uEye;        // (Run 22) the spider's lenses' cold glint (0: dark, powered down)
 uniform vec3 uHot;        // (Run 20) a shorted wire's hot glow
 uniform mat4 modelMatrix;
 ${INSTALL_TINTS}
@@ -414,6 +415,7 @@ void main() {
   else if (part == 18.0) { layer = 6.0; scale = uScale1.z; tint = uRock; metalSet = 0.0; }
   else if (part == 23.0) { layer = 6.0; scale = uScale1.z; tint = uRock * 0.3; metalSet = 0.0; } // (Run 18) charred rock
   else if (part == 30.0 || part == 31.0) { layer = 0.0; scale = uScale0.x * 1.7; tint = uCopper; roughK = 0.9; } // (Run 20) copper (31: a live wire)
+  else if (part == 34.0) { layer = 2.0; scale = uScale0.z * 1.6; tint = ${vec3s(config.spider.look.gunmetal, 1)}; roughK = ${config.spider.look.gunmetalRough.toFixed(2)}; metalSet = 0.9; } // (Run 22) the spider's gunmetal plates
 
   vec3 albedo = vec3(0.02);
   float metal = 0.0;
@@ -591,6 +593,25 @@ void main() {
     float near = 1.0 - smoothstep(0.0, ${config.fences.crackle.reach.toFixed(2)}, distance(cameraPosition, vWorld));
     float cr = step(0.93, fract(sin(floor(uWorldTime * 11.0) * 12.9898 + floor(vWorld.x * 1.3 + vWorld.z * 1.7) * 78.233) * 43758.5453)) * near;
     glow = uLit * vGlow * (sh + cr * 1.6) + uLit * vGlow * pow(1.0 - facing, 2.0) * 0.3;
+  } else if (part == 34.0) {
+    // (Run 22) the spider's armored plates: fine panel lines (in the plate's own space: they ride with its bone) and worn bright edges
+    vec3 pl = abs(fract(vLocal * ${(1 / config.spider.look.panel).toFixed(3)}) - 0.5);
+    vec3 fw = fwidth(vLocal * ${(1 / config.spider.look.panel).toFixed(3)});
+    vec3 an = abs(vLocalN);
+    float lx = an.x > 0.6 ? 1.0 : 1.0 - smoothstep(0.5 - fw.x * 1.5 - 0.012, 0.5 - 0.012, pl.x);
+    float lz = an.z > 0.6 ? 1.0 : 1.0 - smoothstep(0.5 - fw.z * 1.5 - 0.012, 0.5 - 0.012, pl.z);
+    float line = 1.0 - min(lx, lz);
+    albedo *= 1.0 - 0.75 * line;
+    float wear = smoothstep(0.25, 0.9, length(fwidth(N)) * 6.0);
+    albedo = mix(albedo, ${vec3s(config.spider.look.steel, 1)}, wear * 0.55);
+    rough = mix(rough, 0.28, wear);
+  } else if (part == 35.0) {
+    // (Run 22) a camera lens: black coated glass with a cold blue glint in it (uEye: dark once powered down)
+    glass = true;
+    albedo = vec3(0.004, 0.005, 0.008);
+    metal = 0.0;
+    rough = 0.05;
+    glow = uEye * (0.25 + 0.75 * pow(facing, 6.0)) + uEye * pow(1.0 - facing, 3.0) * 0.3;
   } else if (part == 33.0) {
     // (Run 20) a light installation's glass: glowing in its installation's
     // tint (vLever − 100: installs.tints), flickering or breathing by its seed (vGlow)
@@ -833,6 +854,7 @@ export function panelMaterial(water, lever = false) {
       uInlayCol: { value: new Color(config.jester.inlay.red) },
       uVelvetA: { value: new Color(0.32, 0.035, 0.045) }, // (Run 20) the motley (the big jester's red and black)
       uVelvetB: { value: new Color(0.03, 0.026, 0.03) },
+      uEye: { value: new Color(0, 0, 0) }, // (Run 22) the spider's lenses
       uCopper: { value: new Color(config.circuit.copper) },
       uHot: { value: new Color(config.circuit.current.hot).multiplyScalar(3) },
       ...(lever ? { uAngle: { value: new Float32Array(8) } } : {}),

@@ -414,7 +414,7 @@ test('the walkthrough: 47 steps (7 gates, each just before its lesson); from a f
   v11.fences.V = { open: true, set: 3 }
   v11.codex.push('gate-divider')
   const back = parseSave(JSON.stringify(v11))
-  assert.ok(back && back.v === 12, 'a version 11 save loads')
+  assert.ok(back && back.v === 13, 'a version 11 save loads') // (Run 22: into version 13)
   assert.equal(back.fences.V, undefined, "The Vault's gate dropped")
   assert.ok(!back.codex.includes('gate-divider'), "...and its Codex line")
   assert.ok(back.fences.H.open && back.fences.W.open && back.fences.A.open && !back.fences.G.open, 'the rest kept')
@@ -428,7 +428,7 @@ test('the walkthrough: 47 steps (7 gates, each just before its lesson); from a f
   v10.v = 10
   v10.codex = v10.codex.filter((c) => !c.startsWith('gate-'))
   const b10 = parseSave(JSON.stringify(v10))
-  assert.ok(b10 && b10.v === 12)
+  assert.ok(b10 && b10.v === 13) // (Run 22: into version 13)
   assert.ok(b10.fences.H.open && b10.fences.W.open && ['A', 'G', 'N', 'J', 'Lp'].every((k) => !b10.fences[k].open))
   assert.equal(nextStep(b10).name, "The Abacus' gate")
   assert.equal(parseSave(JSON.stringify({ ...v10, v: 9 })), null, 'older ones start fresh')

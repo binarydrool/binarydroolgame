@@ -3,6 +3,8 @@ import { GATE_ID, sectorIdAt } from '../sectors/geometry.js'
 import { SPINE_IDS } from '../beam/spine.js'
 import { BRANCH_IDS } from '../beam/branch.js'
 import { FENCE_SECTORS } from '../levels/gates/index.js'
+import { FENCED, fenceAt } from '../levels/gates/fences.js'
+import config from '../game.config.js'
 
 // THE RABBIT'S HINTS (Run 19), in plain JavaScript. Click the white rabbit
 // (world/Critters.jsx) and its little card shows one of these. They are
@@ -81,6 +83,8 @@ export const GATE_HINTS = {
 }
 // every step's hint, in the walkthrough's order (47: its first 40 and the 7 gates)
 export const HINTS = STEPS.map((s) => (s.fence ? GATE_HINTS[s.fence] : BASE[s.base - 1]))
+// (Run 22) a gate just opened, its little jester not collected yet: the rabbit's one new hint (near him)
+export const DWARF_HINT = 'The little jester looks lonely. Click him!'
 // all done: one last card
 export const ALL_DONE = 'You did everything! Wander, fly and enjoy the light.'
 // the card's titles (Caveat): a nudge, a stronger hint, a way to go
@@ -120,6 +124,14 @@ function openNow(s, p, next) {
 // counts this visit's clicks a step (a Map: never saved). Returns
 // { n (the step, 0: all done), level ('nudge' | 'strong' | 'go' | 'done'), title, text }.
 export function hintFor(p, x, z, seen) {
+  // (Run 22) near a little jester sitting by his open gate, not collected yet: once a visit, he is the hint
+  for (const k of FENCED) {
+    if (!p.fences?.[k]?.open || p.crew?.[k]) continue
+    const seat = fenceAt(k).seat
+    if (Math.hypot(seat.x - x, seat.z - z) > config.dwarves.hintNear || seen.get(`dwarf ${k}`)) continue
+    seen.set(`dwarf ${k}`, 1)
+    return { n: 0, level: 'dwarf', title: TITLES.nudge, text: DWARF_HINT }
+  }
   const here = sectorIdAt(x, z)
   const next = nextStep(p)
   const step = STEPS.find((s) => !s.done(p) && openNow(s, p, next) && placesOf(s).includes(here))
