@@ -376,8 +376,21 @@ const config = {
 
   // ── USING THINGS: the center dot and what you look at ─────────────────
   interact: {
-    reach: 3.2, // how far you can use things (meters, from your eyes)
+    reach: 4.5, // how far you can use things (meters, from your eyes; Run 20: was 3.2)
     key: 'e', // the use key (a click also works while looking around)
+    // (Run 20) THE HOVER RING round the center dot while it is on something usable (an HTML overlay, no 3D cost):
+    // its size tells how far: farSize at the reach, growing smoothly as you come closer, capped at nearK × that at
+    // nearDistance and nearer; it breathes (a soft glow) and a slow shimmer runs round its rim
+    ring: {
+      farSize: 11, // its width at the far end of the reach (CSS pixels)
+      nearK: 3, // ...this many times wider at nearDistance (and never wider)
+      nearDistance: 1, // meters from your eyes
+      ease: 1.6, // how it grows between them (1 = evenly by distance; more = faster near you)
+      step: 0.5, // its width is set in steps this fine (CSS pixels: a few fixed sizes, no new strings while it plays)
+      breathSeconds: 2.4, // one slow breath of its glow
+      shimmerSeconds: 3.6, // the shimmer runs once round its rim in this long
+      grow: 0.14, // its size eases to each new width this fast (seconds)
+    },
     hoverGlow: 0.35, // how much a thing you can use glows when you look at it (0 to 1)
     hoverColor: '#ffc861', // ...in this warm color
     hz: 20, // how often what you look at is checked (times a second)

@@ -121,6 +121,74 @@ body,
   box-shadow: 0 0 8px rgba(255, 200, 97, 0.6);
   transform: scale(1.5);
 }
+/* (Run 20) the hover ring: a soft glowing ring round the dot while it is on
+   something usable, its width (--ring, set by Interact.jsx) telling how far;
+   it breathes, and a slow shimmer runs round its rim. Its timings come from
+   config.interact.ring (App.jsx sets --breath, --shimmer and --grow). */
+.crosshair::before,
+.crosshair::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--ring, 11px);
+  height: var(--ring, 11px);
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0.4);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    width var(--grow, 0.14s) ease-out,
+    height var(--grow, 0.14s) ease-out,
+    opacity 0.25s ease,
+    transform 0.25s ease;
+}
+.crosshair::before {
+  border: 1px solid rgba(255, 222, 160, 0.55);
+  box-shadow:
+    0 0 6px rgba(255, 200, 110, 0.35),
+    inset 0 0 5px rgba(255, 200, 110, 0.25);
+}
+.crosshair::after {
+  /* the shimmer: a bright arc running round the rim */
+  background: conic-gradient(from 0deg, rgba(255, 240, 200, 0) 0deg, rgba(255, 240, 200, 0.85) 26deg, rgba(255, 240, 200, 0) 64deg, rgba(255, 240, 200, 0) 360deg);
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px), #000 100%, transparent 100%);
+  mask: radial-gradient(closest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px), #000 100%, transparent 100%);
+}
+/* the dot sits in the ring's middle: undo the dot's own scale for the ring (1 / 1.5) */
+.crosshair.is-hot::before {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(0.667);
+  animation: ring-breath var(--breath, 2.4s) ease-in-out infinite;
+}
+.crosshair.is-hot::after {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(0.667);
+  animation: ring-shimmer var(--shimmer, 3.6s) linear infinite;
+}
+@keyframes ring-breath {
+  0%,
+  100% {
+    box-shadow:
+      0 0 4px rgba(255, 200, 110, 0.25),
+      inset 0 0 3px rgba(255, 200, 110, 0.18);
+    border-color: rgba(255, 222, 160, 0.42);
+  }
+  50% {
+    box-shadow:
+      0 0 9px rgba(255, 200, 110, 0.55),
+      inset 0 0 6px rgba(255, 200, 110, 0.35);
+    border-color: rgba(255, 230, 175, 0.72);
+  }
+}
+@keyframes ring-shimmer {
+  from {
+    transform: translate(-50%, -50%) scale(0.667) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) scale(0.667) rotate(360deg);
+  }
+}
 .frame.is-asleep {
   display: none;
 }

@@ -39,7 +39,7 @@ are walking meters; at a walk (3.2 m/s) 150 m takes about 45 s, at a jog
 | W A S D or the arrows | walk (a step also backs out of a close view) |
 | Shift | a light jog; with **Run** (the Run Stone) it runs |
 | Space | with **Fly** (the Wing Stone): jump; hold to rise (to 14 m) and glide; let go to settle back down |
-| E or a click | use what the center dot is on (within 3.2 m): a machine's close view, the cradle, the jar |
+| E or a click | use what the center dot is on (within 4.5 m; Run 20: a soft ring round the dot shows it, bigger the nearer you are): a machine's close view, the cradle, the jar |
 | Click (in a close view) | work the part under the mouse; the note at the bottom says what |
 | Right click (or Shift click) | in a program machine's, the processor's or the Workbench's close view: turn a wheel (or the Workbench's crystal) back a face |
 | Esc, E or a step | back out of a close view |

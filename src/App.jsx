@@ -43,6 +43,9 @@ import { sectorIdAt } from './sectors/geometry.js'
 const PREVIEW = DEV && typeof location !== 'undefined' ? statesMode(location.search) : 'normal' // ?states previews: dev only
 const BASE_SECTORS = makeSectors()
 const JUMP_OBSTACLES = allObstacles() // (Run 17: one list, shared with the dev panel's "next step" button)
+// (Run 20) the hover ring's timings (styles.css reads them)
+const RING = config.interact.ring
+const RING_STYLE = { '--breath': `${RING.breathSeconds}s`, '--shimmer': `${RING.shimmerSeconds}s`, '--grow': `${RING.grow}s`, '--ring': `${RING.farSize}px` }
 
 function useTooSmall() {
   const test = () => window.innerWidth < config.performance.minWidth || window.innerHeight < config.performance.minHeight
@@ -274,7 +277,7 @@ export default function App() {
           )}
         </div>
       )}
-      {inWorld && locked && !shot && <div className="crosshair" aria-hidden="true" />}
+      {inWorld && locked && !shot && <div className="crosshair" aria-hidden="true" style={RING_STYLE} />}
       {inWorld && <LegendMap sectors={sectors} hidden={mapOpen || codexOpen || shot} onOpen={openMap} />}
       {inWorld && mapOpen && <FullMap sectors={sectors} gems={progress.gems} onClose={() => setMapOpen(false)} onLook={closeMapAndLook} onPick={DEV || progress.power?.fly ? pickOnFullMap : null} canFly={!!progress.power?.fly} dev={DEV} onCodex={openCodex} />}
       {inWorld && codexOpen && !sheetOpen && <Codex progress={progress} onClose={() => setCodexOpen(false)} onLook={closeCodexAndLook} onSheet={() => setSheetOpen(true)} />}

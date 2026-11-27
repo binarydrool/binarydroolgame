@@ -472,7 +472,13 @@ the game's own WebGL renderer string.
   so far ones cost nothing.
 - **Using things**: a tiny soft dot marks the center of the view. Things you
   can use glow softly when the dot is on them and they are within reach of
-  your eyes (3.2 m), and the dot brightens. E or a click uses them. Every
+  your eyes (Run 20: **4.5 m**, was 3.2 m; the rabbit 6 m), and the dot
+  brightens; (Run 20) **a soft glowing ring forms round the dot**, gently
+  breathing with a slow shimmer round its rim, its size telling the
+  distance: small at 4.5 m, growing smoothly as you come closer, capped at
+  3 times that at 1 m (`interact.ring`; an HTML overlay, no 3D cost, set
+  with the use check; the nearest hit along the dot's line wins, and a
+  thing in front hides what stands behind it). E or a click uses them. Every
   puzzle machine (the Switchboard, the Pulley, the two turntables, and
   Runs 10 to 14's twenty eight) has a **close view**: E or a click glides the camera in, frees the mouse (a
   visible cursor) and you click its parts (a note at the bottom says
@@ -1983,7 +1989,7 @@ kits: `src/world/act5Parts.js`, `act5Kits.js`; tests:
 | Shift | A light jog (with the Run power up: run, Run 16) |
 | Space | (Run 16) with the Fly power up: jump; held, rise to 14 m and glide; let go to settle back |
 | C | (Run 16) open or close the Codex (Esc closes it too; the arrow keys turn its pages) |
-| E or click | Use what's under the center dot (within 3.2 m of your eyes); in a machine's close view a click works the part under the mouse (a lever, a weight), E backs out |
+| E or click | Use what's under the center dot (within 4.5 m of your eyes, Run 20; a ring round the dot shows how near); in a machine's close view a click works the part under the mouse (a lever, a weight), E backs out |
 | Right click (or Shift click) | (Run 15) in a program machine's or the processor's close view (Run 16: and the Workbench's): turns a wheel (or its crystal) back a face (a close view never shows the browser's menu) |
 | M | Open or close the full map (Run 17: a click on the corner map opens it too; the wheel zooms to 8×, a drag pans; with the Fly power up: click an unlocked sector to fly there; locally a click jumps to that exact spot; its button opens the Codex) |
 | F | Show or hide the frame rate meter (on by default when run locally) |
