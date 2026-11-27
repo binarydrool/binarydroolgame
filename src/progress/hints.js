@@ -63,8 +63,8 @@ const BASE = [
   // 35 to 38: the Gate
   { look: 'a stone pedestal with a ring of sockets beside the Pulley', nudge: 'Your gems belong in the cradle by the Pulley. Each gem lifts a mirror higher.', strong: 'Click the cradle for each gem you carry. When it is full, the crown mirror tips over the top.' },
   { look: "a brass console with a wall of letters at the Gate's foot", nudge: 'The processor flashes letters up the column. Make it spell the word the bands spell.', strong: "Load a letter's address, flash it, add your way to the next letter, and loop until done." },
-  { look: 'the black cube high above the Gate', nudge: 'Look way up at the black cube on the dome. Something wonderful is coming.', strong: 'Wait for the cube to open, then find the glowing jar on the sand near where you landed.' },
-  { look: 'the glowing jar on the sand near the landing spot', nudge: 'There is a jar on the sand! Click it and read what is inside.', strong: 'Read the note, then step back out of it, and enjoy the view.' },
+  { look: 'the black cube high above the Gate', nudge: 'Look way up at the black cube on the dome. Something wonderful is coming.', strong: 'Wait for the cube to open, then find the glowing jar just south of the Gate column.' },
+  { look: 'the glowing jar on the sand just south of the Gate column', nudge: 'There is a jar on the sand! Click it and read what is inside.', strong: 'Read the note, then step back out of it, and enjoy the view.' },
   // 39 and 40: the power ups
   { look: 'a carved slab with a round brass plate in front of it', nudge: "The slab's brass strip spells a word in punched holes. Do what it says!", strong: 'Stand on the round plate and keep turning the same way, quickly, without stopping.' },
   { look: 'a carved slab with a little sum and a row of small stones', nudge: "Solve the slab's little sum to find the mystery number.", strong: 'Take the added part away from the result, then light the small stones to spell it.' },

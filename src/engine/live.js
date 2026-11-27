@@ -1,10 +1,12 @@
+import { START } from '../sectors/start.js'
+
 // Live, per-frame game state shared outside React (no re-renders): where
 // you are and which way you face (written by Player.jsx, read by the maps
 // about 15 times a second), and whether the full map is open.
 export const live = {
-  x: 0, // meters (world x: east +)
-  z: 10, // meters (world z: south +)
-  yaw: 0, // radians (0 = facing north, + = turned left)
+  x: START.x, // meters (world x: east +) (Run 22: you start near the far south wall)
+  z: START.z, // meters (world z: south +)
+  yaw: START.yaw, // radians (0 = facing north, + = turned left)
   mapOpen: false,
   codexOpen: false, // (Run 16) the Codex (or its cheat sheet) is open: walking stops, the mouse is free
   sheetOpen: false, // (Run 16) ...its cheat sheet is open over it (Esc goes back to the Codex)
@@ -14,7 +16,7 @@ export const live = {
   lockMouse: null, // locks the mouse (set by Player.jsx; a click handler)
   near: null, // { full: [ids], cheap: [ids] }: the sectors near you (World → SectorLod, 4 times a second)
   started: false, // the black has begun to fade: you are in the world (App.jsx); walking and using things wait for it
-  landing: { x: 0, z: 10 }, // where you start (Player.jsx), for ?dev's jump to the Gate
+  landing: { x: START.x, z: START.z }, // where you start (Player.jsx: sectors/start.js)
   teleport: null, // ?dev: { x, z, yaw, pitch? (degrees) } — Player.jsx moves you there on its next frame
   openNote: null, // (Run 17) opens the jar's note's close view (world/Finale.jsx sets it; ?dev's "next step" button calls it)
   blockers: [], // upright posts you can't walk through: { x, z, r, h } (meters)

@@ -6,6 +6,7 @@ import { nearFenceLine } from '../levels/gates/fences.js'
 import { inGateKeep } from '../levels/gateLayout.js'
 import { jumpObstacles } from '../sectors/jump.js'
 import { crystalPlan, inLandingView } from './crystals.js'
+import { inStartView } from '../sectors/start.js'
 import { FURNITURE_BLOCKERS } from './furniture.js'
 import { groundAt, padCenter, padDist } from './ground.js'
 import { elementOf, keepOffLegs, propPlan } from './props.js'
@@ -68,7 +69,7 @@ export function installPlan() {
     if (rr > DISC.edge - 4) return false
     if (padDist(x, z) < config.world.sand.padRadius + 1.5 + size) return false
     if (legDistance(legs, x, z) < C.legClear + size) return false
-    if (inLandingView(x, z) || inGateKeep(x, z, size + 1)) return false
+    if (inLandingView(x, z) || inStartView(x, z) || inGateKeep(x, z, size + 1)) return false // (Run 22: the new start's view too)
     if (nearFenceLine(x, z, C.fenceClear + size)) return false // (Run 21: off every fence's line, inside or out)
     for (const o of obstacles) if (Math.hypot(x - o.x, z - o.z) < o.r + C.clear + size) return false
     for (const c of clusters) if (Math.hypot(x - c.x, z - c.z) < config.crystals.spread + C.clear + size) return false

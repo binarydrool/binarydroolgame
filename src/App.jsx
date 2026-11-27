@@ -23,6 +23,7 @@ import { flightTo } from './engine/fly.js'
 import { freeSpot } from './sectors/jump.js'
 import { allObstacles } from './sectors/obstacles.js'
 import { sectorIdAt } from './sectors/geometry.js'
+import { hideLoader } from './engine/loader.js'
 
 // The whole page, in two phases (Run 8: no painting, no glide):
 //  'loading' — the page is black. Under the black the 3D world loads,
@@ -97,6 +98,10 @@ export default function App() {
   const quality = useMemo(() => levelSettings(level), [level])
 
   useEffect(() => onStep(setStep), [])
+  // (Run 22) the loading animation (index.html, engine/loader.js) fades out with the black, then leaves the page
+  useEffect(() => {
+    if (phase === 'world' || !webgl) hideLoader(document, config.start.fadeSeconds)
+  }, [phase, webgl])
   // the world is built and warmed up: the black fades and you are in
   const onWorldReady = useCallback(() => {
     live.started = true

@@ -3,6 +3,7 @@ import { DISC } from '../sectors/geometry.js'
 import { freeSpot } from '../sectors/jump.js'
 import { middleOfSector } from '../beam/branch.js'
 import { GROUND_MAX } from '../world/ground.js'
+import { START } from '../sectors/start.js'
 import { closedFenceAt, fenceAt, fenceBlockers, fenceOfSector } from '../levels/gates/fences.js'
 
 // HOW YOU MOVE (Run 16), in plain JavaScript (no three.js, no React):
@@ -24,7 +25,7 @@ import { closedFenceAt, fenceAt, fenceBlockers, fenceOfSector } from '../levels/
 
 const TAU = Math.PI * 2
 
-export function createWalker(x = 0, z = config.player.startDistance) {
+export function createWalker(x = START.x, z = START.z) {
   const m = { x: 0.5, z: 0.5, vx: 0.5, vz: 0.5, yaw: 0.5, alt: 0.5, vy: 0.5, dt: 0.5, run: 0, fly: 0, hold: 0, jump: 0 }
   m.x = x
   m.z = z

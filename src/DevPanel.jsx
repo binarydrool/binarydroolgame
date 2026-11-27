@@ -14,9 +14,10 @@ import { doNextStep } from './dev/nextStep.js'
 import { branchMachine, branchOn, keyOfSector, skipToAct2, skipToAct4, skipToAct4End, skipToAct5, skipToGate, skipToRing2, solveLevel } from './levels/act2.js'
 import { fenceClosed, fenceOfSector } from './levels/gates/fences.js'
 import { openFence } from './progress/progress.js'
+import { START } from './sectors/start.js'
 
 // ?dev only (on by default locally): a small panel to test with.
-//  reset progress: a fresh game
+//  reset progress: a fresh game (Run 22: and you are set back at the start, near the far south wall)
 //  solve this sector: the sector you stand in (the sectors it opens become new;
 //  Run 20: a fenced sector whose gate is still shut: its gate first)
 //  unlock everything: every locked sector opens (nothing is marked solved)
@@ -158,7 +159,7 @@ export default function DevPanel({ sectors }) {
         next step
       </button>
       <span className="dev-step">{stepLabel(next)}</span>
-      <button type="button" onClick={() => (unveil(), resetProgress())}>
+      <button type="button" onClick={() => (unveil(), resetProgress(), (live.teleport = { x: START.x, z: START.z, yaw: START.yaw }))}>
         reset progress
       </button>
       <button type="button" onClick={solveHere}>

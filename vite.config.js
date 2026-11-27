@@ -1,6 +1,8 @@
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import gameConfig from './src/game.config.js'
+import { injectLoader } from './src/engine/loader.js'
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url))
 
@@ -9,8 +11,12 @@ const here = (p) => fileURLToPath(new URL(p, import.meta.url))
 // out (the same trick as the portal's vite.config.js).
 const unusedHelpers = (id) => !/[\\/]node_modules[\\/](n8ao|maath)[\\/]/.test(id)
 
+// (Run 22) the loading animation (src/engine/loader.js): its markup and
+// style straight into index.html, so it shows from the page's first byte
+const loader = () => ({ name: 'game-loader', transformIndexHtml: (html) => injectLoader(html, gameConfig.start.loader) })
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), loader()],
   base: './',
   resolve: {
     alias: [

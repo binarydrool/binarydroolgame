@@ -6,10 +6,11 @@ import { live, setReading, setShotOn } from '../engine/live.js'
 import { finalShot, shotOn, skipShot, stepShot } from '../levels/finale.js'
 import { sandInto } from './drifts.js'
 import { createWalker, stepFlight, stepWalker } from '../engine/fly.js'
+import { START } from '../sectors/start.js'
 
 // YOU, in first person: the camera is your eyes (player.eyeHeight up).
-// You start at the landing spot (player.startDistance south of the Gate's
-// middle), facing north at the Gate; the page is black while the world
+// You start (Run 22) near the disc's far south wall (sectors/start.js
+// START), facing north toward the Gate; the page is black while the world
 // builds under it, then the black fades and you are already here
 // (App.jsx). Click to lock the mouse; the mouse looks around; W A S D or
 // the arrows walk (relative to where you look), Shift jogs. A close view
@@ -51,11 +52,11 @@ export default function Player({ onLock }) {
   const gl = useThree((s) => s.gl)
   const P = config.player
   const keys = useRef({ f: false, b: false, l: false, r: false, jog: false, fly: false })
-  const walker = useMemo(() => createWalker(0, P.startDistance), [P]) // (Run 16: walking, running and flying: engine/fly.js)
+  const walker = useMemo(() => createWalker(START.x, START.z), []) // (Run 16: walking, running and flying: engine/fly.js)
   const me = useRef({
-    x: 0, // where you stand (meters)
-    z: P.startDistance,
-    yaw: 0, // which way you look (0 = north, + = turned left)
+    x: START.x, // where you stand (meters)
+    z: START.z,
+    yaw: START.yaw, // which way you look (0 = north, + = turned left)
     pitch: (P.startPitch ?? 0) * DEG,
     read: 0, // 0..1: eased into a close view
     readSeconds: config.switchboard.view.seconds,
@@ -64,8 +65,8 @@ export default function Player({ onLock }) {
   })
   const v = useMemo(() => ({ eye: new Vector3(), tmp: new Vector3(), at: new Vector3(), q0: new Quaternion(), q1: new Quaternion(), mat: new Matrix4(), up: new Vector3(0, 1, 0), down: new Quaternion().setFromEuler(new Euler(-Math.PI / 2, 0, 0, 'YXZ')) }), [])
   useEffect(() => {
-    live.landing = { x: 0, z: P.startDistance }
-  }, [P])
+    live.landing = { x: START.x, z: START.z }
+  }, [])
   const clearKeys = () => {
     const k = keys.current
     k.f = k.b = k.l = k.r = k.jog = k.fly = false

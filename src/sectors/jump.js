@@ -7,6 +7,7 @@ import { branchLayouts } from '../beam/branch.js'
 import { runStoneLayout, wingStoneLayout, workbenchLayout } from '../levels/powerLayout.js'
 import { cradleLayout, jarSpot, processorLayout } from '../levels/gateLayout.js'
 import { FENCED, fenceAt, insideBlocker, outOfWedge } from '../levels/gates/fences.js'
+import { START } from './start.js'
 
 // EXACT MAP JUMPS (Run 9, dev tools): a click on the corner map or the
 // full map drops you on the exact spot of the sand under the click, always
@@ -97,5 +98,5 @@ export function freeSpot(x, z, obstacles, clear = config.dev.jumpClearance) {
       if (Math.hypot(qx, qz) <= wall && !inside(qx, qz)) return { x: qx, z: qz }
     }
   }
-  return { x: 0, z: config.player.startDistance }
+  return { x: START.x, z: START.z } // (Run 22: where you start)
 }

@@ -25,12 +25,41 @@ const config = {
   // click or a key during the fade is fine).
   start: {
     fadeSeconds: 1, // how long the black takes to fade away (seconds)
+    // (Run 22) THE LOADING ANIMATION (src/engine/loader.js): an HTML and CSS overlay over the black, in the page from its
+    // first byte (vite.config.js puts it in index.html), so it shows while the game's code downloads and the world builds.
+    // No WebGL, no words. It fades out with the black.
+    loader: {
+      size: 132, // the brass ring's diameter (CSS pixels)
+      lamp: 13, // a bit lamp's diameter (CSS pixels)
+      tick: 0.32, // the count goes up by one this often (seconds): the lowest lamp blinks every 2 ticks, the next every 4 ...
+      brass: '#b8893e', // the ring's brass
+      brassLight: '#f0cf86', // ...its bright edge
+      lampOn: '#ffd27a', // a lit bit lamp (the Gate's warm gold)
+      lampOff: '#2a2418', // a dark one (dim smoked glass)
+      pulse: '#fff1c4', // the soft pale gold Gate pulse breathing in the middle
+      pulseSize: 46, // ...its size (CSS pixels)
+      breathSeconds: 3.2, // ...one breath (seconds)
+      digits: 7, // a few 0s and 1s drifting slowly round it...
+      digitOrbit: [96, 132], // ...this far from the middle (CSS pixels, at random between)
+      digitSeconds: [26, 40], // ...one slow turn round it (seconds)
+      digitPx: 15, // ...their size (CSS pixels, in the digits' own font, Noto Sans Mono)
+      digitColor: 'rgba(255, 241, 207, 0.42)', // ...their color at their brightest
+    },
   },
 
   // ── THE PLAYER ───────────────────────────────────────────────────────
   player: {
     eyeHeight: 1.7, // meters
-    startDistance: 10, // how far south of the gate's center you start (meters), facing north at it
+    startDistance: 10, // THE GATE SPOT: 10 m south of the gate's center, facing north at it (Runs 8 to 21 began here; Run 22: the Gate's look from here, its view north kept clear, the jar's facing, a flight to the Gate's area land here)
+    // (Run 22) WHERE YOU START (src/sectors/start.js): on open sand near the disc's far south wall, facing north toward the Gate
+    // (a fresh game, "reset progress", and losing your 3 lives set you here). At least 20 m from every pad, beam leg, surge path and installation (tested)
+    start: {
+      bearing: 190, // its bearing from the Gate's middle (degrees clockwise from north: 180 is due south, a little west of it here, off Ring 1 slice 5's pad)
+      distance: 207, // ...and its distance (meters; the wall is at 219)
+      viewLength: 70, // its own view toward the Gate stays clear of props and installations this far (meters)...
+      viewHalfWidth: 6, // ...this far either side (meters)
+      clear: 6, // ...and nothing stands within this far of it (meters)
+    },
     fov: 68, // the camera's field of view (degrees, up and down)
     walkSpeed: 3.2, // meters per second
     jogSpeed: 4.8, // with Shift held: a light jog (until the Run power up)

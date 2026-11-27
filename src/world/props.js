@@ -6,6 +6,7 @@ import { SPINE_IDS } from '../beam/spine.js'
 import { allBeamLegs, legDistance } from '../beam/legs.js'
 import { finaleGeometry } from '../levels/finale.js'
 import { inLandingView } from './crystals.js'
+import { inStartView } from '../sectors/start.js'
 import { groundAt, padDist } from './ground.js'
 import { rand } from './rand.js'
 
@@ -101,7 +102,8 @@ export function propPlan(clusters = []) {
         list.push({ x, z, y: groundAt(x, z), yaw: r() * TAU, s, tilt: (r() - 0.5) * 2 * (K.tilt ?? 0), h, seed: r(), keep: r() })
       }
     }
-    kinds[name] = { name, element: K.element, ring, list }
+    // (Run 22) the start's view toward the Gate kept clear: the props in it are left out after the plan (so every other prop stands where it did)
+    kinds[name] = { name, element: K.element, ring, list: list.filter((q) => !inStartView(q.x, q.z)) }
   }
   plan = { kinds, legs, counts: (x, z) => countNear(kinds, x, z) }
   return plan

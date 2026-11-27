@@ -483,8 +483,11 @@ the game's own WebGL renderer string.
 
 ## 4. Flow: the beam spine
 
-- You **start at the Gate**: the black fades and you are already standing
-  at the landing spot in first person, facing north (section 12).
+- (Run 22) You **start near the disc's far south wall** (207 m south of
+  the Gate, `player.start`), facing north toward the Gate (section 12).
+  (Runs 8 to 21: at the Gate spot, 10 m south of the Gate's middle; that
+  spot keeps its rules: its view north stays clear, the jar lands beside
+  it.)
 - **The lantern is a lighthouse.** It is the glass orb of living light on
   top of the Switchboard in Ring 1 slice 1 (sector 1), straight ahead
   across the Gate. Its tall soft beam blinks with the byte and sees the fog
@@ -2255,7 +2258,36 @@ mirror or relay is near a post (tested).
 
 ## 12. Opening
 
-There is no painting and no glide (Run 8). The page starts **black**.
+**(Run 22) The loading animation and the south start** (where this and
+the Run 8 text below disagree, this wins):
+- **While the world builds** the black shows a small **brass ring of 8 bit
+  lamps counting up in binary** (the highest bit at the top, the bits
+  clockwise, as the rings' bytes go; the lowest blinks every 2 ticks,
+  `start.loader.tick`), a soft pale gold **Gate pulse** breathing in its
+  middle, and a few **0s and 1s drifting slowly** round it in the digits'
+  own font (Noto Sans Mono). No words. It is HTML and CSS only (no WebGL:
+  it costs the build nothing), put into index.html by vite.config.js
+  (`src/engine/loader.js`), so it shows from the page's first byte, while
+  the 2 MB of code downloads and parses too. It fades out with the black
+  and leaves the page.
+- **The loads start together** (World.jsx startLoads): the desktop
+  picture, the textures and the HDR, the note's font and the digits' font
+  used to start one after another (the scene suspended on each in turn).
+- **You start near the disc's far south wall**: bearing 190°, 207 m from
+  the Gate's middle (`player.start`; `sectors/start.js` START), on open
+  sand at least 20 m from every pad, beam leg, surge path, machine and
+  installation and outside every fence (tested), **facing north toward
+  the Gate**. Its own view toward the Gate (70 m long, 6 m either side)
+  and 6 m round it stay clear of props and installations (the props in it
+  are left out after the plan: every other prop stands where it did). A
+  fresh game, the dev panel's "reset progress" and losing all 3 lives
+  (section 11b) set you here. The Gate spot (10 m south of the Gate's
+  middle, `player.startDistance`) keeps every rule it had: its view north
+  stays clear, the jar lands beside it and its close view faces it, a
+  flight to the Gate's area lands there, the Workbench and the processor
+  stand where they did.
+
+**(Run 8)** There is no painting and no glide (Run 8). The page starts **black**.
 Under the black the 3D world loads, builds and warms up every shader and
 draws a few hidden frames, with the camera already at the landing spot.
 Then the black **fades away (about 1 s, `start.fadeSeconds`)** and you are

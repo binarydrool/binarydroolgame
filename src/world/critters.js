@@ -3,6 +3,7 @@ import { wedgeHas, wedgeOut } from '../levels/gates/fences.js'
 import { DISC } from '../sectors/geometry.js'
 import { FOOTPRINTS, sandInto } from './drifts.js'
 import { keepOffLegs } from './props.js'
+import { START } from '../sectors/start.js'
 
 // (Run 18) THE WHITE RABBIT AND THE CLOCKWORK JESTER, in plain JavaScript
 // (no three.js: the Node tests walk them for a long while and run their
@@ -129,7 +130,7 @@ function turnTo(w) {
 // the center dot, rabbit.sight meters, or a close view's camera to what it
 // looks at), r.alt (your feet over the sand), r.now; then
 // stepRabbit(r, blockers). rabbitAlert(r): clicked (it sits up).
-export function createRabbit(px = 0, pz = config.player.startDistance) {
+export function createRabbit(px = START.x, pz = START.z) {
   const r = { skipSit: 0, hops: 0, x: 0.5, z: 0.5, y: 0.5, yaw: 0.5, state: 0, mode: 0, hop: 0.5, hopT: 0.5, hopK: 0.5, fromX: 0.5, fromZ: 0.5, toX: 0.5, toZ: 0.5, rest: 0.5, sit: 0.5, ear: 0.5, earT: 0.5, look: 0.5, lookT: 0.5, groom: 0.5, groomT: 0.5, groomK: 0.5, alert: 0.5, alertK: 0.5, side: 1, dt: 0.5, px: 0.5, pz: 0.5, pyaw: 0.5, eyeX: 0.5, eyeZ: 0.5, lookX: 0.5, lookZ: 0.5, alt: 0.5, now: 0.5, lastPX: 0.5, lastPZ: 0.5, still: 0.5, ax: 0.5, az: 0.5, sx: 0.5, sz: 0.5, aim: 0, pops: 0, seed: 0.5, rnd: 0.5, shown: 1, pad: 0.5, ox: 0.5, oz: 0.5, qx: 0.5, qz: 0.5, wantYaw: 0.5, dyaw: 0.5, flee: 0, view: 0, you: null }
   r.x = px + 2.5
   r.z = pz + 3.5

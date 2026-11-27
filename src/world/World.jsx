@@ -60,10 +60,11 @@ import { sectorIdAt } from '../sectors/geometry.js'
 import { makeSolid, visit } from '../progress/progress.js'
 import { getProgress, updateProgress } from '../progress/store.js'
 import { live } from '../engine/live.js'
-import { setTextureDetail, uploadAssets, useAssets } from './assets.js'
+import { loadAssets, setTextureDetail, uploadAssets, useAssets } from './assets.js'
 import { warmScene } from '../engine/warmup.js'
 import { shaderName } from './shaderNames.js'
 import { hillsPicture } from '../map/mapLayers.js'
+import { START } from '../sectors/start.js'
 
 // THE 3D WORLD: the whole disc (the Gate area and the 4 rings of sectors).
 // The page is black while it loads. Before anything is drawn every shader
@@ -82,6 +83,7 @@ import { hillsPicture } from '../map/mapLayers.js'
 // (Player.jsx).
 export default function World({ quality, scale, sectors, progress, veiled, running, onReady, onLock }) {
   const [compiled, setCompiled] = useState(false)
+  useState(startLoads) // (Run 22) every download at once, before the scene first suspends
   return (
     <Canvas
       className="world-canvas"
@@ -89,7 +91,7 @@ export default function World({ quality, scale, sectors, progress, veiled, runni
       flat
       frameloop="never"
       dpr={scale}
-      camera={{ position: [0, config.player.eyeHeight, config.player.startDistance], fov: config.player.fov, near: 0.05, far: 400 }}
+      camera={{ position: [START.x, config.player.eyeHeight, START.z], fov: config.player.fov, near: 0.05, far: 400 }}
       gl={GL_OPTIONS}
       onCreated={({ gl }) => {
         gl.setClearColor(config.world.water.bottom)
@@ -103,6 +105,18 @@ export default function World({ quality, scale, sectors, progress, veiled, runni
       </Suspense>
     </Canvas>
   )
+}
+
+// (Run 22) THE LOADS, ALL AT ONCE: the scene suspends on each in turn (the
+// desktop picture, the textures and the HDR, the note's font, the digits'
+// font), so each used to start only once the one before it had arrived.
+// Started together here, they download side by side.
+function startLoads() {
+  useLoader.preload(TextureLoader, cleanUrl)
+  loadAssets()
+  loadNote()
+  loadDigitFont()
+  return true
 }
 
 function Scene({ quality, sectors, progress, veiled, compiled, onCompiled, onReady, onLock }) {

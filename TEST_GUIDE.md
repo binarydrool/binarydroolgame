@@ -26,9 +26,17 @@ are walking meters; at a walk (3.2 m/s) 150 m takes about 45 s, at a jog
    clear the site's data (the lock icon in the address bar → Site
    settings → Clear data). An old save (from Run 15 or before) starts a
    fresh game by itself.
-5. The page is black for a few seconds while the world builds; then it
-   fades and you stand at the landing spot, 10 m south of the Gate,
-   facing north at it. Click once to look around.
+5. (Run 22) While the world builds the page shows **a small brass ring of
+   8 bit lamps counting up in binary** on the black, a soft pale gold
+   pulse breathing in its middle and a few 0s and 1s drifting round it
+   (no words). Then it fades out with the black and **you stand near the
+   disc's far south wall** (207 m south of the Gate, a little west of due
+   south, on open sand), facing north toward the Gate: its column of
+   light far ahead. Click once to look around. The first walk is long:
+   the Switchboard is across the whole disc, about 400 m north (Shift
+   jogs). **The Gate spot** (10 m south of the Gate's middle, where
+   Runs 8 to 21 began) keeps its name below: the jar lands beside it, the
+   Workbench stands on its left.
 
 ## 2. The controls
 
@@ -549,8 +557,8 @@ Standing by a gate machine (just outside its fence) gives its hints too.
 | 41 | Ring Lock E | Look high up the Gate column: the very top bands are new. | Read the highest bands top to bottom, bright means on, and turn the wheel to that letter. | the last brass letter ring, near the Gate |
 | 42 | The gem cradle | Your gems belong in the cradle by the Pulley. Each gem lifts a mirror higher. | Click the cradle for each gem you carry. When it is full, the crown mirror tips over the top. | a stone pedestal with a ring of sockets beside the Pulley |
 | 43 | The processor | The processor flashes letters up the column. Make it spell the word the bands spell. | Load a letter's address, flash it, add your way to the next letter, and loop until done. | a brass console with a wall of letters at the Gate's foot |
-| 44 | The word goes up | Look way up at the black cube on the dome. Something wonderful is coming. | Wait for the cube to open, then find the glowing jar on the sand near where you landed. | the black cube high above the Gate |
-| 45 | The final shot | There is a jar on the sand! Click it and read what is inside. | Read the note, then step back out of it, and enjoy the view. | the glowing jar on the sand near the landing spot |
+| 44 | The word goes up | Look way up at the black cube on the dome. Something wonderful is coming. | Wait for the cube to open, then find the glowing jar just south of the Gate column. | the black cube high above the Gate |
+| 45 | The final shot | There is a jar on the sand! Click it and read what is inside. | Read the note, then step back out of it, and enjoy the view. | the glowing jar on the sand just south of the Gate column |
 | 46 | The Run Stone | The slab's brass strip spells a word in punched holes. Do what it says! | Stand on the round plate and keep turning the same way, quickly, without stopping. | a carved slab with a round brass plate in front of it |
 | 47 | The Wing Stone | Solve the slab's little sum to find the mystery number. | Take the added part away from the result, then light the small stones to spell it. | a carved slab with a little sum and a row of small stones |
 
