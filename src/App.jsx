@@ -18,8 +18,9 @@ import DevPanel from './DevPanel.jsx'
 import Codex from './codex/Codex.jsx'
 import CheatSheet from './codex/CheatSheet.jsx'
 import { flightTo } from './engine/fly.js'
-import { freeSpot, jumpObstacles } from './sectors/jump.js'
-import { FURNITURE_BLOCKERS } from './world/furniture.js'
+import { freeSpot } from './sectors/jump.js'
+import { allObstacles } from './sectors/obstacles.js'
+import { sectorIdAt } from './sectors/geometry.js'
 
 // The whole page, in two phases (Run 8: no painting, no glide):
 //  'loading' — the page is black. Under the black the 3D world loads,
@@ -40,7 +41,7 @@ import { FURNITURE_BLOCKERS } from './world/furniture.js'
 
 const PREVIEW = DEV && typeof location !== 'undefined' ? statesMode(location.search) : 'normal' // ?states previews: dev only
 const BASE_SECTORS = makeSectors()
-const JUMP_OBSTACLES = jumpObstacles(BASE_SECTORS, FURNITURE_BLOCKERS)
+const JUMP_OBSTACLES = allObstacles() // (Run 17: one list, shared with the dev panel's "next step" button)
 
 function useTooSmall() {
   const test = () => window.innerWidth < config.performance.minWidth || window.innerHeight < config.performance.minHeight
@@ -197,9 +198,9 @@ export default function App() {
     live.lockMouse?.()
   }, [])
 
-  // dev: clicking a map drops you on the exact spot under the click, always
-  // facing north (pushed to the nearest free spot if that is inside the
-  // Gate column, a machine or past the wall: sectors/jump.js)
+  // dev: a click on the full map drops you on the exact spot under the
+  // click, always facing north (pushed to the nearest free spot only if that
+  // is inside the Gate column, a machine or past the wall: sectors/jump.js)
   const jump = useCallback((p) => {
     const s = freeSpot(p.x, p.z, JUMP_OBSTACLES)
     live.teleport = { x: s.x, z: s.z, yaw: 0 }
@@ -224,13 +225,23 @@ export default function App() {
     },
     [closeMapAndLook],
   )
+  // (Run 17) the big map's click (no drag): in dev, an exact jump (a Shift click flies, with Fly);
+  // a player with Fly: a flight to an opened sector (a locked one does nothing)
   const pickOnFullMap = useCallback(
-    (pt, s) => {
+    (pt, shift) => {
+      const id = sectorIdAt(pt.x, pt.z)
+      const s = sectors.find((x) => x.id === id) ?? null
+      if (DEV && !(shift && live.power.fly)) return jumpFromFullMap(pt)
       if (live.power.fly && s && s.state !== 'locked') return flyTo(s)
-      if (DEV) jumpFromFullMap(pt)
     },
-    [flyTo, jumpFromFullMap],
+    [sectors, flyTo, jumpFromFullMap],
   )
+  const openMap = useCallback(() => {
+    if (live.shot) return
+    setCodexOpen(false)
+    setSheetOpen(false)
+    setMapOpen(true)
+  }, [])
 
   if (!webgl) {
     return (
@@ -263,8 +274,8 @@ export default function App() {
         </div>
       )}
       {inWorld && locked && !shot && <div className="crosshair" aria-hidden="true" />}
-      {inWorld && <LegendMap sectors={sectors} hidden={mapOpen || codexOpen || shot} onPick={DEV ? jump : null} />}
-      {inWorld && mapOpen && <FullMap sectors={sectors} gems={progress.gems} onClose={() => setMapOpen(false)} onLook={closeMapAndLook} onPick={DEV || progress.power?.fly ? pickOnFullMap : null} canFly={!!progress.power?.fly} onCodex={openCodex} />}
+      {inWorld && <LegendMap sectors={sectors} hidden={mapOpen || codexOpen || shot} onOpen={openMap} />}
+      {inWorld && mapOpen && <FullMap sectors={sectors} gems={progress.gems} onClose={() => setMapOpen(false)} onLook={closeMapAndLook} onPick={DEV || progress.power?.fly ? pickOnFullMap : null} canFly={!!progress.power?.fly} dev={DEV} onCodex={openCodex} />}
       {inWorld && codexOpen && !sheetOpen && <Codex progress={progress} onClose={() => setCodexOpen(false)} onLook={closeCodexAndLook} onSheet={() => setSheetOpen(true)} />}
       {inWorld && codexOpen && sheetOpen && <CheatSheet progress={progress} onClose={() => setSheetOpen(false)} />}
       {DEV && inWorld && !shot && !codexOpen && <DevPanel sectors={sectors} />}

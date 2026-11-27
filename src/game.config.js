@@ -1486,8 +1486,27 @@ const config = {
       dragPixels: 5, // a press that moves farther than this (CSS pixels) is a pan, never a click
       hz: 15, // it redraws at most this often for your dot and the pulse (times a second; a pan, a zoom or the crosshair redraw on the next frame)
       labelPx: 11, // a sector name's size at zoom 1 (CSS pixels)...
-      labelGrow: 0.45, // ...growing by this share of the zoom past 1 (so names stay readable but never huge)
+      labelGrow: 0.25, // ...growing by this share of the zoom past 1 (so names stay readable but never huge)
+      labelOut: 0.74, // a name sits this far out across its ring (0 inner edge .. 1 outer: off the machine in the middle)
+      labelFamily: "'Noto Serif Display', Georgia, serif", // the names' font (the page's display face)
+      lockedFamily: "'Noto Sans Mono', ui-monospace, monospace", // "???" and the bits
+      label: '#fff1cf', // a name
+      lockedLabel: 'rgba(157, 180, 186, 0.7)', // "???"
+      gateLabelOut: 0.62, // "The Gate" sits this far south of the middle (share of the Gate area's radius: off the column)
+      labelHalo: 'rgba(1, 10, 15, 0.75)', // the dark rim round every name (and your arrow)
       lineWidth: 1, // the ring circles and slice lines (CSS pixels)
+      line: 'rgba(255, 241, 207, 0.34)', // ...their color
+      edgeLine: 'rgba(255, 241, 207, 0.6)', // the disc's edge
+      sea: ['#0d4a57', '#06303d', '#02141d'], // the sea under the sectors: the middle, 60% out, the edge
+      gateFill: 'rgba(242, 184, 75, 0.32)', // the Gate area
+      lockedFill: '#010a0f', // a locked sector: dark...
+      lockedAlpha: 0.55,
+      openAlpha: 0.22, // an open one: pale (world.sectors.openColor) this strong
+      newAlpha: [0.18, 0.68], // a new one: gold, pulsing between these (world.sectors.newPulseSeconds)
+      oneAlpha: 0.72, // solved, its bit 1: gold this strong
+      zeroAlpha: 0.5, // solved, its bit 0: cool blue (world.sectors.zeroColor)
+      footReach: 7, // a footprint takes the pieces within this far of its machine's middle (meters: Addresses' rods and the processor's run far off)
+      frontTick: 1.6, // the tick out from a machine's front (meters)
       machineFill: 'rgba(185, 138, 62, 0.55)', // a machine's footprint: dark brass...
       machineEdge: '#f0cf86', // ...with a pale brass edge
       machineFront: '#fff1c4', // the short tick on its front side (the way you face it)
@@ -1498,8 +1517,12 @@ const config = {
       branchColor: 'rgba(255, 150, 90, 0.95)', // the branch's legs (as far as it has grown)
       beamWidth: 2, // their line (CSS pixels)
       youSize: 9, // your arrow's length (CSS pixels)
+      youHalo: 'rgba(255, 241, 207, 0.18)', // the soft disc round you
+      youArrow: '#fffaf0', // your arrow
+      youDot: '#ffd27a', // your dot
       crosshair: 'rgba(255, 241, 207, 0.55)', // the dev crosshair's thin lines
       readoutFont: '12px ui-monospace, Menlo, monospace', // its world x and z readout
+      readout: '#ffd27a', // ...its color
     },
   },
 }

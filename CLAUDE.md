@@ -178,8 +178,23 @@ packages: `glslang-validator-prebuilt-predownloaded` (the shader check),
   drums stand on upright axles (`act5Parts.js` drumGeo). The test guide:
   `TEST_GUIDE.md` (the root).
 - `src/sectors/jump.js`: exact map jumps (map point → the sand, pushed to
-  the nearest free spot). `src/beam/legs.js`: the beam's legs (furniture,
-  crystals and tests keep out of them).
+  the nearest free spot; Run 17: the processor, the cradle and the jar's
+  spot are obstacles too). `src/sectors/obstacles.js` (Run 17): the one
+  obstacle list (jumpObstacles plus the Gate's furniture) App.jsx, the
+  dev panel and the tests share. `src/beam/legs.js`: the beam's legs
+  (furniture, crystals and tests keep out of them).
+- Run 17, the testing tools: `src/dev/walkthrough.js` (plain JS: **the
+  40 steps**, TEST_GUIDE.md section 3's 38 then the two stones; each
+  step's done(p), solve(p) through the real solve paths, its machine's
+  layout; standFor: in front of it, facing it, `config.dev.walk`),
+  `src/dev/nextStep.js` (the button's click: the branch grown at once
+  (`act2.js` finishBranch), the move, the solve, step 37's fast forward
+  (`live.openNote`, set by Finale.jsx) and step 38's shot). **The big
+  map**: `src/map/bigMap.js` (plain JS: the view math, the plan of every
+  footprint, tickMap (redraw or not, `st.now` set first), drawMap into a
+  2D context; `RUN18_LAYERS`: Run 18's hills and element rings hook) and
+  `src/map/BigMap.jsx` (the one canvas, the wheel, the drag, the click);
+  `config.map.big`. The corner map (Maps.jsx LegendMap) opens it on a click.
 - `src/sectors/`: the 33 sectors (`sectors.js`), the disc's math (`geometry.js`,
   shared by the world, the maps and the tests), what's near (`nearby.js`),
   the surge's straight path to the sector it opens (`surge.js`).
@@ -202,7 +217,7 @@ packages: `glslang-validator-prebuilt-predownloaded` (the shader check),
   `Interact.jsx`, `materials.js`, `Laser.jsx`).
 - `src/sectors/sectors.js` also holds the beam map's PLAN (which lesson
   each sector holds; GAME_DESIGN.md section 6).
-- `src/map/`: the legend map and the full map (SVG).
+- `src/map/`: the legend map (SVG) and the full map (Run 17: its disc is the big map, one canvas).
 - `src/engine/`: the frame loop (`loop.js`), the quality ladder and GPU kinds
   (`ladder.js`, plain JS), the GPU check (`gpu.js`), the canvas hook
   (`FrameDriver.jsx`), live shared state (`live.js`), the `?perf` meter,
@@ -307,8 +322,12 @@ numbers in components. Code reads `config.*` directly.
 ## Hidden switches (one link: `src/engine/env.js`)
 
 - **Locally** (`npm run local` → localhost or 127.0.0.1) the dev tools and
-  the full `?perf` meter are on by default: click a sector on either map to
-  jump there (always facing north), the dev panel (reset progress, solve
+  the full `?perf` meter are on by default: (Run 17) a click on the
+  corner map opens the full map, the big map, where a click jumps you to
+  that exact spot (always facing north; a crosshair reads the world x and
+  z; with Fly a Shift click flies), the dev panel (**next step** (Run 17:
+  the whole game one click at a time, 40 steps, from the real progress,
+  you standing in front of each machine facing it), reset progress, solve
   this sector, unlock everything, skip to the laser, skip to Act 2, skip
   to Act 3 end (the branch at The Multiplier), skip to Act 4 (the branch
   at Doors, 3 gems), skip to Act 4 end (the branch at The Cipher, 3
@@ -324,7 +343,17 @@ numbers in components. Code reads `config.*` directly.
 
 ## Tests
 
-- `npm test` must pass with no failures. Run 16's tests (`test/run16.test.js`):
+- `npm test` must pass with no failures. Run 17's tests (`test/run17.test.js`):
+  the walkthrough (40 steps in order; all of them from a fresh game
+  through the real solve paths: each standing spot free, on the sand, on
+  the machine's front side facing it within use reach, the branch ending
+  at the next stop; the end won, all 33 sectors solved, 7 gems set, both
+  power ups; a second run does nothing; it picks up after a skip), the
+  big map's view math (a map point to a world point and back, exact at
+  zoom 1, 4 and 8 with a pan; zoom round the mouse; an exact jump), its
+  plan (every footprint at its machine, the shifted ones too), and the
+  heap check over its redraw check and its whole redraw (a 2D context
+  that draws nothing). Run 16's tests (`test/run16.test.js`):
   the Codex table (33 entries, each its own sector, each id the one its
   solve writes), the cheat sheet's page budget with everything earned,
   the Run Stone's turn check (3 turns one way passes; 2.9, mixed, off the

@@ -2,6 +2,191 @@
 
 ---
 
+## Run 17: the next step button and the big map
+
+**Model:** Claude Opus 5.5 (`claude-opus-5-5`).
+
+**Read this first:** as always, I couldn't run the game (no browser
+allowed), so **none of it has been seen**. The step list, every standing
+spot, the map's view math and its redraw are proven by Node tests, and
+the build is clean. How it feels needs your eyes: TEST_GUIDE.md section
+7 (new: "The next step button" and "The big map") and section 8's new
+"The testing tools" checklist.
+
+### The "next step" button (dev panel, local only)
+
+- **Where:** at the top of the dev panel, with a label beside it naming
+  what the next click does: **"step 7 of 40: Honeycomb"**, and **"all
+  done"** after the last (the button greys out). Not in `?play`, not on
+  the public site (it lives in the dev panel, which only exists there).
+- **The 40 steps** (`src/dev/walkthrough.js`, plain JS) are TEST_GUIDE.md
+  section 3's order:
+  - 1 the Switchboard, 2 the Pulley, 3 the West Mirror, 4 the East Mirror,
+    5 the Switchboard's second byte, 6 aim the laser and hold the loop;
+  - 7 to 34 the 28 branch machines, Honeycomb to Ring Lock E (the
+    branch's own order);
+  - 35 the gem cradle, 36 the processor, 37 the word goes up, 38 the
+    final shot;
+  - 39 the Run Stone, 40 the Wing Stone.
+- **What a click does** (`src/dev/nextStep.js`):
+  1. A branch still growing toward its receiver grows there at once
+     (`finishBranch` in act2.js). On the next frame it lands as usual:
+     the veil lifts, the gold cue, the chime.
+  2. It works out the **first step not done yet from the real saved
+     progress**. So it works after a reset, a skip or mid game, and never
+     repeats a step.
+  3. It **moves you about 3 m in front of the step's machine**, on its
+     front side, on free sand (pushed free by jump.js's rules). You
+     **face the machine**, eyes at the usual height, looking 8° down.
+  4. It **solves the step with its real answer**, through the same code
+     as "solve this sector" and the skips:
+     - step 6: the loop locks at once, with its gem, the prism and the
+       branch at Honeycomb;
+     - step 35: all 7 gems set;
+     - step 36: the processor solved;
+     - step 37: the cube's opening and the jar's sink are fast
+       forwarded, so the jar is down and **its note's close view opens**;
+     - step 38: **the final shot plays**;
+     - steps 39 and 40: the stones done.
+- **Unchanged:** the puzzles, the save (still version 10), the branch,
+  the held loop.
+
+### The big map
+
+- **Opening and closing it:** a **click on the corner map** opens the
+  full map, in dev and in player mode. M still opens and closes it; Esc
+  closes it. The corner map no longer jumps you anywhere.
+- **What it is:** the full map's disc is now **one canvas**
+  (`src/map/bigMap.js` plain JS, `src/map/BigMap.jsx`), north up, a round
+  window onto the disc.
+- **What it shows:**
+  - the ring circles and slice lines;
+  - every sector's state color (new ones pulse gold) and its name
+    (locked ones "???", solved ones with their bit), and "The Gate";
+  - **every machine's footprint from the layout files**: the outline of
+    its pieces on the sand, at its real spot and turn, with a short tick
+    on its front side. The shifts of The Broken Program, Take Away, Ring
+    Locks V and E and The Clock are in the layouts, so they're on the
+    map too;
+  - the Gate column, and in sea-glass the Workbench, the processor, the
+    cradle, both relay masts, both stones and the prism;
+  - **the held loop's legs (red) and the branch's legs (orange) as they
+    are live** (the branch only as far as it has grown);
+  - your dot and facing arrow.
+- **Zoom and pan:** the mouse wheel zooms from the whole disc down to
+  **8×**, round the point under the mouse. Dragging pans. A press that
+  moves more than 5 px is a pan, never a click.
+- **Dev (local):** a thin crosshair follows the mouse with the **world x
+  and z** under it (to 0.1 m). **A click jumps you to exactly that spot**,
+  facing north, pushed only if it's inside the column, a machine or past
+  the wall.
+  - **New obstacles:** the processor, the cradle and the jar's spot now
+    count as machines for every jump and map flight (`jumpObstacles`).
+  - **My choice:** with Fly unlocked, a **Shift click** flies you instead
+    of jumping.
+- **Player mode:** with Fly, a click on an opened sector flies you there;
+  locked ones do nothing. Without Fly a click does nothing (zoom and pan
+  still work).
+- **Cost:** it is redrawn only when something changes.
+  - A pan, a zoom or the crosshair redraw on the next frame.
+  - The progress, your dot, the live beams and the pulse redraw about 15
+    times a second (`map.big.hz`).
+  - No 3D cost, and no garbage in a redraw (tested).
+- **Run 18's hook:** `RUN18_LAYERS` in bigMap.js has two layers waiting:
+  `hills` (the sand's hills shaded, under the sectors' colors) and
+  `elements` (the four element rings, over the colors, under the lines
+  and machines). drawMap already calls both if they are set.
+- Every new number and color is in `config.dev.walk` and
+  `config.map.big`.
+
+### Tests
+
+- **`npm test`: 160 pass, 0 fail** (154 before, plus 6 in the new
+  `test/run17.test.js`). That includes the shader check (no new
+  shaders). **`npm run build`: clean**, no warnings or errors.
+- **The walkthrough:**
+  - from a fresh game all 40 steps run in Node through the real solve
+    paths, in order;
+  - after each step, that step and every earlier one is done and no
+    later one is;
+  - **each standing spot** is free of the column, every machine and the
+    furniture, inside the wall and on the sand. It is on the machine's
+    front side, facing its middle, with its nearest piece within 2.85 m
+    (use reach 3.2 m);
+  - **after each solve the branch ends in the next stop's receiver**,
+    grown all the way;
+  - at the end: won, the shot played, **all 33 sectors solved, 7 gems in
+    the cradle, both power ups**, save version 10;
+  - **a second run does nothing** (the very same progress back);
+  - after a skip it carries on from the right step (skip to Act 4 →
+    Doors).
+- **The map:**
+  - a map point to a world point and back is **exact (to 1e-9) at zoom 1,
+    4 and 8 with a pan**, both ways;
+  - a zoom keeps the point under the mouse;
+  - it never zooms past 8× or out past the whole disc;
+  - a click on free sand jumps exactly there;
+  - the readout reads to 0.1 m;
+  - every footprint sits round its machine's middle (the shifted ones
+    too).
+- **The heap check** (the redraw check plus the whole redraw, into a 2D
+  context that draws nothing): **1.8 kB allocated over 10,000 frames**
+  (limit 24 kB). It caught two real allocations, both fixed: a default
+  argument (`makeSectors()`) that ran on every redraw, and a function
+  holding closures that made its context on every call even when it
+  returned at once.
+
+### Sizes
+
+- The first (and only) JS chunk: **1,773.92 kB (gzip 522.73 kB) before →
+  1,789.79 kB (gzip 528.37 kB) after**: +15.9 kB (+5.6 kB gzip).
+- CSS 12.95 kB → about 13 kB.
+
+### Commits
+
+- **Committed twice, locally**, with the existing identity (nothing set):
+  - halfway: `888769a` (the next step button, its tests);
+  - at the end: the big map, the docs and this summary.
+- **Never pushed.**
+
+### Weak or unseen
+
+- **Nothing here has been seen running.** In particular:
+  - step 37 opening the note at once, and step 38 starting the shot (from
+    the note's close view, or straight from your spot if the note isn't
+    open);
+  - the wheel zoom's feel, and the canvas names' sizes.
+- **"Within use reach" is a stand-in in Node.** The real check is a ray
+  from your eyes against each machine's use box, which lives in the 3D
+  kits (they can't load in Node). The test instead checks the machine's
+  nearest piece on the sand: within 2.85 m everywhere. Small, low things
+  (the cradle at about 2.6 m) may need a slight look down before E works.
+- **Fast forwards skip moments:** step 6 skips the 9 s red hold; step 37
+  skips the cube's deep chord and the jar's 26 s fall. That's by design,
+  but it's not the real sequence.
+- **Footprints are convex outlines** of each machine's pieces. L-shaped
+  machines look a little fuller than they are. Addresses' rods and the
+  processor's rods are left out (only pieces within 7 m of the middle).
+- **The map always shows the prism and the two stones**, even before they
+  appear in the world (it shows where they stand).
+- **The canvas names use the page's fonts.** If those haven't loaded yet,
+  the first draw falls back to Georgia or monospace, then redraws once
+  they load.
+- **The heap check measures the map's own code only** (with a 2D context
+  that draws nothing). The browser's canvas work isn't measured.
+
+### Housekeeping
+
+- **No push, no remote** (`.git/config` has no `[remote]` section).
+- **No keychain or password prompts.**
+- **Nothing outside this folder changed.**
+- **Nothing I started is still running.** One `vite preview` on port 4173
+  *is* running: it came from `npm run local` in your own Terminal
+  (started 7:50 PM), not from me, so I left it alone. My builds rewrote
+  `dist/`, so reloading that page shows Run 17.
+
+---
+
 ## Run 16: the Codex, the Workbench, the power ups, polish, the test guide
 
 **Model:** Claude Opus 5.5 (`claude-opus-5-5`).

@@ -537,6 +537,8 @@ look: its act's theme, crystals, materials and life; section 2b)
 | 14 | Lessons 28 to 32: Instructions, Loops, Choices, The Broken Program, Ring Lock E, the end of Act 5, the branch to the Gate (**done**) |
 | 15 | The Gate finale: the gem cradle and the crown mirror, the Gate's processor, LOVE up into the cube, the jar, "you won ♥", the final shot (**done**) |
 | 16 | The Codex and its cheat sheet, the Workbench, the power ups (Run Stone, Wing Stone), polish, and a full step by step test guide (`TEST_GUIDE.md`) for playing the whole game start to finish (**done**) |
+| 17 | Two testing tools: the dev panel's **"next step"** button (the whole game, 40 steps, one click at a time, from the real progress) and **the big map** (a click on the corner map opens it; every machine's footprint, the live beams, zoom to 8×, pan, the dev crosshair and exact jumps) (**done**) |
+| 18 | **The world upgrade**: hills; sand drifted against the machines; contact shadows; **the four elements, one per ring** (Ring 1 Water, Ring 2 Earth, Ring 3 Air, Ring 4 Fire); jester accents; **a white rabbit that follows you**; **a clockwork jester who tinkers with machines**. The big map gets the hills' shading and the element rings (its `RUN18_LAYERS` hook) |
 | after | **Testing from `TEST_GUIDE.md`**: the whole game played start to finish on the 2018 MacBook Pro in Brave; fixes from what it finds. Later, after launch: hints and Master layers, the bonus puzzles (section 8), a hex save code |
 
 ### The lessons, by what they teach
@@ -1660,12 +1662,50 @@ kits: `src/world/act5Parts.js`, `act5Kits.js`; tests:
   - New sectors pulse gold, solved ones stay lit (gold for 1, cool blue for
     0), locked ones are dark.
   - It updates about 15 times a second, not every frame.
-- **M** opens the full map, large and centered: sector names (locked ones
-  read "???"), gems and clues found. It shows the beam path when the beam is
-  on. While it's open the mouse is free and walking stops. M or Esc closes
-  it; one click locks the mouse again. (Run 16) It has a button that
-  opens **the Codex**; with **Fly**, a click on an unlocked sector flies
-  you there (section 8).
+  - (Run 17) **A click on it opens the full map** (in dev and in player
+    mode); it no longer jumps you anywhere.
+- **M** (or that click) opens the full map, large and centered, with the
+  gems, the key and a button that opens **the Codex** beside it. While
+  it's open the mouse is free and walking stops. M or Esc closes it; one
+  click outside it locks the mouse again.
+- **(Run 17) The big map**: the full map's disc is one canvas
+  (`src/map/bigMap.js`, `BigMap.jsx`), north up, a round window onto the
+  disc. It shows:
+  - the ring circles and slice lines, each sector's state color (as the
+    corner map: new pulses gold) and its name (locked ones read "???";
+    solved ones their bit under the name), "The Gate";
+  - **every machine's footprint** from the layout files: the outline of
+    its pieces on the sand, at its real spot and turn, with a short tick
+    on its front side (the way you face it); The Broken Program's, Take
+    Away's, the Ring Locks' and The Clock's shifts are in the layouts, so
+    on the map too. Brass for the 32 lessons' machines; sea-glass for the
+    Gate's own pieces (the processor, the cradle, the Workbench), both
+    relay masts, both stones and the prism. The Gate column in the
+    middle;
+  - **the held loop's legs and the branch's legs as they are live** (the
+    branch only as far as it has grown);
+  - your dot with its facing arrow.
+  - **The mouse wheel zooms** from the whole disc down to **8×**
+    (`map.big.zoomMax`), round the point under the mouse. **Dragging
+    pans** (the disc never leaves the window). A press that moves more
+    than 5 px is a pan, never a click.
+  - **Dev (locally)**: a thin crosshair follows the mouse with the world
+    x and z under it (to 0.1 m). **A click jumps you to exactly that spot
+    of sand, facing north**, pushed to the nearest free spot only if it is
+    inside the column, a machine (Run 17: the processor, the cradle and
+    the jar's spot count too) or past the wall (`sectors/jump.js`). The
+    map stays exact at every zoom (Node tested). With Fly, a **Shift
+    click** flies you instead.
+  - **Player mode with Fly**: a click on an opened sector flies you there
+    (section 8); locked ones do nothing. Without Fly a click does nothing
+    (zoom and pan still work).
+  - It is redrawn only when something changes: a pan, a zoom or the
+    crosshair on the next frame; the progress; your dot, the live beams
+    and the pulse about 15 times a second (`map.big.hz`). No 3D cost, no
+    garbage in a redraw (Node tested).
+  - **Run 18's hook**: `RUN18_LAYERS` in `bigMap.js` (`hills`: the
+    sand's hills shaded, under the sectors' colors; `elements`: the four
+    element rings, over the colors and under the lines and machines).
 
 ## 11. Controls
 
@@ -1680,7 +1720,7 @@ kits: `src/world/act5Parts.js`, `act5Kits.js`; tests:
 | C | (Run 16) open or close the Codex (Esc closes it too; the arrow keys turn its pages) |
 | E or click | Use what's under the center dot (within 3.2 m of your eyes); in a machine's close view a click works the part under the mouse (a lever, a weight), E backs out |
 | Right click (or Shift click) | (Run 15) in a program machine's or the processor's close view (Run 16: and the Workbench's): turns a wheel (or its crystal) back a face (a close view never shows the browser's menu) |
-| M | Open or close the full map (with the Fly power up: click an unlocked sector to fly there; its button opens the Codex) |
+| M | Open or close the full map (Run 17: a click on the corner map opens it too; the wheel zooms to 8×, a drag pans; with the Fly power up: click an unlocked sector to fly there; locally a click jumps to that exact spot; its button opens the Codex) |
 | F | Show or hide the frame rate meter (on by default when run locally) |
 | Run power up | Shift runs (Run 16: the Run Stone) |
 | Fly power up | Space: jump, hover and glide; map flights (Run 16: the Wing Stone) |
@@ -1785,8 +1825,8 @@ fine.
   `?states` shows a sample mix of sector states.
 - **One link** (`src/engine/env.js`): when the game runs on this computer
   (`npm run local`: localhost or 127.0.0.1), the dev tools and the full
-  meter are **on by default**: clicking the corner map or the full map
-  drops you on **the exact spot of the sand under the click**, **always
+  meter are **on by default**: clicking the full map (Run 17: the big
+  map; a click on the corner map now opens it) drops you on **the exact spot of the sand under the click**, **always
   facing north**; if that spot is inside the Gate column, a machine (or the
   Gate's furniture) or past the wall, you are pushed to the nearest free
   spot (`src/sectors/jump.js`, Node tested: map point → world point and
@@ -1817,6 +1857,27 @@ fine.
   the mirrors (the machines set to the solver's answers: the beam loops
   back into the Switchboard and locks after 9 s; again: back to where the
   first puzzles left them);
+  **next step** (Run 17, at the top of the panel, with its label beside
+  it: "step 7 of 40: Honeycomb", "all done" after the last): **the whole
+  game one click at a time** (`src/dev/walkthrough.js`, plain JS, Node
+  tested; `src/dev/nextStep.js`, its 3D side). Its 40 steps are
+  TEST_GUIDE.md section 3's play order (1 to 38: the Switchboard through
+  the final shot), then 39 the Run Stone and 40 the Wing Stone. Each click
+  works out the first step not done yet from the real saved progress (so
+  it works after a reset, a skip or mid game, and never does a step
+  twice); if the branch is still growing toward a receiver it grows there
+  at once first (the next sector opens); then it stands you about 3 m out
+  on the step's machine's front side, on free sand (`dev.walk`, pushed
+  free by jump.js's rules), **facing the machine** (the one exception to
+  north facing jumps), eyes at the usual height, looking a little down;
+  and solves the step with its real answer through the same code as
+  "solve this sector" and the skips (step 6: A's weights 6 and dial 5, B
+  9, C 14 and the loop locked at once, with its gem, the prism up and the
+  branch at Honeycomb; step 35: all 7 gems set; 36: the processor solved;
+  37: the cube's opening and the jar's sink fast forwarded, the jar
+  landed and its note's close view open; 38: the final shot plays; 39 and
+  40: the stones done). The puzzles, the save (version 10), the branch
+  and the held loop are untouched;
   `?states` previews still work. F hides or
   shows the meter. **`?play`** turns all of it off there (test as a
   player). On any other host (the public site) none of the dev tools exist
@@ -1861,6 +1922,8 @@ fine.
 - [x] **M9**: the Gate finale, the cube and the jar (Run 15).
 - [x] **Run 16**: the Codex (C, the map's button: pages by act, "???" for the unsolved, drawings) and its one page cheat sheet (print ready, its page budget tested), `codex.js` (33 entries); the power ups (the Run Stone: TURN, 3 turns; the Wing Stone: 0111; Run, Fly, the map flight); the Workbench (the byte register, the gate bench, the 4 bit adder, the program roll with FLASH); the polish (the prism farther, rounded bevelled carving, the column's look past 106 m, 9 cm plaques and 4.8 cm wheel digits, the landing cue); no hints at launch; save version 10; "unlock power ups"; `TEST_GUIDE.md`.
 - [x] **M10**: the Codex, the Workbench, saves and polish (Run 16).
+- [x] **Run 17**: the testing tools: the dev panel's "next step" button (`src/dev/walkthrough.js`: 40 steps from the real progress, standing you in front of each machine, facing it) and the big map (one canvas: every footprint, the live beams, zoom to 8×, pan, the dev crosshair and exact jumps; a click on the corner map opens it).
+- [ ] **Run 18**: the world upgrade (hills, sand drifts, contact shadows, the four elements one per ring, jester accents, the white rabbit, the clockwork jester).
 
 ## 15. Standing rules for every run
 

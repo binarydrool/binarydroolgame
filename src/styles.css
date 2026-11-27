@@ -177,18 +177,6 @@ body,
   color: var(--gold-pale, #fff1cf);
   margin-bottom: 4px;
 }
-.legend-map.is-dev {
-  pointer-events: auto;
-}
-.is-dev .sec {
-  cursor: pointer;
-}
-.disc.is-dev .labels,
-.disc.is-dev .you,
-.disc.is-dev .disc-line,
-.disc.is-dev .disc-north {
-  pointer-events: none;
-}
 @keyframes fade-in {
   from {
     opacity: 0;
@@ -318,13 +306,18 @@ body,
     0 0 0 1px rgba(255, 210, 122, 0.18),
     0 0 26px rgba(255, 210, 122, 0.14),
     0 6px 30px rgba(0, 0, 0, 0.55);
-  pointer-events: none;
+  pointer-events: auto; /* (Run 17) a click opens the full map */
+  cursor: pointer;
   opacity: 0.94;
   transition: opacity 0.3s ease;
   animation: fade-in 1.2s ease both;
 }
+.legend-map:hover {
+  opacity: 1;
+}
 .legend-map.is-hidden {
   opacity: 0;
+  pointer-events: none;
 }
 
 .full-map {
@@ -347,35 +340,31 @@ body,
 }
 .full-map-disc {
   border-radius: 50%;
+  overflow: hidden; /* (Run 17) a round window onto the big map, at every zoom */
+  background: var(--sea-0);
   box-shadow:
     0 0 0 1px rgba(255, 210, 122, 0.2),
     0 0 60px rgba(255, 210, 122, 0.16),
     0 10px 60px rgba(0, 0, 0, 0.6);
 }
-.label {
-  fill: var(--gold-pale);
-  font-family: var(--display);
-  text-anchor: middle;
-  dominant-baseline: central;
-  paint-order: stroke;
-  stroke: rgba(1, 10, 15, 0.7);
-  stroke-width: 0.6px;
+/* (Run 17) the big map: one canvas */
+.big-map-wrap {
+  width: 100%;
+  height: 100%;
 }
-.label.is-locked {
-  fill: var(--ink-dim);
-  opacity: 0.6;
-  font-family: var(--mono);
+.big-map {
+  display: block;
+  cursor: grab;
+  touch-action: none;
 }
-.label.is-gate {
-  fill: #2a1a05;
-  stroke: rgba(255, 241, 207, 0.6);
-  font-style: italic;
-  font-size: 4.2px;
+.big-map.can-pick {
+  cursor: pointer;
 }
-.label-bit {
-  font-family: var(--mono);
-  font-size: 0.8em;
-  opacity: 0.85;
+.big-map.is-dev {
+  cursor: crosshair;
+}
+.big-map.is-dragging {
+  cursor: grabbing;
 }
 .full-map-side {
   width: 190px;

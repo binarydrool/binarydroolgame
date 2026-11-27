@@ -1,0 +1,132 @@
+import { useEffect, useMemo, useRef } from 'react'
+import config from '../game.config.js'
+import { onFrame } from '../engine/loop.js'
+import { note } from '../engine/busy.js'
+import { createMapState, drawMap, panBy, setMouse, setSectors, setSize, tickMap, toWorld, zoomAt } from './bigMap.js'
+
+// THE BIG MAP's canvas (Run 17; its math and drawing: bigMap.js). ONE
+// canvas, drawn on the frame loop's beat only when something changed.
+//  • the mouse wheel zooms (1 to map.big.zoomMax) round the point under it
+//  • a drag pans; past map.big.dragPixels it is a pan, never a click
+//  • a click (no drag) calls onPick({ x, z } world meters, shiftKey); with
+//    no onPick it does nothing (a player without Fly)
+//  • dev: a thin crosshair follows the mouse with the world x and z under it
+export default function BigMap({ sectors, dev = false, onPick = null }) {
+  const wrap = useRef(null)
+  const canvas = useRef(null)
+  const st = useMemo(() => createMapState(), [])
+  st.dev = dev
+  const pick = useRef(onPick)
+  pick.current = onPick
+  useEffect(() => setSectors(st, sectors), [st, sectors])
+
+  // its size: the box it sits in (CSS pixels), drawn at the screen's own pixels (at most 2 a CSS pixel)
+  useEffect(() => {
+    const c = canvas.current
+    const fit = () => {
+      const r = wrap.current.getBoundingClientRect()
+      const size = Math.max(1, Math.round(Math.min(r.width, r.height)))
+      st.dpr = Math.min(2, window.devicePixelRatio || 1)
+      setSize(st.view, size)
+      c.width = Math.round(size * st.dpr)
+      c.height = Math.round(size * st.dpr)
+      c.style.width = `${size}px`
+      c.style.height = `${size}px`
+      st.dirty = true
+    }
+    fit()
+    document.fonts?.ready.then(() => (st.dirty = true)) // (the names again once the page's fonts have loaded)
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
+  }, [st])
+
+  // drawn on the loop's beat, only when it changed (tickMap)
+  useEffect(() => {
+    const ctx = canvas.current.getContext('2d')
+    return onFrame((now) => {
+      st.now = now
+      if (!tickMap(st)) return
+      const t0 = performance.now()
+      drawMap(ctx, st)
+      note('map: redraw', performance.now() - t0)
+    })
+  }, [st])
+
+  // the mouse: wheel zooms, a drag pans, a click picks
+  useEffect(() => {
+    const c = canvas.current
+    const M = config.map.big
+    const d = { on: false, moved: false, x0: 0, y0: 0, lx: 0, ly: 0, mx: 0, my: 0 }
+    const at = (e) => {
+      const r = c.getBoundingClientRect()
+      d.mx = e.clientX - r.left
+      d.my = e.clientY - r.top
+    }
+    const down = (e) => {
+      if (e.button !== 0) return
+      at(e)
+      d.on = true
+      d.moved = false
+      d.x0 = d.lx = d.mx
+      d.y0 = d.ly = d.my
+      c.setPointerCapture?.(e.pointerId)
+    }
+    const move = (e) => {
+      at(e)
+      if (d.on) {
+        if (!d.moved && Math.hypot(d.mx - d.x0, d.my - d.y0) > M.dragPixels) {
+          d.moved = true
+          c.classList.add('is-dragging')
+        }
+        if (d.moved) panBy(st.view, d.mx - d.lx, d.my - d.ly)
+        d.lx = d.mx
+        d.ly = d.my
+      }
+      setMouse(st, true, d.mx, d.my)
+    }
+    const up = (e) => {
+      if (!d.on) return
+      at(e)
+      d.on = false
+      c.releasePointerCapture?.(e.pointerId)
+      c.classList.remove('is-dragging')
+      if (d.moved || !pick.current) return
+      const w = toWorld(st.view, d.mx, d.my, { x: 0, z: 0 })
+      pick.current(w, e.shiftKey)
+    }
+    const cancel = () => {
+      d.on = false
+      c.classList.remove('is-dragging')
+    }
+    const leave = () => {
+      if (!d.on) setMouse(st, false)
+    }
+    const wheel = (e) => {
+      e.preventDefault()
+      at(e)
+      const px = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * st.view.size : e.deltaY
+      zoomAt(st.view, d.mx, d.my, st.view.zoom * Math.exp(-px * M.wheelZoom))
+      setMouse(st, true, d.mx, d.my)
+    }
+    c.addEventListener('pointerdown', down)
+    c.addEventListener('pointermove', move)
+    c.addEventListener('pointerup', up)
+    c.addEventListener('pointercancel', cancel)
+    c.addEventListener('pointerleave', leave)
+    c.addEventListener('wheel', wheel, { passive: false })
+    return () => {
+      c.removeEventListener('pointerdown', down)
+      c.removeEventListener('pointermove', move)
+      c.removeEventListener('pointerup', up)
+      c.removeEventListener('pointercancel', cancel)
+      c.removeEventListener('pointerleave', leave)
+      c.removeEventListener('wheel', wheel)
+    }
+  }, [st])
+
+  return (
+    <div ref={wrap} className="big-map-wrap">
+      <canvas ref={canvas} className={`big-map ${dev ? 'is-dev' : ''} ${onPick ? 'can-pick' : ''}`} aria-hidden="true" />
+    </div>
+  )
+}

@@ -43,7 +43,7 @@ are walking meters; at a walk (3.2 m/s) 150 m takes about 45 s, at a jog
 | Click (in a close view) | work the part under the mouse; the note at the bottom says what |
 | Right click (or Shift click) | in a program machine's, the processor's or the Workbench's close view: turn a wheel (or the Workbench's crystal) back a face |
 | Esc, E or a step | back out of a close view |
-| M | the full map (Esc or M closes it; with Fly, click an opened sector to fly there); its "the Codex (C)" button opens the Codex |
+| M, or a click on the corner map | the full map (Esc or M closes it). Run 17: the **mouse wheel zooms** (the whole disc down to 8×, round the point under the mouse) and **a drag pans**; with Fly, click an opened sector to fly there; its "the Codex (C)" button opens the Codex |
 | C | the Codex (C or Esc closes it; the arrow keys turn its pages) |
 | F | show or hide the frame rate meter |
 
@@ -361,10 +361,77 @@ Codex" or Esc returns.
 
 ## 7. Quick testing with the dev panel
 
-Only on the plain address (not `?play`), top left. Clicking either map
-drops you on that exact spot, facing north (with Fly, a full map click
-on an opened sector flies there instead; on a locked one it still
-jumps).
+Only on the plain address (not `?play`), top left.
+
+### The "next step" button (Run 17)
+
+At the top of the panel, with a label beside it saying what the next
+click does, e.g. **"step 7 of 40: Honeycomb"** (after the last one:
+**"all done"**, and the button greys out). **Each click does one step of
+the whole game**, in section 3's order:
+
+| Steps | What a click does |
+| --- | --- |
+| 1 to 38 | section 3's steps 1 to 38, one each: 1 the Switchboard, 2 the Pulley, 3 the West Mirror, 4 the East Mirror, 5 the Switchboard's second byte, 6 aim the laser and hold the loop, 7 to 34 the 28 branch machines from Honeycomb to Ring Lock E, 35 the gem cradle, 36 the processor, 37 the word goes up, 38 the final shot |
+| 39 | the Run Stone (section 4): Run unlocks |
+| 40 | the Wing Stone (section 4): Fly unlocks |
+
+What one click does:
+
+1. If the branch is still growing toward its next receiver, it **grows
+   there at once** (the receiver chimes and pulses, the next sector
+   opens).
+2. It works out **the first step not done yet from your real saved
+   progress**: it works after "reset progress", after any skip, or in
+   the middle of a game you played by hand, and it never repeats a step.
+3. It **moves you to about 3 m in front of that step's machine, on its
+   front side, facing it** (the only jump that doesn't face north),
+   looking a little down at it, on free sand (never in the column, a
+   machine or past the wall).
+4. It **solves the step with its real answer** (the same as "solve this
+   sector" and the skips), so you see the machine change in front of you:
+   - step 6: A's weights 6 and dial 5, B 9, C 14, and the loop locks at
+     once with its gem: the prism stands and the branch reaches Honeycomb;
+   - steps 7 to 34: the machine's answer; its mirror turns (or its door
+     opens) and the branch grows on toward the next sector (the next
+     click finishes it at once if it hasn't landed yet);
+   - step 35: all 7 gems set in the cradle (the crown rides up);
+   - step 36: the processor solved (the word starts up the beam);
+   - step 37: the cube opens and the jar sinks **at once** (fast
+     forwarded): the jar is on the sand and **its note's close view
+     opens** ("you won ♥");
+   - step 38: **the final shot plays** (Esc or a step skips it);
+   - steps 39 and 40: each stone done: Run, then Fly unlocks (the
+     stone shows itself done).
+
+So a full walk from a fresh game is: **reset progress**, then 40 clicks.
+To check one part, use a skip first (e.g. "skip to Act 4") and the
+button carries on from Doors (step 19). The save format, the puzzles,
+the branch and the held loop are all unchanged by it.
+
+### The big map (Run 17)
+
+Press **M** or **click the corner map**. On the plain address:
+
+- **The mouse wheel zooms** from the whole disc to 8×, round the point
+  under the mouse; **drag to pan** (a press that moves more than 5 px is a
+  pan, never a click).
+- **A thin crosshair** follows the mouse, with the **world x and z**
+  under it (to 0.1 m: x east, z south; the Gate is 0, 0; you land at
+  0, 10).
+- **A click jumps you to exactly that spot**, facing north (pushed to the
+  nearest free spot only if it is inside the column, a machine or past
+  the wall). With Fly unlocked, **Shift click** flies you there instead.
+- It shows every machine's real footprint (brass, with a short tick on the
+  side you face it from), the Gate's pieces, the relays, the stones and
+  the prism (sea-glass), the held loop (red) and the branch (orange) as
+  they are live, the sector names and states, and your dot and arrow.
+
+In `?play` the corner map still opens it and the zoom and pan work;
+with Fly a click on an opened sector flies you there, without Fly a
+click does nothing.
+
+### The other buttons
 
 | Button | What it leaves |
 | --- | --- |
@@ -379,6 +446,7 @@ jumps).
 | skip to Act 5 | everything through Addresses (4 gems): the branch at Instructions |
 | skip to the Gate | everything through Ring Lock E (7 gems): the branch in the Gate's receiver, the processor's hologram up, the cradle at the Pulley |
 | **unlock power ups** (Run 16) | Run and Fly unlocked (both stones done, their Codex entries) |
+| **next step** (Run 17) | see above: the next of the 40 steps done, you in front of its machine |
 | replay the finale | the cradle full, the processor solved, the cube shut: the word goes up again, the jar sinks, the note plays the final shot again |
 | fire the laser | the laser on or off whatever the progress says |
 | aim the mirrors | A, B and C set to the loop's answers (or back to the first puzzles') |
@@ -473,6 +541,15 @@ Tick each line, or note what is wrong (section 9). Grouped by place.
 - [ ] The cube's petals at the edge of the final shot's view (Run 15).
 - [ ] LOVE reads clearly from the top of the dome in the final shot (Run 15).
 - [ ] The jar's note "you won ♥" reads (Run 15).
+
+### The testing tools (Run 17)
+
+- [ ] "next step" from a fresh game: 40 clicks play the whole game; each one lands you facing the right machine, close enough to use it; the label always names the next step (Run 17).
+- [ ] After a skip or a hand solve, "next step" carries on from the first step not done, never repeating one (Run 17).
+- [ ] Step 37 opens the jar's note at once; step 38 plays the final shot (Run 17).
+- [ ] A click on the corner map opens the big map; the wheel zooms smoothly round the mouse to 8×; a drag pans; a short drag never jumps you (Run 17).
+- [ ] The crosshair's x and z, and a click landing you exactly there (facing north); the footprints match the machines where you land (Run 17).
+- [ ] The sector names stay readable at every zoom; the live loop and branch lines match the beams in the world (Run 17).
 
 ### The power ups, the Codex, the sheet
 

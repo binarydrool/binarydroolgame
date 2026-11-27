@@ -109,3 +109,172 @@ test('the walkthrough picks up from the real progress: after a skip it does the 
   assert.equal(nextStep(p).name, 'The Run Stone')
   assert.equal(p.sectors[GATE_ID].state, 'solved')
 })
+
+// ── PART 2: THE BIG MAP ─────────────────────────────────────────────────
+import { createMapState, createView, drawMap, mapPlan, panBy, setMouse, setSectors, tickMap, toScreen, toWorld, zoomAt } from '../src/map/bigMap.js'
+import { BRANCH_IDS, branchLayouts } from '../src/beam/branch.js'
+import { makeSectors } from '../src/sectors/sectors.js'
+import { applyProgress } from '../src/progress/progress.js'
+import { freeSpot } from '../src/sectors/jump.js'
+import { live } from '../src/engine/live.js'
+import { AIMED, createMachine, setLaser, setSettings } from '../src/levels/act1.js'
+
+test('the big map: a map point to a world point and back is exact at zoom 1, 4 and 8 with a pan; a zoom keeps the point under the mouse; a click on free sand jumps to exactly that spot', () => {
+  const v = createView(700)
+  const s = { x: 0, y: 0 }
+  const w = { x: 0, z: 0 }
+  const points = [{ x: 0, z: 0 }, { x: 0, z: -198 }, { x: 151.3, z: 62.7 }, { x: -87.25, z: -40.05 }, { x: 12.34, z: 205.6 }]
+  for (const zoom of [1, 4, 8]) {
+    zoomAt(v, 350, 350, zoom)
+    if (zoom > 1) panBy(v, zoom === 4 ? 137 : -260, zoom === 4 ? -61 : 95) // a pan
+    assert.equal(v.zoom, zoom)
+    for (const p of points) {
+      toScreen(v, p.x, p.z, s)
+      toWorld(v, s.x, s.y, w)
+      assert.ok(Math.abs(w.x - p.x) < 1e-9 && Math.abs(w.z - p.z) < 1e-9, `zoom ${zoom}: world → map → world`)
+    }
+    for (const [sx, sy] of [[0, 0], [350, 350], [699, 12], [123.5, 456.25]]) {
+      toWorld(v, sx, sy, w)
+      toScreen(v, w.x, w.z, s)
+      assert.ok(Math.abs(s.x - sx) < 1e-9 && Math.abs(s.y - sy) < 1e-9, `zoom ${zoom}: map → world → map`)
+    }
+    // north up, east right, at the zoom's scale
+    toScreen(v, 10, 0, s)
+    const ex = s.x
+    toScreen(v, 0, 0, s)
+    assert.ok(Math.abs(ex - s.x - 10 * v.k) < 1e-9)
+    toScreen(v, 0, -10, w)
+  }
+  // a zoom round the mouse: the world point under it stays under it
+  const v2 = createView(700)
+  zoomAt(v2, 400, 300, 2.5)
+  toWorld(v2, 520, 210, w)
+  const before = { ...w }
+  zoomAt(v2, 520, 210, 6.2)
+  toWorld(v2, 520, 210, w)
+  assert.ok(Math.hypot(w.x - before.x, w.z - before.z) < 1e-9, 'the point under the mouse stays put')
+  zoomAt(v2, 0, 0, 99)
+  assert.equal(v2.zoom, config.map.big.zoomMax, 'never past 8x')
+  zoomAt(v2, 0, 0, 0.1)
+  assert.equal(v2.zoom, 1, 'never out past the whole disc')
+  assert.ok(Math.abs(v2.cx) < 1e-9 && Math.abs(v2.cz) < 1e-9, 'at zoom 1 the whole disc, centred')
+  // a dev click on open sand: the jump lands exactly there (freeSpot leaves a free spot alone)
+  zoomAt(v2, 350, 350, 8)
+  panBy(v2, -300, 120)
+  toScreen(v2, 60.15, -20.35, s)
+  toWorld(v2, s.x, s.y, w)
+  const j = freeSpot(w.x, w.z, obstacles)
+  assert.ok(Math.abs(j.x - 60.15) < 1e-9 && Math.abs(j.z + 20.35) < 1e-9, 'exactly where it was clicked')
+  // the readout: the world x and z under the mouse to 0.1 m
+  const st = createMapState(700)
+  st.dev = true
+  toScreen(st.view, 12.34, -56.78, s)
+  setMouse(st, true, s.x, s.y)
+  assert.equal(st.readout, 'x 12.3   z -56.8')
+})
+
+test('the big map\'s plan: every machine\'s footprint at its real spot and turn (the shifted ones too), the Gate\'s pieces, both relays, both stones and the prism', () => {
+  const plan = mapPlan()
+  const lays = branchLayouts()
+  const names = plan.items.map((i) => i.name)
+  for (const n of ['The Switchboard', 'The Pulley', 'The West Mirror', 'The East Mirror', 'the prism', 'Q relay', 'I relay', 'the processor', 'the gem cradle', 'the Workbench', 'the Run Stone', 'the Wing Stone']) assert.ok(names.includes(n), n)
+  assert.equal(plan.items.filter((i) => i.kind === 'machine').length, 4 + 28, 'Act 1\'s four and the branch\'s 28')
+  const sectors = makeSectors()
+  for (const k of Object.keys(lays.stops).filter((k) => k !== 'Z')) {
+    const it = plan.items.find((i) => i.name === sectors.find((s) => s.id === BRANCH_IDS[k]).name && i.kind === 'machine' && Math.hypot(i.front[0] - lays.stops[k].center.x, i.front[1] - lays.stops[k].center.z) < 8)
+    assert.ok(it, `${k}'s footprint`)
+    // its outline round its own middle (a shifted machine's too), a few meters across
+    let cx = 0
+    let cz = 0
+    const n = it.hull.length / 2
+    for (let i = 0; i < n; i++) (cx += it.hull[i * 2] / n), (cz += it.hull[i * 2 + 1] / n)
+    assert.ok(Math.hypot(cx - lays.stops[k].center.x, cz - lays.stops[k].center.z) < 2.5, `${k}'s outline is round its middle`)
+    assert.ok(n >= 3)
+  }
+  // the shifted ones stand off their sectors' middles, and so do their outlines
+  for (const k of ['T', 'U', 'B', 'Bp', 'E']) {
+    const mid = sectors.find((s) => s.id === BRANCH_IDS[k]).center
+    const c = lays.stops[k].center
+    assert.ok(Math.hypot(c.x - mid.x, c.z - mid.z) > 2, `${k} stands off its sector's middle`)
+  }
+})
+
+// ── PART 3: THE HEAP CHECK ──────────────────────────────────────────────
+v8.setFlagsFromString('--expose-gc')
+const gc = vm.runInNewContext('gc')
+function measure(frame, n = 10000) {
+  for (let i = 0; i < 3 * n; i++) frame(i)
+  let best = { alloc: Infinity, kept: Infinity }
+  for (let w = 0; w < 3; w++) {
+    gc()
+    gc()
+    const h0 = process.memoryUsage().heapUsed
+    let alloc = 0
+    for (let c = 0; c < n; c += 1000) {
+      gc()
+      const a = process.memoryUsage().heapUsed
+      for (let i = c; i < c + 1000; i++) frame(i)
+      alloc += process.memoryUsage().heapUsed - a
+    }
+    gc()
+    gc()
+    const h2 = process.memoryUsage().heapUsed
+    best = { alloc: Math.min(best.alloc, alloc), kept: Math.min(best.kept, h2 - h0) }
+  }
+  return best
+}
+
+// a 2D context that draws nothing (the canvas's own work is the browser's; this measures the map's)
+function stubContext() {
+  const no = () => {}
+  const grad = { addColorStop: no }
+  return {
+    setTransform: no, clearRect: no, beginPath: no, closePath: no, moveTo: no, lineTo: no, arc: no, fill: no, stroke: no, fillText: no, strokeText: no,
+    createRadialGradient: () => grad,
+    fillStyle: '', strokeStyle: '', lineWidth: 1, globalAlpha: 1, font: '', textAlign: '', textBaseline: '', lineJoin: '', lineCap: '',
+  }
+}
+
+test("Run 17's frame code makes no garbage (10,000 frames): the big map's redraw check and its whole redraw (sectors, footprints, the live loop and branch, names, your dot, the crosshair)", (t) => {
+  const st = createMapState(700)
+  st.dev = true
+  st.dpr = 2
+  const p = skipToAct4(freshProgress())
+  setSectors(st, applyProgress(makeSectors(), p)) // (Doors new: the pulse redraws every tick)
+  const loop = createMachine()
+  setSettings(loop, AIMED, true)
+  setLaser(loop, true)
+  loop.dt = 1 / 60
+  stepMachineOnce(loop)
+  const bm = createBranchMachine()
+  syncBranch(bm, p)
+  finishBranch(bm)
+  st.loop = loop
+  st.branch = bm
+  zoomAt(st.view, 300, 420, 3.5)
+  setMouse(st, true, 333, 222)
+  const ctx = stubContext()
+  let drawn = 0
+  const clock = { now: 0 } // (always forward: the windows replay the frame numbers, never the time)
+  const frame = (i) => {
+    clock.now += 1000 / 60
+    live.x = 20 + (i & 255) * 0.37
+    live.z = -40 + (i & 127) * 0.21
+    live.yaw = (i & 511) * 0.012
+    bm.shown = bm.total - (i & 7) * 0.5 // (the branch as if growing: its tip moves)
+    st.now = clock.now
+    if (tickMap(st)) {
+      drawMap(ctx, st)
+      drawn++
+    }
+  }
+  const r = measure(frame)
+  assert.ok(drawn > 10000, `it redrew (${drawn} times)`)
+  assert.ok(r.alloc < 24 * 1024, `allocated ${(r.alloc / 1024).toFixed(1)} kB over 10,000 frames`)
+  assert.ok(r.kept < 16 * 1024, `kept ${(r.kept / 1024).toFixed(1)} kB`)
+  t.diagnostic(`run 17 frame code: ${(r.alloc / 1024).toFixed(1)} kB allocated in 10,000 frames; ${(r.kept / 1024).toFixed(1)} kB kept (${drawn} redraws)`)
+})
+import { stepMachine } from '../src/levels/act1.js'
+function stepMachineOnce(m) {
+  stepMachine(m)
+}
