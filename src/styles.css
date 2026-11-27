@@ -868,7 +868,7 @@ body,
 }
 .sheet-entry,
 .sheet-table {
-  margin: 0 0 calc(var(--lh) * 0.5);
+  margin: 0 0 calc(var(--lh) * 0.25); /* (Run 20: config.cheatSheet.gapLines, was 0.5) */
 }
 .sheet-col h2 {
   height: calc(var(--lh) * 2);
@@ -927,4 +927,44 @@ body,
     page-break-after: avoid;
     break-after: avoid;
   }
+}
+
+/* (Run 20) the sector gates' fences on the corner map: a thin ring in the act's lamp color, its arch marked (dashed once open) */
+.fence-mark circle,
+.fence-mark line {
+  fill: none;
+  stroke-width: 0.7;
+  opacity: 0.85;
+}
+/* (Run 20) a sector gate's circuit drawing in the Codex, in ink */
+.fig-circuit {
+  display: block;
+  width: 100%;
+  max-width: 300px;
+  height: auto;
+  margin: 6px 0 2px;
+  fill: none;
+  stroke: #5a3a1a;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fig-circuit .thick {
+  stroke-width: 2.4;
+}
+.fig-circuit .dot,
+.fig-circuit polygon {
+  fill: #5a3a1a;
+}
+.fig-circuit .is-lit circle {
+  fill: rgba(240, 190, 90, 0.45);
+}
+.fig-circuit text {
+  fill: #5a3a1a;
+  stroke: none;
+  font: italic 7px var(--display);
+}
+.fig-circuit text.mid {
+  text-anchor: middle;
+  font-size: 8px;
 }

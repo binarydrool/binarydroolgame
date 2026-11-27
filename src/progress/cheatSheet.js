@@ -2,6 +2,7 @@ import config from '../game.config.js'
 import { ALL, PAGES, earned } from './codex.js'
 import { GATE_NAMES, GATE_TABLES, tableText } from '../levels/logic.js'
 import { MEMORY } from '../levels/processor.js'
+import { FENCED } from '../levels/gates/index.js'
 
 // THE CHEAT SHEET (Run 16), in plain JavaScript: what one printed page
 // holds, worked out here so the Node tests can check it fits. "Make a cheat
@@ -74,6 +75,13 @@ export const TABLES = [
       if (p.codex.includes('gate-processor')) out.push('50 FLASH send the byte at address A')
       return out
     },
+  },
+  // (Run 20) once any sector gate is solved: Ohm's law and the series and parallel rules
+  {
+    key: 'circuits',
+    title: "Circuits: Ohm's law",
+    when: (p) => FENCED.some((k) => p.fences?.[k]?.open),
+    rows: () => ['V = I × R   (volts = amps × ohms)', 'series: resistances add up, the', '  current is the same through each', 'parallel: each gets the whole voltage'],
   },
   {
     key: 'love',

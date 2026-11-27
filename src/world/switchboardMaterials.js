@@ -257,7 +257,9 @@ void main() {
 // 19 a lit glass (Run 10: uLit × its piece's glow), 20 paper; (Run 18)
 // 21 shell, 22 coral, 23 charred rock (ember cracks in uLit), 24 red
 // velvet, 25 black velvet, 26 porcelain, 27 fur; (Run 19) 28 a window's
-// glass (only its shine is drawn: the drums' odometer windows), 29 pink skin
+// glass (only its shine is drawn: the drums' odometer windows), 29 pink skin;
+// (Run 20) 30 copper, 31 a live copper wire (current runs along it as light),
+// 32 a fence's strand of light
 // (the rabbit's inner ears and nose).
 export const PART_FRAG = /* glsl */ `
 uniform highp sampler2DArray uMatColor;
@@ -301,6 +303,10 @@ uniform vec4 uContact;    // (Run 18) the sand under the machine (world y), how 
 uniform vec4 uInlay;      // (Run 18) the harlequin band: its foot and top over the sand (m), a diamond's width (m), its brass lines (m)
 uniform vec3 uInlayCol;   // (Run 18) ...its colored diamonds (the others black lacquer)
 uniform float uWorldTime; // (Run 18) seconds (wrapped by whole 300 s loops): the embers' breath
+uniform vec3 uVelvetA;    // (Run 20) the motley's two velvets (the big jester's red and black; each little jester's own)
+uniform vec3 uVelvetB;
+uniform vec3 uCopper;     // (Run 20) copper's tint
+uniform vec3 uHot;        // (Run 20) a shorted wire's hot glow
 uniform mat4 modelMatrix;
 varying vec3 vWorld;
 varying vec3 vNormal;
@@ -389,6 +395,7 @@ void main() {
   else if (part == 15.0) { layer = 5.0; scale = uScale1.y; tint = uWood; metalSet = 0.0; }
   else if (part == 18.0) { layer = 6.0; scale = uScale1.z; tint = uRock; metalSet = 0.0; }
   else if (part == 23.0) { layer = 6.0; scale = uScale1.z; tint = uRock * 0.3; metalSet = 0.0; } // (Run 18) charred rock
+  else if (part == 30.0 || part == 31.0) { layer = 0.0; scale = uScale0.x * 1.7; tint = uCopper; roughK = 0.9; } // (Run 20) copper (31: a live wire)
 
   vec3 albedo = vec3(0.02);
   float metal = 0.0;
@@ -522,7 +529,7 @@ void main() {
     rough = 0.95;
   } else if (part == 24.0 || part == 25.0) {
     // (Run 18) worn velvet (the jester's motley): red or black, a soft sheen at its edges
-    albedo = part < 24.5 ? vec3(0.32, 0.035, 0.045) : vec3(0.03, 0.026, 0.03);
+    albedo = part < 24.5 ? uVelvetA : uVelvetB; // (Run 20: uniforms, so each little jester wears his own motley)
     albedo *= 0.8 + 0.35 * vnoise(vLocal.xy * 30.0 + vLocal.z * 20.0);
     metal = 0.0;
     rough = 0.95;
@@ -547,6 +554,25 @@ void main() {
     metal = 0.0;
     rough = 0.9;
     glow = albedo * ${(config.jester.rabbit.look.self * 0.8).toFixed(3)};
+  } else if (part == 31.0) {
+    // (Run 20) a live copper wire: current shows as light running along it
+    // (its piece's glow: 0 none .. 1 full; 2 and over: shorted, glowing hot)
+    float amps = min(vGlow, 1.0);
+    float hot = clamp(vGlow - 2.0, 0.0, 1.0);
+    float flow = 0.5 + 0.5 * sin(dot(vLocal, vec3(1.0, 0.8, 0.6)) * ${(config.circuit.current.bands * 6.2832).toFixed(2)} - uWorldTime * ${(config.circuit.current.speed * config.circuit.current.bands * 6.2832).toFixed(2)});
+    glow = uLit * (${config.circuit.current.rest.toFixed(3)} + amps * (0.25 + 0.75 * flow * flow)) * 0.5 + uHot * hot * (0.8 + 0.2 * flow);
+  } else if (part == 32.0) {
+    // (Run 20) a fence's strand of light: a soft glow in the act's lamp color
+    // (its span's piece glow fades it out post by post), a gentle shimmer
+    // running along it, a faint crackle near you
+    glass = true;
+    albedo = vec3(0.02);
+    metal = 0.0;
+    rough = 0.1;
+    float sh = 1.0 - ${config.fences.shimmer.toFixed(3)} + ${config.fences.shimmer.toFixed(3)} * sin(dot(vWorld.xz, vec2(1.7, 1.3)) * 2.1 - uWorldTime * 1.88 + vWorld.y * 3.0);
+    float near = 1.0 - smoothstep(0.0, ${config.fences.crackle.reach.toFixed(2)}, distance(cameraPosition, vWorld));
+    float cr = step(0.93, fract(sin(floor(uWorldTime * 11.0) * 12.9898 + floor(vWorld.x * 1.3 + vWorld.z * 1.7) * 78.233) * 43758.5453)) * near;
+    glow = uLit * vGlow * (sh + cr * 1.6) + uLit * vGlow * pow(1.0 - facing, 2.0) * 0.3;
   } else if (part == 20.0) {
     // Run 10: paper (the telegraph's tapes, the typewriter's sheet): cream, matte
     albedo = vec3(0.74, 0.68, 0.53) * (0.9 + 0.1 * vnoise(vLocal.xy * 40.0));
@@ -588,7 +614,9 @@ void main() {
     float lum = dot(col, vec3(0.3, 0.59, 0.11));
     col = mix(col, uRedColor * (lum * 2.4 + 0.035), uRed * uRedShare);
   }
-  gl_FragColor = vec4(applyFog(col, vWorld), 1.0);
+  // (Run 20) a fence's strands of light see the fog a little thinner (they read farther in the dark)
+  vec3 fogAt = part == 32.0 ? cameraPosition + (vWorld - cameraPosition) * ${config.fences.fogLeft.toFixed(3)} : vWorld;
+  gl_FragColor = vec4(applyFog(col, fogAt), 1.0);
 }
 `
 
@@ -775,6 +803,10 @@ export function panelMaterial(water, lever = false) {
       uContact: { value: new Vector4(0, 0.5, 0, 0) }, // (Run 18: off until groundContact sets it)
       uInlay: { value: new Vector4(config.jester.inlay.from, config.jester.inlay.to, config.jester.inlay.diamond, config.jester.inlay.line) },
       uInlayCol: { value: new Color(config.jester.inlay.red) },
+      uVelvetA: { value: new Color(0.32, 0.035, 0.045) }, // (Run 20) the motley (the big jester's red and black)
+      uVelvetB: { value: new Color(0.03, 0.026, 0.03) },
+      uCopper: { value: new Color(config.circuit.copper) },
+      uHot: { value: new Color(config.circuit.current.hot).multiplyScalar(3) },
       ...(lever ? { uAngle: { value: new Float32Array(8) } } : {}),
     },
     vertexShader: lever ? LEVER_VERT : PART_VERT,

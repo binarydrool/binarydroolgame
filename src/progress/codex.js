@@ -6,6 +6,8 @@ import * as Processor from '../levels/processor.js'
 import * as RunStone from '../levels/runStone.js'
 import * as WingStone from '../levels/wingStone.js'
 import { GATE_NAMES, GATE_TABLES, tableText } from '../levels/logic.js'
+import { FENCED, FENCE_SECTORS, PUZZLES } from '../levels/gates/index.js'
+import { FIGURES } from '../levels/gates/figures.js'
 
 // THE CODEX (Run 16), in plain JavaScript (no React, no three.js): every
 // lesson's entry in one table, so the Codex overlay (codex/Codex.jsx), the
@@ -77,6 +79,14 @@ export const EXTRAS = [
   { sector: 4, lesson: 7.5, page: 1, name: 'The Run Stone', real: 'a message in ASCII (a power up)', id: RunStone.CODEX_ID, text: RunStone.CODEX, figure: bytes(...RunStone.BYTES.map((b, i) => [RunStone.MESSAGE[i], b.toString(2).padStart(8, '0')])), extra: true, power: 'run' },
   { sector: 11, lesson: 15.5, page: 2, name: 'The Wing Stone', real: 'solving for x (a power up)', id: WingStone.CODEX_ID, text: WingStone.CODEX, figure: table(['x + 0011 = 1010', 'x'], ['7 + 3 = 10', '0111']), extra: true, power: 'fly' },
 ]
+// (Run 20) THE SECTOR GATES: an entry each, on its act's page just after its sector's lesson ("???" until its gate is solved), with a circuit drawing
+export const GATE_ENTRIES = FENCED.map((key) => {
+  const sector = FENCE_SECTORS[key]
+  const P = PUZZLES[key]
+  const lesson = lessonOf(sector) + 0.3
+  return { sector, lesson, page: pageOf(lessonOf(sector)), name: P.NAME, real: P.REAL, id: P.CODEX_ID, text: P.CODEX, figure: FIGURES[key], extra: true, gate: key }
+})
+EXTRAS.push(...GATE_ENTRIES)
 export const ALL = [...ENTRIES, ...EXTRAS].sort((a, b) => a.page - b.page || a.lesson - b.lesson)
 export const earned = (p, e) => p.codex.includes(e.id)
 // The Codex's pages: [{ title, entries: [{ ...entry, earned }] }]

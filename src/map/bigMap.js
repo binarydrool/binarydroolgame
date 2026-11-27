@@ -9,6 +9,7 @@ import { runStoneLayout, wingStoneLayout, workbenchLayout } from '../levels/powe
 import { live } from '../engine/live.js'
 import { machine } from '../levels/act1.js'
 import { branchMachine } from '../levels/act2.js'
+import { FENCED, fenceAt, fenceOpen } from '../levels/gates/fences.js'
 
 // THE BIG MAP (Run 17): the full map (M, or a click on the corner map) as
 // ONE canvas, north up, in plain JavaScript (no React, no three.js: the
@@ -204,6 +205,7 @@ export function createMapState(size = 600) {
     fontZoom: -1,
     sea: null,
     seaVer: -1,
+    fenceOpen: new Uint8Array(FENCED.length), // (Run 20) each sector gate's fence open (dashed on the map)
     p: { x: 0.5, y: 0.5 }, // scratch
     w: { x: 0.5, z: 0.5 },
   }
@@ -415,6 +417,48 @@ function drawPlan(ctx, st) {
   ctx.arc(0, 0, config.world.gate.radius, 0, TAU)
   ctx.fill()
 }
+// (Run 20) the sector gates' fences: a thin ring in the act's lamp color, the arch marked; dashed once open (short arcs: no dash arrays)
+function drawFences(ctx, st) {
+  const C = B()
+  const px = 1 / st.view.k
+  const list = FENCE_MARKS()
+  const n = C.fenceDashes
+  for (let i = 0; i < list.length; i++) {
+    const f = list[i]
+    ctx.strokeStyle = f.color
+    ctx.lineWidth = C.fenceWidth * px
+    ctx.beginPath()
+    if (st.fenceOpen[i] === 1) {
+      for (let k = 0; k < n; k++) {
+        const a0 = (k / n) * TAU
+        ctx.moveTo(f.x + Math.cos(a0) * f.r, f.z + Math.sin(a0) * f.r)
+        ctx.arc(f.x, f.z, f.r, a0, a0 + (TAU / n) * 0.5)
+      }
+    } else ctx.arc(f.x, f.z, f.r, 0, TAU)
+    ctx.stroke()
+    ctx.lineWidth = C.archWidth * px
+    ctx.beginPath()
+    ctx.moveTo(f.ax0, f.az0)
+    ctx.lineTo(f.ax1, f.az1)
+    ctx.stroke()
+  }
+}
+let MARKS = null
+const FENCE_MARKS = () =>
+  MARKS ??
+  (MARKS = FENCED.map((key) => {
+    const fc = fenceAt(key)
+    const k = config.map.fence.arch / fc.radius
+    const ux = fc.arch.x - fc.center.x
+    const uz = fc.arch.z - fc.center.z
+    // (along the ring at the arch: its tangent)
+    return { key, x: fc.center.x, z: fc.center.z, r: fc.radius, color: fc.lamp, ax0: fc.arch.x - uz * k, az0: fc.arch.z + ux * k, ax1: fc.arch.x + uz * k, az1: fc.arch.z - ux * k }
+  }))
+// (Run 20) the fences as the progress has them (open: dashed)
+export function setFences(st, p) {
+  for (let i = 0; i < FENCED.length; i++) st.fenceOpen[i] = fenceOpen(p, FENCED[i]) ? 1 : 0
+  st.dirty = true
+}
 function drawTrace(ctx, tr, st) {
   let left = st.left
   ctx.beginPath()
@@ -561,6 +605,7 @@ export function drawMap(ctx, st) {
   if (RUN18_LAYERS.elements) RUN18_LAYERS.elements(ctx, st)
   drawLines(ctx, st)
   drawPlan(ctx, st)
+  drawFences(ctx, st)
   drawBeams(ctx, st)
   screenSpace(ctx, st)
   drawLabels(ctx, st)

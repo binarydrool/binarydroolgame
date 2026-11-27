@@ -12,6 +12,8 @@ import * as Loops from '../levels/loops.js'
 import * as Choices from '../levels/choices.js'
 import * as Broken from '../levels/brokenProgram.js'
 import * as Processor from '../levels/processor.js'
+import { FENCED, FENCE_SECTORS, PUZZLES, fenceKeyOf, settingsCount } from '../levels/gates/index.js'
+const FENCE_ID = (key) => FENCE_SECTORS[key]
 
 // PROGRESS: the unlock graph, each sector's state, gems, finished layers and
 // codex entries, and saving them in the browser. Plain JavaScript (no React,
@@ -108,7 +110,35 @@ export function freshProgress() {
   const sectors = {}
   for (const id of ALL_IDS) sectors[id] = { state: 'locked', solid: false, layers: {} }
   sectors[START_ID].state = 'new'
-  return { v: config.save.version, sectors, gems: 0, codex: [], act1: freshAct1(), act2: freshAct2(), gate: freshGate(), power: freshPower(), bench: freshBench() }
+  return { v: config.save.version, sectors, gems: 0, codex: [], act1: freshAct1(), act2: freshAct2(), gate: freshGate(), power: freshPower(), bench: freshBench(), fences: freshFences() }
+}
+
+// THE SECTOR GATES (Run 20, save version 11): each fenced sector's gate
+// (levels/gates/: keyed by its branch stop) { open, set }: open once its
+// gate machine is solved (it stays open); set: the machine as left (its
+// controls as one number). Solving a fenced sector opens its gate too (it
+// had to be open to get in: so the dev panel's skips and a version 10
+// save's solved sectors come with their gates open).
+export function freshFences() {
+  const out = {}
+  for (const k of FENCED) out[k] = { open: false, set: PUZZLES[k].START }
+  return out
+}
+const copyFences = (f) => Object.fromEntries(FENCED.map((k) => [k, { ...f[k] }]))
+// a gate machine's setting changed
+export function setFence(p, key, set) {
+  if (!FENCED.includes(key) || !inRange(set, settingsCount(key) - 1) || p.fences[key].open) return p
+  const out = copy(p)
+  out.fences[key].set = set
+  return out
+}
+// a gate machine solved: its fence opens for good, its answer kept, its codex line
+export function openFence(p, key) {
+  if (!FENCED.includes(key)) return p
+  if (p.fences[key].open) return addCodex(p, PUZZLES[key].CODEX_ID)
+  const out = copy(p)
+  out.fences[key] = { open: true, set: PUZZLES[key].ANSWER }
+  return addCodex(out, PUZZLES[key].CODEX_ID)
 }
 
 // THE POWER UPS (Run 16, save version 10), optional: run: Shift runs (the
@@ -240,7 +270,7 @@ const ACT2_RANGES = { multiplier: 15, overflow: 31, vault: 4095, lockO: 25, door
 const inRange = (v, max) => Number.isInteger(v) && v >= 0 && v <= max
 const okWords = (w) => typeof w === 'string' && w.length <= 5 && /^[A-Z]*$/.test(w)
 
-const copy = (p) => ({ ...p, sectors: { ...p.sectors }, codex: [...p.codex], act1: { ...p.act1 }, act2: { ...p.act2 }, gate: { ...p.gate }, power: { ...p.power }, bench: { ...p.bench, roll: [...p.bench.roll] } })
+const copy = (p) => ({ ...p, sectors: { ...p.sectors }, codex: [...p.codex], act1: { ...p.act1 }, act2: { ...p.act2 }, gate: { ...p.gate }, power: { ...p.power }, bench: { ...p.bench, roll: [...p.bench.roll] }, fences: copyFences(p.fences) })
 const withSector = (p, id, change) => {
   const out = copy(p)
   out.sectors[id] = { ...p.sectors[id], ...change, layers: { ...p.sectors[id].layers, ...(change.layers ?? {}) } }
@@ -260,11 +290,14 @@ export function makeSolid(p, id) {
   return withSector(visit(p, id), id, { solid: true })
 }
 
-// Marks the sector solved and makes every sector it opens new.
+// Marks the sector solved and makes every sector it opens new. (Run 20) A
+// fenced sector's gate opens with it (you had to come through it).
 export function solveSector(p, id) {
   if (!has(p, id)) return p
   let out = withSector(p, id, { state: 'solved', solid: true, layers: { prove: true } })
   for (const next of opensOf(id)) if (out.sectors[next].state === 'locked') out = withSector(out, next, { state: 'new' })
+  const fk = fenceKeyOf(id)
+  if (fk && !out.fences[fk].open) out = openFence(out, fk)
   return out
 }
 
@@ -364,11 +397,13 @@ export function parseSave(text) {
   } catch {
     return null
   }
-  if (!d || typeof d !== 'object' || d.v !== config.save.version) return null
+  // (Run 20) a version 10 save is carried over: its gates open for every fenced sector already solved
+  const v10 = !!d && typeof d === 'object' && d.v === 10 && config.save.version === 11
+  if (!d || typeof d !== 'object' || (d.v !== config.save.version && !v10)) return null
   if (!d.sectors || typeof d.sectors !== 'object') return null
   if (!Number.isInteger(d.gems) || d.gems < 0 || d.gems > 999) return null
   if (!Array.isArray(d.codex) || !d.codex.every((c) => typeof c === 'string')) return null
-  const out = freshProgress()
+  let out = freshProgress()
   for (const id of ALL_IDS) {
     const s = d.sectors[id]
     if (!s || typeof s !== 'object' || !STATES.includes(s.state) || typeof s.solid !== 'boolean') return null
@@ -400,6 +435,17 @@ export function parseSave(text) {
   out.bench = { reg: k.reg, gates: k.gates, gate: k.gate, add: k.add, roll: [...k.roll] }
   out.gems = d.gems
   out.codex = [...new Set(d.codex)]
+  if (v10) {
+    for (const key of FENCED) if (out.sectors[FENCE_ID(key)].state === 'solved') out = openFence(out, key)
+  } else {
+    const f = d.fences // (Run 20)
+    if (!f || typeof f !== 'object') return null
+    for (const key of FENCED) {
+      const g = f[key]
+      if (!g || typeof g !== 'object' || typeof g.open !== 'boolean' || !inRange(g.set, settingsCount(key) - 1)) return null
+      out.fences[key] = { open: g.open, set: g.open ? PUZZLES[key].ANSWER : g.set }
+    }
+  }
   // something must be playable: at least one sector new, open or solved
   if (!ALL_IDS.some((id) => out.sectors[id].state !== 'locked')) return null
   return out

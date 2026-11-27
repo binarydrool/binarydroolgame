@@ -124,7 +124,7 @@ export default function FinaleScene({ which, progress, veiled, water }) {
     const offs = [
       addUsable({
         object: aimRef.current,
-        enabled: () => solidRef.current && f.dissolve >= 1 && !live.reading,
+        enabled: () => solidRef.current && f.dissolve >= 1 && !live.reading && (!kit.usable || kit.usable()), // (Run 20: a gate machine only once its sector has opened, while its gate is shut)
         use: () => {
           setReading({ ...kit.pose(), free: true, owner: kit.owner, hint: kit.hint, since: performance.now() })
           if (document.pointerLockElement) document.exitPointerLock?.()

@@ -10,12 +10,18 @@ import { cradleLayout, jarSpot, processorLayout } from '../levels/gateLayout.js'
 import { runStoneLayout, wingStoneLayout } from '../levels/powerLayout.js'
 import { AFTER_PUZZLES, AIMED, CODEX_IDS } from '../levels/act1.js'
 import { solveLevel } from '../levels/act2.js'
-import { addCodex, fillCradle, finishLayer, fireLaser, lockLoop, makeSolid, setAct1, setGate, solveProcessor, unlockFly, unlockRun, winGate } from '../progress/progress.js'
+import { addCodex, fillCradle, finishLayer, fireLaser, lockLoop, makeSolid, openFence, setAct1, setGate, solveProcessor, unlockFly, unlockRun, winGate } from '../progress/progress.js'
+import { FENCED, fenceAt, fenceOpen } from '../levels/gates/fences.js'
 
 // THE WALKTHROUGH (Run 17, ?dev's "next step" button), in plain JavaScript
 // (no React, no three.js): the whole game as 40 steps, in TEST_GUIDE.md
 // section 3's order (steps 1 to 38: the Switchboard through the final
 // shot), then 39 the Run Stone and 40 the Wing Stone (its section 4).
+// (Run 20) 48 steps: each of the 8 sector gates is a step of its own, just
+// before its sector's lesson (it stands you outside the arch, facing the
+// gate machine, and solves it: the fence powers down). Each step keeps
+// `base`, its number among the first 40 (the hints' order), or `fence`,
+// its gate's key.
 // Each step says:
 //  done(p)   whether the saved progress already has it (so a click always
 //            does the first step not done yet: after a reset, a skip, or
@@ -64,6 +70,8 @@ const BRANCH_NAMES = {
 }
 
 const solved = (p, id) => p.sectors[id]?.state === 'solved'
+// (Run 20) "Honeycomb's gate", "First Words' gate"
+export const gateName = (k) => `${BRANCH_NAMES[k]}${BRANCH_NAMES[k].endsWith('s') ? "'" : "'s"} gate`
 // Act 1's one play puzzles: the sector solved with its codex line (the dev panel's "solve this sector"), its machine set as the puzzle leaves it
 const act1Solve = (id, codex, settings) => (p) => addCodex(finishLayer(setAct1(p, settings), id, 'prove'), codex)
 
@@ -76,7 +84,11 @@ export const STEPS = [
   { name: "The Switchboard's second byte", machine: SWITCHBOARD, done: (p) => p.act1.laser, solve: (p) => addCodex(fireLaser(p), CODEX_IDS.second) },
   // A's weights 6 and dial 5, B 9, C 14; the loop locked at once with its gem (skipToAct2's last part)
   { name: 'Aim the laser and hold the loop', machine: SWITCHBOARD, done: (p) => p.act1.loop, solve: (p) => addCodex(lockLoop(setAct1(p, AIMED)), CODEX_IDS.loop), view: 'snap' },
-  ...MIRRORS.map((k) => ({ name: BRANCH_NAMES[k], key: k, machine: stopOf(k), done: (p) => solved(p, BRANCH_IDS[k]), solve: (p) => solveLevel(p, k) })),
+  ...MIRRORS.flatMap((k) => [
+    // (Run 20) a fenced sector's gate first: its machine beside the arch, solved through the progress (its fence opens, its codex line)
+    ...(FENCED.includes(k) ? [{ name: gateName(k), fence: k, machine: once(() => fenceAt(k).machine), done: (p) => fenceOpen(p, k), solve: (p) => openFence(p, k) }] : []),
+    { name: BRANCH_NAMES[k], key: k, machine: stopOf(k), done: (p) => solved(p, BRANCH_IDS[k]), solve: (p) => solveLevel(p, k) },
+  ]),
   { name: 'The gem cradle', machine: once(cradleLayout), done: (p) => p.gate.cradle >= 7, solve: fillCradle },
   // (walked into: its hologram turns solid, as when you walk in)
   { name: 'The processor', machine: once(processorLayout), done: (p) => p.gate.ran, solve: (p) => solveProcessor(makeSolid(p, GATE_ID)) },
@@ -84,7 +96,9 @@ export const STEPS = [
   { name: 'The final shot', does: 'close the note', machine: JAR, done: (p) => p.gate.shot, solve: (p) => setGate(p, { shot: true }), view: 'shot' },
   { name: 'The Run Stone', machine: once(() => runStoneLayout()), done: (p) => p.power.run, solve: unlockRun },
   { name: 'The Wing Stone', machine: once(() => wingStoneLayout()), done: (p) => p.power.fly, solve: unlockFly },
-].map((s, i) => ({ n: i + 1, key: null, view: '', ...s }))
+]
+  .map((s) => ({ key: null, fence: null, view: '', ...s }))
+  .map((s, i, all) => ({ ...s, n: i + 1, base: s.fence ? 0 : all.slice(0, i + 1).filter((q) => !q.fence).length }))
 
 // The first step the progress hasn't done yet (null: all done).
 export function nextStep(p) {

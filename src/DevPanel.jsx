@@ -12,10 +12,13 @@ import { getProgress, resetProgress, unveil, updateProgress, useProgress, veil }
 import { nextStep, stepLabel } from './dev/walkthrough.js'
 import { doNextStep } from './dev/nextStep.js'
 import { branchMachine, branchOn, keyOfSector, skipToAct2, skipToAct4, skipToAct4End, skipToAct5, skipToGate, skipToRing2, solveLevel } from './levels/act2.js'
+import { fenceClosed, fenceOfSector } from './levels/gates/fences.js'
+import { openFence } from './progress/progress.js'
 
 // ?dev only (on by default locally): a small panel to test with.
 //  reset progress: a fresh game
-//  solve this sector: the sector you stand in (the sectors it opens become new)
+//  solve this sector: the sector you stand in (the sectors it opens become new;
+//  Run 20: a fenced sector whose gate is still shut: its gate first)
 //  unlock everything: every locked sector opens (nothing is marked solved)
 //  skip to the laser: Act 1 solved up to the laser firing (the Switchboard,
 //    A, B and C solved, the second byte matched; the machines as the first
@@ -84,6 +87,9 @@ export default function DevPanel({ sectors }) {
       updateProgress(fillCradle) // (Run 15) the cradle at the Pulley: every gem set
       return
     }
+    // (Run 20) a fenced sector whose gate is still shut: its gate machine first (the fence opens)
+    const fk = fenceOfSector(id)
+    if (fk && fenceClosed(p0, fk) && p0.sectors[id].state !== 'locked') return updateProgress((p) => openFence(p, fk))
     const key = keyOfSector(id)
     if (key) {
       // an Act 2 to 5 machine: its real answer; the next sector waits for the branch (if it fires)

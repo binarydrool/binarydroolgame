@@ -253,18 +253,18 @@ test("the next step at step 37: the cube open, the jar landed and its note's clo
   const { JAR_OWNER, finaleMachine, stepFinale } = await import('../src/levels/finale.js')
   const { nextStep, stepLabel } = await import('../src/dev/walkthrough.js')
   resetProgress()
-  for (let n = 1; n <= 36; n++) doNextStep()
+  for (let n = 1; n <= 44; n++) doNextStep() // (Run 20: 8 gate steps before it: the word goes up is step 45)
   setReading(null)
   live.x = 150 // (far off: wherever you stand)
   live.z = -120
-  assert.equal(nextStep(getProgress()).n, 37)
+  assert.equal(nextStep(getProgress()).n, 45)
   doNextStep()
   finaleMachine.dt = 1 / 60
   stepFinale(finaleMachine)
   assert.ok(finaleMachine.won && finaleMachine.open === 1 && finaleMachine.landed, 'the cube open, the jar on the sand')
   assert.equal(live.reading?.owner, JAR_OWNER, "its note's close view open")
   assert.ok(getProgress().gate.won)
-  assert.equal(stepLabel(nextStep(getProgress())), 'step 38 of 40: The final shot: close the note')
+  assert.equal(stepLabel(nextStep(getProgress())), 'step 46 of 48: The final shot: close the note')
   setReading(null)
   resetProgress()
 })
@@ -616,7 +616,7 @@ test('the hints: one entry for every step (40: each sector, the aiming, the seco
   assert.equal(hintFor(p, sb.x, sb.z, seen).text, HINTS[0].strong)
   // every step: standing at its machine it gives its own hint; anywhere else a way to it; and it is free (the progress never changes)
   const obs = allObstacles()
-  for (let n = 1; n <= 40; n++) {
+  for (let n = 1; n <= STEPS.length; n++) { // (Run 20: 48, the gates too)
     const before = JSON.stringify(p)
     const st = STEPS[n - 1]
     const c = st.machine().center

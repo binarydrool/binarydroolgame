@@ -262,7 +262,7 @@ test('the save keeps each new machine\'s state; an old one starts fresh; the new
   let p = lockLoop(freshProgress())
   p = { ...p, act2: { ...freshAct2(), honeycomb: 0x4c, words: 'DRO', lock: 11, abacus: 145, rails: 22 } }
   assert.deepEqual(parseSave(serialize(p)).act2, p.act2)
-  assert.equal(parseSave(serialize({ ...p, v: config.save.version - 1 })), null)
+  assert.equal(parseSave(serialize({ ...p, v: config.save.version - 2 })), null) // (Run 20: a version 10 save is carried over with its gates: the older one is version 9)
   assert.equal(parseSave(serialize({ ...p, act2: { ...p.act2, words: 'drool!' } })), null)
   assert.equal(parseSave(serialize({ ...p, act2: undefined })), null)
   for (let l = 5; l <= 10; l++) {

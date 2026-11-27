@@ -12,9 +12,120 @@ import { codexPages, earnedCount, ALL } from '../progress/codex.js'
 // and the gems sit at its foot. "Make a cheat sheet" opens the one page
 // sheet to print (CheatSheet.jsx).
 
+// (Run 20) A small circuit drawing in ink (a sector gate's: levels/gates/figures.js).
+function CircuitItem({ it }) {
+  const [kind, ...a] = it
+  switch (kind) {
+    case 'w': {
+      const pts = []
+      for (let i = 0; i + 1 < a.length; i += 2) pts.push(`${a[i]},${a[i + 1]}`)
+      return <polyline points={pts.join(' ')} />
+    }
+    case 'bat': {
+      const [x, y] = a
+      return (
+        <g>
+          <line x1={x} y1={y - 14} x2={x} y2={y - 4} />
+          <line x1={x - 8} y1={y - 4} x2={x + 8} y2={y - 4} />
+          <line x1={x - 4} y1={y} x2={x + 4} y2={y} className="thick" />
+          <line x1={x - 8} y1={y + 4} x2={x + 8} y2={y + 4} />
+          <line x1={x - 4} y1={y + 8} x2={x + 4} y2={y + 8} className="thick" />
+          <line x1={x} y1={y + 8} x2={x} y2={y + 14} />
+          <text x={x + 9} y={y - 5} className="small">+</text>
+        </g>
+      )
+    }
+    case 'lamp': {
+      const [x, y, lit] = a
+      return (
+        <g className={lit ? 'is-lit' : ''}>
+          <circle cx={x} cy={y} r="7" />
+          <line x1={x - 5} y1={y - 5} x2={x + 5} y2={y + 5} />
+          <line x1={x - 5} y1={y + 5} x2={x + 5} y2={y - 5} />
+        </g>
+      )
+    }
+    case 'sw': {
+      const [x, y, closed, vertical] = a
+      if (vertical) return <g><circle cx={x} cy={y - 8} r="1.5" /><circle cx={x} cy={y + 8} r="1.5" /><line x1={x} y1={y + 8} x2={closed ? x : x + 7} y2={y - 7} /></g>
+      return <g><circle cx={x - 8} cy={y} r="1.5" /><circle cx={x + 8} cy={y} r="1.5" /><line x1={x - 8} y1={y} x2={x + 7} y2={closed ? y : y - 7} /></g>
+    }
+    case 'res': {
+      const [x, y, up] = a
+      const z = up ? `${x},${y - 10} ${x + 4},${y - 7} ${x - 4},${y - 3} ${x + 4},${y + 1} ${x - 4},${y + 5} ${x + 4},${y + 8} ${x},${y + 10}` : `${x - 12},${y} ${x - 9},${y - 4} ${x - 5},${y + 4} ${x - 1},${y - 4} ${x + 3},${y + 4} ${x + 7},${y - 4} ${x + 10},${y + 4} ${x + 12},${y}`
+      return <polyline points={z} />
+    }
+    case 'diode': {
+      const [x, y, deg] = a
+      return (
+        <g transform={`rotate(${deg} ${x} ${y})`}>
+          <line x1={x - 10} y1={y} x2={x + 10} y2={y} />
+          <polygon points={`${x - 5},${y - 5} ${x - 5},${y + 5} ${x + 4},${y}`} />
+          <line x1={x + 4} y1={y - 5} x2={x + 4} y2={y + 5} />
+        </g>
+      )
+    }
+    case 'coil': {
+      const [x, y] = a
+      return <path d={`M ${x} ${y - 16} a 4 4 0 1 1 0 8 a 4 4 0 1 1 0 8 a 4 4 0 1 1 0 8 a 4 4 0 1 1 0 8`} />
+    }
+    case 'cap': {
+      const [x, y] = a
+      return (
+        <g>
+          <line x1={x} y1={y - 8} x2={x} y2={y - 2} />
+          <line x1={x - 8} y1={y - 2} x2={x + 8} y2={y - 2} className="thick" />
+          <line x1={x - 8} y1={y + 2} x2={x + 8} y2={y + 2} className="thick" />
+          <line x1={x} y1={y + 2} x2={x} y2={y + 8} />
+        </g>
+      )
+    }
+    case 'meter': {
+      const [x, y, letter] = a
+      return (
+        <g>
+          <circle cx={x} cy={y} r="8" />
+          <text x={x} y={y + 3} className="mid">{letter}</text>
+        </g>
+      )
+    }
+    case 'tr': {
+      const [x, y] = a
+      return (
+        <g>
+          <circle cx={x} cy={y} r="9" />
+          <line x1={x - 3} y1={y - 6} x2={x - 3} y2={y + 6} className="thick" />
+          <line x1={x - 12} y1={y} x2={x - 3} y2={y} />
+          <line x1={x - 3} y1={y - 3} x2={x + 6} y2={y - 10} />
+          <line x1={x - 3} y1={y + 3} x2={x + 6} y2={y + 10} />
+        </g>
+      )
+    }
+    case 'dot':
+      return <circle cx={a[0]} cy={a[1]} r="1.8" className="dot" />
+    case 'txt':
+      return (
+        <text x={a[0]} y={a[1]} className="small">
+          {a[2]}
+        </text>
+      )
+  }
+  return null
+}
+function CircuitFigure({ figure }) {
+  return (
+    <svg className="fig-circuit" viewBox={`0 0 ${figure.w} ${figure.h}`} aria-hidden="true">
+      {figure.items.map((it, i) => (
+        <CircuitItem key={i} it={it} />
+      ))}
+    </svg>
+  )
+}
+
 // A small drawing of a rule: rows of bytes (lamps, lit = 1) or a small table.
 export function Figure({ figure }) {
   if (!figure) return null
+  if (figure.kind === 'circuit') return <CircuitFigure figure={figure} />
   if (figure.kind === 'bytes') {
     return (
       <div className="fig-bytes">
@@ -59,7 +170,7 @@ function Entry({ e }) {
     return (
       <li className="codex-entry is-unknown">
         <h3>???</h3>
-        <p className="codex-lesson">{e.extra ? 'something to find' : `lesson ${e.lesson}`}</p>
+        <p className="codex-lesson">{e.gate ? 'a sector gate' : e.extra ? 'something to find' : `lesson ${e.lesson}`}</p>
       </li>
     )
   }

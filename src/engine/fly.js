@@ -3,6 +3,7 @@ import { DISC } from '../sectors/geometry.js'
 import { freeSpot } from '../sectors/jump.js'
 import { middleOfSector } from '../beam/branch.js'
 import { GROUND_MAX } from '../world/ground.js'
+import { closedFenceAt, fenceAt, fenceBlockers, fenceOfSector } from '../levels/gates/fences.js'
 
 // HOW YOU MOVE (Run 16), in plain JavaScript (no three.js, no React):
 // Player.jsx runs it every frame, the Node tests run it 10,000 times (no
@@ -146,13 +147,21 @@ export function stepWalker(m, k, blockers) {
 // From (x, z, alt) to a free spot by `sector`'s machine (its middle; Take
 // Away, The Broken Program and the shifted Ring Locks: the machine's own),
 // or null if it can't (a locked sector is never flown to: App.jsx).
-export function flightTo(x, z, alt, sector, obstacles) {
+// (Run 20) Given the progress `p`, a sector behind a shut fence is flown to
+// outside its arch (and no flight ends inside a shut fence).
+export function flightTo(x, z, alt, sector, obstacles, p = null) {
   if (!sector || sector.state === 'locked') return null
   const L = config.player.flight
   const mid = (sector.ring > 0 && middleOfSector(sector.id)) || sector.center
   // (the Gate's own area: land just south of the column, by the landing spot)
-  const aim = sector.ring === 0 ? { x: 0, z: config.player.startDistance } : mid
-  const to = freeSpot(aim.x, aim.z, obstacles, L.landClear)
+  let aim = sector.ring === 0 ? { x: 0, z: config.player.startDistance } : mid
+  let obs = obstacles
+  if (p) {
+    const fk = fenceOfSector(sector.id)
+    if (fk && closedFenceAt(p, aim.x, aim.z)) aim = fenceAt(fk).stand
+    obs = [...obstacles, ...fenceBlockers(p)]
+  }
+  const to = freeSpot(aim.x, aim.z, obs, L.landClear)
   return createFlight(x, z, alt, to.x, to.z)
 }
 export function createFlight(x0, z0, alt0, x1, z1) {

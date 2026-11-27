@@ -2,6 +2,7 @@ import { STEPS, nextStep } from '../dev/walkthrough.js'
 import { GATE_ID, sectorIdAt } from '../sectors/geometry.js'
 import { SPINE_IDS } from '../beam/spine.js'
 import { BRANCH_IDS } from '../beam/branch.js'
+import { FENCE_SECTORS } from '../levels/gates/index.js'
 
 // THE RABBIT'S HINTS (Run 19), in plain JavaScript. Click the white rabbit
 // (world/Critters.jsx) and its little card shows one of these. They are
@@ -19,7 +20,7 @@ import { BRANCH_IDS } from '../beam/branch.js'
 // is not done and it is there to do now; otherwise the next step not done,
 // as a short nudge pointing where to go. Plain short sentences, warm and a
 // little playful, under 20 words each.
-export const HINTS = [
+const BASE = [
   // 1 to 6: Act 1
   { look: 'a stone panel with brass levers and a glowing orb on top', nudge: 'Watch the orb on top. A green flash means a byte is about to start.', strong: 'After the green, each color is a bit: yellow means on, blue means off. Copy them onto the levers.' },
   { look: 'a tall brass frame with a mirror cube on a chain', nudge: 'Read the carved plaque. The mirror cube should ride up to that notch.', strong: 'Each weight is worth double the next. Hang only the weights that add up to the plaque.' },
@@ -68,6 +69,19 @@ export const HINTS = [
   { look: 'a carved slab with a round brass plate in front of it', nudge: "The slab's brass strip spells a word in punched holes. Do what it says!", strong: 'Stand on the round plate and keep turning the same way, quickly, without stopping.' },
   { look: 'a carved slab with a little sum and a row of small stones', nudge: "Solve the slab's little sum to find the mystery number.", strong: 'Take the added part away from the result, then light the small stones to spell it.' },
 ]
+// (Run 20) THE SECTOR GATES' HINTS (one a gate, two levels: about its gate machine, never its numbers, settings or orientations)
+export const GATE_HINTS = {
+  H: { look: 'a glowing brass fence round the honeycomb, a drumming jester at its arch', nudge: 'The lamp wants a whole loop of copper. Follow the wire round from the battery and back.', strong: 'Every switch along the loop must close. But a switch across the lamp only gives the current a shortcut.' },
+  W: { look: 'a glowing fence round the telegraph, a jester with a lute at its arch', nudge: 'The carving shows both lamps shining brightly. Dim lamps are sharing the battery between them.', strong: 'Give each lamp its own path to the battery, side by side, instead of end to end.' },
+  A: { look: 'a glowing fence round the counting frame, a jester ringing a bell', nudge: 'The needle shows the current. Each coil you switch in makes the current harder to push.', strong: 'Current is the push divided by the resistance. Count the battery studs, then pick coils to match the mark.' },
+  V: { look: 'a glowing fence round the vault, a jester holding a lantern', nudge: 'The voltmeter wants its carved mark, and the little ammeter must stay under its carved line.', strong: 'The lower drum takes the bigger share. Keep their ratio, and make both bigger to calm the current.' },
+  G: { look: 'a glowing fence round the glass doors, a jester jingling big keys', nudge: 'Each glass arrow lets current pass only the way it points. Match the carved picture.', strong: 'Trace each path from the battery. Point the arrows so current reaches the lit lamp, not the dark lamp.' },
+  N: { look: 'a glowing fence round the great crystal, a juggling jester at its arch', nudge: 'The latch lifts at its carved pull, never more. Pull too hard and it jams.', strong: 'The pull is the coil turns times the cells. Find the turns that make exactly the carved pull.' },
+  J: { look: 'a glowing fence round the jars, a sleepy jester by its arch', nudge: 'The tiny lever opens the way for the big current. That big current must never pass through it.', strong: "Plug the big lamp into the path the tiny current controls, never into the tiny lever's own wire." },
+  Lp: { look: 'a glowing fence round the program roll, a jester reading a tiny book', nudge: "The jar fills and flashes. Its blink should keep time with the Gate's little lamp.", strong: "The blink waits resistance times capacitance beats. Count the little lamp's beats between its flashes." },
+}
+// every step's hint, in the walkthrough's order (48: its first 40 and the 8 gates)
+export const HINTS = STEPS.map((s) => (s.fence ? GATE_HINTS[s.fence] : BASE[s.base - 1]))
 // all done: one last card
 export const ALL_DONE = 'You did everything! Wander, fly and enjoy the light.'
 // the card's titles (Caveat): a nudge, a stronger hint, a way to go
@@ -82,6 +96,7 @@ export function compass(x, z, to) {
 // The sector a step's own puzzle is in (its sector's state says it is there to do), or null.
 const ACT1 = [SPINE_IDS.switchboard, SPINE_IDS.A, SPINE_IDS.B, SPINE_IDS.C]
 function puzzleSector(s) {
+  if (s.fence) return FENCE_SECTORS[s.fence] // (Run 20) a gate: its fenced sector
   if (s.key) return BRANCH_IDS[s.key]
   return s.n <= 4 ? ACT1[s.n - 1] : null
 }
@@ -89,15 +104,16 @@ function puzzleSector(s) {
 export function placesOf(s) {
   const c = s.machine().center
   const out = [sectorIdAt(c.x, c.z)]
-  if (s.n === 6) out.push(SPINE_IDS.A, SPINE_IDS.B, SPINE_IDS.C) // (the aiming is done at all three)
-  if (s.n === 37 || s.n === 38) out.push(GATE_ID)
+  if (s.base === 6) out.push(SPINE_IDS.A, SPINE_IDS.B, SPINE_IDS.C) // (the aiming is done at all three)
+  if (s.base === 37 || s.base === 38) out.push(GATE_ID)
+  if (s.fence) out.push(FENCE_SECTORS[s.fence]) // (Run 20) a gate: anywhere in its fenced sector
   return out
 }
 // Is step s there to do now? (the next step, or a sector puzzle whose sector is open, or a stone that shows)
 function openNow(s, p, next) {
   if (s === next) return true
-  if (s.n === 39) return p.sectors[BRANCH_IDS.W].state !== 'locked'
-  if (s.n === 40) return p.sectors[BRANCH_IDS.V].state !== 'locked'
+  if (s.base === 39) return p.sectors[BRANCH_IDS.W].state !== 'locked'
+  if (s.base === 40) return p.sectors[BRANCH_IDS.V].state !== 'locked'
   const id = puzzleSector(s)
   return id != null && p.sectors[id].state !== 'locked' && p.sectors[id].state !== 'solved'
 }
@@ -116,7 +132,7 @@ export function hintFor(p, x, z, seen) {
   }
   if (!next) return { n: 0, level: 'done', title: TITLES.done, text: ALL_DONE }
   // a way to go: a compass direction and what to look for (step 6's aiming starts at the Pulley)
-  const to = next.n === 6 ? STEPS[1].machine().center : next.machine().center
+  const to = next.base === 6 ? STEPS[1].machine().center : next.machine().center
   const look = HINTS[next.n - 1].look
   return { n: next.n, level: 'go', title: TITLES.go, text: `Head ${compass(x, z, to)}. Look for ${look}.` }
 }

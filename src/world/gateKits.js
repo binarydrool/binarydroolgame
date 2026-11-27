@@ -16,6 +16,7 @@ import { newPieces, newSelects } from '../levels/pieces.js'
 import { driven, gearAt, needle, setAngle } from './motion.js'
 import { FLASH_UNIFORMS } from './GateBands.jsx'
 import { POWER_KITS } from './powerKits.js'
+import { FENCE_KITS } from './fenceKits.js'
 
 // RUN 15'S MACHINES, one kit each, for FinaleScene.jsx (like the branch
 // machines' kits, act2Kits.js): where it stands, its one merged geometry,
@@ -180,7 +181,7 @@ function processor() {
 }
 
 // (Run 16: the power ups' stones and the Workbench, powerKits.js, mount the same way)
-const MAKE = { cradle, processor, ...POWER_KITS }
+const MAKE = { cradle, processor, ...POWER_KITS, ...FENCE_KITS } // (Run 20: the sector gates' machines, 'fence:H' ...)
 export function makeGateKit(key) {
   const k = MAKE[key]()
   k.t = new Float64Array(2) // [0] the time now, [1] this frame's step (seconds): set before tick() (typed: a double handed to a function would be boxed)

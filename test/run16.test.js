@@ -59,7 +59,7 @@ test('the Codex: 33 entries in one table, each tied to its own sector (its lesso
   const pages = codexPages(all)
   assert.equal(pages.length, 6)
   assert.ok(pages.every((p) => p.entries.every((e) => e.earned)))
-  assert.equal(EXTRAS.length, 4)
+  assert.equal(EXTRAS.length, 4 + 8) // (Run 20: and the 8 sector gates' entries)
   // an unsolved lesson shows in its place (??? on its page)
   const mid = codexPages(skipToAct4(freshProgress()))
   assert.ok(mid[1].entries.every((e) => e.earned || e.extra), 'Act 2 earned')
@@ -250,7 +250,7 @@ test('the map flight: only to unlocked sectors, in a smooth arc that never passe
 })
 
 test('the save (version 10): the power ups and the stones kept; an older save or a bad value starts fresh', () => {
-  assert.equal(config.save.version, 10)
+  assert.equal(config.save.version, 11) // (Run 20: 11, the sector gates; a version 10 save is carried over: test/run20.test.js)
   const p = setBench(setPower(unlockRun(freshProgress()), { wing: 5 }), { reg: 0x41, gates: 3, gate: 6, add: 0x5a, roll: [0x13, 0x21, 0x31, 0x40, 0x50, 0x10, 0x10, 0x10] })
   const q = parseSave(serialize(p))
   assert.deepEqual(q.power, { run: true, fly: false, wing: 5 })

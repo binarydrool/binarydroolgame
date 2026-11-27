@@ -21,7 +21,7 @@ import { crest, cyl, gauge, gear, lantern, organPipes, pipe, rivets, scroll, val
 // What each vertex is (aPart): the machine shader (switchboardMaterials.js)
 // shades it by this. Run 9 adds the lanterns, engraving, iron and the
 // textured family's metals, wood and rock.
-export const PART = { stone: 0, frame: 1, slot: 2, lamp: 3, emitter: 4, carve: 5, engrave: 6, brass: 7, lever: 8, lanternGlass: 9, flame: 10, iron: 11, scorch: 12, patina: 13, rust: 14, wood: 15, gauge: 16, polished: 17, rock: 18, lit: 19, paper: 20, shell: 21, coral: 22, char: 23, velvet: 24, velvetBlack: 25, porcelain: 26, fur: 27, pane: 28, skin: 29 }
+export const PART = { stone: 0, frame: 1, slot: 2, lamp: 3, emitter: 4, carve: 5, engrave: 6, brass: 7, lever: 8, lanternGlass: 9, flame: 10, iron: 11, scorch: 12, patina: 13, rust: 14, wood: 15, gauge: 16, polished: 17, rock: 18, lit: 19, paper: 20, shell: 21, coral: 22, char: 23, velvet: 24, velvetBlack: 25, porcelain: 26, fur: 27, pane: 28, skin: 29, copper: 30, current: 31, strand: 32 }
 
 // Tags a geometry with its part and the attributes every machine piece
 // carries, so any of them merge into one draw: aSpin (a turning piece's

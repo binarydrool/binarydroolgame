@@ -5,6 +5,7 @@ import { LAST, STOPS, branchLayouts } from '../beam/branch.js'
 import { pulleyLayout, switchboardLayout, turntableLayout } from '../levels/layout.js'
 import { cradleLayout, processorLayout } from '../levels/gateLayout.js'
 import { runStoneLayout, wingStoneLayout, workbenchLayout } from '../levels/powerLayout.js'
+import { FENCED, fenceAt } from '../levels/gates/fences.js'
 import { groundAt, groundInto } from './ground.js'
 
 // (Run 18) THE SAND DRIFTS AND THE CONTACT SHADOWS, in plain JavaScript
@@ -106,6 +107,8 @@ function build() {
   add('workbench', 'machine', workbenchLayout(), workbenchLayout().foot)
   add('runStone', 'stone', runStoneLayout(lays), runStoneLayout(lays).foot)
   add('wingStone', 'stone', wingStoneLayout(lays), wingStoneLayout(lays).foot)
+  // (Run 20) the sector gates' machines (their fences' posts stand sunk in the sand: no footprint each)
+  for (const k of FENCED) add(`fence:${k}`, 'machine', fenceAt(k).machine, fenceAt(k).machine.foot)
   // the Gate column's foot: always there
   const R = config.world.gate.radius
   const col = [rect('column', 0, 0, 0, R, R, R)]

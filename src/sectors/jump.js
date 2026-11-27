@@ -6,6 +6,7 @@ import { pulleyLayout, switchboardLayout, turntableLayout } from '../levels/layo
 import { branchLayouts } from '../beam/branch.js'
 import { runStoneLayout, wingStoneLayout, workbenchLayout } from '../levels/powerLayout.js'
 import { cradleLayout, jarSpot, processorLayout } from '../levels/gateLayout.js'
+import { FENCED, fenceAt } from '../levels/gates/fences.js'
 
 // EXACT MAP JUMPS (Run 9, dev tools): a click on the corner map or the
 // full map drops you on the exact spot of the sand under the click, always
@@ -38,7 +39,13 @@ export function jumpObstacles(sectors = makeSectors(), extra = []) {
   const run16 = [...runStoneLayout(br).blockers, ...wingStoneLayout(br).blockers, ...workbenchLayout().blockers] // (Run 16: the power ups' stones, the Workbench)
   const j = jarSpot()
   const run15 = [...processorLayout().blockers, ...cradleLayout().blockers, { x: j.x, z: j.z, r: config.finale.jar.block }] // (Run 17: the Gate's machines too)
-  for (const b of [...sb.blockers, ...pa.blockers, ...tb.blockers, ...tc.blockers, ...more, ...run16, ...run15, ...extra]) out.push({ x: b.x, z: b.z, r: b.r })
+  // (Run 20) the sector gates: every fence's posts (a shut fence's whole ring is added by its state: fences.js fenceBlockers), each gate machine, its little jester and his stool
+  const run20 = FENCED.flatMap((k) => {
+    const f = fenceAt(k)
+    const D = config.fences
+    return [...f.open, ...f.machine.blockers, { x: f.dwarf.x, z: f.dwarf.z, r: D.dwarfKeep }, { x: f.stool.x, z: f.stool.z, r: D.dwarfKeep }]
+  })
+  for (const b of [...sb.blockers, ...pa.blockers, ...tb.blockers, ...tc.blockers, ...more, ...run16, ...run15, ...run20, ...extra]) out.push({ x: b.x, z: b.z, r: b.r })
   return out
 }
 

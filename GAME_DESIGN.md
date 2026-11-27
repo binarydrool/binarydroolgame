@@ -1703,6 +1703,109 @@ kits: `src/world/act5Parts.js`, `act5Kits.js`; tests:
   beat after the pull's own beat (however late it is landed), and the
   kit lands it from the Gate's clock every frame, drawn or not (tested).
 
+## 6b. The sector gates (Run 20)
+
+**Eight sectors are fenced**, two an act from Act 2: **Honeycomb** (sector 2)
+and **First Words** (4) in Act 2, **The Abacus** (13) and **The Vault** (11)
+in Act 3, **Doors** (19) and **One Crystal** (22) in Act 4, **Light Jars**
+(26) and **Loops** (30) in Act 5 (`config.fences.keys`; plain JS in
+`src/levels/gates/`). None had to move: every fence and gate machine is 22
+m or more from the nearest held loop leg (Loops' 22.5 m, Light Jars' 24.2
+m; the rule asks 3 m), the branch flies over every one, and no receiver,
+mirror or relay is near a post (tested).
+
+- **When a fenced sector opens** (the branch lands on its receiver), its
+  hologram rises inside a **ring of fence round its pad** (`fences.radius`
+  7.6 m round the machine's middle: outside the hologram's 6 m walk in,
+  inside the crystals' 9.8 m). **You can't walk, fly or be jumped in
+  until its gate machine is solved.** The fence tops out at 2.18 m (under
+  `fences.top`, 2.3 m); the branch passes at 2.9 m.
+- **The fence**, in its act's look: fluted brass posts about every 2.5 m
+  (18 spans) on small carved stone feet sunk a little into the sand, each
+  topped with a glass insulator and a little brass finial; between the
+  posts **4 thin strands of soft light** in the act's lamp color
+  (`fences.lamp`: amber, emerald, violet, ice blue; a new machine part,
+  PART.strand), shimmering gently and crackling faintly near you (a
+  flicker and a tiny tick within `crackle.reach`); they see the fog a
+  little thinner, so they read farther in the dark. A **brass gate arch**
+  with an ornate scrolled crest and two barred doors on the side you come
+  in (the machine's front: the way the branch arrives), the **gate
+  machine** on one side of it (the first spot clear of the crystals) and
+  its little jester with his stool on the other, all outside the ring.
+  **ONE draw a fence** (the pieces material: each span's strands and its
+  posts' insulators a piece, the two doors pieces; about 22,000
+  vertices), drawn within 70 m. **Solved:** the strands fade out post by
+  post from the arch round both sides, the insulators dim, the doors
+  swing open inward, and it stays open (saved).
+- **The keep out**: a shut fence is one circle (its ring, plus
+  `fences.keep`) in `live.blockers`: you at every height (walking and
+  flying: the walker never passes a blocker), the rabbit and the big
+  jester (they keep to the same blockers). **Map jumps and map flights**
+  into a shut fence land outside its arch (`fences.js` outsideFences,
+  `fly.js` flightTo with the progress), and "next step" standing spots
+  are never inside one (tested). Once open, only its posts are in the way:
+  you walk in through the arch (or between the posts).
+- **The gatekeepers**: 8 dwarf jesters about 0.9 m tall, each one
+  SkinnedMesh on the big jester's skeleton family (the same 25 bones and
+  pose layout, his proportions: `world/dwarves.js` DWARF_BONES), restyled
+  by his material's two velvets (new uniforms `uVelvetA`, `uVelvetB`: the
+  big jester keeps his red and black), drawn only within 40 m
+  (`config.dwarves`): Honeycomb's plays a little drum (amber and black,
+  a three point cap), First Words' a lute (gold and teal, two points), The
+  Abacus' rings a hand bell (green and gold, a floppy single point), The
+  Vault's holds a lantern (plum and green, a crown of bells), Doors' a big
+  brass key ring (violet and silver, three points), One Crystal's
+  juggles (blue and orange, two points), Light Jars' naps leaning on the
+  arch and wakes as you come near (navy and cream, floppy), Loops' reads a
+  tiny book (red and cream, a crown of bells). **Idle**: tapping a foot,
+  looking at you as you come near (12 m), a small wave once (7 m). **Solved**:
+  a bow, then he steps aside and sits on his little stool for good (a gate
+  already open: found sitting). Outside the fence, 22 m and more from
+  every held loop leg: never in a beam.
+- **The gate machines** (one each, ONE draw, the act's look, a close view,
+  hit boxes at least 14 cm, no words, complete by themselves with a chime,
+  a Codex entry): a carved stone base, an upright dark iron board in a
+  brass frame, and on it a circuit of brass cells, glass bulbs, copper
+  coils, knife switches, plug links, number drums, glass diodes and needle
+  meters; **current shows as light running along the copper wires** (a
+  new part, PART.current; a shorted wire glows hot orange) and copper is
+  its own part too (PART.copper). Whole numbers only; exactly one answer
+  each (brute forced in Node); no setting starts right:
+  | Gate | Name | Teaches | The machine | Answer |
+  | --- | --- | --- | --- | --- |
+  | Honeycomb | The Closed Loop | a closed circuit (and a short) | a 6 V battery, a lamp, 4 knife switches: 3 in the loop, 1 straight across the lamp | close the 3 in the loop, leave the one across the lamp open (closing it shorts the lamp: dark, the wire hot) |
+  | First Words | Two Lamps | series and parallel | a battery, two lamps, 3 plug links (end to end; each lamp's own path); a carved picture of two bright lamps; it starts in series (both dim) | parallel: the end to end plug out, the other two in |
+  | The Abacus | The Coil Bank | Ohm's law, V = I × R | 12 V (12 studs), coils of 1, 2, 4 and 8 ohms (that many turns), each switched into series by a lever, an ammeter carved 2 A | the 4 and the 2: 12 ÷ 6 = 2 A (binary weights again) |
+  | The Vault | The Divider | a voltage divider | 12 V, two resistor drums (1 to 8 ohms), a voltmeter carved 8 V, an ammeter carved with a 1 A limit | 4 and 8 (1 and 2, 2 and 4, 3 and 6 give 8 V but too much current) |
+  | Doors | The One Way Glass | a diode | a battery, 3 flippable glass diodes (an arrow of light inside each), 2 lamps; a carved picture: the left lamp dark, the right lit | flip only the diode feeding the left lamp |
+  | One Crystal | The Lifting Coil | an electromagnet: pull = turns × current | levers of 8, 4, 2 and 1 turns, 1 or 2 cells, a latch carved 22 with a red limit 23 (a stronger pull jams it) | 11 turns (8, 2, 1) and 2 cells |
+  | Light Jars | The Little Lever | a transistor as a switch | a tiny base lever and small lamp, a big battery, a main switch, the big lamp's plug (the collector or, a decoy, the base: the fuse burns and the plug clacks back); a carved picture of both lamps lit | the base lever on, the plug in the collector, the main switch on |
+  | Loops | The Charging Jar | a capacitor's charge time (R × C) | a resistor drum and a capacitor drum (1 to 8), a jar that fills and dumps every R × C beats, a beat lamp fed from the Gate every 9 beats | 3 and 3: it completes when the jar blinks with the beat lamp |
+- **The Codex**: each gate an entry on its act's page just after its
+  lesson's ("???", "a sector gate", until solved), with its real name and a
+  small ink circuit drawing (`levels/gates/figures.js`). **The cheat
+  sheet** gets one table once any gate is solved: Ohm's law (V = I × R) and
+  the series and parallel rules in plain words; it stays one page (Run
+  20: 86 lines a column at 7.8 pt, a block's gap 0.25 of a line: the
+  spacing trimmed, nothing cut).
+- **Hints**: the rabbit knows every gate. At a fenced sector (its gate
+  shut) his hints are about its gate machine (a nudge, then stronger,
+  never its numbers, settings or orientations); elsewhere he points the
+  way to the next step, gates included (`progress/hints.js` GATE_HINTS;
+  TEST_GUIDE.md section 7b).
+- **The walkthrough** ("next step"): 48 steps; each gate is a step just
+  before its sector's lesson: it stands you outside the arch facing the
+  gate machine and solves it (the fence powers down, the jester bows); the
+  next click does the lesson.
+- **The maps**: each fence a thin ring of its act's color round its
+  sector, its arch marked; dashed once open (the corner map and the big
+  map).
+- **The save** (version 11): each gate's `{ open, set }`. A version 10
+  save loads with every gate of an already solved sector open (its Codex
+  line with it); the gates of unsolved sectors start shut. Older saves
+  start fresh as before. Solving a fenced sector (the dev panel's skips,
+  "solve this sector") opens its gate too.
+
 ## 7. The beam, mirrors and gems
 
 - **The beam engine** (`src/beam/beam.js`, plain JS; the Node tests trace
@@ -1819,8 +1922,10 @@ kits: `src/world/act5Parts.js`, `act5Kits.js`; tests:
 - **Ring save points**; replay rings for missed gems.
 - **Saves live in the browser** (from M3): sector states, which sectors have
   turned solid, which layers are done, gems and codex entries, saved to
-  localStorage under one versioned key (`binarydroolgame.save`, version 10
-  since Run 16: Run and Fly unlocked, the Wing Stone's stones, the
+  localStorage under one versioned key (`binarydroolgame.save`, (Run 20)
+  version 11: each sector gate open or not and its machine as left; a
+  version 10 save is carried over with the gates of its solved sectors
+  open, section 6b; version 10 since Run 16: Run and Fly unlocked, the Wing Stone's stones, the
   Workbench's tools as left; version 9 was Run 15's finale: the gems set
   in the cradle, the processor's wheels, won, the final shot played),
   read and written inside try/catch, loaded on start. A broken, old or odd
@@ -2139,7 +2244,8 @@ fine.
   game one click at a time** (`src/dev/walkthrough.js`, plain JS, Node
   tested; `src/dev/nextStep.js`, its 3D side). Its 40 steps are
   TEST_GUIDE.md section 3's play order (1 to 38: the Switchboard through
-  the final shot), then 39 the Run Stone and 40 the Wing Stone. Each click
+  the final shot), then 39 the Run Stone and 40 the Wing Stone. (Run 20:
+  48 steps: each of the 8 sector gates just before its lesson, section 6b.) Each click
   works out the first step not done yet from the real saved progress (so
   it works after a reset, a skip or mid game, and never does a step
   twice); if the branch is still growing toward a receiver it grows there

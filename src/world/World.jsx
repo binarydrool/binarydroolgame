@@ -29,6 +29,8 @@ import { hasKit } from './act2Kits.js'
 import GateBands from './GateBands.jsx'
 import FinaleScene from './FinaleScene.jsx'
 import Finale from './Finale.jsx'
+import Fences from './Fences.jsx'
+import { FENCED } from '../levels/gates/fences.js'
 import { loadNote, noteMaterial } from './note.js'
 import { BRANCH_IDS, MIRRORS, RELAYS, middleOfSector } from '../beam/branch.js'
 import { mirrorMaterial } from './mirrorMaterial.js'
@@ -158,6 +160,11 @@ function Scene({ quality, sectors, progress, veiled, compiled, onCompiled, onRea
       <FinaleScene which="runStone" progress={progress} veiled={veiled} water={water} />
       <FinaleScene which="wingStone" progress={progress} veiled={veiled} water={water} />
       <FinaleScene which="workbench" progress={progress} veiled={veiled} water={water} />
+      {/* (Run 20) the sector gates: their fences, their little jesters and their gate machines */}
+      <Fences progress={progress} water={water} />
+      {FENCED.map((k) => (
+        <FinaleScene key={`fence ${k}`} which={`fence:${k}`} progress={progress} veiled={veiled} water={water} />
+      ))}
       <Finale progress={progress} water={water} />
       <Holograms sectors={sectors} progress={progress} near={near} veiled={veiled} water={water} />
       <Surges sectors={sectors} water={water} />
