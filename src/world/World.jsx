@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, use, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
 import { BoxGeometry, TextureLoader } from 'three'
 import config from '../game.config.js'
@@ -27,6 +27,9 @@ import BranchScene from './BranchScene.jsx'
 import { Prism, Receiver, Relay } from './BranchExtras.jsx'
 import { hasKit } from './act2Kits.js'
 import GateBands, { gateBandsMaterial } from './GateBands.jsx'
+import FinaleScene from './FinaleScene.jsx'
+import Finale from './Finale.jsx'
+import { loadNote, noteMaterial } from './note.js'
 import { BRANCH_IDS, MIRRORS, RELAYS, middleOfSector } from '../beam/branch.js'
 import { mirrorMaterial } from './mirrorMaterial.js'
 import { SPINE_IDS } from '../beam/spine.js'
@@ -91,6 +94,7 @@ export default function World({ quality, scale, sectors, progress, veiled, runni
 function Scene({ quality, sectors, progress, veiled, compiled, onCompiled, onReady, onLock }) {
   const image = useLoader(TextureLoader, cleanUrl)
   useAssets() // the CC0 textures and the HDR (assets.js): the scene waits for them, under the black
+  use(loadNote()) // (Run 15) the note in the jar: its font loaded and drawn once, under the black
   // Act 1's machine takes the saved settings before its scenes first draw
   useState(() => syncMachine(machine, progress))
   const water = useMemo(() => makeWaterUniforms(), [])
@@ -135,6 +139,9 @@ function Scene({ quality, sectors, progress, veiled, compiled, onCompiled, onRea
         <Relay key={r.id} relay={r} progress={progress} veiled={veiled} water={water} />
       ))}
       <GateBands progress={progress} veiled={veiled} water={water} />
+      <FinaleScene which="cradle" progress={progress} veiled={veiled} water={water} />
+      <FinaleScene which="processor" progress={progress} veiled={veiled} water={water} />
+      <Finale progress={progress} water={water} />
       <Holograms sectors={sectors} progress={progress} near={near} veiled={veiled} water={water} />
       <Surges sectors={sectors} water={water} />
       <Laser progress={progress} water={water} />
@@ -194,7 +201,7 @@ function WarmUp({ water, compiled, onCompiled }) {
   const camera = useThree((s) => s.camera)
   const group = useRef()
   const box = useMemo(() => new BoxGeometry(0.2, 0.2, 0.2), [])
-  const mats = useMemo(() => [holoMaterial(water, '#ffffff'), solidMaterial(water, '#ffffff'), beamMaterial(water, 0, '#ffffff', 1, 1, 1), laserMaterial(water), mirrorMaterial(water), gateBandsMaterial(water), ...switchboardWarmUp(water)], [water])
+  const mats = useMemo(() => [holoMaterial(water, '#ffffff'), solidMaterial(water, '#ffffff'), beamMaterial(water, 0, '#ffffff', 1, 1, 1), laserMaterial(water), mirrorMaterial(water), gateBandsMaterial(water), noteMaterial(water), ...switchboardWarmUp(water)], [water])
   useEffect(() => {
     let gone = false
     const finish = () => {

@@ -27,8 +27,14 @@ const cache = new Map()
 
 function geometryFor(level) {
   if (cache.has(level)) return cache.get(level)
+  const out = shapeGeometry(SHAPES[level])
+  cache.set(level, out)
+  return out
+}
+// A shape list (levels/shapes.js) as one merged geometry, and its height (Run 15: the processor's hologram uses it too).
+export function shapeGeometry(list) {
   const s = config.hologram.scale
-  const parts = SHAPES[level].map(([type, x, y, z, a, b, c, d]) => {
+  const parts = list.map(([type, x, y, z, a, b, c, d]) => {
     let g
     if (type === 'box') g = new BoxGeometry(a, b, c).rotateY((d || 0) * DEG)
     else if (type === 'cyl') g = new CylinderGeometry(a, a, b, 16)
@@ -41,9 +47,7 @@ function geometryFor(level) {
   const geo = mergeGeometries(parts)
   for (const p of parts) p.dispose()
   geo.scale(s, s, s)
-  const out = { geo, height: shapeHeight(SHAPES[level]) * s }
-  cache.set(level, out)
-  return out
+  return { geo, height: shapeHeight(list) * s }
 }
 
 export default function Holograms({ sectors, progress, near, veiled = [], water }) {

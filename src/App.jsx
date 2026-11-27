@@ -7,7 +7,7 @@ import { hold, onStep, pace, rebase, release, startAt } from './engine/loop.js'
 import { note } from './engine/busy.js'
 import { startStepFor } from './engine/ladder.js'
 import { probeGpu } from './engine/gpu.js'
-import { live, onReading } from './engine/live.js'
+import { live, onReading, onShot } from './engine/live.js'
 import { DEV } from './engine/dev.js'
 import { wakeAudio } from './engine/sound.js'
 import { applyStates, makeSectors, statesMode } from './sectors/sectors.js'
@@ -74,6 +74,8 @@ export default function App() {
   }, [progress, veiled])
   const [closeView, setCloseView] = useState(null) // a puzzle's close view (the mouse is free to click its parts): its hint
   useEffect(() => onReading((r) => setCloseView(r?.free ? r.hint || 'click a lever to flip it' : null)), [])
+  const [shot, setShot] = useState(false) // (Run 15) the final shot: no map, no dot, no notes
+  useEffect(() => onShot(setShot), [])
   const small = useTooSmall()
   const { level, scale } = pace.ladder[step]
   const quality = useMemo(() => levelSettings(level), [level])
@@ -171,8 +173,8 @@ export default function App() {
       {/* the world builds under the black, then the black fades away */}
       <World quality={quality} scale={scale} sectors={sectors} progress={progress} veiled={veiled} running={!small} onReady={onWorldReady} onLock={onLock} />
       <div className={`blackout ${phase === 'world' ? 'is-gone' : ''}`} style={{ transitionDuration: `${config.start.fadeSeconds}s` }} aria-hidden="true" />
-      {inWorld && closeView && !mapOpen && <div className="controls-hint is-short">{closeView} · E, Esc or a step to back away</div>}
-      {inWorld && !locked && !mapOpen && !closeView && (
+      {inWorld && closeView && !mapOpen && !shot && <div className="controls-hint is-short">{closeView.trim() ? `${closeView} · ` : ''}E, Esc or a step to back away</div>}
+      {inWorld && !locked && !mapOpen && !closeView && !shot && (
         <div className={`controls-hint ${everLocked ? 'is-short' : ''}`}>
           {everLocked ? (
             'click to look around'
@@ -185,10 +187,10 @@ export default function App() {
           )}
         </div>
       )}
-      {inWorld && locked && <div className="crosshair" aria-hidden="true" />}
-      {inWorld && <LegendMap sectors={sectors} hidden={mapOpen} onPick={DEV ? jump : null} />}
+      {inWorld && locked && !shot && <div className="crosshair" aria-hidden="true" />}
+      {inWorld && <LegendMap sectors={sectors} hidden={mapOpen || shot} onPick={DEV ? jump : null} />}
       {inWorld && mapOpen && <FullMap sectors={sectors} gems={progress.gems} onClose={() => setMapOpen(false)} onLook={closeMapAndLook} onPick={DEV ? jumpFromFullMap : null} />}
-      {DEV && inWorld && <DevPanel sectors={sectors} />}
+      {DEV && inWorld && !shot && <DevPanel sectors={sectors} />}
       {small && (
         <div className="note">
           <p>Make the window bigger</p>

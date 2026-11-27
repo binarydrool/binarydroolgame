@@ -7,6 +7,7 @@ import { PAD_SHIFT } from './ground.js'
 import { NOISE, WATER, useMaterial } from './shaders.js'
 import { LIGHTS, LIGHT_UNIFORMS } from './lights.js'
 import { ASSET_UNIFORMS } from './assets.js'
+import { finalShot } from '../levels/finale.js'
 
 // THE SEA FLOOR: a sheet of sand that travels with you (snapped to its own
 // grid, so the mounds never swim), with slow rolling mounds (moved in the
@@ -85,6 +86,7 @@ uniform vec3 uPlainSeam;
 uniform float uSeamWidth;
 uniform float uSeamHalo;
 uniform float uSeamReach;
+uniform float uFloorBoost;  // (Run 15) the final shot: the floor glow brighter, so it reads LOVE from the dome
 uniform float uLockedDark;
 uniform float uLockedCaustics;
 uniform float uEdgeDark;
@@ -250,7 +252,7 @@ void main() {
   col += uCausticColor * clamp(c, 0.0, 1.5) * uCaustics * calm * (0.15 + 0.85 * sky) * 0.35 * near;
 
   // the sector's soft floor glow (solved, new, open)
-  col += floorC.rgb * pulse * (0.75 + 0.25 * sky) * (0.8 + 0.4 * patches);
+  col += floorC.rgb * pulse * (0.75 + 0.25 * sky) * (0.8 + 0.4 * patches) * uFloorBoost;
 
   // the seams: ring circles and slice lines, a fine line and a soft halo,
   // fading out with distance from you (only worked out when near)
@@ -371,6 +373,7 @@ export default function Sand({ quality, water, sectors }) {
       uSeamWidth: { value: L.seamWidth },
       uSeamHalo: { value: L.seamHalo },
       uSeamReach: { value: L.seamReach },
+      uFloorBoost: { value: 1 },
       uLockedDark: { value: L.lockedDark },
       uLockedCaustics: { value: L.lockedCaustics },
       uEdgeDark: { value: L.edgeDark },
@@ -399,9 +402,17 @@ export default function Sand({ quality, water, sectors }) {
     const t = state.clock.elapsedTime
     uniforms.uTime.value = t * s.causticsSpeed
     uniforms.uClock.value = t
+    // (Run 15) the final shot: the floor glows brighter, its seams show from far, the sheet spreads wider
+    const S = config.shot
+    const k = finalShot.k
+    uniforms.uFloorBoost.value = 1 + (S.floorBoost - 1) * k
+    uniforms.uSeamReach.value = L.seamReach + (S.seamReach - L.seamReach) * k
+    const sc = 1 + (S.sand - 1) * k
+    ref.current.scale.set(sc, 1, sc)
     // follow the camera, one grid cell at a time
     const c = state.camera.position
-    ref.current.position.set(Math.round(c.x / cell) * cell, 0, Math.round(c.z / cell) * cell)
+    const cs = cell * sc
+    ref.current.position.set(Math.round(c.x / cs) * cs, 0, Math.round(c.z / cs) * cs)
   })
   return <mesh ref={ref} geometry={geometry} material={material} renderOrder={0} frustumCulled={false} />
 }

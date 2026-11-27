@@ -10,6 +10,7 @@ import { CODEX_ENTRY, GOAL, WEIGHTS, createPulley, createPulleyFx, moveWeight, s
 import { createDial, dialLevers, flipDial, createTurnFx, stepTurn } from '../levels/dial.js'
 import { createLeverFx, setLever, stepLevers, swingTo } from '../levels/levers.js'
 import { HIT_A, machine, setSettings } from '../levels/act1.js'
+import { finaleMachine } from '../levels/finale.js'
 import { pulleyLayout } from '../levels/layout.js'
 import { addCodex, finishLayer, opensOf, setAct1 } from '../progress/progress.js'
 import { updateProgress, veil } from '../progress/store.js'
@@ -271,7 +272,7 @@ export default function PulleyScene({ sector, progress, veiled, water }) {
     // the wheel turns as the chain moves (its gears with it); the gauge reads the weights hung
     motion.now = now
     motion.dt = dt
-    motion.target[0] = -cy / U.wheel
+    motion.target[0] = -(cy + finaleMachine.travel) / U.wheel // (Run 15: it turns as the crown mirror rides too)
     motion.target[3] = lk.pulley.shown / 15
     stepMotion(motion)
     mats.mirror.uniforms.uHit.value = machine.on && (machine.hits & HIT_A) !== 0 ? 1 : 0

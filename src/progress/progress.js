@@ -11,6 +11,7 @@ import * as Instr from '../levels/instructions.js'
 import * as Loops from '../levels/loops.js'
 import * as Choices from '../levels/choices.js'
 import * as Broken from '../levels/brokenProgram.js'
+import * as Processor from '../levels/processor.js'
 
 // PROGRESS: the unlock graph, each sector's state, gems, finished layers and
 // codex entries, and saving them in the browser. Plain JavaScript (no React,
@@ -107,7 +108,52 @@ export function freshProgress() {
   const sectors = {}
   for (const id of ALL_IDS) sectors[id] = { state: 'locked', solid: false, layers: {} }
   sectors[START_ID].state = 'new'
-  return { v: config.save.version, sectors, gems: 0, codex: [], act1: freshAct1(), act2: freshAct2() }
+  return { v: config.save.version, sectors, gems: 0, codex: [], act1: freshAct1(), act2: freshAct2(), gate: freshGate() }
+}
+
+// THE GATE (Run 15, save version 9): cradle: gems set in the cradle at the
+// Pulley (0..7: the crown mirror rides a notch a gem; set gems are spent);
+// processor: the processor's open wheels (a hex digit a wheel: its face);
+// ran: the processor solved (its beam carries the word); won: the cube
+// took the word (it stays open, the jar stays on the sand; sector 33
+// solved); shot: the final shot has played once.
+export function freshGate() {
+  return { cradle: 0, processor: Processor.START, ran: false, won: false, shot: false }
+}
+const GATE_FLAGS = ['ran', 'won', 'shot']
+export function setGate(p, change) {
+  const out = copy(p)
+  if (inRange(change.cradle, 7)) out.gate.cradle = change.cradle
+  if (inRange(change.processor, Processor.level.max)) out.gate.processor = change.processor
+  for (const k of GATE_FLAGS) if (typeof change[k] === 'boolean') out.gate[k] = change[k]
+  return out
+}
+// One gem set in the cradle (if you have one): the gem count drops by one.
+export function setCradleGem(p) {
+  if (p.gems <= 0 || p.gate.cradle >= 7) return p
+  const out = setGate(p, { cradle: p.gate.cradle + 1 })
+  out.gems = p.gems - 1
+  return out
+}
+// The processor solved: its answer kept, its codex; the beam carries the word.
+export function solveProcessor(p) {
+  return addCodex(setGate(p, { processor: Processor.GOAL, ran: true }), Processor.CODEX_ID)
+}
+// ?dev: every gem the cradle still lacks set (the gems you have spent; never below none).
+export function fillCradle(p) {
+  const out = setGate(p, { cradle: 7 })
+  out.gems = Math.max(0, p.gems - (7 - p.gate.cradle))
+  return out
+}
+// ?dev: the finale again: the cradle full, the processor solved, the cube shut (sector 33 open), the shot to play.
+export function replayFinale(p) {
+  const out = setGate(p, { cradle: 7, processor: Processor.GOAL, ran: true, won: false, shot: false })
+  out.sectors[GATE_ID] = { ...p.sectors[GATE_ID], state: 'open', solid: true, layers: {} }
+  return out
+}
+// The cube took the word: won, sector 33 solved (it stays so).
+export function winGate(p) {
+  return solveSector(setGate(p, { won: true }), GATE_ID)
 }
 
 // ACT 1's own state: the laser fired (the second byte), the loop locked,
@@ -152,7 +198,7 @@ const ACT2_RANGES = { multiplier: 15, overflow: 31, vault: 4095, lockO: 25, door
 const inRange = (v, max) => Number.isInteger(v) && v >= 0 && v <= max
 const okWords = (w) => typeof w === 'string' && w.length <= 5 && /^[A-Z]*$/.test(w)
 
-const copy = (p) => ({ ...p, sectors: { ...p.sectors }, codex: [...p.codex], act1: { ...p.act1 }, act2: { ...p.act2 } })
+const copy = (p) => ({ ...p, sectors: { ...p.sectors }, codex: [...p.codex], act1: { ...p.act1 }, act2: { ...p.act2 }, gate: { ...p.gate } })
 const withSector = (p, id, change) => {
   const out = copy(p)
   out.sectors[id] = { ...p.sectors[id], ...change, layers: { ...p.sectors[id].layers, ...(change.layers ?? {}) } }
@@ -297,6 +343,9 @@ export function parseSave(text) {
   out.act2 = { words: b.words, lock: b.lock }
   for (const k of ACT2_BYTES) out.act2[k] = b[k]
   for (const k in ACT2_RANGES) out.act2[k] = b[k]
+  const g = d.gate
+  if (!g || typeof g !== 'object' || !inRange(g.cradle, 7) || !inRange(g.processor, Processor.level.max) || !GATE_FLAGS.every((k) => typeof g[k] === 'boolean')) return null
+  out.gate = { cradle: g.cradle, processor: g.processor, ran: g.ran, won: g.won, shot: g.shot }
   out.gems = d.gems
   out.codex = [...new Set(d.codex)]
   // something must be playable: at least one sector new, open or solved

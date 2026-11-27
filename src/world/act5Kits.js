@@ -233,7 +233,7 @@ function wheelKit(key, M, P, build, saveKey, hint, more) {
   const spec = specOf(P, L.n, wheels, more(lay))
   // the faces the look shows: a hex wheel its digit, a step wheel its face
   const shown = (vals) => vals.map((v, i) => (L.wheels[i].step ? v : L.wheels[i].faces[v]))
-  const k = { key, lay, hint, mirrorPiece: P.mirror, height: lay.roll.top + 0.4, lit: LIT(), stung: -1 }
+  const k = { key, lay, hint, mirrorPiece: P.mirror, height: lay.roll.top + 0.4, lit: LIT(), stung: -1, backs: true }
   k.geo = build(lay, openAngle(key, lay))
   const H = config.program.hit
   k.picks = lay.wheels.map((w, i) => pick(i, P.wheels[i], H, H, H, w.lx, w.ly, w.lz))
@@ -257,15 +257,15 @@ function wheelKit(key, M, P, build, saveKey, hint, more) {
   k.sync = (p) => {
     if (k.game.solved !== solvedIn(p, key) || L.encode(k.game.vals) !== p.act2[saveKey]) setProgramFx(k.fx, begin(p), shown(k.game.vals))
   }
-  k.click = (i, now) => {
-    const r = L.click(k.game, i)
+  k.click = (i, now, dir = 1) => {
+    const r = L.click(k.game, i, dir)
     if (!r.events.length) return ''
     k.game = r.state
     const prog = L.programOf(k.game.vals)
     k.done = L.doneBeats(prog)
     k.fx.now = now
     k.from = beatAt(now)
-    turnProgramFx(k.fx, prog, i, shown(k.game.vals)[i])
+    turnProgramFx(k.fx, prog, i, shown(k.game.vals)[i], dir)
     clack(SB().levers.clackVolume * 0.5, SB().levers.flipSeconds)
     save({ [saveKey]: L.encode(k.game.vals) })
     return 'move'
@@ -287,10 +287,10 @@ function wheelKit(key, M, P, build, saveKey, hint, more) {
   }
   return k
 }
-const instructions = () => wheelKit('I', In, INSTR_PIECES, buildInstructions, 'instructions', 'click a wheel to turn it: set the number each line works on', (lay) => ({ demo: demoOf(lay, In.DEMO, INSTR_PIECES.demoBot) }))
-const loops = () => wheelKit('Lp', Lo, LOOPS_PIECES, buildLoops, 'loops', 'click a wheel to turn it: set the number each line works on', () => ({ bead: LOOPS_PIECES.bead }))
+const instructions = () => wheelKit('I', In, INSTR_PIECES, buildInstructions, 'instructions', 'click a wheel to turn it (right click: back): set the number each line works on', (lay) => ({ demo: demoOf(lay, In.DEMO, INSTR_PIECES.demoBot) }))
+const loops = () => wheelKit('Lp', Lo, LOOPS_PIECES, buildLoops, 'loops', 'click a wheel to turn it (right click: back): set the number each line works on', () => ({ bead: LOOPS_PIECES.bead }))
 function choices() {
-  const k = wheelKit('Ch', Cs, CHOICES_PIECES, buildChoices, 'choices', 'click a wheel to turn it (the arrows show each step)', (lay) => ({
+  const k = wheelKit('Ch', Cs, CHOICES_PIECES, buildChoices, 'choices', 'click a wheel to turn it, right click back (the arrows show each step)', (lay) => ({
     demo: demoOf(lay, Cs.DEMO, CHOICES_PIECES.demoBot),
     hornets: Cs.HORNET_CELLS.map((cell, i) => ({ cell, piece: CHOICES_PIECES.hornets[i] })),
     mask: Cs.HORNETS,
@@ -310,7 +310,7 @@ function broken() {
   const P = BROKEN_PIECES
   const n = Bp.LINES
   const spec = specOf(P, n, P.wheels.map((piece) => ({ piece, step: false })))
-  const k = { key: 'Bp', lay, hint: "click a line's number to open it, then its wheels to fix it", mirrorPiece: P.mirror, height: lay.roll.top + 0.4, lit: LIT() }
+  const k = { key: 'Bp', lay, hint: "click a line's number to open it, then its wheels to fix it (right click: back)", mirrorPiece: P.mirror, height: lay.roll.top + 0.4, lit: LIT(), backs: true }
   k.geo = buildBroken(lay, openAngle('Bp', lay))
   const H = config.program.hit
   // picks 0..9 the line numbers, 10..29 the wheels (opcodes, then numbers: levels/brokenProgram.js)
@@ -347,15 +347,16 @@ function broken() {
       showFx()
     }
   }
-  k.click = (i, now) => {
-    const r = Bp.clickBroken(k.game, i)
+  k.click = (i, now, d = 1) => {
+    const dir = i < n ? 1 : d // (a line's number just opens it, whichever click)
+    const r = Bp.clickBroken(k.game, i, dir)
     if (!r.events.length) return ''
     k.game = r.state
     const prog = Bp.programOf(k.game.open, k.game.byte)
     k.done = Bp.doneBeats(prog)
     k.fx.now = now
     k.from = beatAt(now)
-    for (let w = 0; w < 2 * n; w++) if (k.fx.face[w] !== digits(prog, w)) turnWheelFx(k.fx, w, digits(prog, w))
+    for (let w = 0; w < 2 * n; w++) if (k.fx.face[w] !== digits(prog, w)) turnWheelFx(k.fx, w, digits(prog, w), w === i - n ? dir : 1)
     changeProgramFx(k.fx, prog)
     showFx()
     clack(SB().levers.clackVolume * (r.events.includes('turn') ? 0.5 : 0.7), SB().levers.flipSeconds)

@@ -18,9 +18,13 @@ export function enterView(lay, y0, V, owner, hint) {
 
 // While in `owner`'s close view: the pointer's hover and click over the
 // meshes `targets()` gives (each with userData.pick, any value), nearest
-// first. hover(pick | null) on moves, use(pick) on clicks (not the click
-// that brought you in: clickDelay seconds). Returns the cleanup.
-export function bindPicking({ gl, camera, owner, targets, hover, use, clickDelay = 0.35 }) {
+// first. hover(pick | null) on moves, use(pick, dir, right) on clicks (not
+// the click that brought you in: clickDelay seconds). Run 15: a right
+// click or a Shift click is dir −1 (a wheel turns back a face); a right
+// click is used only if `backs` (the machine has wheels that turn back),
+// and a close view never shows the browser's menu on a right click.
+// Returns the cleanup.
+export function bindPicking({ gl, camera, owner, targets, hover, use, clickDelay = 0.35, backs = false }) {
   const el = gl.domElement
   const ray = new Raycaster()
   const ndc = new Vector2()
@@ -56,13 +60,19 @@ export function bindPicking({ gl, camera, owner, targets, hover, use, clickDelay
     el.style.cursor = b == null ? '' : 'pointer'
   }
   const onDown = (e) => {
-    if (e.button !== 0 || !inView()) return
+    const right = e.button === 2
+    if ((e.button !== 0 && !right) || !inView()) return
+    if (right && !backs) return
     if (performance.now() - live.reading.since < clickDelay * 1000) return // the click that brought you here
     const b = pick(e)
-    if (b != null) use(b)
+    if (b != null) use(b, right || e.shiftKey ? -1 : 1, right)
+  }
+  const onMenu = (e) => {
+    if (live.reading?.free) e.preventDefault() // (no menu in a close view: a right click turns a wheel back)
   }
   el.addEventListener('pointermove', onMove)
   el.addEventListener('pointerdown', onDown)
+  el.addEventListener('contextmenu', onMenu)
   const off = onReading((r) => {
     if (r?.owner === owner) return
     last = null
@@ -73,6 +83,7 @@ export function bindPicking({ gl, camera, owner, targets, hover, use, clickDelay
     off()
     el.removeEventListener('pointermove', onMove)
     el.removeEventListener('pointerdown', onDown)
+    el.removeEventListener('contextmenu', onMenu)
     el.style.cursor = ''
     if (live.reading?.owner === owner) setReading(null)
   }

@@ -1093,6 +1093,106 @@ const config = {
     glow: 3.0, // ...how bright
   },
 
+  // ── THE GATE FINALE (Run 15: sector 33) ─────────────────────────────
+  // The held loop never breaks: A's mirror cube stays at notch 6 for good.
+  // The 7 gems set in the GEM CRADLE (a carved stone pedestal beside the
+  // Pulley) lift a second mirror, THE CROWN MIRROR, on its own chain behind
+  // the frame: one notch a gem, the 7th takes it over the top beam where it
+  // tips up to face the cube. THE PROCESSOR (a brass and stone console at
+  // the Gate's foot) runs a 5 line program that flashes L, O, V, E; solved,
+  // each run sends the word as a beam of light (1 beat a bit) from the
+  // column to the Pulley, onto the crown mirror and up into the cube at the
+  // top of the dome. The cube opens; a jar sinks to the sand; the note in
+  // it reads "you won ♥"; then the final shot.
+  cradle: {
+    at: [-2.6, -0.35], // the cradle's carved stone pedestal (the Pulley's local x, z: beside it, left as you face it)
+    top: 1.02, // the pedestal's top above the sand (its brass ring of sockets sits on it)
+    ring: 0.2, // the ring of 7 sockets (radius, meters)
+    socket: 0.04, // a socket's radius (each set gem glows in it)
+    tilt: 0.55, // the ring leans toward you this much (radians)
+    gem: '#fff1cc', // a set gem's light (pale gold and white: the Gate's crystals)
+    gemGlow: 2.6, // ...how bright
+    hit: 0.5, // the cradle's invisible hit box (meters across: a click sets the next gem)
+    lanterns: [], // (it shares the Pulley's lanterns)
+    view: { x: 0, distance: 1.55, height: 1.75, lookHeight: 1.0, seconds: 0.7 }, // its close view
+  },
+  crown: {
+    size: 0.42, // the crown mirror plate (meters a side, in its brass bezel)
+    depth: 0.05, // ...its thickness
+    restY: 0.62, // resting low behind the frame: its middle this high above the sand...
+    backZ: -0.62, // ...this far behind the frame (the Pulley's local z: away from the Gate)
+    topY: 4.9, // one notch a gem it rides up its rails behind the frame to here (its middle)...
+    frontZ: 0.48, // ...and the 7th takes it over the top beam to the front (local z), its middle at finale.beamY, tipped up to face the cube
+    apexY: 5.5, // the arc over the top beam (a curve through this height)
+    sheave: [5.75, -0.07], // its chain's sheave over the top beam (height, local z), on a brass gantry
+    gantryX: 0.5, // the gantry's uprights (either side, local x)
+    speed: 0.55, // it rides this far a second (meters)
+    link: 0.055, // a chain link's length (meters)
+    segment: 0.25, // its chain is shown in pieces this long (meters)
+    clearance: 0.35, // its path keeps at least this far (meters) off the held loop and the branch (tested)
+  },
+  processor: {
+    bearing: 122, // the processor stands this many degrees round from north (clockwise from the dome: south east, the side facing the Pulley)...
+    radius: 9.6, // ...this far from the Gate's middle (meters): off the landing spot's view north, its low glass rods running in to the column's foot
+    roll: { x: -1.0, z: 0.12, top: 1.72 }, // its roll of 5 lines (local x of its middle, its face, line 0's height)
+    wall: { x: 0.42, z: -0.1, top: 2.55, pitch: 0.118, width: 0.84, depth: 0.22 }, // the memory wall: 16 rows of 8 lamps (address 0 at the top), its address carved as 4 dots
+    lampGap: 0.06, // between a row's 8 lamps
+    register: { x: 1.62, z: 0.22, y: 1.55, pitch: 0.13 }, // the flash register: up to 4 rows of 8 lamps (the bytes flashed this run, in order)
+    rods: { y: 0.22, gap: 0.024, post: 1.6, foot: 3.45 }, // the 8 glass rods from the wall in to the column's foot: height over the sand, spacing, a brass post this often, the foot ring's radius
+    footRing: { radius: 3.3, height: 0.32 }, // the brass and carved stone collar round the column's foot the rods feed
+    flashSeconds: 2.2, // a flashed byte's light runs up the column in this long
+    flashFrom: 0.7, // ...from this high (meters)...
+    flashTo: 11.5, // ...to this high
+    flashBand: 0.32, // each of its 8 bands is this tall (meters)
+    shutterOpen: 1.2, // a flashed row's brass shutter swings up this far (radians)
+    shutterSeconds: 0.3, // ...in about this long
+    lanterns: [[-2.45, 0.95], [2.55, 0.85]],
+    hall: { pipes: [-1.45, -0.3, -0.75, 6, 2.05], bellows: [2.2, -0.55], flywheel: [-2.05, -0.65, 0.32], steam: [-0.9, 0.4, -1.1] }, // its engine hall (local): organ pipes [from x, to x, z, how many, how tall], bellows [x, z], flywheel [x, z, radius], steam valve [x, y, z]
+    enterRadius: 2.6, // walk this near its middle and it turns solid out of its hologram
+    view: { x: 0.25, distance: 2.9, height: 1.85, lookHeight: 1.55, seconds: 0.7 },
+  },
+  finale: {
+    beamY: 4.52, // the finale beam's height: from the column toward the Pulley, over everything, into its top beam's brass face (until the crown mirror is up)
+    beamColor: '#ffe7b0', // its light (warm white gold: the Gate's)
+    beamCore: '#fffaf0', // its core
+    bitOn: 2.0, // a lit bit (1): the beam this bright...
+    bitOff: 0.22, // ...a dark bit (0) this faint...
+    gapBeats: 4, // ...and after the word's 32 bits it is dark this many beats
+    spot: '#ff4a2a', // the red spot it burns on the top beam
+    spotSize: 0.55, // ...its glow (meters across)
+    cube: { y: 236, size: 16, glow: '#ffe2a0', edgeGlow: 1.4, spinSeconds: 40, fogLeft: 0.06 }, // the black cube at the top of the dome: its middle's height, its size, its glowing edges, one turn, how thin the fog looks to it
+    chordSeconds: 7, // the deep chord when the cube takes the whole word
+    stopSeconds: 3.5, // the cube's spin slows to a stop in this long...
+    openAt: 3.0, // ...its faces start to open like petals this long after...
+    openSeconds: 5, // ...over this long...
+    petal: 1.95, // ...each side swinging out this far (radians)
+    jarAt: 7.5, // the jar starts sinking this long after the cube took the word (seconds)
+    fallSeconds: 26, // it sinks through the water in this long...
+    jarFrom: 70, // ...from this high (meters)
+    sway: 0.35, // ...swaying this far (meters)
+    swaySeconds: 5.5, // ...once in this long
+    jar: { at: [-2.6, 6.2], radius: 0.16, height: 0.38, glow: 1.2, block: 0.35 }, // the jar: where it lands (world x, z: the landing spot's side of the Gate), its size, its soft glow, the circle you walk round
+    lidLift: 0.16, // its lid lifts this far in its close view...
+    lidSeconds: 0.8, // ...in this long
+    unrollSeconds: 1.4, // then the note rises and unrolls in this long
+    note: { width: 0.5, height: 0.3, rise: 0.36, paper: '#e9d9b0', ink: '#4a2412', px: 1024 }, // the note (meters), how far over the jar it floats, its old paper and warm ink, its texture's width (pixels)
+    view: { x: 0, distance: 1.25, height: 1.15, lookHeight: 0.62, seconds: 0.9 }, // the jar's close view
+  },
+  shot: {
+    top: 228, // the final shot rises to this height over the Gate (meters: under the dome, under the open cube)
+    clearColumn: 112, // it rises straight up until it is over the column and its bands (meters), then glides in over the middle
+    riseSeconds: 8, // up in this long
+    holdSeconds: 8, // it holds, looking straight down (the floor reads LOVE), this long
+    downSeconds: 7, // and glides back down to you in this long
+    skipSeconds: 1.6, // walking or Esc during it: back down in this long
+    fov: 92, // its field of view at the top (degrees, up and down)
+    fog: 0.05, // the fog thins to this share while it is up (so the floor reads from the dome)
+    floorBoost: 7, // the sectors' floor glow is this many times brighter at the top
+    seamReach: 460, // and their seams show this far (meters)
+    sand: 2.6, // the sand sheet (it travels with you) spreads this many times wider at the top
+    domeClear: 4, // the camera keeps at least this far inside the dome (meters, tested)
+  },
+
   // ── MATERIALS: the CC0 textures and the HDR (Run 9, world/assets.js) ──
   // public/assets/: brass, patina, dark iron, rusty iron, stone, wood and
   // rock (one 2D array texture each for albedo, normal and AO/rough/metal),
@@ -1242,7 +1342,7 @@ const config = {
   // ── SAVING ──────────────────────────────────────────────────────────
   save: {
     key: 'binarydroolgame.save', // the browser storage key (localStorage)
-    version: 8, // bump when the save's shape changes: an old save then starts a fresh game (3 = Run 8's Act 1 settings and the loop; 4 = Run 10's Act 2 and 3 machines; 5 = Run 11's Ring 2 machines; 6 = Run 12's Act 4 machines; 7 = Run 13's Cipher, Ring Lock V, Clock, Light Jars and Addresses; 8 = Run 14's Instructions, Loops, Choices, The Broken Program and Ring Lock E)
+    version: 9, // bump when the save's shape changes: an old save then starts a fresh game (3 = Run 8's Act 1 settings and the loop; 4 = Run 10's Act 2 and 3 machines; 5 = Run 11's Ring 2 machines; 6 = Run 12's Act 4 machines; 7 = Run 13's Cipher, Ring Lock V, Clock, Light Jars and Addresses; 8 = Run 14's Instructions, Loops, Choices, The Broken Program and Ring Lock E; 9 = Run 15's gems set in the cradle, the processor's wheels, won)
   },
 
   // ── THE MAPS ─────────────────────────────────────────────────────────

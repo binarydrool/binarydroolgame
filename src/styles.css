@@ -3,6 +3,7 @@
 @import '@fontsource/noto-sans/latin-400.css';
 @import '@fontsource/noto-sans-mono/latin-400.css';
 @import '@fontsource/noto-sans-mono/latin-600.css';
+@import '@fontsource/caveat/latin-400.css'; /* (Run 15) the note in the jar: the game's only words */
 
 /* The portal's palette (artifacts/src/styles.css) */
 :root {

@@ -118,8 +118,9 @@ export default function BranchScene({ stop, sector, progress, veiled, water }) {
       updateProgress((q) => solveLevel(q, kit.key))
     }
     f.solve = solve
-    const use = (p) => {
-      if (kit.click(p, f.now) === 'match') solve()
+    // (Run 15: dir −1, a right click or a Shift click, turns a wheel back a face; only machines with wheels take a right click)
+    const use = (p, dir = 1) => {
+      if (kit.click(p, f.now, kit.backs ? dir : 1) === 'match') solve()
     }
     const offs = [
       addUsable({
@@ -136,6 +137,7 @@ export default function BranchScene({ stop, sector, progress, veiled, water }) {
         hover: (p) => (f.hoverPick = p == null ? -1 : p),
         use,
         clickDelay: config.switchboard.view.clickDelay,
+        backs: !!kit.backs,
       }),
     ]
     return () => {

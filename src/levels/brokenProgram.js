@@ -61,7 +61,7 @@ export function createBroken(code = START, solved = false) {
 const next = (open, byte, solved) => ({ open, byte, solved, ok: works(programOf(open, byte)) })
 // A click on pick p (see NUMBER, OP_WHEEL, ARG_WHEEL). Returns { state, events }:
 // 'open' (a line opened), 'close' (the open line went back as punched), 'turn' (a wheel of the open line turned).
-export function clickBroken(state, p) {
+export function clickBroken(state, p, dir = 1) {
   if (state.solved || !Number.isInteger(p) || p < 0 || p >= 3 * LINES) return { state, events: [] }
   const line = p % LINES
   if (p < OP_WHEEL) {
@@ -72,9 +72,9 @@ export function clickBroken(state, p) {
   let op = opOf(state.byte)
   let arg = argOf(state.byte)
   if (p < ARG_WHEEL) {
-    op = OPS[(OPS.indexOf(op) + 1) % OPS.length]
+    op = OPS[(OPS.indexOf(op) + (dir < 0 ? OPS.length - 1 : 1)) % OPS.length] // (Run 15: dir −1 turns it back a face)
     arg = Math.min(arg, argMax(op, LINES))
-  } else arg = (arg + 1) % (argMax(op, LINES) + 1)
+  } else arg = (arg + (dir < 0 ? argMax(op, LINES) : 1)) % (argMax(op, LINES) + 1)
   return { state: next(line, lineOf(op, arg), false), events: ['turn'] }
 }
 // Every line byte a wheel can show (for the tests: every single line edit).

@@ -16,6 +16,10 @@ import config from '../game.config.js'
 //                     4 down, F left, C up)
 //   3n JUMP           go to line n
 //   4n jump if zero   go to line n if A is 0, else the next line
+//   50 FLASH          (Run 15, the Gate's processor) send the byte at memory
+//                     address A up the column as light (its number is punched 0);
+//                     a run keeps the addresses it flashed, in order: a 5th
+//                     flash clears the register red (the run stops, like a sting)
 // A jump's number runs 0 to the line count: the roll's carved end stop
 // (jumping there ends the run). One line runs a beat (the Gate's 0.75 s);
 // a pointer lamp shows the line. After each LOAD or ADD the bot moves to
@@ -30,6 +34,8 @@ export const LOAD = 1
 export const ADD = 2
 export const JUMP = 3
 export const JZ = 4
+export const FLASH = 5 // (Run 15)
+export const MAX_FLASH = 4 // a run's flash register holds this many bytes; the next one clears it red
 export const RUN = 0 // a run's status: running...
 export const END = 1 // ...ended (the bot rests and glows)...
 export const STING = 2 // ...or stopped red by a hornet
@@ -58,7 +64,8 @@ export const beatAt = (t) => Math.floor(t / config.act5.beat)
 // Every number a beat changes lives in the run's own fields (small
 // integers): stepping it makes no garbage.
 export function createRun() {
-  const r = { pc: 0, a: 0, cell: DOCK, from: DOCK, trail: 0, moves: 0, status: RUN, wait: 0, line: -1, beats: 0, moved: 0 }
+  // (Run 15) flashes: how many this run, their addresses (4 bits each, the first lowest), the one this beat (−1 none)
+  const r = { pc: 0, a: 0, cell: DOCK, from: DOCK, trail: 0, moves: 0, status: RUN, wait: 0, line: -1, beats: 0, moved: 0, flashes: 0, flash: 0, flashed: -1 }
   return r
 }
 // The board clears: the bot back in its dock, A = 0, the pointer on line 0.
@@ -74,6 +81,9 @@ export function resetRun(r) {
   r.line = -1
   r.beats = 0
   r.moved = 0
+  r.flashes = 0
+  r.flash = 0
+  r.flashed = -1
 }
 // One beat: the line under the pointer runs (prog: the lines' bytes, n of
 // them; hornets: a 16 bit mask of the cells they sit on). An ended or
@@ -83,6 +93,7 @@ export function stepRun(r, prog, n, hornets) {
   const P = config.program
   r.beats++
   r.moved = 0
+  r.flashed = -1
   if (r.status !== RUN) {
     r.wait--
     if (r.wait <= 0) resetRun(r)
@@ -112,6 +123,16 @@ export function stepRun(r, prog, n, hornets) {
     }
   } else if (op === JUMP) r.pc = v
   else if (op === JZ && r.a === 0) r.pc = v
+  else if (op === FLASH) {
+    if (r.flashes >= MAX_FLASH) {
+      r.status = STING // (a 5th flash clears the register red)
+      r.wait = P.stingBeats
+      return
+    }
+    r.flash |= r.a << (4 * r.flashes)
+    r.flashes++
+    r.flashed = r.a
+  }
   if (r.pc >= n) {
     r.status = END
     r.wait = P.restBeats
@@ -121,21 +142,23 @@ export function stepRun(r, prog, n, hornets) {
 // A whole run from a cleared board, for the rules and the tests (it makes
 // garbage: only on clicks). It stops when the run ends or stings, after
 // maxMoves moves, or after maxBeats beats (a run that never ends).
-// { ended, stung, moves (the cells, in order), trail, beats, cell, a }
-// { ended, stung, moves (the cells, in order), at (the beat of each move), trail, beats, cell, a }
+// { ended, stung, moves (the cells, in order), at (the beat of each move), trail, beats, cell, a,
+//   flashes (Run 15: the addresses flashed, in order) }
 export function simulate(prog, n, hornets = 0, maxBeats = 400, maxMoves = 64) {
   const r = createRun()
   const moves = []
   const at = []
+  const flashes = []
   while (r.beats < maxBeats) {
     stepRun(r, prog, n, hornets)
+    if (r.flashed >= 0) flashes.push(r.flashed)
     if (r.moved) {
       moves.push(r.cell)
       at.push(r.beats)
     }
     if (r.status !== RUN || moves.length >= maxMoves) break
   }
-  return { ended: r.status === END, stung: r.status === STING, moves, at, trail: r.trail, beats: r.beats, cell: r.cell, a: r.a }
+  return { ended: r.status === END, stung: r.status === STING, moves, at, trail: r.trail, beats: r.beats, cell: r.cell, a: r.a, flashes }
 }
 export const sameMoves = (a, b) => a.length === b.length && a.every((c, i) => c === b[i])
 
@@ -171,11 +194,12 @@ export function wheelLevel(L) {
     const vals = decode(code)
     return { vals, solved, ok: works(programOf(vals)) }
   }
-  // Turn wheel i one face on. Returns { state, events }: 'turn'.
-  const click = (state, i) => {
+  // Turn wheel i one face on (dir −1, Run 15: one face back: a right click or a Shift click). Returns { state, events }: 'turn'.
+  const click = (state, i, dir = 1) => {
     if (state.solved || !Number.isInteger(i) || i < 0 || i >= L.wheels.length) return { state, events: [] }
     const vals = state.vals.slice()
-    vals[i] = (vals[i] + 1) % L.wheels[i].faces.length
+    const m = L.wheels[i].faces.length
+    vals[i] = (vals[i] + (dir < 0 ? m - 1 : 1)) % m
     return { state: { vals, solved: false, ok: works(programOf(vals)) }, events: ['turn'] }
   }
   // The faces that set the answer (the values in `answer`, wheel by wheel).

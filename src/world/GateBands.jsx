@@ -27,6 +27,12 @@ export const BAND_RINGS = [
   { letter: 'V', sector: sectorIdOf(3, 1) },
   { letter: 'E', sector: sectorIdOf(4, 8) },
 ]
+// (Run 15) A byte the processor flashes runs up the column as 8 more
+// bands of light, from its foot (processor.flashFrom) to flashTo: the
+// processor's scene writes where it is and its bits (FLASH_UNIFORMS: x the
+// lowest band's bottom, y a band's height, z how bright; its 8 bits, the
+// top band the high bit). The same one draw.
+export const FLASH_UNIFORMS = { uFlash: { value: new Float32Array(4) }, uFlashBits: { value: new Float32Array(8) } }
 // All 32 bands' bits (ring r's 8 in [8r, 8r + 8), top to bottom).
 export const BAND_BITS = BAND_RINGS.flatMap((r) => [...byteOf(r.letter)].map(Number))
 
@@ -50,28 +56,42 @@ uniform float uStrength;
 uniform float uDark;
 uniform float uFogLeft;
 uniform float uTime;
+uniform vec4 uFlash;       // (Run 15) the processor's flashed byte: its lowest band's bottom (m), a band's height, how bright
+uniform float uFlashBits[8];
 varying vec3 vWorld;
 varying float vY;
 ${WATER}
+// one band's light: f (0..1 up its height from its top), lit or dark
+float band(float f, float bit) {
+  float body = smoothstep(0.0, 0.05, f) * (1.0 - smoothstep(1.0 - uGap - 0.05, 1.0 - uGap, f));
+  float edge = smoothstep(0.0, 0.02, f) * (1.0 - smoothstep(1.0 - uGap - 0.02, 1.0 - uGap, f)) - body * 0.6;
+  return bit > 0.5 ? body : uDark * (body * 0.5 + max(edge, 0.0) * 2.0);
+}
 void main() {
+  float shimmer = 0.92 + 0.08 * sin(vY * 1.3 - uTime * 2.1 + atan(vWorld.z, vWorld.x) * 3.0);
+  float k = 0.0;
   // which ring's range this height is in
   int r = -1;
   vec2 g = vec2(0.0);
   for (int i = 0; i < 4; i++) {
     if (vY >= uRings[i].x && vY <= uRings[i].y) { r = i; g = uRings[i]; }
   }
-  if (r < 0) discard;
-  float rise = uRise[r];
-  if (rise <= 0.0) discard;
-  float h = (g.y - g.x) / 8.0;
-  float u = (g.y - vY) / h; // 0 at the top: the byte's first bit
-  float b = clamp(floor(u), 0.0, 7.0);
-  float f = u - b;
-  float body = smoothstep(0.0, 0.05, f) * (1.0 - smoothstep(1.0 - uGap - 0.05, 1.0 - uGap, f));
-  float edge = smoothstep(0.0, 0.02, f) * (1.0 - smoothstep(1.0 - uGap - 0.02, 1.0 - uGap, f)) - body * 0.6;
-  float bit = uBits[r * 8 + int(b)];
-  float shimmer = 0.92 + 0.08 * sin(vY * 1.3 - uTime * 2.1 + atan(vWorld.z, vWorld.x) * 3.0);
-  float k = (bit > 0.5 ? body * shimmer : uDark * (body * 0.5 + max(edge, 0.0) * 2.0)) * rise;
+  if (r >= 0 && uRise[r] > 0.0) {
+    float h = (g.y - g.x) / 8.0;
+    float u = (g.y - vY) / h; // 0 at the top: the byte's first bit
+    float b = clamp(floor(u), 0.0, 7.0);
+    float bit = uBits[r * 8 + int(b)];
+    k = band(u - b, bit) * (bit > 0.5 ? shimmer : 1.0) * uRise[r];
+  }
+  // the processor's flashed byte running up from the column's foot
+  if (uFlash.z > 0.0) {
+    float u = (uFlash.x + 8.0 * uFlash.y - vY) / uFlash.y;
+    if (u >= 0.0 && u < 8.0) {
+      float b = floor(u);
+      k += band(u - b, uFlashBits[int(b)]) * uFlash.z * 1.3;
+    }
+  }
+  if (k <= 0.0) discard;
   float d = uFogDensity * uFogLeft * length(vWorld - cameraPosition);
   gl_FragColor = vec4(uColor * uStrength * k * exp(-d * d), 1.0);
 }
@@ -91,6 +111,7 @@ export function gateBandsMaterial(water) {
       uDark: { value: G.dark },
       uFogLeft: { value: G.fogLeft },
       uTime: shared.uTime,
+      ...FLASH_UNIFORMS,
     },
     vertexShader: VERT,
     fragmentShader: FRAG,
@@ -105,7 +126,7 @@ export const bandsOpen = (progress, veiled, r) => progress.sectors[BAND_RINGS[r]
 
 export default function GateBands({ progress, veiled, water }) {
   const G = config.gateBands
-  const lo = Math.min(...G.rings.map((r) => r[0]))
+  const lo = Math.min(config.processor.flashFrom - 0.2, ...G.rings.map((r) => r[0])) // (Run 15: from the column's foot: the processor's flashes)
   const hi = Math.max(...G.rings.map((r) => r[1]))
   const geo = useMemo(() => new CylinderGeometry(G.radius, G.radius, hi - lo, 48, 1, true).translate(0, (lo + hi) / 2, 0), [G, lo, hi])
   const mat = useMemo(() => gateBandsMaterial(water), [water])
@@ -133,7 +154,7 @@ export default function GateBands({ progress, veiled, water }) {
       rise[r] = open.current[r] ? Math.min(1, rise[r] + step) : 0
       if (rise[r] > 0) any = true
     }
-    ref.current.visible = any
+    ref.current.visible = any || FLASH_UNIFORMS.uFlash.value[2] > 0
   })
   return <mesh ref={ref} geometry={geo} material={mat} visible={false} frustumCulled={false} renderOrder={44} />
 }

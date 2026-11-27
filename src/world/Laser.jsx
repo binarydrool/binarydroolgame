@@ -123,7 +123,7 @@ export function laserMaterial(water) {
 }
 
 // The strips' mesh: 4 corners and 2 triangles per piece, made once.
-function laserGeometry(max) {
+export function laserGeometry(max) {
   const pos = new Float32Array(max * 4 * 3)
   const b = new Float32Array(max * 4 * 3)
   const corner = new Float32Array(max * 4 * 2)

@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { Matrix4, Quaternion, Vector3 } from 'three'
+import { Euler, Matrix4, Quaternion, Vector3 } from 'three'
 import config from '../game.config.js'
 import { DISC } from '../sectors/geometry.js'
-import { live, setReading } from '../engine/live.js'
+import { live, setReading, setShotOn } from '../engine/live.js'
+import { finalShot, shotOn, skipShot, stepShot } from '../levels/finale.js'
 import { groundAt } from './ground.js'
 
 // YOU, in first person: the camera is your eyes (player.eyeHeight up).
@@ -81,7 +82,7 @@ export default function Player({ onLock }) {
     readSeconds: config.switchboard.view.seconds,
     readPose: { x: 0, y: 0, z: 0, lookX: 0, lookY: 0, lookZ: -1 },
   })
-  const v = useMemo(() => ({ eye: new Vector3(), tmp: new Vector3(), at: new Vector3(), q0: new Quaternion(), q1: new Quaternion(), mat: new Matrix4(), up: new Vector3(0, 1, 0) }), [])
+  const v = useMemo(() => ({ eye: new Vector3(), tmp: new Vector3(), at: new Vector3(), q0: new Quaternion(), q1: new Quaternion(), mat: new Matrix4(), up: new Vector3(0, 1, 0), down: new Quaternion().setFromEuler(new Euler(-Math.PI / 2, 0, 0, 'YXZ')) }), [])
   useEffect(() => {
     live.landing = { x: 0, z: P.startDistance }
   }, [P])
@@ -94,6 +95,11 @@ export default function Player({ onLock }) {
   useEffect(() => {
     const down = (e) => {
       if (!live.started || live.mapOpen || e.metaKey || e.ctrlKey || e.altKey) return
+      if (shotOn(finalShot)) {
+        // (Run 15) the final shot: walking or Esc skips it back down
+        if (e.key === 'Escape' || (WALK_KEYS[e.code] && WALK_KEYS[e.code] !== 'jog')) skipShot(finalShot)
+        return
+      }
       if (e.key === 'Escape' && live.reading) {
         setReading(null) // Esc eases back out (the mouse stays free)
         return
@@ -144,7 +150,7 @@ export default function Player({ onLock }) {
       }
     }
     const onMove = (e) => {
-      if (!locked() || live.reading) return
+      if (!locked() || live.reading || live.shot) return
       // ignore the odd huge jump some browsers report right after locking
       const mx = Math.max(-200, Math.min(200, e.movementX || 0))
       const my = Math.max(-200, Math.min(200, e.movementY || 0))
@@ -180,7 +186,8 @@ export default function Player({ onLock }) {
       m.vx = 0
       m.vz = 0
     }
-    if (live.mapOpen || live.reading) clearKeys() // the map is open (or a close view): walking slows to a stop
+    const flying = shotOn(finalShot) // (Run 15: the final shot flies the camera)
+    if (live.mapOpen || live.reading || flying) clearKeys() // the map is open (or a close view, or the final shot): walking slows to a stop
     const k = keys.current
     const R = config.world.gate.radius
     const wall = DISC.edge - config.world.wallInset
@@ -241,7 +248,7 @@ export default function Player({ onLock }) {
       rp.lookZ = rd0.lookZ
       m.readSeconds = rd0.seconds || config.switchboard.view.seconds
     }
-    m.read = clamp01(m.read + (rd0 ? 1 : -1) * (dt / Math.max(0.05, m.readSeconds)))
+    if (!flying) m.read = clamp01(m.read + (rd0 ? 1 : -1) * (dt / Math.max(0.05, m.readSeconds))) // (held while the final shot flies: it ends where it began)
     const rd = easeInOut(m.read, 2)
     if (rd > 0) {
       const rp = m.readPose
@@ -252,12 +259,23 @@ export default function Player({ onLock }) {
       cam.position.lerp(v.tmp, rd)
       cam.quaternion.slerpQuaternions(v.q0, v.q1, rd)
     }
+    // (Run 15) THE FINAL SHOT: from where the camera was it rises to the top of the dome, turning to look straight down, and back
+    let fov = P.fov
+    if (flying) {
+      stepShot(finalShot, dt)
+      const s = finalShot
+      cam.position.set(s.x, s.y, s.z)
+      v.q0.copy(cam.quaternion)
+      cam.quaternion.slerpQuaternions(v.q0, v.down, s.look)
+      fov = P.fov + (config.shot.fov - P.fov) * s.k
+    }
+    if (shotOn(finalShot) !== live.shot) setShotOn(shotOn(finalShot))
     cam.updateMatrixWorld()
     live.x = m.x
     live.z = m.z
     live.yaw = m.yaw
-    if (cam.fov !== P.fov) {
-      cam.fov = P.fov
+    if (cam.fov !== fov) {
+      cam.fov = fov
       cam.updateProjectionMatrix()
     }
   })

@@ -285,3 +285,39 @@ export function deepTone(volume = 0.4, seconds = 4.5) {
   }
   release(out, last)
 }
+
+// (Run 15) The deep chord when the cube takes the whole word: a low root,
+// its fifth, octave, major third and fifth again, swelling in slowly and
+// ringing out over `seconds`.
+export function deepChord(volume = 0.45, seconds = 7) {
+  if (volume <= 0) return
+  const c = audio()
+  if (!c) return
+  const t = c.currentTime + 0.02
+  const out = c.createGain()
+  out.gain.value = volume
+  out.connect(c.destination)
+  let last = null
+  for (const [freq, level, at] of [
+    [55, 0.5, 0],
+    [82.4, 0.3, 0.15],
+    [110, 0.32, 0.3],
+    [138.6, 0.2, 0.5],
+    [164.8, 0.16, 0.7],
+    [220, 0.08, 1.0],
+  ]) {
+    const osc = c.createOscillator()
+    const g = c.createGain()
+    osc.type = 'sine'
+    osc.frequency.value = freq
+    g.gain.setValueAtTime(0.0001, t + at)
+    g.gain.linearRampToValueAtTime(level, t + at + 1.2)
+    g.gain.exponentialRampToValueAtTime(0.0001, t + seconds)
+    osc.connect(g)
+    g.connect(out)
+    osc.start(t + at)
+    osc.stop(t + seconds + 0.05)
+    last = osc
+  }
+  release(out, last)
+}

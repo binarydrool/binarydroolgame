@@ -403,7 +403,7 @@ test('every Run 14 piece on the sand (2 cm), the relay too; the save (version 8)
   }
   const relay = lays.relays['I relay']
   assert.ok(Math.abs(groundAt(relay.center.x, relay.center.z) - relay.center.y) < 0.02)
-  assert.equal(config.save.version, 8)
+  assert.ok(config.save.version >= 8) // (Run 15: version 9, test/run15.test.js)
   const p0 = freshProgress()
   assert.deepEqual([p0.act2.instructions, p0.act2.loops, p0.act2.choices, p0.act2.broken, p0.act2.lockE], [0, 0, 0, 0, 0])
   const p = { ...p0, act2: { ...freshAct2(), instructions: In.GOAL, loops: 0x1234, choices: Cs.GOAL, broken: Bp.encode({ open: 4, byte: 0x2a }), lockE: 4 } }

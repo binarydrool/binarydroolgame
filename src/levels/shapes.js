@@ -295,6 +295,29 @@ export const SHAPES = {
 // the lessons with a real machine (Act 1, Run 10's 5 to 10, Run 11's 11 to 16, Run 12's 17 to 22, Run 13's 23 to 27, Run 14's 28 to 32): their holograms fade as the machine turns solid
 export const REAL = new Set(Array.from({ length: 32 }, (_, i) => i + 1))
 
+// RUN 15: THE GATE'S PROCESSOR (sector 33, the finale's puzzle), from the
+// same numbers as its scene (levels/gateLayout.js, world/gateParts.js):
+// its roll, the memory wall, the flash register, the flywheel and bellows,
+// two lanterns (its local frame: +z away from the Gate).
+export function processorShape() {
+  const C = config.processor
+  const M = C.wall
+  const Q = C.register
+  const H = C.hall
+  const R = C.roll
+  return [
+    ['box', R.x, 0.08, R.z - 0.08, 1.2, 0.16, 0.4],
+    ['box', R.x - 0.03, (R.top + 0.4) / 2 + 0.2, R.z - 0.05, 1.0, R.top - 0.2, 0.1],
+    ['box', M.x, M.top / 2, M.z, M.width, M.top, M.depth],
+    ['box', Q.x, Q.y / 2 + 0.2, Q.z - 0.05, 0.6, Q.y + 0.4, 0.12],
+    ['ring', H.flywheel[0], 0.6, H.flywheel[1], H.flywheel[2], 0.04],
+    ['box', H.bellows[0], 0.3, H.bellows[1], 0.55, 0.6, 0.45],
+    ['box', (H.pipes[0] + H.pipes[1]) / 2, H.pipes[4] / 2, H.pipes[2], H.pipes[1] - H.pipes[0], H.pipes[4], 0.1],
+    ['box', M.x, C.rods.y, -C.radius / 2 + 1, 0.2, 0.04, C.radius - 4],
+    ...C.lanterns.map(([x, z]) => ['cyl', x, 0.4, z, 0.1, 0.8]),
+  ]
+}
+
 // The height of a shape (meters), for the rising edge of its hologram.
 export function shapeHeight(parts) {
   let top = 0

@@ -4,9 +4,10 @@ import { sectorIdAt } from './sectors/geometry.js'
 import { CODEX_IDS, AFTER_PUZZLES, AIMED, machine, setLaser, setSettings, skipToLaser } from './levels/act1.js'
 import { REAL } from './levels/shapes.js'
 import { SPINE_IDS } from './beam/spine.js'
-import { addCodex, finishLayer, opensOf, setAct1, unlockAll } from './progress/progress.js'
+import { addCodex, fillCradle, finishLayer, opensOf, replayFinale, setAct1, solveProcessor, unlockAll } from './progress/progress.js'
+import { GATE_ID } from './sectors/geometry.js'
 import { getProgress, resetProgress, unveil, updateProgress, veil } from './progress/store.js'
-import { branchMachine, branchOn, keyOfSector, skipToAct2, skipToAct4, skipToAct4End, skipToAct5, skipToRing2, solveLevel } from './levels/act2.js'
+import { branchMachine, branchOn, keyOfSector, skipToAct2, skipToAct4, skipToAct4End, skipToAct5, skipToGate, skipToRing2, solveLevel } from './levels/act2.js'
 
 // ?dev only (on by default locally): a small panel to test with.
 //  reset progress: a fresh game
@@ -33,8 +34,16 @@ import { branchMachine, branchOn, keyOfSector, skipToAct2, skipToAct4, skipToAct
 //    to 27, 4 gems): the branch reaches Instructions, and the rest of Act
 //    5 (Instructions, Loops, Choices, The Broken Program, Ring Lock E) is
 //    left to play
+//  skip to the Gate (Run 15): everything through Ring Lock E solved (7
+//    gems): the branch lands in the Gate's receiver, the processor's
+//    hologram rises at the Gate's foot and the cradle shows at the Pulley
+//  replay the finale (Run 15): the cradle full, the processor solved, the
+//    cube shut and spinning again: the word goes up again, the cube opens,
+//    the jar sinks, and its note's close view plays the final shot again
 //  (solve this sector on an Act 2, 3, 4 or 5 machine sets its real answer:
-//  its mirror turns, or its door opens, and the branch reaches on to the next sector)
+//  its mirror turns, or its door opens, and the branch reaches on to the
+//  next sector; Run 15: in the Gate's area it solves the processor, and at
+//  the Pulley, once the cradle shows, it sets every gem it lacks)
 // Clicking either map drops you on the exact spot under the click, facing
 // north (sectors/jump.js). Esc frees the mouse to click it.
 const NAME = { [SPINE_IDS.switchboard]: 'switchboard', [SPINE_IDS.A]: 'A', [SPINE_IDS.B]: 'B', [SPINE_IDS.C]: 'C' }
@@ -45,7 +54,17 @@ export default function DevPanel({ sectors }) {
   const solveHere = () => {
     const id = sectorIdAt(live.x, live.z)
     const s = sectors.find((x) => x.id === id)
-    if (!s || s.ring === 0) return
+    if (!s) return
+    const p0 = getProgress()
+    if (id === GATE_ID) {
+      // (Run 15) the Gate's processor: its answer (the beam carries the word)
+      if (p0.sectors[GATE_ID].state !== 'locked') updateProgress(solveProcessor)
+      return
+    }
+    if (id === SPINE_IDS.A && p0.sectors[GATE_ID].state !== 'locked' && p0.gate.cradle < 7) {
+      updateProgress(fillCradle) // (Run 15) the cradle at the Pulley: every gem set
+      return
+    }
     const key = keyOfSector(id)
     if (key) {
       // an Act 2 to 5 machine: its real answer; the next sector waits for the branch (if it fires)
@@ -101,6 +120,11 @@ export default function DevPanel({ sectors }) {
     updateProgress(skipToAct5)
     setAim(true)
   }
+  const skipGate = () => {
+    unveil()
+    updateProgress(skipToGate)
+    setAim(true)
+  }
   return (
     <div className="dev-panel" onPointerDown={(e) => e.stopPropagation()}>
       <b>dev</b>
@@ -130,6 +154,12 @@ export default function DevPanel({ sectors }) {
       </button>
       <button type="button" onClick={skip5}>
         skip to Act 5
+      </button>
+      <button type="button" onClick={skipGate}>
+        skip to the Gate
+      </button>
+      <button type="button" onClick={() => updateProgress(replayFinale)}>
+        replay the finale
       </button>
       <button type="button" onClick={fire}>
         {laser ? 'stop the dev laser' : 'fire the laser'}

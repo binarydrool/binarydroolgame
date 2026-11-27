@@ -446,7 +446,7 @@ export function buildRelay(lay, openAngle) {
 const TAU = Math.PI * 2
 const PG = () => config.program
 // a small lamp lit while bit `bit` of select `ch` is set (cheaper than act4Parts' bitLamp: 80 of them on The Broken Program's roll)
-function lineLamp(parts, ch, bit, x, y, z, r) {
+export function lineLamp(parts, ch, bit, x, y, z, r) {
   parts.push(...showIf([tag(new SphereGeometry(r, 8, 6).scale(1, 1, 0.6).translate(x, y, z), PART.lamp)], ch, 1, bit))
   parts.push(...showIf([tag(new SphereGeometry(r, 8, 6).scale(1, 1, 0.6).translate(x, y, z), PART.lit)], ch, 2, bit))
   parts.push(tag(new TorusGeometry(r * 1.2, r * 0.22, 4, 12).translate(x, y, z + 0.004), PART.polished))
@@ -500,7 +500,7 @@ function stepWheel(parts, piece, x, y, z) {
 // piece −1: punched, showing its value). opt: { pins (The Broken Program:
 // every wheel a piece, its pins shown by SEL_PUNCHED), numbers (its line
 // numbers are buttons, lit while open) }.
-function programRoll(parts, lay, lines, opt = {}) {
+export function programRoll(parts, lay, lines, opt = {}) {
   const R = lay.roll
   const G = PG()
   const n = R.n
@@ -709,7 +709,7 @@ function programHall(parts, lay, pc) {
   lanterns(parts, lay)
 }
 // every line of a wheel level's roll: its opcode punched, its number punched or a wheel (pieces in WHEELS order)
-function rollLines(base, wheels, pieces) {
+export function rollLines(base, wheels, pieces) {
   return Array.from(base, (b, i) => {
     const w = wheels.findIndex((q) => q.line === i)
     return { op: { piece: -1, value: b >> 4 }, arg: w < 0 ? { piece: -1, value: b & 15 } : { piece: pieces[w], step: !!wheels[w].step, digits: wheels[w].faces } }

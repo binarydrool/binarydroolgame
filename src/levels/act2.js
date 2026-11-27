@@ -1,6 +1,6 @@
 import config from '../game.config.js'
 import { createTrace, traceBeam } from '../beam/beam.js'
-import { BRANCH_IDS, LAST, MIRRORS, RUN10, RUN11, RUN12, RUN13, STOPS, endStop, makeBranch, setOpen } from '../beam/branch.js'
+import { BRANCH_IDS, LAST, MIRRORS, RUN10, RUN11, RUN12, RUN13, RUN14, STOPS, endStop, makeBranch, setOpen } from '../beam/branch.js'
 import { AIMED, CODEX_IDS, skipToLaser } from './act1.js'
 import { addCodex, addGems, finishLayer, lockLoop, setAct1, setAct2 } from '../progress/progress.js'
 import * as Honeycomb from './honeycomb.js'
@@ -141,6 +141,15 @@ export function skipToAct4End(p) {
 export function skipToAct5(p) {
   let q = skipToAct4End(p)
   for (const k of RUN13) q = solveLevel(q, k)
+  return q
+}
+
+// ?dev (Run 15): "skip to the Gate": everything through Ring Lock E solved
+// (lessons 1 to 32: 7 gems), so the branch lands in the Gate's receiver,
+// sector 33 is new, the processor's hologram rises and the cradle shows.
+export function skipToGate(p) {
+  let q = skipToAct5(p)
+  for (const k of RUN14) q = solveLevel(q, k)
   return q
 }
 

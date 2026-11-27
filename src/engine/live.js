@@ -22,6 +22,7 @@ export const live = {
   // hint (what the note at the bottom says), since (performance.now() when
   // it began) }
   reading: null,
+  shot: false, // (Run 15) the final shot is flying the camera
 }
 
 // Starts or ends a close view (null ends it); App.jsx listens to show the right hint.
@@ -34,4 +35,17 @@ export function setReading(r) {
 export function onReading(f) {
   readingSubs.add(f)
   return () => readingSubs.delete(f)
+}
+
+// (Run 15) The final shot is flying the camera (Player.jsx says when it
+// starts and ends); App.jsx hides the corner map and the dot meanwhile.
+const shotSubs = new Set()
+export function setShotOn(on) {
+  if (live.shot === on) return
+  live.shot = on
+  for (const f of shotSubs) f(on)
+}
+export function onShot(f) {
+  shotSubs.add(f)
+  return () => shotSubs.delete(f)
 }

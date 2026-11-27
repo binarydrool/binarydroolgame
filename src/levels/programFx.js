@@ -54,19 +54,19 @@ export function setProgramFx(fx, prog, faces) {
   }
   fx.board.beat = -1 // (restarted on its next frame)
 }
-// A wheel turned (on, to `face`) and the program is now `prog`: the board
-// clears now and its run starts on the next beat.
-export function turnProgramFx(fx, prog, w, face) {
-  turnWheelFx(fx, w, face)
+// A wheel turned (on, to `face`; dir −1: back, Run 15) and the program is
+// now `prog`: the board clears now and its run starts on the next beat.
+export function turnProgramFx(fx, prog, w, face, dir = 1) {
+  turnWheelFx(fx, w, face, dir)
   changeProgramFx(fx, prog)
 }
-// Wheel w turns (on) to `face` (the board is left as it is).
-export function turnWheelFx(fx, w, face) {
+// Wheel w turns (on, or back for dir −1) to `face` (the board is left as it is).
+export function turnWheelFx(fx, w, face, dir = 1) {
   const W = fx.spec.wheels[w]
   const steps = W.step ? 4 : 16
-  const d = (((face - fx.face[w]) % steps) + steps) % steps
+  const d = dir < 0 ? (((fx.face[w] - face) % steps) + steps) % steps : (((face - fx.face[w]) % steps) + steps) % steps
   fx.face[w] = face
-  fx.goal[w] += d * faceStep(W)
+  fx.goal[w] += (dir < 0 ? -d : d) * faceStep(W)
 }
 // The program changed (a line opened or closed): the board clears, the run starts on the next beat.
 export function changeProgramFx(fx, prog) {
@@ -120,10 +120,11 @@ export function stepProgramFx(fx) {
   const k = Math.min(1, (dt * 3) / Math.max(0.05, G.wheelSeconds))
   for (let w = 0; w < S.wheels.length; w++) {
     fx.ang[w] += (fx.goal[w] - fx.ang[w]) * k
-    if (fx.goal[w] > 64 * TAU) {
+    if (fx.goal[w] > 64 * TAU || fx.goal[w] < -64 * TAU) {
       // (keep the numbers small: whole turns off both)
-      fx.goal[w] -= 32 * TAU
-      fx.ang[w] -= 32 * TAU
+      const k = fx.goal[w] > 0 ? 32 * TAU : -32 * TAU
+      fx.goal[w] -= k
+      fx.ang[w] -= k
     }
     P[S.wheels[w].piece * 4] = fx.ang[w] % TAU
   }
