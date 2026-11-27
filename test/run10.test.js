@@ -154,8 +154,9 @@ test('the branch: it leaves the prism (in the loop\'s last leg, east of the Swit
     for (let i = 0; i < STOPS.length; i++) setOpen(b, i, i < k)
     traceBeam(b.world, b.laser, tr)
     assert.equal(STOPS[endStop(b, tr)], STOPS[k], `with ${k} stops open it ends at ${STOPS[k]}'s receiver`)
-    // (Run 13: The Cipher's fixed relay mirror comes right after its own)
-    assert.deepEqual(tr.bounced.slice(0, tr.nBounced).map((c) => c.id), b.chain.slice(0, k + (k > STOPS.indexOf('Q') ? 1 : 0)).map((c) => c.id))
+    // (Run 13: The Cipher's fixed relay mirror comes right after its own; Run 14: Instructions' too)
+    const relays = RELAYS.filter((r) => k > STOPS.indexOf(r.after)).length
+    assert.deepEqual(tr.bounced.slice(0, tr.nBounced).map((c) => c.id), b.chain.slice(0, k + relays).map((c) => c.id))
     assert.equal(tr.nPassed, 0, 'it never runs through the Gate column')
   }
   // each mirror's open turn is the only one of its 16 that sends its leg on

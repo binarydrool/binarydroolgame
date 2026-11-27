@@ -1,6 +1,6 @@
 import config from '../game.config.js'
 import { groundAt } from '../world/ground.js'
-import { base, footprint, frameToward, lanternBlocks, lockLayout, plaqueOn } from './act2Layout.js'
+import { base, footprint, frameToward, lanternBlocks, lockLayout, placer, plaqueOn } from './act2Layout.js'
 
 // WHERE RUN 13'S PIECES STAND (lessons 23 to 27), in plain JavaScript (no
 // three.js), like act2Layout.js and act4Layout.js: each machine stands on
@@ -50,12 +50,7 @@ export function cipherLayout(center, toward) {
 
 // THE CIPHER'S RELAY: a brass mast on the open sand (cipher.relay) with a
 // fixed mirror at the branch's height; it faces The Cipher (`toward`).
-export function relayLayout(toward) {
-  const [x, z] = config.cipher.relay
-  const f = frameToward({ x, z }, toward)
-  const p = { x, z, y: groundAt(x, z) }
-  return { turn: f.turn, toWorld: f.toWorld, center: p, mirror: { x, z, y: p.y, lx: 0, lz: 0, ly: config.branch.height }, foot: [p], blockers: [{ x, z, r: 0.4 }] }
-}
+export const relayLayout = (toward) => relayAt(config.cipher.relay, toward)
 
 // LESSON 24, RING LOCK V: Ring Lock L's lock (act2Layout.js lockLayout), off the loop's first leg.
 export const lockVLayout = (sectorCenter, toward) => lockLayout(shifted(sectorCenter, config.ringLockV.shift), toward, config.ringLockV.lanterns)
@@ -208,4 +203,135 @@ export function addressesLayout(center, toward, from) {
       lanternBlocks(out.lanterns),
     ),
   }
+}
+
+// ── RUN 14: lessons 28 to 32 ────────────────────────────────────────────
+// THE SECOND RELAY (and The Cipher's): a brass mast on the open sand at
+// world (x, z) with a fixed mirror at the branch's height, facing the stop
+// it comes from (`toward`).
+export function relayAt([x, z], toward) {
+  const f = frameToward({ x, z }, toward)
+  const p = { x, z, y: groundAt(x, z) }
+  return { turn: f.turn, toWorld: f.toWorld, center: p, mirror: { x, z, y: p.y, lx: 0, lz: 0, ly: config.branch.height }, foot: [p], blockers: [{ x, z, r: 0.4 }] }
+}
+
+// A PROGRAM MACHINE (Instructions, Loops, Choices, The Broken Program):
+// its roll of lines (line i at lineY(i); each line's pointer lamp, carved
+// number, opcode and number wheels and 8 byte lamps along it), its pixel
+// board leaning back (board.at(u, v, h): a point on it, u right and v up
+// in meters from its middle, h out of its face), maybe a target board and
+// a demo plinth, its top mirror behind, the engine hall round it. C: its
+// config (instructions, loops, choices, brokenProgram); opt: { lines,
+// wheels ([{ line, field }]: the clickable wheels, in pick order), numbers
+// (The Broken Program: a click on a line's number opens it), demo, target }.
+export function programLayout(center, toward, C, opt) {
+  const G = config.program
+  const H = G.hall
+  const { place, out } = base(center, toward, C.lanterns, MZ(C.mirrorZ))
+  const R = C.roll
+  const pitch = C.pitch ?? G.pitch
+  const n = opt.lines
+  const lineY = (i) => R.top - i * pitch
+  const rowX = (key) => R.x + G.row[key]
+  const W = G.wheel
+  const wz = R.z + W.radius * 0.45 // a wheel's axle: it stands half out of the roll's face
+  const wheelAt = (line, field) => ({ lx: rowX(field), ly: lineY(line), lz: wz })
+  const roll = {
+    ...R,
+    n,
+    pitch,
+    cx: R.x + (G.row.pointer + G.row.lamps + 7 * G.row.lampGap) / 2, // its middle (local x)
+    hw: (G.row.lamps + 7 * G.row.lampGap - G.row.pointer) / 2 + 0.07, // its half width
+    bottom: lineY(n - 1) - pitch * 1.15, // the end stop under the last line
+    lineY,
+    rowX,
+    wz,
+  }
+  const B = C.board
+  const t = G.tilt
+  const board = { ...B, tilt: t, cell: G.cell, at: (u, v, h = 0) => ({ lx: B.x + u, ly: B.y + v * Math.cos(t) + h * Math.sin(t), lz: B.z - v * Math.sin(t) + h * Math.cos(t) }) }
+  const foot = [
+    ...footprint(place, roll.cx, R.z - 0.08, roll.hw, 0.14),
+    ...footprint(place, B.x, B.z - 0.1, 0.36, 0.26),
+    ...footprint(place, 0, C.mirrorZ, 0.17, 0.17),
+    ...footprint(place, H.flywheel[0], H.flywheel[1] - 0.02, H.flywheel[2] + 0.15, 0.25),
+    ...footprint(place, H.bellows[0], H.bellows[1], 0.3, 0.26),
+    ...footprint(place, (H.pipes[0] + H.pipes[1]) / 2, H.pipes[2], (H.pipes[1] - H.pipes[0]) / 2 + 0.06, 0.06),
+    ...footprint(place, H.steam[0], H.steam[2], 0.25, 0.05),
+  ]
+  const blockers = [-0.3, 0.25].map((x) => ({ ...place(roll.cx + x, R.z - 0.08), r: 0.42 })).concat(
+    [{ ...place(B.x, B.z - 0.1), r: 0.42 }, { ...place(0, C.mirrorZ), r: 0.25 }, { ...place(H.flywheel[0], H.flywheel[1]), r: H.flywheel[2] + 0.2 }, { ...place(H.flywheel[0] + H.flywheel[2] + 0.2, H.flywheel[1]), r: 0.15 }, { ...place(H.bellows[0], H.bellows[1]), r: 0.38 }],
+    lanternBlocks(out.lanterns),
+  )
+  let target = null
+  if (opt.target) {
+    const T = C.target
+    target = { ...T, w: place(T.x, T.z) } // (x, z: local; w: where it stands in the world)
+    foot.push(...footprint(place, T.x, T.z, 0.3, 0.2))
+    blockers.push({ ...place(T.x, T.z), r: 0.35 })
+  }
+  let demo = null
+  if (opt.demo) {
+    const D = C.demo
+    demo = { ...D, w: place(D.x, D.z) }
+    foot.push(...footprint(place, D.x, D.z, 0.36, 0.26))
+    blockers.push({ ...place(D.x, D.z), r: 0.42 })
+  }
+  return {
+    ...out,
+    roll,
+    board,
+    target,
+    demo,
+    wheels: opt.wheels.map((w) => ({ ...w, ...wheelAt(w.line, w.field) })),
+    numbers: opt.numbers ? Array.from({ length: n }, (_, i) => ({ lx: rowX('number'), ly: lineY(i), lz: R.z + 0.03 })) : [],
+    steam: [H.steam],
+    foot,
+    view: C.view,
+    blockers,
+  }
+}
+
+// LESSON 28, INSTRUCTIONS: the 6 line roll (5 open wheels), the board, the target board, the demo plinth.
+export const instructionsLayout = (center, toward) => programLayout(center, toward, config.instructions, { lines: 6, wheels: [0, 1, 2, 3, 5].map((line) => ({ line, field: 'arg' })), target: true, demo: true })
+// LESSON 29, LOOPS: the 4 line roll (4 open wheels), the board, the target board with its cycle; its mirror in a ring of small mirrors.
+export const loopsLayout = (center, toward) => programLayout(center, toward, config.loops, { lines: 4, wheels: [0, 1, 2, 3].map((line) => ({ line, field: 'arg' })), target: true })
+// LESSON 30, CHOICES: the 5 line roll (4 open wheels: two step wheels, the jumps'), the hornet maze, the demo plinth,
+// the great iron shutter in the branch in its frame (the posts reach over the branch: it passes between them).
+export function choicesLayout(center, toward) {
+  const C = config.choices
+  const lay = programLayout(center, toward, C, { lines: 5, wheels: [1, 2, 3, 4].map((line) => ({ line, field: 'arg' })), demo: true })
+  const f = frameToward(center, toward)
+  const place = placer(f)
+  const S = C.shutter
+  lay.posts = [-1, 1].map((sx) => ({ ...place(sx * C.frame.x, S.z), hx: 0.1, hz: 0.12, y1: C.frame.top }))
+  lay.foot.push(...footprint(place, 0, S.z, C.frame.x + 0.2, 0.3))
+  lay.blockers.push(...[-1, 1].map((sx) => ({ ...place(sx * C.frame.x, S.z), r: 0.22 })))
+  return lay
+}
+// LESSON 31, THE BROKEN PROGRAM: the 10 line roll (every wheel open, one line at a time: a click on its
+// number opens it), the board, the target board with its E. It stands off its sector's middle, turned
+// round Ring 1 toward slice 7 (brokenProgram.shift degrees: its pad goes with it, world/ground.js).
+export function brokenLayout(sectorCenter, toward) {
+  const a = (config.brokenProgram.shift * Math.PI) / 180
+  const c = Math.cos(a)
+  const s = Math.sin(a)
+  // (turned about the Gate, clockwise from the dome by a)
+  const center = { x: sectorCenter.x * c - sectorCenter.z * s, z: sectorCenter.x * s + sectorCenter.z * c }
+  const wheels = []
+  for (const field of ['op', 'arg']) for (let line = 0; line < 10; line++) wheels.push({ line, field })
+  return programLayout(center, toward, config.brokenProgram, { lines: 10, wheels, numbers: true, target: true })
+}
+// LESSON 32, RING LOCK E: Ring Lock L's lock again, shifted a little south west (ringLockE.shift).
+export const lockELayout = (sectorCenter, toward) => lockLayout(shifted(sectorCenter, config.ringLockE.shift), toward, config.ringLockE.lanterns)
+
+// THE GATE'S RECEIVER: a brass ring with a glass band round the Gate
+// column at the branch's height; the branch (from Ring Lock E, `toward`)
+// ends in the side of it that faces Ring Lock E. center: the Gate's middle.
+export function gateReceiverLayout(toward) {
+  const R = config.gateReceiver.radius
+  const l = Math.hypot(toward.x, toward.z) || 1
+  const hit = { x: (toward.x / l) * R, z: (toward.z / l) * R }
+  const f = frameToward(hit, toward)
+  return { turn: f.turn, toWorld: f.toWorld, center: { x: 0, z: 0, y: groundAt(0, 0) }, mirror: { ...hit, y: groundAt(0, 0), lx: 0, lz: 0, ly: config.branch.height }, hit: { hx: 0.3, hz: 0.06 }, foot: [], blockers: [] }
 }

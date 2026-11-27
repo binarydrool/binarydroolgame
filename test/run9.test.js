@@ -13,7 +13,7 @@ import { SPINE_IDS } from '../src/beam/spine.js'
 import { AIMED, createMachine, setSettings, skipToLaser, stepMachine, syncMachine } from '../src/levels/act1.js'
 import { pulleyLayout, switchboardLayout, turntableLayout } from '../src/levels/layout.js'
 import { freshProgress } from '../src/progress/progress.js'
-import { groundAt } from '../src/world/ground.js'
+import { groundAt, padCenter } from '../src/world/ground.js'
 import { LIGHT_UNIFORMS, writeBeam } from '../src/world/lights.js'
 
 const sectors = makeSectors()
@@ -158,7 +158,8 @@ test('the crystals: clusters round every pad in its act\'s color, on the sand, o
   }
   // every sector (ring 1..4) has clusters, in its own act's color
   for (const s of sectors.filter((x) => x.ring > 0)) {
-    const near = clusters.filter((c) => Math.hypot(c.x - s.center.x, c.z - s.center.z) <= C.ring[1] + 0.01)
+    const pc = padCenter(s.ring, s.slice) // (Run 14: The Broken Program's pad stands off its sector's middle, its crystals with it)
+    const near = clusters.filter((c) => Math.hypot(c.x - pc.x, c.z - pc.z) <= C.ring[1] + 0.01)
     assert.ok(near.length >= 1, `sector ${s.id} has crystals`)
     for (const c of near) if (c.act) assert.deepEqual(c.color, actColor(actOf(s.level)))
   }

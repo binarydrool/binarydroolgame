@@ -39,6 +39,18 @@ export const BAND_BYTE_V = byteOf(RING_LETTER_V) // '01010110'
 export const CODEX_ID_V = 'ring-lock-v'
 export const CODEX_V = 'You just read V off the machine: 01010110.'
 
+// LESSON 32, RING LOCK E (Run 14: sector 32, Ring 4 slice 8): the same
+// lock once more, in Act 5's ice blue. When its sector opens, Ring 4's
+// byte, 01000101, shows on the Gate column as its own 8 bands (94 to 106
+// m, the bands plan). Set it to E (4 clicks on from A, or 22 back): a deep
+// tone, 1 gem (7 by now), and its mirror sends the branch to the Gate's
+// receiver.
+export const RING_LETTER_E = 'E' // Ring 4's letter
+export const GOAL_E = LETTERS.indexOf(RING_LETTER_E)
+export const BAND_BYTE_E = byteOf(RING_LETTER_E) // '01000101'
+export const CODEX_ID_E = 'ring-lock-e'
+export const CODEX_E = 'You just read E off the machine: 01000101.'
+
 // The letter a byte stands for (the bands, read like a player).
 export const letterOfByte = (bits) => String.fromCharCode(parseInt(bits, 2))
 

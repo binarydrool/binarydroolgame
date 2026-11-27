@@ -616,7 +616,7 @@ const config = {
     closedTurn: 8, // an unsolved sector's mirror is turned this many of its 16 steps away from sending the branch on (8 = its back to it)
     receiverGlow: 2.6, // how bright a receiver's glass glows red while the branch ends in it
     landChime: 0.2, // the soft chime when the branch lands on the next sector's receiver (its hologram rises there)
-    maxLegs: 28, // the most straight pieces the branch is drawn as (Run 12: 19, prism to The Cipher; Run 13: 24, prism to Instructions' receiver; fixed: the laser mesh's strips, built once at the start)
+    maxLegs: 36, // the most straight pieces the branch is drawn as (Run 12: 19, prism to The Cipher; Run 13: 25, prism to Instructions' receiver; Run 14: 31, prism to the Gate's receiver, with both relays; fixed: the laser mesh's strips, built once at the start)
     lightRange: 85, // only the branch's legs this near you (meters) light the sand and machines (the fixed 8 light slots: a leg further off is fogged out anyway)
     lightMove: 6, // ...and that choice is made again once you have walked this far (meters)
   },
@@ -1016,8 +1016,79 @@ const config = {
     lanterns: [[-2.1, 1.5], [2.2, 1.35]],
     view: { x: 0.1, distance: 3.4, height: 1.85, lookHeight: 1.5, seconds: 0.7 },
   },
+
+  // ── ACT 5 GOES ON (Run 14: lessons 28 to 32) ────────────────────────
+  // The program engine (levels/program.js), shared by Instructions, Loops,
+  // Choices and The Broken Program: a 4 by 4 board of lamps (cells 0 to F
+  // in reading order) with a little brass pixel bot that stands on cell A,
+  // and a punched brass roll of lines (an organ roll), one line run a beat.
+  program: {
+    restBeats: 4, // a run that ends rests this many beats (the bot glowing), then the board clears and it runs again
+    stingBeats: 2, // a run stopped by a hornet (it buzzes, the machine flushes red) reruns after this many beats
+    moveSeconds: 0.3, // the bot slides from cell to cell in about this long
+    wheelSeconds: 0.22, // a clicked wheel turns to its next face in about this long
+    pitch: 0.2, // between the roll's lines (meters, top to bottom)
+    row: { pointer: -0.47, number: -0.37, op: -0.22, arg: -0.06, lamps: 0.09, lampGap: 0.047 }, // each line's parts along it (local x from the roll's middle): the pointer lamp, the carved line number, the opcode wheel, the operand wheel, the first of its 8 byte lamps
+    wheel: { radius: 0.085, length: 0.08, digit: 0.03 }, // a hex wheel (a 16 sided brass drum, a hex digit carved on each face)
+    hit: 0.15, // every wheel's (and line number's) invisible hit box (meters across: at least 12 cm)
+    cell: 0.13, // the board's cell (meters)
+    tilt: 0.32, // the board leans back this far (radians)
+    botGlow: [0.3, 1.7], // the bot's eye glows this much while it runs, and while it rests at the end
+    red: 0.75, // a sting: the machine flushes this red (0..1, the loop's red) for the sting's beats
+    hornetBuzz: 0.35, // ...and the hornet it landed on shakes this far (radians)
+    demoKeep: 4, // a demo board keeps the last this many cells lit (its program runs forever)
+    // the engine hall round each program machine (local x, z): its rank of organ pipes [from x, to x, z, how many, how tall], its bellows [x, z], its flywheel and piston [x, z, radius], its steam valve [x, y, z]
+    hall: { pipes: [0.3, 1.35, -0.75, 7, 1.95], bellows: [2.05, -0.45], flywheel: [-1.75, -0.55, 0.32], steam: [-0.75, 0.4, -1.2] },
+    targetStand: 0.95, // a target board's stone plinth is this tall (its slab stands on it)
+  },
   instructions: {
-    receiver: 3.6, // Instructions' placeholder receiver post (Ring 4 slice 4, until Run 14) stands this far from its sector's middle, toward Addresses
+    roll: { x: -0.58, z: 0.22, top: 1.95 }, // the main roll (6 lines): its middle (local x), its face (local z), line 0's height
+    board: { x: 0.62, y: 1.3, z: 0.35 }, // the pixel board's middle (it leans back: program.tilt)
+    target: { x: 1.62, z: 0.6, y: 1.32, cell: 0.085 }, // the target board on its plinth: the path carved as step digits
+    demo: { x: -1.95, z: 0.85, y: 1.12, cell: 0.055 }, // the demo plinth: a small board running 10 21 24 31 forever
+    mirrorZ: -0.8, // its top mirror, behind the roll (local z)
+    lanterns: [[-2.55, 1.75], [2.45, 1.5]],
+    view: { x: -0.05, distance: 2.5, height: 1.75, lookHeight: 1.45, seconds: 0.7 },
+  },
+  loops: {
+    roll: { x: -0.55, z: 0.22, top: 1.75 }, // its roll (4 lines)
+    board: { x: 0.62, y: 1.3, z: 0.35 },
+    target: { x: 1.62, z: 0.6, y: 1.32, cell: 0.085 }, // the 8 step cycle carved (and its arrow from 8 back to 1)
+    mirrorZ: -0.8,
+    mirrorRing: { radius: 0.55, below: 0.36, mirrors: 8, beadSeconds: 2.4 }, // the ring of small mirrors round its top mirror (this far under it), and the bead of light running round it once solved
+    lanterns: [[-2.3, 1.6], [2.4, 1.4]],
+    view: { x: 0.0, distance: 2.4, height: 1.75, lookHeight: 1.4, seconds: 0.7 },
+  },
+  choices: {
+    roll: { x: -0.58, z: 0.3, top: 1.85 }, // its roll (5 lines; the ADD wheels have only 4 faces: 1, 4, C, F)
+    board: { x: 0.62, y: 1.3, z: 0.42 }, // the hornet maze: the nest on cell 0
+    demo: { x: -1.95, z: 0.95, y: 1.12, cell: 0.055 }, // the demo plinth: 13 2F 44 31 counts down and lets the bot out
+    shutter: { z: -0.35, width: 1.1, height: 1.0, depth: 0.08, lift: 1.2 }, // the great iron shutter in the branch (its glass eye at the branch's height); solved it lifts this far
+    frame: { x: 0.74, top: 4.75 }, // its frame's two posts (local x either side) reach over the branch (it passes between them), the lifted shutter under their top beam
+    stepWheel: 0.07, // the step wheels' radius (4 sided drums)
+    mirrorZ: -0.9, // the fixed mirror behind the shutter
+    lanterns: [[-2.5, 1.85], [2.4, 1.6]],
+    view: { x: -0.05, distance: 2.5, height: 1.75, lookHeight: 1.45, seconds: 0.7 },
+  },
+  brokenProgram: {
+    shift: -10, // The Broken Program stands this many degrees round Ring 1 from its sector's middle, toward slice 7 (its pad, crystals and wisps go with it): a straight leg from slice 8's middle to Ring Lock E would run down slice 8 through The Dark Ring and the West Mirror
+    roll: { x: -0.55, z: 0.25, top: 2.27 }, // its roll (10 lines, every wheel clickable; one line open at a time)
+    pitch: 0.19, // (its lines are a little closer)
+    board: { x: 0.68, y: 1.35, z: 0.38 },
+    target: { x: 1.66, z: 0.62, y: 1.32, cell: 0.085 }, // the E carved
+    mirrorZ: -0.8,
+    lanterns: [[-2.3, 1.7], [2.45, 1.5]],
+    view: { x: 0.0, distance: 2.7, height: 1.8, lookHeight: 1.45, seconds: 0.7 },
+  },
+  ringLockE: {
+    shift: [-2.83, 2.83], // Ring Lock E stands this far from its sector's middle (world meters: 4 m south west) so the leg in from The Broken Program keeps well off the West Mirror
+    lanterns: [[-2.0, 1.3], [2.0, 1.25]], // the same brass lock as Ring Locks L, O and V, in Act 5's ice blue
+  },
+  relayI: [0, 86], // Instructions' branch goes first to a second fixed relay mirror on the open sand here (world x, z: south of the Pulley's backstop), then on to Loops: a straight Ring 4 chord would pass 4 m outside the Gate area and cross the loop twice
+  gateReceiver: {
+    radius: 3.12, // the brass ring round the Gate column (meters from its middle), at the branch's height: the branch ends in it (Run 15 builds the finale on it)
+    band: 0.16, // its glass band's height (it glows when the branch lands)
+    glow: 3.0, // ...how bright
   },
 
   // ── MATERIALS: the CC0 textures and the HDR (Run 9, world/assets.js) ──
@@ -1169,7 +1240,7 @@ const config = {
   // ── SAVING ──────────────────────────────────────────────────────────
   save: {
     key: 'binarydroolgame.save', // the browser storage key (localStorage)
-    version: 7, // bump when the save's shape changes: an old save then starts a fresh game (3 = Run 8's Act 1 settings and the loop; 4 = Run 10's Act 2 and 3 machines; 5 = Run 11's Ring 2 machines; 6 = Run 12's Act 4 machines; 7 = Run 13's Cipher, Ring Lock V, Clock, Light Jars and Addresses)
+    version: 8, // bump when the save's shape changes: an old save then starts a fresh game (3 = Run 8's Act 1 settings and the loop; 4 = Run 10's Act 2 and 3 machines; 5 = Run 11's Ring 2 machines; 6 = Run 12's Act 4 machines; 7 = Run 13's Cipher, Ring Lock V, Clock, Light Jars and Addresses; 8 = Run 14's Instructions, Loops, Choices, The Broken Program and Ring Lock E)
   },
 
   // ── THE MAPS ─────────────────────────────────────────────────────────

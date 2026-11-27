@@ -1,6 +1,6 @@
 import config from '../game.config.js'
 import { pointAt } from '../sectors/geometry.js'
-import { beamLegs, legDistance } from '../beam/legs.js'
+import { allBeamLegs, legDistance } from '../beam/legs.js'
 import { inLandingView } from './crystals.js'
 import { groundAt } from './ground.js'
 import { rand } from './rand.js'
@@ -20,7 +20,8 @@ import { rand } from './rand.js'
 const DEG = Math.PI / 180
 const at = (bearingDeg, r) => pointAt(bearingDeg * DEG, r)
 
-export function furniturePlan(legs = beamLegs()) {
+// (Run 14: every beam's legs: the branch's last leg runs in from Ring Lock E to the Gate's ring)
+export function furniturePlan(legs = allBeamLegs()) {
   const F = config.furniture
   const r = rand(777)
   const lerp = (a, b, t) => a + (b - a) * t

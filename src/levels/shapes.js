@@ -20,14 +20,6 @@ const ringLockL = () => {
   const K = config.ringLock
   return [['box', 0, 0.19, 0, 2 * K.radius + 0.7, 0.38, 0.75], ['ring', 0, K.y, 0, K.radius, 0.1], ['ring', 0, K.y, 0.03, K.wheel * 0.86, 0.02], ['box', 0, BY, MZ, 0.5, 0.5, 0.1], ['cyl', 0, (BY - 0.25) / 2, MZ, 0.04, BY - 0.25], ...K.lanterns.map(([x, z]) => ['cyl', x, 0.4, z, 0.1, 0.8])]
 }
-const ringLock = () => [
-  ['box', 0, 0.3, 0, 3, 0.6, 1.2],
-  ['ring', 0, 2.3, 0, 1.6, 0.14],
-  ...Array.from({ length: 8 }, (_, k) => {
-    const a = (k / 8) * Math.PI * 2
-    return ['ball', Math.sin(a) * 1.6, 2.3 + Math.cos(a) * 1.6, 0, 0.17]
-  }),
-]
 
 // Act 1's holograms (Run 8: each has a real machine that turns solid out
 // of it), sized from config so they stand where the machines do.
@@ -210,6 +202,51 @@ const addresses = () => {
   return [['box', 0, W.top / 2, W.z, W.width, W.top, W.depth], ...Array.from({ length: 8 }, (_, r) => ['box', 0, D.rowY - r * D.rowGap, W.z + W.depth / 2 + 0.02, 8 * D.jarGap, 0.15, 0.03]), ['cyl', D.mirror.x, 0.85, D.mirror.z, 0.03, 1.7], ['box', D.mirror.x, 1.72, D.mirror.z, 0.22, 0.16, 0.03], ['box', 0, K.height / 2, K.z, K.width, K.height, K.depth], ...mirrorAt(0, D.mirrorZ), ...lanternsOf(D.lanterns)]
 }
 
+// Run 14: the program machines (a roll of lines, a pixel board leaning back on its stand, maybe a target board and a demo plinth)
+const programShape = (C, lines, { target = false, demo = false } = {}) => {
+  const G = config.program
+  const R = C.roll
+  const p = C.pitch ?? G.pitch
+  const cx = R.x + (G.row.pointer + G.row.lamps + 7 * G.row.lampGap) / 2
+  const hw = (G.row.lamps + 7 * G.row.lampGap - G.row.pointer) / 2 + 0.07
+  const top = R.top + p * 0.6 + 0.08
+  const B = C.board
+  const side = 4 * G.cell + 0.14
+  const out = [
+    ['box', cx, top / 2, R.z - 0.07, 2 * hw, top, 0.14],
+    ...row(lines, p, (y) => ['cyl', R.x + G.row.op, R.top - (lines - 1) / 2 * p + y, R.z + 0.04, 0.05, 0.02]),
+    ['box', B.x, B.y, B.z, side, side + 0.12, 0.06],
+    ['box', B.x, (B.y - side / 2) / 2, B.z - 0.12, 0.3, B.y - side / 2, 0.26],
+    ...mirrorAt(0, C.mirrorZ),
+    ...lanternsOf(C.lanterns),
+  ]
+  if (target) {
+    const T = C.target
+    out.push(['box', T.x, G.targetStand / 2, T.z, 0.5, G.targetStand, 0.3], ['box', T.x, T.y, T.z + 0.06, 4 * T.cell + 0.1, 4 * T.cell + 0.1, 0.06])
+  }
+  if (demo) {
+    const D = C.demo
+    out.push(['box', D.x, D.y / 2, D.z, 0.6, D.y, 0.42], ['box', D.x + 0.12, D.y + 0.15, D.z, 4 * D.cell + 0.06, 4 * D.cell + 0.06, 0.04])
+  }
+  return out
+}
+const instructions = () => programShape(config.instructions, 6, { target: true, demo: true })
+const loops = () => {
+  const C = config.loops
+  const M = C.mirrorRing
+  return [...programShape(C, 4, { target: true }), ['ring', 0, BY - M.below, C.mirrorZ, M.radius, 0.03, true]]
+}
+const choices = () => {
+  const C = config.choices
+  const S = C.shutter
+  return [...programShape(C, 5, { demo: true }), ...[-1, 1].map((sx) => ['box', sx * C.frame.x, C.frame.top / 2, S.z, 0.2, C.frame.top, 0.24]), ['box', 0, C.frame.top, S.z, 2 * C.frame.x + 0.3, 0.16, 0.26], ['box', 0, BY, S.z, S.width, S.height, S.depth]]
+}
+const brokenProgram = () => programShape(config.brokenProgram, 10, { target: true })
+const ringLockE = () => {
+  const K = config.ringLock
+  return [['box', 0, 0.19, 0, 2 * K.radius + 0.7, 0.38, 0.75], ['ring', 0, K.y, 0, K.radius, 0.1], ['ring', 0, K.y, 0.03, K.wheel * 0.86, 0.02], ...mirrorAt(0, MZ), ...lanternsOf(config.ringLockE.lanterns)]
+}
+
 // One shape per LESSON (1..32; sectors.js PLAN says which sector holds
 // which), so a lesson's hologram follows it wherever it sits on the disc.
 export const SHAPES = {
@@ -248,14 +285,15 @@ export const SHAPES = {
   25: clock(),
   26: lightJars(),
   27: addresses(),
-  28: [...Array.from({ length: 9 }, (_, k) => ['box', ((k % 3) - 1) * 1, 0.04, Math.floor(k / 3) - 1, 0.9, 0.08, 0.9]), ['box', 0, 0.45, 0, 0.5, 0.6, 0.5], ['ball', 0, 0.95, 0, 0.22]],
-  29: [['ring', 0, 0.15, 0, 2, 0.15, true], ['ball', 2, 0.45, 0, 0.3], ['box', 0, 0.9, 0, 0.5, 1.8, 0.5]],
-  30: [['box', -2, 0.6, 0, 0.3, 1.2, 4], ['box', 2, 0.6, 0, 0.3, 1.2, 4], ['box', 0, 0.6, -2, 4, 1.2, 0.3], ['box', 0.5, 0.6, 0.4, 2.5, 1.2, 0.3], ['box', -0.8, 0.6, -0.8, 0.3, 1.2, 1.6]],
-  31: [...row(5, 0, (x, k) => ['box', k === 3 ? 0.35 : 0, 0.3 + k * 0.6, 0, 1.2, 0.55, 1.2, k === 3 ? 18 : 0])],
-  32: ringLock(),
+  // Run 14: the rest of The Machine (real machines too)
+  28: instructions(),
+  29: loops(),
+  30: choices(),
+  31: brokenProgram(),
+  32: ringLockE(),
 }
-// the lessons with a real machine (Act 1, Run 10's 5 to 10, Run 11's 11 to 16, Run 12's 17 to 22, Run 13's 23 to 27): their holograms fade as the machine turns solid
-export const REAL = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27])
+// the lessons with a real machine (Act 1, Run 10's 5 to 10, Run 11's 11 to 16, Run 12's 17 to 22, Run 13's 23 to 27, Run 14's 28 to 32): their holograms fade as the machine turns solid
+export const REAL = new Set(Array.from({ length: 32 }, (_, i) => i + 1))
 
 // The height of a shape (meters), for the rising edge of its hologram.
 export function shapeHeight(parts) {

@@ -6,7 +6,16 @@ import * as Ck from '../levels/clock.js'
 import * as Jr from '../levels/lightJars.js'
 import * as Ad from '../levels/addresses.js'
 import { ADDRESSES_MIRROR, CLOCK_MIRROR, JARS_MIRROR, buildAddresses, buildClock, buildJars } from './act5Parts.js'
-import { lever, openAngle, save, solvedIn } from './kitTools.js'
+import { lever, openAngle, pick, save, solvedIn } from './kitTools.js'
+import * as Lk from '../levels/ringLock.js'
+import * as In from '../levels/instructions.js'
+import * as Lo from '../levels/loops.js'
+import * as Cs from '../levels/choices.js'
+import * as Bp from '../levels/brokenProgram.js'
+import { beatAt, restartBoard } from '../levels/program.js'
+import { changeProgramFx, createProgramFx, setProgramFx, stepProgramFx, turnProgramFx, turnWheelFx } from '../levels/programFx.js'
+import { BROKEN_PIECES, CHOICES_PIECES, INSTR_PIECES, LOOPS_PIECES, buildBroken, buildChoices, buildInstructions, buildLoops } from './act5Parts.js'
+import { LOCK_MIRROR, buildLock } from './act2Parts.js'
 import { driven, gearAt, needle, setAngle } from './motion.js'
 
 // ACT 5'S MACHINES, one kit each (Run 13: lessons 25 to 27), for
@@ -122,18 +131,22 @@ function lightJars() {
     }
     return 'move'
   }
+  // a write lands on the first beat after its pull, from the Gate's clock, wherever you are (Run 14:
+  // BranchScene ticks every kit every frame, drawn or not; the byte is the one the rail showed on that beat)
+  k.tick = () => {
+    const now = k.t[0]
+    if (k.game.pending < 0 || Math.floor(now / config.act5.beat) === k.game.pending) return
+    const r = Jr.landJars(k.game, Jr.beatAt(now))
+    k.game = r.state
+    k.fx.now = now
+    Jr.storeJarsFx(k.fx, k.game.jars)
+    click(0.14)
+    save({ jars: k.game.jars })
+    if (r.events.includes('match')) k.pending = 'match'
+  }
   k.frame = (now, dt, m) => {
     k.fx.now = now
     k.fx.dt = dt
-    // a write lands on the first beat after its pull
-    if (k.game.pending >= 0 && Jr.beatAt(now) !== k.game.pending) {
-      const r = Jr.landJars(k.game, Jr.beatAt(now))
-      k.game = r.state
-      Jr.storeJarsFx(k.fx, k.game.jars)
-      click(0.14)
-      save({ jars: k.game.jars })
-      if (r.events.includes('match')) k.pending = 'match'
-    }
     Jr.stepJarsFx(k.fx)
     m.target[2] = bits(k.game.jars) / 8 // the gauge: how many jars hold light
   }
@@ -193,3 +206,213 @@ function addresses() {
 }
 
 export const RUN13_ACT5_KITS = { B: clock, J: lightJars, Y: addresses }
+
+// ── RUN 14: lessons 28 to 32 ────────────────────────────────────────────
+// A program machine's look spec (levels/programFx.js) from its pieces.
+const specOf = (P, n, wheels, more = {}) => ({ n, wheels, bot: P.bot, cell: config.program.cell, demo: null, hornets: [], mask: 0, bellows: P.bellows, flywheel: P.flywheel, piston: P.piston, bead: -1, shutter: -1, lift: 0, ...more })
+const demoOf = (lay, prog, bot) => ({ prog, n: prog.length, bot, cell: lay.demo.cell })
+// what a program machine's aim box and blockers' height are
+const aimOf = (lay) => [4.4, lay.roll.top + 0.5, 2.4, (lay.roll.top + 0.5) / 2, 0.2]
+// The run completes by the Gate's clock (wherever you are): `k.from` is the beat
+// the program last changed (its run starts on the next), `k.done` how many beats
+// after that it shows complete (−1: it never does).
+function clockDone(k, now) {
+  if (!k.game.ok || k.game.solved || k.done < 0) return
+  if (k.from < 0) k.from = beatAt(now)
+  if (beatAt(now) - k.from >= k.done) {
+    k.game = { ...k.game, solved: true }
+    k.pending = 'match'
+  }
+}
+
+// INSTRUCTIONS, LOOPS AND CHOICES: a roll whose open wheels turn a face a click.
+function wheelKit(key, M, P, build, saveKey, hint, more) {
+  const lay = branchLayouts().stops[key]
+  const L = M.level
+  const wheels = L.wheels.map((w, i) => ({ piece: P.wheels[i], step: !!w.step }))
+  const spec = specOf(P, L.n, wheels, more(lay))
+  // the faces the look shows: a hex wheel its digit, a step wheel its face
+  const shown = (vals) => vals.map((v, i) => (L.wheels[i].step ? v : L.wheels[i].faces[v]))
+  const k = { key, lay, hint, mirrorPiece: P.mirror, height: lay.roll.top + 0.4, lit: LIT() }
+  k.geo = build(lay, openAngle(key, lay))
+  const H = config.program.hit
+  k.picks = lay.wheels.map((w, i) => pick(i, P.wheels[i], H, H, H, w.lx, w.ly, w.lz))
+  k.aim = aimOf(lay)
+  k.motion = motionOf
+  k.red = () => k.fx.v[2]
+  polled(k)
+  const begin = (p) => {
+    k.game = L.create(p.act2[saveKey], solvedIn(p, key))
+    const prog = L.programOf(k.game.vals)
+    k.done = L.doneBeats(prog)
+    k.from = -1
+    return prog
+  }
+  k.start = (p) => {
+    const prog = begin(p)
+    k.fx = createProgramFx(spec, prog, shown(k.game.vals))
+    k.piece = k.fx.piece
+    k.sel = k.fx.sel
+  }
+  k.sync = (p) => {
+    if (k.game.solved !== solvedIn(p, key) || L.encode(k.game.vals) !== p.act2[saveKey]) setProgramFx(k.fx, begin(p), shown(k.game.vals))
+  }
+  k.click = (i, now) => {
+    const r = L.click(k.game, i)
+    if (!r.events.length) return ''
+    k.game = r.state
+    const prog = L.programOf(k.game.vals)
+    k.done = L.doneBeats(prog)
+    k.fx.now = now
+    k.from = beatAt(now)
+    turnProgramFx(k.fx, prog, i, shown(k.game.vals)[i])
+    clack(SB().levers.clackVolume * 0.5, SB().levers.flipSeconds)
+    save({ [saveKey]: L.encode(k.game.vals) })
+    return 'move'
+  }
+  k.tick = () => {
+    if (k.game.ok && !k.game.solved && k.done >= 0) clockDone(k, k.t[0])
+  }
+  k.frame = (now, dt, m) => {
+    k.fx.now = now
+    k.fx.dt = dt
+    if (k.fx.board.beat < 0 && k.from >= 0) restartBoard(k.fx.board, k.from)
+    k.fx.v[0] = k.game.solved ? 1 : 0
+    stepProgramFx(k.fx)
+    m.target[2] = k.fx.board.run.moves / 16 // the gauge: how far the bot has gone
+  }
+  return k
+}
+const instructions = () => wheelKit('I', In, INSTR_PIECES, buildInstructions, 'instructions', 'click a wheel to turn it: set the number each line works on', (lay) => ({ demo: demoOf(lay, In.DEMO, INSTR_PIECES.demoBot) }))
+const loops = () => wheelKit('Lp', Lo, LOOPS_PIECES, buildLoops, 'loops', 'click a wheel to turn it: set the number each line works on', () => ({ bead: LOOPS_PIECES.bead }))
+function choices() {
+  const k = wheelKit('Ch', Cs, CHOICES_PIECES, buildChoices, 'choices', 'click a wheel to turn it (the arrows show each step)', (lay) => ({
+    demo: demoOf(lay, Cs.DEMO, CHOICES_PIECES.demoBot),
+    hornets: Cs.HORNET_CELLS.map((cell, i) => ({ cell, piece: CHOICES_PIECES.hornets[i] })),
+    mask: Cs.HORNETS,
+    shutter: CHOICES_PIECES.shutter,
+    lift: config.choices.shutter.lift,
+  }))
+  // its mirror never turns: solved, its great iron shutter lifts (as far as the branch machine has eased it)
+  k.mirrorFixed = true
+  k.open = (e) => (k.fx.v[1] = e)
+  k.height = config.choices.frame.top
+  return k
+}
+
+// THE BROKEN PROGRAM: a click on a line's number opens it (the last one goes back as punched); then its two wheels turn.
+function broken() {
+  const lay = branchLayouts().stops.Bp
+  const P = BROKEN_PIECES
+  const n = Bp.LINES
+  const spec = specOf(P, n, P.wheels.map((piece) => ({ piece, step: false })))
+  const k = { key: 'Bp', lay, hint: "click a line's number to open it, then its wheels to fix it", mirrorPiece: P.mirror, height: lay.roll.top + 0.4, lit: LIT() }
+  k.geo = buildBroken(lay, openAngle('Bp', lay))
+  const H = config.program.hit
+  // picks 0..9 the line numbers, 10..29 the wheels (opcodes, then numbers: levels/brokenProgram.js)
+  k.picks = [...lay.numbers.map((q, i) => pick(i, -1, H, H, H, q.lx, q.ly, q.lz)), ...lay.wheels.map((w, i) => pick(n + i, P.wheels[i], H, H, H, w.lx, w.ly, w.lz))]
+  k.aim = aimOf(lay)
+  k.motion = motionOf
+  k.red = () => k.fx.v[2]
+  polled(k)
+  const digits = (prog, w) => (w < n ? prog[w] >> 4 : prog[w - n] & 15)
+  const punched = (open) => ((1 << n) - 1) & ~(open >= 0 ? 1 << open : 0)
+  const begin = (p) => {
+    k.game = Bp.createBroken(p.act2.broken, solvedIn(p, 'Bp'))
+    if (k.game.solved && !k.game.ok) k.game = Bp.createBroken(Bp.GOAL, true) // (solved from outside: the fix)
+    const prog = Bp.programOf(k.game.open, k.game.byte)
+    k.done = Bp.doneBeats(prog)
+    k.from = -1
+    return prog
+  }
+  const showFx = () => {
+    k.fx.open = k.game.solved ? -1 : k.game.open
+    k.fx.punched = k.game.solved ? (1 << n) - 1 : punched(k.game.open)
+  }
+  k.start = (p) => {
+    const prog = begin(p)
+    k.fx = createProgramFx(spec, prog, P.wheels.map((_, w) => digits(prog, w)))
+    showFx()
+    k.piece = k.fx.piece
+    k.sel = k.fx.sel
+  }
+  k.sync = (p) => {
+    if (k.game.solved !== solvedIn(p, 'Bp') || Bp.encode(k.game) !== p.act2.broken) {
+      const prog = begin(p)
+      setProgramFx(k.fx, prog, P.wheels.map((_, w) => digits(prog, w)))
+      showFx()
+    }
+  }
+  k.click = (i, now) => {
+    const r = Bp.clickBroken(k.game, i)
+    if (!r.events.length) return ''
+    k.game = r.state
+    const prog = Bp.programOf(k.game.open, k.game.byte)
+    k.done = Bp.doneBeats(prog)
+    k.fx.now = now
+    k.from = beatAt(now)
+    for (let w = 0; w < 2 * n; w++) if (k.fx.face[w] !== digits(prog, w)) turnWheelFx(k.fx, w, digits(prog, w))
+    changeProgramFx(k.fx, prog)
+    showFx()
+    clack(SB().levers.clackVolume * (r.events.includes('turn') ? 0.5 : 0.7), SB().levers.flipSeconds)
+    save({ broken: Bp.encode(k.game) })
+    return 'move'
+  }
+  k.tick = () => {
+    if (!k.game.ok || k.game.solved || k.done < 0) return
+    clockDone(k, k.t[0])
+    if (k.game.solved) showFx()
+  }
+  k.frame = (now, dt, m) => {
+    k.fx.now = now
+    k.fx.dt = dt
+    if (k.fx.board.beat < 0 && k.from >= 0) restartBoard(k.fx.board, k.from)
+    stepProgramFx(k.fx)
+    m.target[2] = k.fx.board.run.moves / 16
+  }
+  return k
+}
+
+// LESSON 32, RING LOCK E: Ring Lock L's lock, in Act 5's ice blue
+function lockE() {
+  const lay = branchLayouts().stops.E
+  const K = config.ringLock
+  const k = { key: 'E', lay, hint: 'click a handle (or the wheel) to turn the letters', mirrorPiece: LOCK_MIRROR, height: K.y + K.radius + 0.2, lit: LIT() }
+  k.geo = buildLock(lay, openAngle('E', lay))
+  k.picks = [...lay.handles.map((h, i) => pick(i, -1, 0.42, 0.5, 0.3, h.lx, h.ly + 0.05, 0.1)), pick(2, -1, 2 * K.wheel, 2 * K.wheel, 0.12, 0, K.y, 0.03)]
+  k.aim = [2 * K.radius + 1.3, K.y + K.radius + 0.3, 1.4, (K.y + K.radius + 0.3) / 2, 0.1]
+  k.motion = (m) => {
+    setAngle(m, 0)
+    driven(m, 1, 0, -0.3 / 0.2)
+    needle(m, 2, 0)
+  }
+  k.start = (p) => {
+    k.game = Lk.createLock(p.act2.lockE, solvedIn(p, 'E'), Lk.GOAL_E)
+    k.fx = Lk.createLockFx(k.game.index, k.game.solved)
+    k.piece = k.fx.piece
+  }
+  k.sync = (p) => {
+    if (k.game.solved !== solvedIn(p, 'E') || k.game.index !== p.act2.lockE) k.game = Lk.createLock(p.act2.lockE, solvedIn(p, 'E'), Lk.GOAL_E)
+  }
+  k.click = (i) => {
+    const r = Lk.turnLock(k.game, i === 0 ? -1 : 1)
+    if (!r.events.length) return ''
+    k.game = r.state
+    clack(0.25, 0.18)
+    save({ lockE: k.game.index })
+    return r.events.includes('match') ? 'match' : 'move'
+  }
+  k.frame = (now, dt, m) => {
+    k.fx.now = now
+    k.fx.dt = dt
+    Lk.stepLockFx(k.fx, k.game.index, k.game.solved)
+    m.target[0] = k.fx.piece[0]
+    m.target[2] = k.fx.v[1]
+  }
+  return k
+}
+
+export const RUN14_KITS = { I: instructions, Lp: loops } // (part 1: Choices, The Broken Program and Ring Lock E mount in part 2)
+void choices
+void broken
+void lockE

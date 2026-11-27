@@ -23,7 +23,8 @@ import { lightsOn, useLanterns } from './useLanterns.js'
 // Words, Ring Lock L, The Abacus or Mirror Rails, and (Run 11, Ring 2) The
 // Multiplier, The Dark Ring, Take Away, Overflow, The Vault or Ring Lock O,
 // (Run 12) Act 4's six, (Run 13) The Cipher, Ring Lock V, The Clock, Light
-// Jars or Addresses (`stop`: its key in beam/branch.js STOPS). Its kit (act2Kits.js) holds where it stands, its
+// Jars or Addresses, (Run 14) Instructions, Loops, Choices, The Broken
+// Program or Ring Lock E (`stop`: its key in beam/branch.js STOPS). Its kit (act2Kits.js) holds where it stands, its
 // one merged geometry and its puzzle; this mounts it:
 //  • ONE draw (the pieces material: body and moving pieces together), shown
 //    only while its sector is unlocked, unveiled and near (cheapRange);
@@ -111,7 +112,7 @@ export default function BranchScene({ stop, sector, progress, veiled, water }) {
     // solved: the chime, the codex and the progress; the next sector waits for the branch
     const solve = () => {
       success(config.switchboard.chime, 0.2)
-      if (kit.key === 'R' || kit.key === 'K' || kit.key === 'U') deepTone(config.ringLock.tone, config.loop.toneSeconds) // a Ring Lock opens
+      if (kit.key === 'R' || kit.key === 'K' || kit.key === 'U' || kit.key === 'E') deepTone(config.ringLock.tone, config.loop.toneSeconds) // a Ring Lock opens
       f.stepBackAt = f.now + config.act2.stepBack
       if (branchOn(branchMachine)) veil(opensOf(id))
       updateProgress((q) => solveLevel(q, kit.key))
@@ -154,6 +155,13 @@ export default function BranchScene({ stop, sector, progress, veiled, water }) {
     const near = Math.hypot(live.x - lay.center.x, live.z - lay.center.z)
     f.dissolve = solid ? Math.min(1, f.dissolve + dt / Math.max(0.1, config.hologram.solidSeconds)) : 0
     root.current.visible = unlocked && f.dissolve > 0 && near < config.performance.cheapRange
+    // (Run 14) its clock work runs every frame, drawn or not: a Light Jars write lands, a program's run
+    // completes, by the Gate's beat wherever you are; then a completion is read (once)
+    if (kit.tick) {
+      kit.t[0] = now // (the time in a typed array: a double handed to a function would be boxed)
+      kit.tick()
+    }
+    if (kit.poll && kit.poll() === 'match') f.solve?.()
     lightsOn(lights, root.current.visible)
     if (root.current.visible !== f.shown) {
       f.shown = root.current.visible
@@ -178,8 +186,8 @@ export default function BranchScene({ stop, sector, progress, veiled, water }) {
     motion.now = now
     motion.dt = dt
     kit.frame(now, dt, motion)
-    if (kit.poll && kit.poll() === 'match') f.solve?.() // (Run 13: Light Jars' write lands on a beat; Addresses sees Light Jars' byte arrive)
     stepMotion(motion)
+    u.uRed.value = kit.red ? kit.red() : 0 // (Run 14: a hornet's sting flushes the machine red)
     // its receiver glows red while the branch ends in it
     const hit = branchOn(bm) && bm.endStop === kit.stop && bm.shown >= bm.total - 1e-6
     u.uEmitter.value.copy(hit ? red : black).multiplyScalar(config.branch.receiverGlow)

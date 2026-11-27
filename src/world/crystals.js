@@ -2,7 +2,7 @@ import config from '../game.config.js'
 import { DISC, pointAt } from '../sectors/geometry.js'
 import { actOf } from '../sectors/sectors.js'
 import { legDistance } from '../beam/legs.js'
-import { groundAt } from './ground.js'
+import { groundAt, padCenter } from './ground.js'
 import { rand } from './rand.js'
 
 // WHERE THE CRYSTALS GROW (Run 9), in plain JavaScript (Node tests it):
@@ -53,15 +53,16 @@ export function crystalPlan(sectors, legs) {
   for (const s of sectors) {
     if (s.ring === 0) continue
     const act = actOf(s.level)
-    const toGate = Math.atan2(-s.center.x, -s.center.z) // the bearing (sin, cos) from the sector to the Gate
+    const c = padCenter(s.ring, s.slice) // (Run 14: The Broken Program's pad stands off its sector's middle; its clusters go with it)
+    const toGate = Math.atan2(-c.x, -c.z) // the bearing (sin, cos) from the sector to the Gate
     let placed = 0
     for (let tries = 0; tries < 40 && placed < C.clusters; tries++) {
       const a = r() * Math.PI * 2
       const off = Math.abs(Math.atan2(Math.sin(a - toGate), Math.cos(a - toGate)))
       if (off < (C.clearToGate * Math.PI) / 180) continue
       const d = lerp(C.ring[0], C.ring[1], r())
-      const cx = s.center.x + Math.sin(a) * d
-      const cz = s.center.z + Math.cos(a) * d
+      const cx = c.x + Math.sin(a) * d
+      const cz = c.z + Math.cos(a) * d
       const rr = Math.hypot(cx, cz)
       if (rr > DISC.edge - 3 || rr < DISC.gateR + 1.5) continue
       if (legDistance(legs, cx, cz) < C.beamClear + C.spread + 0.3) continue

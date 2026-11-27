@@ -1,5 +1,6 @@
 import config from '../game.config.js'
 import { KIND, makeEmitter } from './particles.js'
+import { padCenter } from './ground.js'
 
 // AMBIENT LIFE (Run 9), in plain JavaScript: the particle emitters that
 // give every sector life whether or not its puzzle is built: low fog wisps
@@ -14,8 +15,9 @@ export function ambientEmitters(sectors, clusters, ruins) {
   for (const s of sectors) {
     if (s.ring === 0) continue
     const a = (s.id * 2.399) % (Math.PI * 2) // each pad's wisps drift their own way
-    out.push(makeEmitter({ kind: KIND.wisp, x: s.center.x, y: 0, z: s.center.z, dx: Math.cos(a) * 0.4, dy: 0, dz: Math.sin(a) * 0.4, spread: config.world.sand.padRadius * 0.8, color: P.wisp.color }))
-    out.push(makeEmitter({ kind: KIND.bubble, x: s.center.x, y: 0.05, z: s.center.z, spread: config.world.sand.padRadius * 0.7, color: P.bubble.color, strength: 0.8 }))
+    const c = padCenter(s.ring, s.slice) // (Run 14: The Broken Program's pad stands off its sector's middle)
+    out.push(makeEmitter({ kind: KIND.wisp, x: c.x, y: 0, z: c.z, dx: Math.cos(a) * 0.4, dy: 0, dz: Math.sin(a) * 0.4, spread: config.world.sand.padRadius * 0.8, color: P.wisp.color }))
+    out.push(makeEmitter({ kind: KIND.bubble, x: c.x, y: 0.05, z: c.z, spread: config.world.sand.padRadius * 0.7, color: P.bubble.color, strength: 0.8 }))
   }
   for (const c of clusters) out.push(makeEmitter({ kind: KIND.mote, x: c.x, y: c.y + 0.2, z: c.z, spread: config.crystals.spread + 0.3, color: c.color, size: 1 }))
   for (let i = 0; i < 4; i++) {

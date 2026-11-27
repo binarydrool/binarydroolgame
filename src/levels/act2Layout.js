@@ -204,7 +204,7 @@ export function railsLayout(center, toward) {
 // 12: The Cipher's; Run 13: Instructions', sector 28, until Run 14): a
 // brass post at its pad's edge, `d` meters from its middle toward the stop
 // before, its glass eye at the branch's height.
-export function receiverLayout(center, toward, d = config.instructions.receiver) {
+export function receiverLayout(center, toward, d) {
   const f0 = frameToward(center, toward)
   const p = f0.toWorld(0, d)
   const f = frameToward(p, toward)

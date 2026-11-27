@@ -27,7 +27,7 @@ import BranchScene from './BranchScene.jsx'
 import { Prism, Receiver, Relay } from './BranchExtras.jsx'
 import { hasKit } from './act2Kits.js'
 import GateBands, { gateBandsMaterial } from './GateBands.jsx'
-import { BRANCH_IDS, LAST, MIRRORS, middleOfSector } from '../beam/branch.js'
+import { BRANCH_IDS, MIRRORS, RELAYS, middleOfSector } from '../beam/branch.js'
 import { mirrorMaterial } from './mirrorMaterial.js'
 import { SPINE_IDS } from '../beam/spine.js'
 import { machine, syncMachine } from '../levels/act1.js'
@@ -130,8 +130,10 @@ function Scene({ quality, sectors, progress, veiled, compiled, onCompiled, onRea
         <BranchScene key={k} stop={k} sector={byId(BRANCH_IDS[k])} progress={progress} veiled={veiled} water={water} />
       ))}
       <Prism progress={progress} water={water} />
-      <Receiver sector={byId(BRANCH_IDS[LAST])} progress={progress} veiled={veiled} water={water} />
-      <Relay progress={progress} veiled={veiled} water={water} />
+      <Receiver progress={progress} veiled={veiled} water={water} />
+      {RELAYS.map((r) => (
+        <Relay key={r.id} relay={r} progress={progress} veiled={veiled} water={water} />
+      ))}
       <GateBands progress={progress} veiled={veiled} water={water} />
       <Holograms sectors={sectors} progress={progress} near={near} veiled={veiled} water={water} />
       <Surges sectors={sectors} water={water} />

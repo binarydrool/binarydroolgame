@@ -1,12 +1,12 @@
 import config from '../game.config.js'
-import { sectorIdOf } from '../sectors/geometry.js'
+import { GATE_ID, sectorIdOf } from '../sectors/geometry.js'
 import { makeSectors } from '../sectors/sectors.js'
 import { TAU, createTrace, makeCube, makeShape, traceBeam } from './beam.js'
 import { applySettings, makeSpine } from './spine.js'
 import { AIMED } from '../levels/act1.js'
-import { abacusLayout, darkRingLayout, honeycombLayout, liarLayout, lockLayout, multiplierLayout, overflowLayout, prismLayout, railsLayout, receiverLayout, takeAwayLayout, vaultLayout, wordsLayout } from '../levels/act2Layout.js'
+import { abacusLayout, darkRingLayout, honeycombLayout, liarLayout, lockLayout, multiplierLayout, overflowLayout, prismLayout, railsLayout, takeAwayLayout, vaultLayout, wordsLayout } from '../levels/act2Layout.js'
 import { doorsLayout, fullAdderLayout, halfAdderLayout, oneCrystalLayout, poppyLayout, truthLayout } from '../levels/act4Layout.js'
-import { addressesLayout, cipherLayout, clockLayout, jarsLayout, lockVLayout, relayLayout } from '../levels/act5Layout.js'
+import { addressesLayout, brokenLayout, choicesLayout, cipherLayout, clockLayout, gateReceiverLayout, instructionsLayout, jarsLayout, lockELayout, lockVLayout, loopsLayout, relayAt, relayLayout } from '../levels/act5Layout.js'
 
 // ACT 2'S BEAM, THE BRANCH (Run 10), in plain JavaScript (no three.js): the
 // Node tests trace it; the 3D side draws it (world/Laser.jsx) and the
@@ -26,8 +26,11 @@ import { addressesLayout, cipherLayout, clockLayout, jarsLayout, lockVLayout, re
 //   (R3 S4) → Truth Stones (R3 S5) → One Crystal (R3 S6) → Half Adder (R3
 //   S7) → out across Ring 2 to Full Adder (R1 S6) → (Run 13) The Cipher
 //   (R1 S7) → in across Rings 2 and 3 to Ring Lock V (R3 S1) → The Clock
-//   (R4 S1) → Light Jars (R4 S2) → Addresses (R4 S3) → Instructions'
-//   placeholder receiver (R4 S4, until Run 14)
+//   (R4 S1) → Light Jars (R4 S2) → Addresses (R4 S3) → (Run 14)
+//   Instructions (R4 S4) → a second fixed relay south of the Pulley →
+//   Loops (R4 S6) → Choices (R4 S7) → out to The Broken Program (R1 S8,
+//   turned round Ring 1 toward slice 7) → Ring Lock E (R4 S8) → the
+//   Gate's receiver (a brass ring round its column: Run 15's finale)
 // Each sector has one top mirror (a thin mirror plate in the beam engine:
 // the legs round a ring turn only 45°, so the branch strikes it at a
 // grazing 67°, which a cube would catch on its side): while
@@ -39,7 +42,8 @@ import { addressesLayout, cipherLayout, clockLayout, jarsLayout, lockVLayout, re
 // Vault's neither (Run 11): its great door stands in front of it until
 // solved, then swings open; nor Doors' (Run 12: its glass doors swing
 // open) or Truth Stones' (its round stone door rolls aside), nor The
-// Clock's (Run 13: its shutter wheel lifts). Take Away, Ring Lock V and
+// Clock's (Run 13: its shutter wheel lifts), nor Choices' (Run 14: its
+// great iron shutter lifts). Take Away, Ring Lock V and
 // The Clock stand off their sectors' middles (off the held loop's first
 // leg, x = 0, which runs through those sectors), and the branch crosses
 // over the loop's legs (2.9 m over 1.92 m) only where nothing stands
@@ -50,32 +54,40 @@ export const BRANCH_IDS = {
   X: sectorIdOf(2, 7), D: sectorIdOf(2, 8), T: sectorIdOf(2, 1), O: sectorIdOf(2, 2), V: sectorIdOf(2, 3), K: sectorIdOf(2, 4),
   G: sectorIdOf(3, 3), P: sectorIdOf(3, 4), S: sectorIdOf(3, 5), N: sectorIdOf(3, 6), C: sectorIdOf(3, 7), F: sectorIdOf(1, 6),
   Q: sectorIdOf(1, 7), U: sectorIdOf(3, 1), B: sectorIdOf(4, 1), J: sectorIdOf(4, 2), Y: sectorIdOf(4, 3),
-  Z: sectorIdOf(4, 4),
+  I: sectorIdOf(4, 4), Lp: sectorIdOf(4, 6), Ch: sectorIdOf(4, 7), Bp: sectorIdOf(1, 8), E: sectorIdOf(4, 8),
+  Z: GATE_ID,
 }
-export const STOPS = ['H', 'L', 'W', 'R', 'A', 'M', 'X', 'D', 'T', 'O', 'V', 'K', 'G', 'P', 'S', 'N', 'C', 'F', 'Q', 'U', 'B', 'J', 'Y', 'Z'] // in the branch's order
-export const LAST = 'Z' // the last stop: only a receiver (Run 13: Instructions' placeholder post, until Run 14)
+export const STOPS = ['H', 'L', 'W', 'R', 'A', 'M', 'X', 'D', 'T', 'O', 'V', 'K', 'G', 'P', 'S', 'N', 'C', 'F', 'Q', 'U', 'B', 'J', 'Y', 'I', 'Lp', 'Ch', 'Bp', 'E', 'Z'] // in the branch's order
+export const LAST = 'Z' // the last stop: only a receiver (Run 14: the Gate's, a brass ring round its column)
 export const MIRRORS = STOPS.filter((k) => k !== LAST) // the stops with a mirror
 export const RUN10 = ['H', 'L', 'W', 'R', 'A', 'M'] // lessons 5 to 10
 export const RUN11 = ['X', 'D', 'T', 'O', 'V', 'K'] // lessons 11 to 16 (Ring 2)
 export const RUN12 = ['G', 'P', 'S', 'N', 'C', 'F'] // lessons 17 to 22 (Act 4: Doors, Poppy Field, Truth Stones, One Crystal, Half Adder, Full Adder)
 export const RUN13 = ['Q', 'U', 'B', 'J', 'Y'] // lessons 23 to 27 (The Cipher, Ring Lock V, The Clock, Light Jars, Addresses)
+export const RUN14 = ['I', 'Lp', 'Ch', 'Bp', 'E'] // lessons 28 to 32 (Instructions, Loops, Choices, The Broken Program, Ring Lock E)
 // The stops whose mirror never turns: something stands in front of it (a
 // target while closed) until solved, then gets out of the way: the Liar's
 // shutters, the Vault's door, Doors' glass doors, Truth Stones' stone door,
-// The Clock's shutter wheel (Run 13).
-export const GATED = ['L', 'V', 'G', 'S', 'B']
+// The Clock's shutter wheel (Run 13), Choices' iron shutter (Run 14).
+export const GATED = ['L', 'V', 'G', 'S', 'B', 'Ch']
 // Fixed relay mirrors on the open sand between two stops (always turned
 // right: no puzzle): Run 13's, after The Cipher, takes the branch round the
 // West Mirror's far side to Ring Lock V (a straight leg would cross the
-// held loop twice right beside it).
-export const RELAYS = [{ id: 'Q relay', after: 'Q' }]
+// held loop twice right beside it); Run 14's, after Instructions, on the
+// open sand south of the Pulley's backstop, takes it round to Loops (a
+// straight Ring 4 chord would pass 4 m outside the Gate area and cross the
+// loop twice there).
+export const RELAYS = [{ id: 'Q relay', after: 'Q', at: () => config.cipher.relay }, { id: 'I relay', after: 'I', at: () => config.relayI }]
 export const OPEN_TURN = 0 // every branch mirror's right turn (its angle0 is solved for it)
+// the mirrors whose leg in aims at their face, not their middle (Run 14's: see makeBranch)
+const FACE_AIMED = new Set([...RUN14.map((k) => `${k} mirror`), 'I relay'])
 const MAKERS = {
   H: honeycombLayout, L: liarLayout, W: wordsLayout, R: lockLayout, A: abacusLayout, M: railsLayout,
   X: multiplierLayout, D: darkRingLayout, T: takeAwayLayout, O: overflowLayout, V: vaultLayout, K: (c, f) => lockLayout(c, f, config.ringLockO.lanterns),
   G: doorsLayout, P: poppyLayout, S: truthLayout, N: oneCrystalLayout, C: halfAdderLayout, F: fullAdderLayout,
   Q: cipherLayout, U: lockVLayout, B: clockLayout, J: jarsLayout, Y: addressesLayout, // (it also takes Light Jars' layout: its glass rods run from there)
-  Z: receiverLayout,
+  I: instructionsLayout, Lp: loopsLayout, Ch: choicesLayout, Bp: brokenLayout, E: lockELayout,
+  Z: (c, f) => gateReceiverLayout(f),
 }
 
 // Where the prism stands: in the aimed loop's last leg (C → the
@@ -103,9 +115,10 @@ export function branchLayouts(sectors = makeSectors()) {
   for (const k of STOPS) {
     stops[k] = k === 'Y' ? addressesLayout(at(BRANCH_IDS[k]), from, stops.J) : MAKERS[k](at(BRANCH_IDS[k]), from)
     from = stops[k].mirror
-    if (k === 'Q') {
-      relays['Q relay'] = relayLayout(from)
-      from = relays['Q relay'].mirror
+    for (const r of RELAYS) {
+      if (r.after !== k) continue
+      relays[r.id] = r.id === 'Q relay' ? relayLayout(from) : relayAt(r.at(), from)
+      from = relays[r.id].mirror
     }
   }
   cached = { point, prism: prismLayout(point, stops.H.mirror), stops, relays }
@@ -160,37 +173,54 @@ export function makeBranch(lays = branchLayouts(), spine = makeSpine()) {
   const Cw = config.clock.wheel
   const wp = bs.toWorld(0, Cw.z + Cw.depth / 2)
   const wheel = makeShape({ id: 'B wheel', kind: 'box', x: wp.x, z: wp.z, hx: Cw.radius * 0.75, hz: Cw.depth / 2, angle: bs.turn, y0: BY - Cw.lift - Cw.radius, y1: BY - Cw.lift + Cw.radius })
+  // Run 14: Choices' great iron shutter (closed, its glass eye catches the branch; lifted, the branch passes under it)
+  const cs = lays.stops.Ch
+  const Cs = config.choices.shutter
+  const sp2 = cs.toWorld(0, Cs.z + Cs.depth / 2)
+  const shutter = makeShape({ id: 'Ch shutter', kind: 'box', x: sp2.x, z: sp2.z, hx: (Cs.width / 2) * 0.75, hz: Cs.depth / 2, angle: cs.turn, y0: BY - Cs.height / 2, y1: BY + Cs.height / 2 })
+  // the last receiver (Run 14: the Gate's ring, the side of it facing Ring Lock E)
   const xs = lays.stops[LAST]
-  const receiver = makeShape({ id: `${LAST} receiver`, kind: 'box', x: xs.mirror.x, z: xs.mirror.z, hx: 0.24, hz: 0.12, angle: xs.turn, y0: BY - 0.45, y1: BY + 0.45 })
+  const rh = xs.hit ?? { hx: 0.24, hz: 0.12 }
+  const receiver = makeShape({ id: `${LAST} receiver`, kind: 'box', x: xs.mirror.x, z: xs.mirror.z, hx: rh.hx, hz: rh.hz, angle: xs.turn, y0: BY - 0.45, y1: BY + 0.45 })
   // the laser: out of the prism toward Honeycomb's crystal, at the branch's height
   const p = lays.point
   const d0 = norm(cubes.H.x - p.x, cubes.H.z - p.z)
   const laser = { x: p.x, z: p.z, y: BY, dx: d0.x, dz: d0.z }
   // each mirror's turn 0 so that OPEN_TURN aims it at the next stop (a
   // fixed-point solve: the beam reflects where it meets the mirror's face,
-  // half a cube in front of its middle; see beam/spine.js)
-  let din = d0
-  let ox = p.x
-  let oz = p.z
-  chain.forEach((c, i) => {
-    const next = i + 1 < chain.length ? chain[i + 1] : { x: receiver.x, z: receiver.z }
-    let n = norm(next.x - c.x - din.x, next.z - c.z - din.z)
-    let px = c.x
-    let pz = c.z
-    for (let it = 0; it < 8; it++) {
-      const qx = c.x + n.x * (c.depth / 2)
-      const qz = c.z + n.z * (c.depth / 2)
-      const t = ((qx - ox) * n.x + (qz - oz) * n.z) / (din.x * n.x + din.z * n.z)
-      px = ox + din.x * t
-      pz = oz + din.z * t
-      const dout = norm(next.x - px, next.z - pz)
-      n = norm(dout.x - din.x, dout.z - din.z)
-    }
-    c.angle0 = Math.atan2(n.x, n.z) - (OPEN_TURN * TAU) / K.turnSteps
-    din = norm(next.x - px, next.z - pz)
-    ox = px
-    oz = pz
-  })
+  // half a cube in front of its middle; see beam/spine.js). Each leg aims
+  // at the next mirror's middle; Run 14's legs aim at its face instead
+  // (FACE_AIMED: their mirrors turn the branch only about 20°, so it
+  // strikes them at a grazing 10°, and a ray through the middle would meet
+  // the plate's edge first). Their faces depend on their own turns, so the
+  // whole chain is solved three times over.
+  const aims = chain.map((c) => ({ x: c.x, z: c.z }))
+  const solve = () => {
+    let din = d0
+    let ox = p.x
+    let oz = p.z
+    chain.forEach((c, i) => {
+      const next = i + 1 < chain.length ? aims[i + 1] : { x: receiver.x, z: receiver.z }
+      let n = norm(next.x - c.x - din.x, next.z - c.z - din.z)
+      let px = c.x
+      let pz = c.z
+      for (let it = 0; it < 8; it++) {
+        const qx = c.x + n.x * (c.depth / 2)
+        const qz = c.z + n.z * (c.depth / 2)
+        const t = ((qx - ox) * n.x + (qz - oz) * n.z) / (din.x * n.x + din.z * n.z)
+        px = ox + din.x * t
+        pz = oz + din.z * t
+        const dout = norm(next.x - px, next.z - pz)
+        n = norm(dout.x - din.x, dout.z - din.z)
+      }
+      c.angle0 = Math.atan2(n.x, n.z) - (OPEN_TURN * TAU) / K.turnSteps
+      if (FACE_AIMED.has(c.id)) aims[i] = { x: c.x + n.x * (c.depth / 2), z: c.z + n.z * (c.depth / 2) }
+      din = norm(next.x - px, next.z - pz)
+      ox = px
+      oz = pz
+    })
+  }
+  for (let pass = 0; pass < 3; pass++) solve()
   // what stands in its way: Act 1's machines and the Switchboard, and the
   // new machines' tall bodies (all of them under the branch: it passes over)
   const blockers = [...spine.world.blockers, spine.board]
@@ -244,16 +274,28 @@ export function makeBranch(lays = branchLayouts(), spine = makeSpine()) {
   const Aw = config.addresses.wall
   blockers.push(box('Y wall', S.Y, 0, Aw.z, Aw.width / 2 + 0.1, Aw.depth / 2, Aw.top))
   blockers.push(box('Y console', S.Y, 0, config.addresses.console.z, config.addresses.console.width / 2, config.addresses.console.depth / 2, config.addresses.console.height + 0.5))
+  // Run 14's: the four program machines' rolls and boards (and Choices' frame posts, over the branch's
+  // height: it passes between them, tested), Ring Lock E
+  for (const k of ['I', 'Lp', 'Ch', 'Bp']) {
+    const lay = S[k]
+    const R = lay.roll
+    blockers.push(box(`${k} roll`, lay, R.cx, R.z - 0.08, R.hw, 0.14, R.top + R.pitch * 0.6 + 0.12))
+    blockers.push(box(`${k} board`, lay, lay.board.x, lay.board.z - 0.1, 0.36, 0.26, lay.board.y + 0.45))
+    if (lay.target) blockers.push(box(`${k} target`, lay, lay.target.x, lay.target.z, 0.3, 0.2, lay.target.y + 0.3))
+    if (lay.demo) blockers.push(box(`${k} demo`, lay, lay.demo.x, lay.demo.z, 0.36, 0.26, lay.demo.y + 0.3))
+  }
+  for (const q of S.Ch.posts) blockers.push(makeShape({ id: 'Ch post', kind: 'box', x: q.x, z: q.z, hx: q.hx, hz: q.hz, angle: S.Ch.turn, y0: 0, y1: q.y1 }))
+  blockers.push(box('E ring', S.E, 0, 0, config.ringLock.radius + 0.1, 0.12, config.ringLock.y + config.ringLock.radius + 0.1))
   const world = {
     edge: spine.world.edge,
     passes: spine.world.passes,
     blockers,
-    targets: [shutters, door, doors, stone, wheel, receiver],
+    targets: [shutters, door, doors, stone, wheel, shutter, receiver],
     cubes: chain,
   }
-  const branch = { world, laser, cubes, chain, shutters, door, doors, stone, wheel, receiver, lays, receivers: null }
+  const branch = { world, laser, cubes, chain, shutters, door, doors, stone, wheel, shutter, receiver, lays, receivers: null }
   // each stop's receiver (what the branch ends in while that stop is closed)
-  const gate = { L: shutters, V: door, G: doors, S: stone, B: wheel }
+  const gate = { L: shutters, V: door, G: doors, S: stone, B: wheel, Ch: shutter }
   branch.receivers = STOPS.map((k) => gate[k] ?? (k === LAST ? receiver : cubes[k]))
   for (const k of MIRRORS) setOpen(branch, STOPS.indexOf(k), false)
   return branch
@@ -262,7 +304,7 @@ export function makeBranch(lays = branchLayouts(), spine = makeSpine()) {
 const BY_ = () => config.branch.height
 // Opens or closes stop i (its mirror turns; the Liar's shutters slide; the
 // Vault's door and Doors' doors swing; Truth Stones' door rolls aside;
-// The Clock's shutter wheel lifts).
+// The Clock's shutter wheel lifts; Choices' iron shutter lifts).
 export function setOpen(branch, i, open) {
   const k = STOPS[i]
   if (k === 'L') {
@@ -283,6 +325,9 @@ export function setOpen(branch, i, open) {
   } else if (k === 'B') {
     branch.wheel.y1 = open ? 0 : BY_() - config.clock.wheel.lift + config.clock.wheel.radius // (lifted: its open hub lets the branch through)
     branch.cubes.B.turn = OPEN_TURN
+  } else if (k === 'Ch') {
+    branch.shutter.y1 = open ? 0 : BY_() + config.choices.shutter.height / 2 // (lifted: out of the way)
+    branch.cubes.Ch.turn = OPEN_TURN
   } else if (k !== LAST) branch.cubes[k].turn = open ? OPEN_TURN : (OPEN_TURN + config.branch.closedTurn) % config.beam.cube.turnSteps
 }
 

@@ -2,10 +2,15 @@ import { CylinderGeometry, SphereGeometry, TorusGeometry, Vector3 } from 'three'
 import config from '../game.config.js'
 import { PART, tag } from './switchboardParts.js'
 import { ball, box, crest, cyl, gauge, gear, organPipes, plaqueFrame, rivets, rod, scroll, stoneBase } from './ornate.js'
-import { asPiece, at, carveText, faceFrame, finish, gearTrain, lanterns, lever, leverSlot, showIf, steamValve, topMirror } from './act2Parts.js'
+import { asPiece, at, carveText, faceFrame, finish, gearTrain, lanterns, lever, leverSlot, showIf, steamValve, stroke, topMirror } from './act2Parts.js'
 import { bitLamp, glassPath, glassRod } from './act4Parts.js'
 import { PIECE_BELL, PIECE_BELLOWS as CK_BELLOWS, PIECE_FLYWHEEL as CK_FLYWHEEL, PIECE_GOVERNOR, PIECE_HAMMER, PIECE_LAMP, PIECE_PISTON as CK_PISTON, PIECE_WHEEL } from '../levels/clock.js'
 import { BITS as JR_BITS, PIECE_BELLOWS as JR_BELLOWS, PIECE_FLYWHEEL as JR_FLYWHEEL, PIECE_LEVER as JR_LEVER, PIECE_PISTON as JR_PISTON } from '../levels/lightJars.js'
+import { DOCK, SEL_DEMO, SEL_DEMO_POINTER, SEL_OPEN, SEL_POINTER, SEL_PUNCHED, SEL_REG, SEL_TRAIL, cellU, cellV, lineBit, lineChannel } from '../levels/program.js'
+import * as IN from '../levels/instructions.js'
+import * as LP from '../levels/loops.js'
+import * as CH from '../levels/choices.js'
+import * as BP from '../levels/brokenProgram.js'
 import { PIECE_BELLOWS as AD_BELLOWS, PIECE_FLYWHEEL as AD_FLYWHEEL, PIECE_LEVER as AD_LEVER, PIECE_MIRROR as AD_MIRROR, PIECE_PISTON as AD_PISTON, ROWS as AD_ROWS } from '../levels/addresses.js'
 
 // ACT 5'S SHAPES (Run 13): The Clock, Light Jars and Addresses, and The
@@ -423,5 +428,402 @@ export function buildRelay(lay, openAngle) {
   parts.push(cyl(0.03, 0.03, 0.1, 0, y + s / 2 + 0.05, 0, PART.polished, 10))
   crest(parts, 0, y + s / 2 + 0.16, 0, 0.08, { tube: 0.007 })
   for (const sy of [-1, 1]) scroll(parts, 0.06, y - 0.5 + sy * 0.12, 0, 0.06, { tube: 0.006, rot: sy > 0 ? 0 : Math.PI })
+  return finish(parts)
+}
+
+// ── RUN 14: THE PROGRAM MACHINES (lessons 28 to 31) ─────────────────────
+// Instructions, Loops, Choices and The Broken Program share these: a
+// punched brass ROLL of lines (an organ roll: paper between brass rollers;
+// each line its pointer lamp, its carved hex line number, an opcode wheel
+// and a number wheel (16 sided brass drums, a hex digit carved on each
+// face; a punched wheel carries a brass pin), and 8 lamps showing its
+// byte; the carved end stop under the last line), the PIXEL BOARD leaning
+// back on its stand (16 glass cells, each with its hex digit carved faint,
+// lit as the bot leaves its trail; register A's 4 lamps under it; the
+// dock), the little brass PIXEL BOT (a piece sliding over the board), a
+// carved TARGET BOARD and a DEMO PLINTH. Selects: levels/program.js SEL_*.
+
+const TAU = Math.PI * 2
+const PG = () => config.program
+// a small lamp lit while bit `bit` of select `ch` is set (cheaper than act4Parts' bitLamp: 80 of them on The Broken Program's roll)
+function lineLamp(parts, ch, bit, x, y, z, r) {
+  parts.push(...showIf([tag(new SphereGeometry(r, 8, 6).scale(1, 1, 0.6).translate(x, y, z), PART.lamp)], ch, 1, bit))
+  parts.push(...showIf([tag(new SphereGeometry(r, 8, 6).scale(1, 1, 0.6).translate(x, y, z), PART.lit)], ch, 2, bit))
+  parts.push(tag(new TorusGeometry(r * 1.2, r * 0.22, 4, 12).translate(x, y, z + 0.004), PART.polished))
+}
+// A drum on its axle (along x) at (x, y, z) with `faces` sides; labels:
+// [[text, slot], ...] carved on its faces (slot k is turned k / faces of
+// the way round: the drum turned by that much shows it to you). Returns its geometries.
+function drumGeo(x, y, z, faces, labels, R = PG().wheel.radius) {
+  const W = PG().wheel
+  const half = Math.PI / faces
+  const g = [tag(new CylinderGeometry(R, R, W.length, faces, 1, false, -half).rotateZ(Math.PI / 2).translate(x, y, z), PART.patina)]
+  for (const sx of [-1, 1]) g.push(tag(new CylinderGeometry(R * 1.07, R * 1.07, 0.008, faces, 1, false, -half).rotateZ(Math.PI / 2).translate(x + sx * (W.length / 2 + 0.004), y, z), PART.polished))
+  const flat = R * Math.cos(half)
+  for (const [text, slot, dy = 0, h = W.digit, rotZ = 0] of labels) {
+    for (const s of carveText(text, h, h * 0.17, PART.engrave, 0.006)) g.push(s.rotateZ(rotZ).translate(0, dy, flat + 0.002).rotateX((-slot * TAU) / faces).translate(x, y, z))
+  }
+  return g
+}
+const HEXES = '0123456789ABCDEF'
+// A hex wheel: piece `piece` turns it (digit d shows when turned d / 16 of the way round); only the
+// digits it can show are carved (`digits`: a jump's wheel 0 to the end stop, an opcode wheel 1 to 4).
+function hexWheel(parts, piece, x, y, z, digits = null) {
+  const list = digits ?? [...HEXES].map((_, i) => i)
+  parts.push(...asPiece(drumGeo(x, y, z, 16, list.map((d) => [HEXES[d], d])), piece, { pivot: [x, y, z], turn: [1, 0, 0] }))
+}
+// A punched wheel (still): it shows `digit` (its neighbors above and below it), a brass pin through its cheek.
+function punchedWheel(parts, digit, x, y, z) {
+  parts.push(...drumGeo(x, y, z, 16, [-2, -1, 0, 1, 2].map((k) => [HEXES[(digit + k + 16) & 15], k])))
+  wheelPin(parts, x, y, z)
+}
+function wheelPin(parts, x, y, z, ch = -1, bit = 0) {
+  const W = PG().wheel
+  const px = x + W.length / 2 + 0.016
+  const pz = z + W.radius * 0.55
+  const g = [rod(V3(px, y - W.radius * 0.85, pz), V3(px, y + W.radius * 0.85, pz), 0.007, PART.polished, 8), ball(0.013, px, y + W.radius * 0.85, pz, PART.brass, 8)]
+  parts.push(...(ch >= 0 ? showIf(g, ch, 1, bit) : g))
+}
+// A step wheel (Choices): 4 faces, 1, 4, C, F, with a carved arrow under each (right, down, up, left).
+const STEP_FACES = [['1', 0], ['4', -Math.PI / 2], ['C', Math.PI / 2], ['F', Math.PI]]
+function stepWheel(parts, piece, x, y, z) {
+  const R = config.choices.stepWheel
+  const labels = []
+  STEP_FACES.forEach(([d, rot], k) => {
+    labels.push([d, k, 0.026, 0.034])
+    labels.push(['>', k, -0.026, 0.03, rot])
+  })
+  parts.push(...asPiece(drumGeo(x, y, z, 4, labels, R), piece, { pivot: [x, y, z], turn: [1, 0, 0] }))
+}
+
+// THE ROLL. lines: [{ op: { piece, value, step }, arg: { ... } }, ...] (a
+// piece −1: punched, showing its value). opt: { pins (The Broken Program:
+// every wheel a piece, its pins shown by SEL_PUNCHED), numbers (its line
+// numbers are buttons, lit while open) }.
+function programRoll(parts, lay, lines, opt = {}) {
+  const R = lay.roll
+  const G = PG()
+  const n = R.n
+  const top = R.top + R.pitch * 0.55
+  const bottom = R.bottom - 0.02
+  const h = top - bottom
+  const cx = R.cx
+  const hw = R.hw
+  // its stand: a carved base, two iron legs, the brass rollers top and bottom, brass cheeks with scrolls
+  stoneBase(parts, cx, R.z - 0.08, 2 * hw + 0.2, 0.36, 0.16)
+  for (const sx of [-1, 1]) {
+    parts.push(box(0.07, bottom - 0.12, 0.08, cx + sx * (hw - 0.12), 0.16 + (bottom - 0.16) / 2, R.z - 0.08, PART.iron))
+    parts.push(box(0.035, h + 0.18, 0.16, cx + sx * (hw + 0.02), bottom + h / 2, R.z - 0.05, PART.brass))
+    scroll(parts, cx + sx * (hw + 0.05), top + 0.02, R.z - 0.02, 0.07, { flip: sx, tube: 0.007, rot: Math.PI * 0.5 })
+  }
+  parts.push(box(2 * hw, h, 0.09, cx, bottom + h / 2, R.z - 0.055, PART.iron))
+  parts.push(box(2 * hw - 0.05, h - 0.03, 0.006, cx, bottom + h / 2, R.z - 0.007, PART.paper))
+  for (const y of [top + 0.05, bottom - 0.05]) {
+    parts.push(tag(new CylinderGeometry(0.05, 0.05, 2 * hw + 0.03, 20).rotateZ(Math.PI / 2).translate(cx, y, R.z - 0.03), PART.polished))
+    for (const sx of [-1, 1]) parts.push(ball(0.03, cx + sx * (hw + 0.035), y, R.z - 0.03, PART.brass, 10))
+  }
+  crest(parts, cx, top + 0.16, R.z - 0.04, 0.08, { tube: 0.007 })
+  // each line
+  const W = G.wheel
+  for (let i = 0; i < n; i++) {
+    const y = R.lineY(i)
+    const z = R.z
+    parts.push(box(2 * hw - 0.1, R.pitch * 0.82, 0.004, cx, y, z - 0.002, PART.slot))
+    // the pointer lamp (lit while this line runs)
+    const px = R.rowX('pointer')
+    parts.push(ball(0.017, px, y, z + 0.012, PART.lit, 10))
+    parts.push(...showIf([ball(0.022, px, y, z + 0.014, PART.lamp, 10)], SEL_POINTER, 0, i))
+    parts.push(tag(new TorusGeometry(0.024, 0.005, 5, 14).translate(px, y, z + 0.012), PART.polished))
+    // its number carved (The Broken Program: on a brass button, ringed in light while the line is open)
+    const nx = R.rowX('number')
+    if (opt.numbers) {
+      parts.push(box(0.1, 0.1, 0.025, nx, y, z + 0.012, PART.frame))
+      parts.push(...showIf([tag(new TorusGeometry(0.066, 0.008, 5, 20).translate(nx, y, z + 0.02), PART.lamp)], SEL_OPEN, 0, i))
+      parts.push(...at(carveText(HEXES[i], 0.055, 0.009), nx, y, z + 0.027))
+    } else parts.push(...at(carveText(HEXES[i], 0.055, 0.009), nx, y, z + 0.004))
+    // its wheels
+    for (const field of ['op', 'arg']) {
+      const w = lines[i][field]
+      const wx = R.rowX(field)
+      parts.push(box(W.length + 0.03, 2 * W.radius + 0.02, 0.01, wx, y, z + 0.001, PART.slot))
+      if (w.piece < 0) punchedWheel(parts, w.value, wx, y, R.wz)
+      else if (w.step) stepWheel(parts, w.piece, wx, y, R.wz)
+      else {
+        hexWheel(parts, w.piece, wx, y, R.wz, w.digits)
+        if (opt.pins) wheelPin(parts, wx, y, R.wz, SEL_PUNCHED, i)
+      }
+    }
+    // its 8 byte lamps
+    for (let j = 0; j < 8; j++) lineLamp(parts, lineChannel(i), lineBit(i, j), R.rowX('lamps') + j * G.row.lampGap, y, z + 0.008, 0.017)
+  }
+  // the carved end stop under the last line: a brass bar and the line count
+  const ey = R.lineY(n - 1) - R.pitch * 0.8
+  parts.push(box(2 * hw - 0.04, 0.02, 0.03, cx, ey + 0.045, R.z + 0.01, PART.brass))
+  parts.push(...at(carveText(HEXES[n], 0.05, 0.009), R.rowX('number'), ey - 0.005, R.z + 0.004))
+  parts.push(box(0.5, 0.008, 0.006, R.rowX('lamps') + 0.12, ey - 0.005, R.z + 0.002, PART.carve))
+}
+
+// THE PIXEL BOT, at a board's middle (board space: x right, y up, z out of its face), `s` its size.
+function botGeo(s = 1) {
+  const g = []
+  g.push(tag(new CylinderGeometry(0.03 * s, 0.034 * s, 0.012 * s, 16).rotateX(Math.PI / 2).translate(0, 0, 0.008 * s), PART.polished))
+  g.push(box(0.044 * s, 0.04 * s, 0.03 * s, 0, 0, 0.03 * s, PART.brass))
+  g.push(ball(0.02 * s, 0, 0.006 * s, 0.058 * s, PART.polished, 10))
+  g.push(ball(0.008 * s, 0, 0.006 * s, 0.077 * s, PART.lit, 8)) // its eye (it glows: brighter at rest)
+  for (const sx of [-1, 1]) g.push(tag(new CylinderGeometry(0.012 * s, 0.012 * s, 0.008 * s, 10).rotateZ(Math.PI / 2).translate(sx * 0.026 * s, -0.012 * s, 0.022 * s), PART.iron))
+  g.push(rod(V3(0, 0.022 * s, 0.06 * s), V3(0, 0.05 * s, 0.07 * s), 0.003 * s, PART.brass, 5))
+  g.push(ball(0.007 * s, 0, 0.052 * s, 0.071 * s, PART.lit, 6))
+  return g
+}
+// A brass clockwork hornet (Honeycomb's), in board space at (x, y), facing out of the board.
+function hornetGeo(x, y, s = 0.75) {
+  const g = []
+  g.push(ball(0.017 * s, 0.045 * s, 0, 0, PART.polished, 10))
+  g.push(ball(0.022 * s, 0, 0, 0, PART.brass, 10))
+  g.push(tag(new SphereGeometry(0.022 * s, 12, 8).scale(1.9, 1, 1).translate(-0.055 * s, 0, 0), PART.brass))
+  for (const sx of [-0.04, -0.06, -0.08]) g.push(tag(new TorusGeometry(0.019 * s, 0.004 * s, 4, 12).rotateY(Math.PI / 2).translate(sx * s, 0, 0), PART.iron))
+  for (const sy of [-1, 1]) g.push(box(0.07 * s, 0.025 * s, 0.003, -0.03 * s, sy * 0.022 * s, 0.02 * s, PART.lanternGlass).rotateZ(sy * 0.35))
+  for (const q of g) q.rotateZ(0.6).translate(x, y, 0.035)
+  return g
+}
+// Board space → the scene (a board leaning back by `tilt` with its middle at (x, y, z)).
+const onBoard = (list, B, tilt) => {
+  for (const g of list) g.rotateX(-tilt).translate(B.x, B.y, B.z)
+  return list
+}
+// THE PIXEL BOARD. B: { x, y, z } its middle; cell; sel: { lit, reg } (reg −1: no register);
+// bot: its piece; opt: { hornets: [{ piece, cell }], nest, botSize, stand }.
+function pixelBoard(parts, B, cell, sel, bot, opt = {}) {
+  const t = PG().tilt
+  const s = cell / PG().cell // (a demo board is smaller)
+  const half = 2 * cell + 0.05 * s
+  const low = sel.reg >= 0 ? half + 0.11 * s : half
+  const bp = []
+  // its iron plate in a brass frame, the cells, their grid
+  bp.push(box(2 * half, half + low, 0.03 * s, 0, (half - low) / 2, -0.016 * s, PART.iron))
+  faceFrame(bp, 0, (half - low) / 2, 0.004, 2 * half + 0.02, half + low + 0.02, 0.02 * s)
+  for (let c = 0; c < 16; c++) {
+    const u = cellU(c) * cell
+    const v = cellV(c) * cell
+    bp.push(...showIf([box(cell * 0.86, cell * 0.86, 0.012 * s, u, v, 0.006 * s, PART.lamp)], sel.lit, 1, c))
+    bp.push(...showIf([box(cell * 0.86, cell * 0.86, 0.012 * s, u, v, 0.006 * s, PART.lit)], sel.lit, 2, c))
+    bp.push(...at(carveText(HEXES[c], cell * 0.34, cell * 0.05, PART.carve, 0.004), u, v, 0.0135 * s))
+  }
+  for (let k = 0; k <= 4; k++) {
+    const o = (k - 2) * cell
+    bp.push(box(0.008 * s, 4 * cell + 0.008, 0.016 * s, o, 0, 0.006 * s, PART.brass))
+    bp.push(box(4 * cell + 0.008, 0.008 * s, 0.016 * s, 0, o, 0.006 * s, PART.brass))
+  }
+  // register A: 4 lamps under the board (A's 4 bits, the high one on the left), an A carved by them
+  if (sel.reg >= 0) {
+    const ry = -half - 0.055 * s
+    for (let j = 0; j < 4; j++) lineLamp(bp, sel.reg, 3 - j, (j - 1.5) * 0.06 * s, ry, 0.004, 0.017 * s)
+    bp.push(...at(carveText('A', 0.04 * s, 0.007 * s), -0.16 * s, ry, 0.004))
+  }
+  // the dock: a little brass shelf off its bottom left
+  const du = cellU(DOCK) * cell
+  const dv = cellV(DOCK) * cell
+  bp.push(box(0.075 * s, 0.012 * s, 0.06 * s, du, dv - 0.035 * s, 0.02 * s, PART.brass), box(0.012 * s, 0.05 * s, 0.012 * s, du, dv - 0.06 * s, 0.006 * s, PART.polished))
+  // the nest (Choices: cell 0), a ring of woven wood
+  if (opt.nest != null) bp.push(tag(new TorusGeometry(cell * 0.36, cell * 0.06, 6, 18).translate(cellU(opt.nest) * cell, cellV(opt.nest) * cell, 0.016 * s), PART.wood))
+  parts.push(...onBoard(bp, B, t))
+  // the hornets (pieces: the one the bot lands on shakes)
+  for (const h of opt.hornets ?? []) {
+    const u = cellU(h.cell) * cell
+    const v = cellV(h.cell) * cell
+    const p = boardPoint(B, t, u, v, 0.035)
+    parts.push(...asPiece(onBoard(hornetGeo(u, v), B, t), h.piece, { pivot: [p.x, p.y, p.z], turn: [0, Math.sin(t), Math.cos(t)] }))
+  }
+  // the bot (its piece slides over the board: along x by its slide, up the board by its slide2)
+  parts.push(...asPiece(onBoard(botGeo(opt.botSize ?? 1), B, t), bot, { pivot: [B.x, B.y, B.z], turn: [0, Math.sin(t), Math.cos(t)], slide: [1, 0, 0] }))
+  // its stand
+  if (opt.stand !== false) {
+    const foot = boardPoint(B, t, 0, -low, -0.03)
+    stoneBase(parts, B.x, B.z - 0.1, 0.62, 0.46, 0.14)
+    parts.push(box(0.09, foot.y - 0.14, 0.09, B.x, 0.14 + (foot.y - 0.14) / 2, foot.z - 0.03, PART.iron))
+    parts.push(box(0.4, 0.05, 0.12, B.x, foot.y - 0.02, foot.z - 0.03, PART.brass))
+    for (const sx of [-1, 1]) scroll(parts, B.x + sx * 0.12, foot.y - 0.12, foot.z + 0.02, 0.06, { flip: sx, tube: 0.006, rot: Math.PI * 0.5 })
+  }
+}
+const boardPoint = (B, t, u, v, h) => ({ x: B.x + u, y: B.y + v * Math.cos(t) + h * Math.sin(t), z: B.z - v * Math.sin(t) + h * Math.cos(t) })
+// THE TARGET BOARD: a carved stone slab on its plinth: labels { cell: text } carved in their cells, filled (cells carved solid), arrow ([from, to]).
+function targetBoard(parts, T, labels = {}, filled = [], arrow = null) {
+  const c = T.cell
+  const stand = PG().targetStand
+  const half = 2 * c + 0.05
+  stoneBase(parts, T.x, T.z, 0.5, 0.34, 0.16)
+  parts.push(box(0.34, stand - 0.16, 0.2, T.x, 0.16 + (stand - 0.16) / 2, T.z, PART.stone))
+  parts.push(box(0.42, 0.04, 0.26, T.x, stand, T.z, PART.brass))
+  parts.push(cyl(0.035, 0.045, T.y - half - stand, T.x, stand + (T.y - half - stand) / 2, T.z, PART.brass, 10))
+  const z = T.z + 0.05
+  parts.push(box(2 * half, 2 * half, 0.06, T.x, T.y, z, PART.stone))
+  plaqueFrame(parts, T.x, T.y, z + 0.032, 2 * half + 0.03, 2 * half + 0.03, 0.02)
+  const f = z + 0.033
+  for (let k = 0; k <= 4; k++) {
+    const o = (k - 2) * c
+    parts.push(box(0.005, 4 * c, 0.006, T.x + o, T.y, f + 0.003, PART.carve), box(4 * c, 0.005, 0.006, T.x, T.y + o, f + 0.003, PART.carve))
+  }
+  for (const cell of filled) parts.push(box(c * 0.78, c * 0.78, 0.006, T.x + cellU(cell) * c, T.y + cellV(cell) * c, f + 0.004, PART.engrave))
+  for (const [cell, text] of Object.entries(labels)) parts.push(...at(carveText(text, c * 0.5, c * 0.075), T.x + cellU(+cell) * c, T.y + cellV(+cell) * c, f + 0.004))
+  if (arrow) {
+    const [a, b] = arrow
+    const ay = T.y + cellV(a) * c + c * 0.36
+    const ax = T.x + cellU(a) * c
+    const bx = T.x + cellU(b) * c
+    parts.push(stroke(ax, ay, bx + 0.012, ay, 0.008, 0.006, PART.engrave).translate(0, 0, f + 0.005))
+    parts.push(...at(carveText(bx < ax ? '<' : '>', c * 0.3, 0.008), bx + (bx < ax ? 0.01 : -0.01), ay, f + 0.005))
+  }
+}
+// THE DEMO PLINTH: a stone plinth with a small board (its own bot), and a brass plate carved with its program (a pointer lamp by each line).
+function demoPlinth(parts, lay, prog, bot) {
+  const D = lay.demo
+  stoneBase(parts, D.x, D.z, 0.66, 0.48, 0.16)
+  parts.push(box(0.56, D.y - 0.16, 0.38, D.x, 0.16 + (D.y - 0.16) / 2, D.z, PART.stone))
+  parts.push(box(0.62, 0.04, 0.44, D.x, D.y, D.z, PART.brass))
+  for (const sx of [-1, 1]) scroll(parts, D.x + sx * 0.25, D.y - 0.12, D.z + 0.2, 0.05, { flip: -sx, tube: 0.005, rot: Math.PI * 0.5 })
+  const c = lay.demo.cell
+  const b = { x: D.x + 0.12, y: D.y + 2 * c + 0.06, z: D.z }
+  pixelBoard(parts, b, c, { lit: SEL_DEMO, reg: -1 }, bot, { botSize: c / PG().cell, stand: false })
+  const px = D.x - 0.19
+  const py = D.y + 0.2
+  const pz = D.z + 0.03
+  parts.push(box(0.15, 0.34, 0.025, px, py, pz, PART.brass), box(0.008, 0.34, 0.03, px + 0.08, py, pz, PART.polished))
+  for (let k = 0; k < prog.length; k++) {
+    const y = py + 0.12 - k * 0.08
+    parts.push(...at(carveText(HEXES[prog[k] >> 4] + HEXES[prog[k] & 15], 0.032, 0.006), px + 0.015, y, pz + 0.014))
+    parts.push(...showIf([ball(0.011, px - 0.05, y, pz + 0.015, PART.lamp, 8)], SEL_DEMO_POINTER, 0, k))
+    parts.push(ball(0.008, px - 0.05, y, pz + 0.013, PART.lit, 8))
+  }
+}
+// The engine hall round a program machine: organ pipes, bellows, a flywheel and its piston, gauges, gears, steam, lanterns.
+function programHall(parts, lay, pc) {
+  const H = PG().hall
+  const [x0, x1, z, n, h] = H.pipes
+  organPipes(parts, x0, x1, 0, z, n, h, 0.045)
+  bellows(parts, H.bellows[0], H.bellows[1], pc.bellows, 0.48, 0.4)
+  flywheel(parts, H.flywheel[0], 0.6, H.flywheel[1], H.flywheel[2], pc.flywheel, pc.piston)
+  const R = lay.roll
+  gauge(parts, R.cx + R.hw - 0.12, R.top + R.pitch * 0.55 + 0.17, R.z - 0.02, 0.06, 2)
+  gearTrain(parts, lay.board.x + 0.36, 0.55, lay.board.z - 0.02, 0.08, 0)
+  steamValve(parts, lay.steam[0])
+  lanterns(parts, lay)
+}
+// every line of a wheel level's roll: its opcode punched, its number punched or a wheel (pieces in WHEELS order)
+function rollLines(base, wheels, pieces) {
+  return Array.from(base, (b, i) => {
+    const w = wheels.findIndex((q) => q.line === i)
+    return { op: { piece: -1, value: b >> 4 }, arg: w < 0 ? { piece: -1, value: b & 15 } : { piece: pieces[w], step: !!wheels[w].step, digits: wheels[w].faces } }
+  })
+}
+
+// ── LESSON 28, INSTRUCTIONS ─────────────────────────────────────────────
+export const INSTR_PIECES = { wheels: [0, 1, 2, 3, 4], bot: 5, demoBot: 6, bellows: 7, flywheel: 8, piston: 9, mirror: 10 }
+export function buildInstructions(lay, openAngle) {
+  const P = INSTR_PIECES
+  const parts = []
+  programRoll(parts, lay, rollLines(IN.level.programOf([0, 0, 0, 0, 0]), IN.WHEELS, P.wheels))
+  pixelBoard(parts, lay.board, PG().cell, { lit: SEL_TRAIL, reg: SEL_REG }, P.bot)
+  targetBoard(parts, lay.target, Object.fromEntries(IN.STEPS.map((c, k) => [c, String(k + 1)])))
+  demoPlinth(parts, lay, IN.DEMO, P.demoBot)
+  mirrorOnBase(parts, lay, P.mirror, openAngle)
+  programHall(parts, lay, P)
+  return finish(parts)
+}
+
+// ── LESSON 29, LOOPS ────────────────────────────────────────────────────
+export const LOOPS_PIECES = { wheels: [0, 1, 2, 3], bot: 4, bead: 5, bellows: 6, flywheel: 7, piston: 8, mirror: 9 }
+export function buildLoops(lay, openAngle) {
+  const P = LOOPS_PIECES
+  const M = config.loops.mirrorRing
+  const parts = []
+  programRoll(parts, lay, rollLines(LP.level.programOf([0, 0, 0, 0]), LP.WHEELS, P.wheels))
+  pixelBoard(parts, lay.board, PG().cell, { lit: SEL_TRAIL, reg: SEL_REG }, P.bot)
+  targetBoard(parts, lay.target, Object.fromEntries(LP.CYCLE.map((c, k) => [c, String(k + 1)])), [], [LP.CYCLE[LP.CYCLE.length - 1], LP.CYCLE[0]])
+  mirrorOnBase(parts, lay, P.mirror, openAngle)
+  // the ring of small mirrors round the top mirror, on two brass arms, and the bead of light running round it once solved
+  const mx = lay.mirror.lx
+  const mz = lay.mirror.lz
+  const ry = BY() - M.below
+  parts.push(tag(new TorusGeometry(M.radius, 0.016, 8, 48).rotateX(Math.PI / 2).translate(mx, ry, mz), PART.brass))
+  for (let k = 0; k < M.mirrors; k++) {
+    const a = (k / M.mirrors) * TAU
+    const x = mx + Math.sin(a) * M.radius
+    const z = mz + Math.cos(a) * M.radius
+    parts.push(box(0.07, 0.07, 0.008, 0, 0, 0, PART.polished).rotateY(a + Math.PI / 4).translate(x, ry + 0.055, z))
+    parts.push(box(0.08, 0.012, 0.016, 0, 0, 0, PART.brass).rotateY(a + Math.PI / 4).translate(x, ry + 0.018, z))
+  }
+  for (const sx of [-1, 1]) parts.push(rod(V3(mx, ry - 0.25, mz), V3(mx + sx * M.radius, ry, mz), 0.01, PART.brass, 6))
+  parts.push(...asPiece([ball(0.022, mx + M.radius, ry + 0.03, mz, PART.lit, 10)], P.bead, { pivot: [mx, ry, mz], turn: [0, 1, 0] }))
+  programHall(parts, lay, P)
+  return finish(parts)
+}
+
+// ── LESSON 30, CHOICES ──────────────────────────────────────────────────
+export const CHOICES_PIECES = { wheels: [0, 1, 2, 3], bot: 4, demoBot: 5, hornets: [6, 7, 8, 9, 10, 11, 12], shutter: 13, bellows: 14, flywheel: 15, piston: 16, mirror: 17 }
+export function buildChoices(lay, mirrorAngle) {
+  const P = CHOICES_PIECES
+  const C = config.choices
+  const S = C.shutter
+  const F = C.frame
+  const parts = []
+  programRoll(parts, lay, rollLines(CH.level.programOf([0, 0, 0, 0]), CH.WHEELS, P.wheels))
+  pixelBoard(parts, lay.board, PG().cell, { lit: SEL_TRAIL, reg: SEL_REG }, P.bot, { nest: CH.NEST, hornets: CH.HORNET_CELLS.map((cell, k) => ({ cell, piece: P.hornets[k] })) })
+  demoPlinth(parts, lay, CH.DEMO, P.demoBot)
+  // the great iron shutter in the branch, in its riveted iron frame (the posts reach over the branch: it passes between them)
+  stoneBase(parts, 0, S.z, 2 * F.x + 0.5, 0.6, 0.3)
+  for (const sx of [-1, 1]) {
+    const x = sx * F.x
+    parts.push(box(0.16, F.top - 0.3, 0.2, x, 0.3 + (F.top - 0.3) / 2, S.z, PART.iron))
+    parts.push(box(0.03, F.top - 0.5, 0.06, x - sx * 0.09, 0.3 + (F.top - 0.3) / 2, S.z, PART.polished))
+    rivets(parts, V3(x, 0.45, S.z + 0.101), V3(x, F.top - 0.15, S.z + 0.101), 18, 0.009, V3(0, 0, 1))
+    parts.push(box(0.22, 0.07, 0.26, x, 0.33, S.z, PART.brass))
+    scroll(parts, x + sx * 0.13, F.top - 0.45, S.z + 0.05, 0.12, { flip: sx, tube: 0.009, rot: Math.PI * 0.5 })
+  }
+  parts.push(box(2 * F.x + 0.34, 0.16, 0.26, 0, F.top, S.z, PART.iron))
+  rivets(parts, V3(-F.x, F.top, S.z + 0.135), V3(F.x, F.top, S.z + 0.135), 12, 0.009, V3(0, 0, 1))
+  crest(parts, 0, F.top + 0.12, S.z + 0.04, 0.1, { tube: 0.008 })
+  const by = BY()
+  const g = [box(S.width, S.height, S.depth, 0, by, S.z, PART.iron)]
+  for (const sy of [-1, 0, 1]) g.push(box(S.width + 0.02, 0.04, S.depth + 0.02, 0, by + sy * (S.height / 2 - 0.05), S.z, PART.brass))
+  rivets(g, V3(-S.width / 2 + 0.06, by + S.height / 2 - 0.12, S.z + S.depth / 2), V3(S.width / 2 - 0.06, by + S.height / 2 - 0.12, S.z + S.depth / 2), 9, 0.009, V3(0, 0, 1))
+  rivets(g, V3(-S.width / 2 + 0.06, by - S.height / 2 + 0.12, S.z + S.depth / 2), V3(S.width / 2 - 0.06, by - S.height / 2 + 0.12, S.z + S.depth / 2), 9, 0.009, V3(0, 0, 1))
+  g.push(tag(new CylinderGeometry(0.075, 0.075, 0.02, 18).rotateX(Math.PI / 2).translate(0, by, S.z + S.depth / 2 + 0.01), PART.emitter))
+  g.push(tag(new TorusGeometry(0.09, 0.013, 6, 18).translate(0, by, S.z + S.depth / 2 + 0.02), PART.polished))
+  parts.push(...asPiece(g, P.shutter, { slide: [0, 1, 0] }))
+  mirrorOnBase(parts, lay, P.mirror, mirrorAngle)
+  programHall(parts, lay, P)
+  return finish(parts)
+}
+
+// ── LESSON 31, THE BROKEN PROGRAM ───────────────────────────────────────
+export const BROKEN_PIECES = { wheels: Array.from({ length: 20 }, (_, i) => i), bot: 20, bellows: 21, flywheel: 22, piston: 23, mirror: 24 }
+export function buildBroken(lay, openAngle) {
+  const P = BROKEN_PIECES
+  const parts = []
+  const lines = Array.from({ length: BP.LINES }, (_, i) => ({ op: { piece: P.wheels[i], digits: BP.OPS }, arg: { piece: P.wheels[BP.LINES + i] } }))
+  programRoll(parts, lay, lines, { pins: true, numbers: true })
+  pixelBoard(parts, lay.board, PG().cell, { lit: SEL_TRAIL, reg: SEL_REG }, P.bot)
+  targetBoard(parts, lay.target, {}, BP.E)
+  mirrorOnBase(parts, lay, P.mirror, openAngle)
+  programHall(parts, lay, P)
+  return finish(parts)
+}
+
+// ── THE GATE'S RECEIVER (Run 14) ────────────────────────────────────────
+// A brass ring round the Gate column at the branch's height, a glass band
+// between its two rims (it glows when the branch lands: the receiver's
+// glass), brass brackets round it. Built round the Gate's middle.
+export function buildGateRing(lay) {
+  const R = config.gateReceiver
+  const y = BY() - lay.center.y
+  const parts = []
+  for (const sy of [-1, 1]) parts.push(tag(new TorusGeometry(R.radius, 0.035, 8, 96).rotateX(Math.PI / 2).translate(0, y + (sy * R.band) / 2, 0), PART.brass))
+  parts.push(tag(new CylinderGeometry(R.radius, R.radius, R.band, 96, 1, true).translate(0, y, 0), PART.emitter))
+  parts.push(tag(new TorusGeometry(R.radius + 0.01, 0.01, 6, 96).rotateX(Math.PI / 2).translate(0, y, 0), PART.polished))
+  for (let k = 0; k < 12; k++) {
+    const a = (k / 12) * TAU
+    parts.push(box(0.05, R.band + 0.12, 0.05, 0, 0, 0, PART.polished).translate(Math.sin(a) * (R.radius + 0.02), y, Math.cos(a) * (R.radius + 0.02)))
+    parts.push(ball(0.025, Math.sin(a) * (R.radius + 0.04), y + R.band / 2 + 0.07, Math.cos(a) * (R.radius + 0.04), PART.brass, 8))
+  }
   return finish(parts)
 }

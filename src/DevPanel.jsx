@@ -6,7 +6,7 @@ import { REAL } from './levels/shapes.js'
 import { SPINE_IDS } from './beam/spine.js'
 import { addCodex, finishLayer, opensOf, setAct1, unlockAll } from './progress/progress.js'
 import { getProgress, resetProgress, unveil, updateProgress, veil } from './progress/store.js'
-import { branchMachine, branchOn, keyOfSector, skipToAct2, skipToAct4, skipToAct4End, skipToRing2, solveLevel } from './levels/act2.js'
+import { branchMachine, branchOn, keyOfSector, skipToAct2, skipToAct4, skipToAct4End, skipToAct5, skipToRing2, solveLevel } from './levels/act2.js'
 
 // ?dev only (on by default locally): a small panel to test with.
 //  reset progress: a fresh game
@@ -29,6 +29,10 @@ import { branchMachine, branchOn, keyOfSector, skipToAct2, skipToAct4, skipToAct
 //  skip to Act 4 end (Run 13): everything through Full Adder solved
 //    (lessons 5 to 22, 3 gems): the branch reaches The Cipher, and The
 //    Cipher, Ring Lock V and Act 5's first three are left to play
+//  skip to Act 5 (Run 14): everything through Addresses solved (lessons 5
+//    to 27, 4 gems): the branch reaches Instructions, and the rest of Act
+//    5 (Instructions, Loops, Choices, The Broken Program, Ring Lock E) is
+//    left to play
 //  (solve this sector on an Act 2, 3, 4 or 5 machine sets its real answer:
 //  its mirror turns, or its door opens, and the branch reaches on to the next sector)
 // Clicking either map drops you on the exact spot under the click, facing
@@ -92,6 +96,11 @@ export default function DevPanel({ sectors }) {
     updateProgress(skipToAct4End)
     setAim(true)
   }
+  const skip5 = () => {
+    unveil()
+    updateProgress(skipToAct5)
+    setAim(true)
+  }
   return (
     <div className="dev-panel" onPointerDown={(e) => e.stopPropagation()}>
       <b>dev</b>
@@ -118,6 +127,9 @@ export default function DevPanel({ sectors }) {
       </button>
       <button type="button" onClick={skip4End}>
         skip to Act 4 end
+      </button>
+      <button type="button" onClick={skip5}>
+        skip to Act 5
       </button>
       <button type="button" onClick={fire}>
         {laser ? 'stop the dev laser' : 'fire the laser'}

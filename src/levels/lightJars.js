@@ -43,12 +43,14 @@ export function pullJars(state, lever, n) {
   if (lever === WRITE) return { state: { jars: state.jars, solved: false, pending: n }, events: ['write'] }
   return { state: { jars: 0, solved: false, pending: state.pending }, events: ['clear'] }
 }
-// The beat is now n: a write pulled on an earlier beat lands (the jars
-// take what the rail shows on this beat). Returns { state, events }:
-// 'stored', and 'match' the moment the jars hold 45.
+// The beat is now n: a write pulled on an earlier beat lands. The jars
+// take what the rail showed on THE BEAT AFTER THE PULL (Run 14: worked out
+// from the pull's own beat, so it is the same byte however late this is
+// called: the kit lands it from the Gate's clock wherever you are).
+// Returns { state, events }: 'stored', and 'match' the moment the jars hold 45.
 export function landJars(state, n) {
   if (state.solved || state.pending < 0 || n === state.pending) return { state, events: [] }
-  const jars = railAt(n)
+  const jars = railAt(state.pending + 1)
   const match = jars === GOAL
   return { state: { jars, solved: match, pending: -1 }, events: match ? ['stored', 'match'] : ['stored'] }
 }

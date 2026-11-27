@@ -4,11 +4,11 @@ import { Color } from 'three'
 import config from '../game.config.js'
 import { note } from '../engine/busy.js'
 import { live } from '../engine/live.js'
-import { BRANCH_IDS, LAST, STOPS, branchLayouts } from '../beam/branch.js'
+import { BRANCH_IDS, LAST, RELAYS, STOPS, branchLayouts } from '../beam/branch.js'
 import { branchMachine, branchOn } from '../levels/act2.js'
 import { pieceMaterial } from './switchboardMaterials.js'
-import { buildPrism, buildReceiver } from './act2Parts.js'
-import { buildRelay } from './act5Parts.js'
+import { buildPrism } from './act2Parts.js'
+import { buildGateRing, buildRelay } from './act5Parts.js'
 import { useBlockers } from './useBlockers.js'
 
 // THE BRANCH'S OWN PIECES (Run 10), one draw each:
@@ -16,19 +16,20 @@ import { useBlockers } from './useBlockers.js'
 //            the loop's last leg: it rises out of the sand once the loop
 //            locks (branch.prismSeconds), and its glass glows while it
 //            splits the branch off the held loop
-//  Receiver  the branch's last stop, a placeholder receiver (Run 10: The
-//            Multiplier's; Run 11: Doors'; Run 12: The Cipher's; Run 13:
-//            Instructions', sector 28, until Run 14): a brass post with a
-//            glass eye at the branch's height, at its pad's edge toward the
-//            stop before; it glows red while the branch ends in it
-//  Relay     (Run 13) The Cipher's relay: a brass mast on the open sand
-//            past the West Mirror, its fixed mirror at the branch's height
-//            (it takes the branch round to Ring Lock V); shown once The
-//            Cipher's sector is open, its rim glowing while the branch passes
+//  Receiver  the branch's last stop (Runs 10 to 13: a placeholder post at
+//            the next machine's pad; Run 14: THE GATE'S RECEIVER, a brass
+//            ring with a glass band round the Gate column at the branch's
+//            height): shown once Ring Lock E's sector is open, its glass
+//            glowing red while the branch ends in it (Run 15's finale)
+//  Relay     a fixed relay mirror on the open sand: (Run 13) The Cipher's,
+//            past the West Mirror (it takes the branch round to Ring Lock
+//            V), and (Run 14) Instructions', south of the Pulley's backstop
+//            (round to Loops): a brass mast, its fixed mirror at the
+//            branch's height; shown once the sector before it is open, its
+//            rim glowing while the branch passes
 
 const ease = (t) => t * t * (3 - 2 * t)
 const LAST_STOP = STOPS.indexOf(LAST)
-const CIPHER_STOP = STOPS.indexOf('Q')
 
 export function Prism({ progress, water }) {
   const P = config.prism
@@ -65,11 +66,11 @@ export function Prism({ progress, water }) {
   return <mesh ref={ref} geometry={geo} material={mat} position={[lay.center.x, lay.center.y, lay.center.z]} rotation={[0, lay.turn, 0]} visible={false} />
 }
 
-export function Receiver({ sector, progress, veiled, water }) {
+export function Receiver({ progress, veiled, water }) {
   const lay = branchLayouts().stops[LAST]
-  const st = progress.sectors[sector.id]
-  const unlocked = st.state !== 'locked' && !veiled.includes(sector.id)
-  const geo = useMemo(() => buildReceiver(), [])
+  const id = BRANCH_IDS.E // (shown once Ring Lock E's sector is open)
+  const unlocked = progress.sectors[id].state !== 'locked' && !veiled.includes(id)
+  const geo = useMemo(() => buildGateRing(lay), [lay])
   const mat = useMemo(() => pieceMaterial(water), [water])
   useEffect(
     () => () => {
@@ -88,17 +89,19 @@ export function Receiver({ sector, progress, veiled, water }) {
     ref.current.visible = unlocked && near < config.performance.cheapRange
     if (!ref.current.visible) return
     const hit = branchOn(bm) && bm.endStop === LAST_STOP && bm.shown >= bm.total - 1e-6
-    mat.uniforms.uEmitter.value.copy(hit ? red : black).multiplyScalar(config.branch.receiverGlow)
+    mat.uniforms.uEmitter.value.copy(hit ? red : black).multiplyScalar(config.gateReceiver.glow)
   })
   return <mesh ref={ref} geometry={geo} material={mat} position={[lay.center.x, lay.center.y, lay.center.z]} rotation={[0, lay.turn, 0]} visible={false} />
 }
 
-export function Relay({ progress, veiled, water }) {
-  const lay = branchLayouts().relays['Q relay']
-  const id = BRANCH_IDS.Q
+export function Relay({ relay, progress, veiled, water }) {
+  const lay = branchLayouts().relays[relay.id]
+  const id = BRANCH_IDS[relay.after]
+  const before = STOPS.indexOf(relay.after) // (the branch passes once that stop is open)
   const unlocked = progress.sectors[id].state !== 'locked' && !veiled.includes(id)
-  const geo = useMemo(() => buildRelay(lay, branchMachine.branch.cubes['Q relay'].angle0 - lay.turn), [lay])
-  const mat = useMemo(() => pieceMaterial(water, config.act4.lit, config.act4.litGlow), [water])
+  const lit = relay.after === 'Q' ? config.act4 : config.act5
+  const geo = useMemo(() => buildRelay(lay, branchMachine.branch.cubes[relay.id].angle0 - lay.turn), [lay, relay])
+  const mat = useMemo(() => pieceMaterial(water, lit.lit, lit.litGlow), [water, lit])
   useEffect(
     () => () => {
       geo.dispose()
@@ -107,7 +110,7 @@ export function Relay({ progress, veiled, water }) {
     [geo, mat],
   )
   useBlockers(lay.blockers, config.branch.height, unlocked)
-  const glow = useMemo(() => new Color(config.act4.lit), [])
+  const glow = useMemo(() => new Color(lit.lit), [lit])
   const black = useMemo(() => new Color(0, 0, 0), [])
   const ref = useRef()
   useFrame(() => {
@@ -115,7 +118,7 @@ export function Relay({ progress, veiled, water }) {
     const near = Math.hypot(live.x - lay.center.x, live.z - lay.center.z)
     ref.current.visible = unlocked && near < config.performance.cheapRange
     if (!ref.current.visible) return
-    const passing = branchOn(bm) && bm.open[CIPHER_STOP] === 1
+    const passing = branchOn(bm) && bm.open[before] === 1
     mat.uniforms.uEmitter.value.copy(passing ? glow : black).multiplyScalar(config.cipher.relayGlow)
   })
   return <mesh ref={ref} geometry={geo} material={mat} position={[lay.center.x, lay.center.y, lay.center.z]} rotation={[0, lay.turn, 0]} visible={false} />

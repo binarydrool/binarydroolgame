@@ -15,7 +15,7 @@ import { makeSectors } from '../src/sectors/sectors.js'
 import { groundAt } from '../src/world/ground.js'
 import { createTrace, endsIn, makeShape, traceBeam } from '../src/beam/beam.js'
 import { applySettings, makeSpine } from '../src/beam/spine.js'
-import { BRANCH_IDS, LAST, RELAYS, RUN12, RUN13, STOPS, branchLayouts, branchLegs, endStop, makeBranch, middleOfSector, setOpen } from '../src/beam/branch.js'
+import { BRANCH_IDS, RELAYS, RUN12, RUN13, STOPS, branchLayouts, branchLegs, endStop, makeBranch, middleOfSector, setOpen } from '../src/beam/branch.js'
 import { allBeamLegs, beamLegs, legDistance } from '../src/beam/legs.js'
 import { AIMED, HIT_HOME, createMachine, stepMachine, syncMachine } from '../src/levels/act1.js'
 import { BRANCH_LANDED, LEVELS, createBranchMachine, skipToAct4End, solveLevel, stepBranch, syncBranch } from '../src/levels/act2.js'
@@ -153,7 +153,7 @@ test('Addresses: only row 110 holds 01000101; it completes when the read registe
 test("the branch to Instructions' receiver: each Run 13 stop opens on to the next; The Cipher's relay; every new leg clear of the Gate, other pads, machines, lanterns and crystals", () => {
   const b = makeBranch()
   const tr = createTrace(config.branch.maxLegs)
-  for (const key of [...RUN13, LAST]) {
+  for (const key of [...RUN13, 'I']) { // (Run 14: Instructions' machine stands where its placeholder receiver was; the branch goes on: test/run14.test.js)
     const k = STOPS.indexOf(key)
     for (let i = 0; i < STOPS.length; i++) setOpen(b, i, i < k)
     traceBeam(b.world, b.laser, tr)
@@ -161,11 +161,11 @@ test("the branch to Instructions' receiver: each Run 13 stop opens on to the nex
     assert.equal(tr.n, k + 1 + (k > STOPS.indexOf('Q') ? 1 : 0), 'one leg a stop (and the relay\'s)')
   }
   assert.deepEqual(RUN13.map((k) => BRANCH_IDS[k]), [7, 17, 25, 26, 27])
-  assert.equal(BRANCH_IDS[LAST], 28, "Instructions' receiver (Ring 4 slice 4)")
-  assert.equal(STOPS.length, 24)
-  const legs = branchLegs()
-  assert.equal(legs.length, STOPS.length + RELAYS.length)
-  assert.ok(config.branch.maxLegs >= legs.length && config.branch.maxLegs === 28)
+  assert.equal(BRANCH_IDS.I, 28, 'Instructions (Ring 4 slice 4)')
+  assert.equal(STOPS.indexOf('I'), 23)
+  const legs = branchLegs().slice(0, STOPS.indexOf('I') + 2) // (to Instructions, with The Cipher's relay)
+  assert.equal(branchLegs().length, STOPS.length + RELAYS.length)
+  assert.ok(config.branch.maxLegs >= branchLegs().length)
   // the relay: on open sand, off every pad, far from the West Mirror
   const relay = lays.relays['Q relay']
   for (const s of sectors) if (s.ring > 0) assert.ok(Math.hypot(relay.center.x - s.center.x, relay.center.z - s.center.z) > config.crystals.ring[1] + 5, `the relay is off sector ${s.id}'s pad and crystals`)
@@ -192,7 +192,7 @@ test("the branch to Instructions' receiver: each Run 13 stop opens on to the nex
   // the Ring 4 chords (The Clock on to Instructions) stay well outside the Gate area
   for (let n = first + 4; n < legs.length; n++) assert.ok(legDistance([legs[n]], 0, 0) > 55, `Ring 4 chord ${n}`)
   // every Run 13 machine, its lanterns and its pieces on the sand (within 2 cm), lanterns clear of the branch
-  for (const k of [...RUN13, LAST]) {
+  for (const k of RUN13) {
     const lay = lays.stops[k]
     for (const f of lay.foot) assert.ok(Math.abs(groundAt(f.x, f.z) - lay.center.y) < 0.02, `${k}: on the sand`)
     for (const l of lay.lanterns ?? []) {
@@ -231,8 +231,8 @@ test('Ring Lock V and The Clock stand off the held loop\'s first leg; the branch
     for (const p of pts) assert.ok(legDistance(act1, p.x, p.z) >= 3.7, `${k}: every piece at least 3.7 m off every loop leg`)
     for (const p of pts) assert.ok(Math.hypot(p.x - s.center.x, p.z - s.center.z) < config.world.sand.padRadius, `${k}: on its pad`)
   }
-  // the loop crossings: every point of the new legs over a loop leg
-  const legs = branchLegs()
+  // the loop crossings: every point of the new legs over a loop leg (Run 13's: to Instructions; Run 14's: test/run14.test.js)
+  const legs = branchLegs().slice(0, STOPS.indexOf('I') + 2)
   const first = STOPS.indexOf('Q')
   const crossings = []
   for (let n = first + 1; n < legs.length; n++) {
@@ -333,7 +333,7 @@ test("the live branch: skip to Act 4 end lands it on The Cipher (3 gems); each s
 })
 
 test('the save (version 7) keeps every Run 13 machine; an older save starts fresh; the holograms are the real shapes', () => {
-  assert.equal(config.save.version, 7)
+  assert.ok(config.save.version >= 7) // (Run 14: version 8, test/run14.test.js)
   const p0 = freshProgress()
   assert.deepEqual([p0.act2.cipher, p0.act2.lockV, p0.act2.clock, p0.act2.jars, p0.act2.address], [0, 0, 0, 0, 0])
   const p = { ...p0, act2: { ...freshAct2(), cipher: 76, lockV: 21, clock: 6, jars: 69, address: 6 } }

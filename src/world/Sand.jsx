@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { Color, PlaneGeometry, Vector4 } from 'three'
 import config from '../game.config.js'
 import { DISC } from '../sectors/geometry.js'
+import { PAD_SHIFT } from './ground.js'
 import { NOISE, WATER, useMaterial } from './shaders.js'
 import { LIGHTS, LIGHT_UNIFORMS } from './lights.js'
 import { ASSET_UNIFORMS } from './assets.js'
@@ -35,7 +36,10 @@ float padAt(vec2 xz) {
   if (r < ${num(DISC.gateR)}) return 1.0;
   float k = min(${num(DISC.rings)} - 1.0, floor((r - ${num(DISC.gateR)}) / ${num(DISC.ringW)}));
   float rm = ${num(DISC.gateR)} + (k + 0.5) * ${num(DISC.ringW)};
-  float a = floor(atan(xz.x, -xz.y) / ${num(DISC.sliceAngle)} + 0.5) * ${num(DISC.sliceAngle)};
+  float n = floor(atan(xz.x, -xz.y) / ${num(DISC.sliceAngle)} + 0.5);
+  float a = n * ${num(DISC.sliceAngle)};
+  // Run 14: The Broken Program's pad (Ring 1 slice 8) is turned round Ring 1 (ground.js PAD_SHIFT)
+  if (abs(k - ${num(PAD_SHIFT.k)}) < 0.5 && abs(mod(n + ${num(DISC.slices)}, ${num(DISC.slices)}) - ${num(PAD_SHIFT.slice)}) < 0.5) a += ${PAD_SHIFT.turn.toFixed(7)};
   float d = length(xz - vec2(sin(a), -cos(a)) * rm);
   return smoothstep(${num(config.world.sand.padRadius)}, ${num(config.world.sand.padRadius + config.world.sand.padEase)}, d);
 }

@@ -1,6 +1,6 @@
 import config from '../game.config.js'
 import { createTrace, traceBeam } from '../beam/beam.js'
-import { BRANCH_IDS, LAST, MIRRORS, RUN10, RUN11, RUN12, STOPS, endStop, makeBranch, setOpen } from '../beam/branch.js'
+import { BRANCH_IDS, LAST, MIRRORS, RUN10, RUN11, RUN12, RUN13, STOPS, endStop, makeBranch, setOpen } from '../beam/branch.js'
 import { AIMED, CODEX_IDS, skipToLaser } from './act1.js'
 import { addCodex, addGems, finishLayer, lockLoop, setAct1, setAct2 } from '../progress/progress.js'
 import * as Honeycomb from './honeycomb.js'
@@ -24,6 +24,10 @@ import * as Cipher from './cipher.js'
 import * as Clock from './clock.js'
 import * as Jars from './lightJars.js'
 import * as Addr from './addresses.js'
+import * as Instr from './instructions.js'
+import * as Loops from './loops.js'
+import * as Choices from './choices.js'
+import * as Broken from './brokenProgram.js'
 
 // ACT 2 ON AS ONE LIVE BRANCH (Run 10; on through Acts 3, 4 and, Run 13, the start of Act 5), in plain
 // JavaScript (no React, no three.js). The Act 1 loop locked: the prism
@@ -35,8 +39,8 @@ import * as Addr from './addresses.js'
 // rises (the store's veil is lifted: stepBranch says LANDED).
 // The Node tests run its frame step 10,000 times (no garbage).
 
-// The twenty three levels (Run 10's six, Run 11's six: all of Ring 2, Run
-// 12's six: Act 4, Run 13's five): their sector, their Codex entry.
+// The twenty eight levels (Run 10's six, Run 11's six: all of Ring 2, Run
+// 12's six: Act 4, Run 13's five, Run 14's five): their sector, their Codex entry.
 export const LEVELS = {
   H: { sector: BRANCH_IDS.H, codex: Honeycomb.CODEX_ID, text: Honeycomb.CODEX },
   L: { sector: BRANCH_IDS.L, codex: Liar.CODEX_ID, text: Liar.CODEX },
@@ -63,9 +67,16 @@ export const LEVELS = {
   B: { sector: BRANCH_IDS.B, codex: Clock.CODEX_ID, text: Clock.CODEX },
   J: { sector: BRANCH_IDS.J, codex: Jars.CODEX_ID, text: Jars.CODEX },
   Y: { sector: BRANCH_IDS.Y, codex: Addr.CODEX_ID, text: Addr.CODEX },
+  // Run 14: the rest of Act 5 (Instructions, Loops, Choices, The Broken Program, Ring Lock E)
+  I: { sector: BRANCH_IDS.I, codex: Instr.CODEX_ID, text: Instr.CODEX },
+  Lp: { sector: BRANCH_IDS.Lp, codex: Loops.CODEX_ID, text: Loops.CODEX },
+  Ch: { sector: BRANCH_IDS.Ch, codex: Choices.CODEX_ID, text: Choices.CODEX },
+  Bp: { sector: BRANCH_IDS.Bp, codex: Broken.CODEX_ID, text: Broken.CODEX },
+  E: { sector: BRANCH_IDS.E, codex: Lock.CODEX_ID_E, text: Lock.CODEX_E },
 }
-// The Ring Locks pay a gem each (L and, Run 11, O; Run 13, V).
-export const GEM_LEVELS = ['R', 'K', 'U']
+// The Ring Locks pay a gem each (L and, Run 11, O; Run 13, V; Run 14, E),
+// and (Run 14) Choices and The Broken Program one each: the main path pays all 7.
+export const GEM_LEVELS = ['R', 'K', 'U', 'Ch', 'Bp', 'E']
 export const CODEX2 = Object.fromEntries(Object.values(LEVELS).map((l) => [l.codex, l.text]))
 export const keyOfSector = (id) => MIRRORS.find((k) => LEVELS[k].sector === id) ?? null
 
@@ -75,11 +86,12 @@ const ANSWER_OF = {
   X: { multiplier: Multiplier.GOAL }, D: { darkRing: Dark.GOAL }, T: { takeAway: Take.GOAL }, O: { overflow: Over.GOAL }, V: { vault: Vault.GOAL }, K: { lockO: Lock.GOAL_O },
   G: { doors: Doors.GOAL }, P: { poppy: Poppy.GOAL }, S: { truthCradles: Truth.GOAL }, N: { oneCrystal: One.GOAL }, C: { halfAdder: Half.GOAL }, F: { fullAdder: Full.GOAL },
   Q: { cipher: Cipher.KEY }, U: { lockV: Lock.GOAL_V }, B: { clock: Clock.GOAL }, J: { jars: Jars.GOAL }, Y: { address: Addr.GOAL },
+  I: { instructions: Instr.GOAL }, Lp: { loops: Loops.GOAL }, Ch: { choices: Choices.GOAL }, Bp: { broken: Broken.GOAL }, E: { lockE: Lock.GOAL_E },
 }
 export const ANSWERS = Object.assign({}, ...Object.values(ANSWER_OF))
 
 // A level is solved: its codex, its saved answer, the sector solved (the
-// ones it opens become new); the Ring Locks (L, O, V) pay a gem.
+// ones it opens become new); the Ring Locks (L, O, V, E), Choices and The Broken Program pay a gem.
 export function solveLevel(p, key) {
   const L = LEVELS[key]
   let q = finishLayer(setAct2(p, ANSWER_OF[key]), L.sector, 'prove')
@@ -120,6 +132,15 @@ export function skipToAct4(p) {
 export function skipToAct4End(p) {
   let q = skipToAct4(p)
   for (const k of RUN12) q = solveLevel(q, k)
+  return q
+}
+
+// ?dev (Run 14): "skip to Act 5": everything through Addresses solved
+// (lessons 5 to 27: 4 gems), so the branch reaches Instructions, and the
+// rest of Act 5 (lessons 28 to 32) is left to play.
+export function skipToAct5(p) {
+  let q = skipToAct4End(p)
+  for (const k of RUN13) q = solveLevel(q, k)
   return q
 }
 

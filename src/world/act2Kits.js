@@ -4,7 +4,7 @@ import { BRANCH_IDS, STOPS, branchLayouts } from '../beam/branch.js'
 import { lever, openAngle, pick, save, solvedIn } from './kitTools.js'
 import { RUN11_KITS } from './act3Kits.js'
 import { RUN12_KITS, RUN13_ACT4_KITS } from './act4Kits.js'
-import { RUN13_ACT5_KITS } from './act5Kits.js'
+import { RUN13_ACT5_KITS, RUN14_KITS } from './act5Kits.js'
 import * as H from '../levels/honeycomb.js'
 import * as Li from '../levels/liar.js'
 import * as Wd from '../levels/firstWords.js'
@@ -292,7 +292,7 @@ function rails() {
   return k
 }
 
-const MAKE = { H: honeycomb, L: liar, W: words, R: lock, A: abacus, M: rails, ...RUN11_KITS, ...RUN12_KITS, ...RUN13_ACT4_KITS, ...RUN13_ACT5_KITS }
+const MAKE = { H: honeycomb, L: liar, W: words, R: lock, A: abacus, M: rails, ...RUN11_KITS, ...RUN12_KITS, ...RUN13_ACT4_KITS, ...RUN13_ACT5_KITS, ...RUN14_KITS }
 // Makes the kit for stop `key` (once per machine).
 // Is there a machine for this stop yet? (World.jsx mounts only those)
 export const hasKit = (key) => key in MAKE
@@ -301,6 +301,7 @@ export function makeKit(key) {
   k.sector = BRANCH_IDS[key]
   k.stop = STOPS.indexOf(key)
   k.owner = `act2 ${key}`
+  k.t = new Float64Array(1) // (Run 14) the time, for its tick (BranchScene writes it every frame)
   if (!k.sel) k.sel = null
   return k
 }

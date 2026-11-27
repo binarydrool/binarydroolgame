@@ -7,6 +7,10 @@ import * as Truth from '../levels/truthStones.js'
 import * as One from '../levels/oneCrystal.js'
 import * as Half from '../levels/halfAdder.js'
 import * as Full from '../levels/fullAdder.js'
+import * as Instr from '../levels/instructions.js'
+import * as Loops from '../levels/loops.js'
+import * as Choices from '../levels/choices.js'
+import * as Broken from '../levels/brokenProgram.js'
 
 // PROGRESS: the unlock graph, each sector's state, gems, finished layers and
 // codex entries, and saving them in the browser. Plain JavaScript (no React,
@@ -31,7 +35,9 @@ import * as Full from '../levels/fullAdder.js'
 //  Ring Lock O (12) → (Run 12, Act 4) Doors (19) → Poppy Field (20) →
 //  Truth Stones (21) → One Crystal (22) → Half Adder (23) → Full Adder (6)
 //  → (Run 13) The Cipher (7) → Ring Lock V (17) → (Act 5) The Clock (25)
-//  → Light Jars (26) → Addresses (27) → Instructions (28, Run 14's).
+//  → Light Jars (26) → Addresses (27) → (Run 14) Instructions (28) → Loops
+//  (30) → Choices (31) → The Broken Program (8) → Ring Lock E (32) → the
+//  Gate (33: Run 15's finale).
 // Each sector's floor still shows its own bit once solved (the floor reads
 // LOVE whatever order they're solved in).
 //
@@ -131,14 +137,18 @@ export const SETTINGS = ['weights', 'turnA', 'turnB', 'turnC']
 // lockV: Ring Lock V's letter wheel (0..25); clock: The Clock's 4 levers
 // (0..15); jars: what Light Jars' 8 jars hold (a byte); address:
 // Addresses' 3 levers (0..7).
+// Run 14 (save version 8): instructions, loops, choices: each roll's open
+// wheels (a hex digit a wheel: its face); broken: The Broken Program's
+// open line and its byte (0 none open, else (line + 1) × 256 + byte);
+// lockE: Ring Lock E's letter wheel (0..25).
 export const RAILS_START = 0b01011000
 export const ACT4_START = { doors: Doors.START, poppy: Poppy.START, truthLevers: 0, truthCradles: Truth.START_CRADLES, oneCrystal: One.START, halfAdder: Half.START, fullAdder: Full.START }
 export function freshAct2() {
-  return { honeycomb: 0, words: '', lock: 0, abacus: 0, rails: RAILS_START, multiplier: 0, darkRing: 0, takeAway: 0, overflow: 0, vault: 0, lockO: 0, ...ACT4_START, cipher: 0, lockV: 0, clock: 0, jars: 0, address: 0 }
+  return { honeycomb: 0, words: '', lock: 0, abacus: 0, rails: RAILS_START, multiplier: 0, darkRing: 0, takeAway: 0, overflow: 0, vault: 0, lockO: 0, ...ACT4_START, cipher: 0, lockV: 0, clock: 0, jars: 0, address: 0, instructions: Instr.START, loops: Loops.START, choices: Choices.START, broken: Broken.START, lockE: 0 }
 }
 const ACT2_BYTES = ['honeycomb', 'abacus', 'rails', 'darkRing', 'takeAway', 'cipher', 'jars']
-// Run 11's other numbers (and Run 12's, Run 13's): each key's largest value
-const ACT2_RANGES = { multiplier: 15, overflow: 31, vault: 4095, lockO: 25, doors: 7, poppy: Poppy.ALL, truthLevers: 63, truthCradles: Truth.CRADLES - 1, oneCrystal: One.WIRINGS - 1, halfAdder: 15, fullAdder: Full.SETTINGS - 1, lockV: 25, clock: 15, address: 7 }
+// Run 11's other numbers (and Run 12's, Run 13's, Run 14's): each key's largest value
+const ACT2_RANGES = { multiplier: 15, overflow: 31, vault: 4095, lockO: 25, doors: 7, poppy: Poppy.ALL, truthLevers: 63, truthCradles: Truth.CRADLES - 1, oneCrystal: One.WIRINGS - 1, halfAdder: 15, fullAdder: Full.SETTINGS - 1, lockV: 25, clock: 15, address: 7, instructions: Instr.level.max, loops: Loops.level.max, choices: Choices.level.max, broken: Broken.MAX, lockE: 25 }
 const inRange = (v, max) => Number.isInteger(v) && v >= 0 && v <= max
 const okWords = (w) => typeof w === 'string' && w.length <= 5 && /^[A-Z]*$/.test(w)
 
