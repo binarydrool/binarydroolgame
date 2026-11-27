@@ -1,5 +1,5 @@
 import config from '../game.config.js'
-import { clack, click, ring } from '../engine/sound.js'
+import { buzz, clack, click, ring } from '../engine/sound.js'
 import { live } from '../engine/live.js'
 import { branchLayouts } from '../beam/branch.js'
 import * as Ck from '../levels/clock.js'
@@ -140,7 +140,7 @@ function lightJars() {
     k.game = r.state
     k.fx.now = now
     Jr.storeJarsFx(k.fx, k.game.jars)
-    click(0.14)
+    if (Math.hypot(live.x - lay.center.x, live.z - lay.center.z) < config.performance.cheapRange) click(0.14) // (heard only near it)
     save({ jars: k.game.jars })
     if (r.events.includes('match')) k.pending = 'match'
   }
@@ -233,7 +233,7 @@ function wheelKit(key, M, P, build, saveKey, hint, more) {
   const spec = specOf(P, L.n, wheels, more(lay))
   // the faces the look shows: a hex wheel its digit, a step wheel its face
   const shown = (vals) => vals.map((v, i) => (L.wheels[i].step ? v : L.wheels[i].faces[v]))
-  const k = { key, lay, hint, mirrorPiece: P.mirror, height: lay.roll.top + 0.4, lit: LIT() }
+  const k = { key, lay, hint, mirrorPiece: P.mirror, height: lay.roll.top + 0.4, lit: LIT(), stung: -1 }
   k.geo = build(lay, openAngle(key, lay))
   const H = config.program.hit
   k.picks = lay.wheels.map((w, i) => pick(i, P.wheels[i], H, H, H, w.lx, w.ly, w.lz))
@@ -280,6 +280,10 @@ function wheelKit(key, M, P, build, saveKey, hint, more) {
     k.fx.v[0] = k.game.solved ? 1 : 0
     stepProgramFx(k.fx)
     m.target[2] = k.fx.board.run.moves / 16 // the gauge: how far the bot has gone
+    // a hornet's sting buzzes (heard in the close view)
+    const stung = k.fx.board.stung
+    if (stung >= 0 && stung !== k.stung && live.reading?.owner === k.owner) buzz(config.program.buzzVolume, config.program.buzzSeconds)
+    k.stung = stung
   }
   return k
 }
@@ -412,7 +416,4 @@ function lockE() {
   return k
 }
 
-export const RUN14_KITS = { I: instructions, Lp: loops } // (part 1: Choices, The Broken Program and Ring Lock E mount in part 2)
-void choices
-void broken
-void lockE
+export const RUN14_KITS = { I: instructions, Lp: loops, Ch: choices, Bp: broken, E: lockE }

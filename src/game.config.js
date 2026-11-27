@@ -1036,6 +1036,8 @@ const config = {
     botGlow: [0.3, 1.7], // the bot's eye glows this much while it runs, and while it rests at the end
     red: 0.75, // a sting: the machine flushes this red (0..1, the loop's red) for the sting's beats
     hornetBuzz: 0.35, // ...and the hornet it landed on shakes this far (radians)
+    buzzVolume: 0.07, // ...and buzzes (only heard in the close view; 0 = silent)
+    buzzSeconds: 0.6, // ...this long
     demoKeep: 4, // a demo board keeps the last this many cells lit (its program runs forever)
     // the engine hall round each program machine (local x, z): its rank of organ pipes [from x, to x, z, how many, how tall], its bellows [x, z], its flywheel and piston [x, z, radius], its steam valve [x, y, z]
     hall: { pipes: [0.3, 1.35, -0.75, 7, 1.95], bellows: [2.05, -0.45], flywheel: [-1.75, -0.55, 0.32], steam: [-0.75, 0.4, -1.2] },

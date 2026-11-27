@@ -210,6 +210,38 @@ export function clack(volume = 0.4, delay = 0, count = 1) {
 
 // A soft ring (the beam reaching a receiver): one clear high bell with a
 // quiet fifth over it, ringing out.
+// A hornet's buzz (Run 14, Choices: the bot landed on one): a rough low
+// sawtooth whose loudness flutters fast, fading over `seconds`.
+export function buzz(volume = 0.08, seconds = 0.6) {
+  if (volume <= 0) return
+  const c = audio()
+  if (!c) return
+  const t = c.currentTime + 0.005
+  const out = c.createGain()
+  out.gain.setValueAtTime(volume, t)
+  out.gain.exponentialRampToValueAtTime(0.0001, t + seconds)
+  out.connect(c.destination)
+  const osc = c.createOscillator()
+  osc.type = 'sawtooth'
+  osc.frequency.setValueAtTime(210, t)
+  osc.frequency.linearRampToValueAtTime(170, t + seconds)
+  const flutter = c.createOscillator()
+  flutter.frequency.value = 38
+  const depth = c.createGain()
+  depth.gain.value = 0.5
+  const amp = c.createGain()
+  amp.gain.value = 0.5
+  flutter.connect(depth)
+  depth.connect(amp.gain)
+  osc.connect(amp)
+  amp.connect(out)
+  osc.start(t)
+  flutter.start(t)
+  osc.stop(t + seconds + 0.02)
+  flutter.stop(t + seconds + 0.02)
+  release(out, osc)
+}
+
 export function ring(volume = 0.15) {
   if (volume <= 0) return
   const c = audio()

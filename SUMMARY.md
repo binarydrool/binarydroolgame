@@ -2,6 +2,290 @@
 
 ---
 
+## Run 14: Instructions, Loops, Choices, The Broken Program, Ring Lock E
+
+**Model:** Claude Opus 5.5 (`claude-opus-5-5`).
+
+**Read this first:** I still can't run the game (no browser allowed), so
+**none of it has been seen**. Every rule, answer, path, crossing and
+placement below is proven by Node tests. Every new machine's geometry
+was built in Node (no NaNs; its pieces and select channels fit the fixed
+sizes), and each kit was clicked and stepped there, including each
+answer completing by the clock. The build is clean. How it looks on your
+screen needs your eyes.
+
+### The branch, both relays, the shifts and every crossing
+
+- The path now runs: Addresses → **Instructions** (R4 S4) →
+  **Instructions' relay** → **Loops** (R4 S6) → **Choices** (R4 S7) →
+  out to **The Broken Program** (R1 S8) → **Ring Lock E** (R4 S8) →
+  **the Gate's receiver**.
+- **Both relays** are fixed brass mirror masts on open sand. They never
+  turn, have no puzzle, are one small draw each, and their rims glow
+  while the branch passes.
+  - **The Cipher's relay** (Run 13) at x −80, z −100.
+  - **Instructions' relay** (new) at **x 0, z +86**: 23.5 m past the
+    Pulley's middle, 21.5 m short of Truth Stones'. It shows once
+    Instructions' sector opens. Both its legs pass 62 m from the Gate's
+    middle and 17 m from the Pulley's.
+- **31 legs** (29 stops and both relays), so `branch.maxLegs` is **36**.
+  The laser mesh is still built once at the start, and no laser shader
+  changed.
+- **The Broken Program: 10° round Ring 1 toward slice 7**
+  (`brokenProgram.shift`). That is 34.5 m along the ring, at x −161.8,
+  z −113.3.
+  - Its **sand pad moves with it**: `world/ground.js` and the sand's
+    shader agree. So do its crystals and wisps, and its hologram rises at
+    the machine.
+  - Ten degrees is the least that works with Ring Lock E's shift (below).
+    With no Ring Lock E shift it would need 13°.
+  - Its old sector middle is plain sand now.
+- **Ring Lock E: 4 m south west of its sector's middle**
+  (`ringLockE.shift`).
+  - The leg in from The Broken Program then passes the West Mirror's
+    middle 13.9 m off (outside its pad and crystals) and The Dark Ring's
+    23.9 m off.
+  - Its nearest piece is 6.2 m off a loop leg.
+- **Loop crossings: exactly one.** The Broken Program to Ring Lock E
+  crosses the loop's A to B leg at **x −62.2, z −50.8**. That is 17.9 m
+  from Ring Lock E, 19.2 m from sector 32's middle and 28.7 m from the
+  West Mirror's, over open sand with nothing within 2 m (tested).
+- **Branch crossings: four**, all in plan only (both beams at 2.9 m,
+  light passes light), over open sand, nothing within 2 m (tested):
+  1. Choices → The Broken Program over The Multiplier → The Dark Ring,
+     at x −123.6, z −69.9 (41.1 m from The Dark Ring).
+  2. Choices → The Broken Program over The Cipher → its relay, at
+     x −120.2, z −66.1 (43.6 m).
+  3. The Broken Program → Ring Lock E over The Multiplier → The Dark
+     Ring, at x −117.1, z −85.4 (24.2 m).
+  4. The Broken Program → Ring Lock E over The Cipher → its relay, at
+     x −105.8, z −78.3 (29.6 m).
+- **The Gate's receiver:** a brass ring with a glass band round the
+  column at 2.9 m (3.12 m out). The branch ends on the side facing Ring
+  Lock E, and the glass glows red when it lands.
+  - It shows once Ring Lock E's sector opens.
+  - The Gate's rocks and sea grass are now placed clear of every beam's
+    legs, so they keep off that last leg. The ruins and crystals are
+    clear too (tested), and the landing spot's view north is untouched.
+- **Grazing mirrors:** the branch turns only 24° at Instructions and
+  Loops, 19° at Choices and **9° at Ring Lock E**. (It turns 87° at the
+  relay and 164° back at The Broken Program.)
+  - So those legs aim at the next mirror's face, not its middle. A ray
+    through the middle met the plate's edge first; that is how I found
+    this.
+  - Older legs are unchanged.
+- **Choices' shutter frame:** its posts reach over the branch, and the
+  branch passes between them (tested).
+- **The held loop**, traced with every machine and both relays standing
+  as tall posts, still comes home. With everything solved, it stays
+  locked.
+- **Unlock graph:** **27 → 28 → 30 → 31 → 8 → 32 → 33** (tested; the Gate
+  becomes new; the finale is Run 15's).
+
+### How to play each of the five (with the answers)
+
+All five share **the program engine**:
+
+- **The board:** a 4 × 4 lamp board, cells 0 to F in reading order (top
+  left 0), each digit carved faint.
+- **The bot:** a little brass bot stands on cell A. Register A's 4 lamps
+  sit under the board.
+- **The roll:** a punched brass roll of lines. Each line has a pointer
+  lamp, its carved number, an opcode wheel, a number wheel and 8 lamps
+  showing its byte.
+- **Wheels:** a click turns a wheel one face on. Punched wheels have a
+  brass pin and don't turn.
+- **Opcodes:** 1n LOAD, 2n ADD (wrapping in 4 bits: 1 right, 4 down,
+  F left, C up), 3n JUMP, 4n jump if zero.
+- **The run:** one line a beat (0.75 s); the bot lights its trail. An
+  ended run rests 4 beats, glowing, then reruns. A hornet's sting buzzes,
+  flushes the machine red and reruns after 2 beats. Any wheel change
+  restarts the run on the next beat.
+- **Completing:** each completes by the Gate's clock, wherever you are,
+  the beat its run gets there.
+
+1. **Instructions** (sector 28, Ring 4 slice 4, south east of the Gate).
+   - A demo plinth runs 10 21 24 31 forever: the bot staircases.
+   - The roll has 6 lines, opcodes punched LOAD ADD ADD JUMP ADD ADD.
+     Line 4 is punched ADD 8 (a trap).
+   - The target board carves steps 1 to 4 on cells 9, 8, 4, 5.
+   - **Answer: LOAD 9, ADD F, ADD C, JUMP 5, (ADD 8), ADD 1.** Set the
+     five wheels to 9, F, C, 5, 1. The only one of 458,752 settings.
+2. **Loops** (sector 30, Ring 4 slice 6, south west).
+   - A 4 line roll, opcodes punched LOAD ADD ADD JUMP.
+   - The target board carves 0 5 4 9 8 D C 1, with an arrow from 8 back
+     to 1.
+   - **Answer: LOAD 0, ADD 5, ADD F, JUMP 1** (wheels 0, 5, F, 1). The
+     only one of 20,480.
+   - It completes when the bot comes round to step 1 again. Then a bead
+     of light runs round the ring of small mirrors at its top mirror.
+3. **Choices** (sector 31, Ring 4 slice 7, west).
+   - A demo runs 13 2F 44 31: it counts down and jump if zero lets it
+     out.
+   - The roll has 5 lines: LOAD F punched, then ADD, ADD (4 faced step
+     wheels 1, 4, C, F, each with a carved arrow), jump if zero, JUMP.
+   - The nest is cell 0; hornets sit on 2, 3, 4, 8, 9, D, E.
+   - **Answer: ADD C, ADD F, jump if zero to 5, JUMP 1.** From the start,
+     click the step wheels to C (2 clicks) and F (3 clicks), then the
+     jump wheels to 5 and 1. The path is F B A 6 5 1 0. The only one of
+     576.
+   - Its great iron shutter lifts out of the branch. **1 gem (5).**
+4. **The Broken Program** (sector 8, Ring 1 slice 8, far north west, 10°
+   round toward the west).
+   - 10 lines, every wheel live, one line open at a time: click a line's
+     brass number to open it. Opening another line, or the same number
+     again, puts the last one back as punched.
+   - The target board carves an E. The roll draws a slid E instead.
+   - **Answer: open line 2 and click its opcode wheel once (3 → 4): 34
+     becomes 44.** Of every single line edit, only that one works.
+   - **1 gem (6).**
+5. **Ring Lock E** (sector 32, Ring 4 slice 8, north west, 4 m off its
+   middle).
+   - Ring 4's bands (01000101, 94 to 106 m up the Gate) fade in when it
+     opens.
+   - **Answer: turn it to E**: 4 clicks on (right handle or the wheel)
+     or 22 back.
+   - A deep tone, **1 gem (7 in all)**, and the branch runs into the
+     Gate's ring.
+
+### The Run 13 fix
+
+- **A Light Jars write now lands on the beat after the pull, wherever
+  you are.**
+  - The jars take the byte the rail showed on the beat after the pull's
+    own beat, however late it is landed.
+  - The kit lands it in a new `tick()`, which BranchScene runs every
+    frame, drawn or not.
+  - Its click is only heard near it.
+  - Tested: pulled on every beat and landed 1 to 13 beats late, and
+    across the clock's wrap.
+
+### Dev buttons (locally)
+
+- **skip to Act 5** (new): everything through Addresses is solved
+  (4 gems), and the branch lands on Instructions.
+- **solve this sector** works on all five new machines. It sets the real
+  answer, the mirror turns or the shutter lifts, and the branch reaches
+  on.
+
+### Expected draw calls (scene draws; the glow and finish passes unchanged)
+
+- **At a Run 14 machine:** about **15**, as before (4 world, 4 life,
+  1 machine, 3 laser, 3 for the Switchboard's far orb, halo and beam,
+  plus 1 near new hologram).
+- **Ring 4 is within about 60 m of the Gate**, so the Gate's own draws
+  show there. So do the Ring 4 neighbors within 70 m (+1 each, when in
+  view) and the Gate's ring (+1, once sector 32 is open). The relay is +1
+  within 70 m.
+- **The Broken Program**, out on Ring 1, draws alone.
+- **No new shader programs.** Every new piece uses the pieces material.
+  The only shader edit is the sand's pad function (one branch for the
+  moved pad), compiled under the black as before and passing the shader
+  check.
+- **Vertex counts:**
+
+  | Instructions | Loops | Choices | The Broken Program | Ring Lock E | Gate ring | relay |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | 60.6k | 47.4k | 57.3k | 77.5k | 23.8k | 3.7k | 3.2k |
+
+  The Broken Program is the largest machine so far (20 wheels, 80
+  lamps). Its opcode wheels carve only 1 to 4, and the jump wheels only
+  their reachable digits, to keep it down (it was 91k).
+
+### Tests and sizes
+
+- `npm run build` passes with no warnings. `npm test`: **125 pass,
+  0 fail** (Run 13: 111).
+- **New tests** (`test/run14.test.js`, 14):
+  - **The engine:** every opcode, the 4 bit wrap, the end stop, the rest
+    and rerun, the sting and its rerun, a run that never ends, and both
+    demos.
+  - **The five answers, each unique:** Instructions of 458,752, Loops of
+    20,480, Choices of 576, The Broken Program's only single line fix of
+    540, and Ring Lock E by 4 on or 22 back.
+  - **The Light Jars fix.**
+  - **The new legs:** stop by stop to the Gate, 31 legs, clear of the
+    Gate area (all but the last), pads, machines, lanterns and crystals.
+    The relay is off every pad, and Choices' posts straddle the branch.
+  - **The Gate's ring:** where the last leg ends, and the furniture
+    clear of it.
+  - **The shifts and crossings:** The Broken Program's moved pad (flat,
+    crystals round it, still in sector 8) and Ring Lock E's shift; one
+    loop crossing and four branch crossings.
+  - **The held loop** home and locked.
+  - **The live branch** to the Gate, with gems 4 → 5 → 6 → 7.
+  - **Pieces on the sand, save version 8, and the real hologram shapes.**
+  - **The heap check:** frame code alone reads **2.5 kB** over 10,000
+    frames, the same as Run 13's baseline; clicks cost about 4 B each.
+- **Older tests adjusted:**
+  - Run 13's leg and crossing checks now stop at Instructions.
+  - Run 13's save test allows version 8.
+  - Run 10's bounce check counts both relays.
+  - Run 9's crystal check finds sector 8's clusters round its moved pad.
+- **Sizes:**
+
+  | | Before (Run 13) | Part 1 commit | After |
+  | --- | --- | --- | --- |
+  | first chunk (`index`) | 1,654.03 kB (gzip 477.72) | 1,680.59 kB (gzip 487.76) | 1,687.38 kB (gzip 489.86) |
+  | `dist/` in all | 5.8 MB | | 5.8 MB |
+
+  The "before" is Run 13's reported number; I didn't rebuild the old
+  commit. No assets were added and nothing was downloaded.
+
+### Weak or unseen
+
+- **All of it is unseen.** The likeliest things to need a tweak:
+  - **Ring Lock E's mirror is struck at a grazing 4.5°** (the branch
+    turns 9°). The Broken Program, the lock and the Gate are nearly in a
+    line. It works in the beam engine, but the mirror will look almost
+    edge-on to the beam. Choices' (19°) and Instructions' and Loops'
+    (24°) are less extreme.
+  - **The wheels' digits are 3 cm tall** on 17 cm drums. The program
+    machines' close views come in nearer (2.4 to 2.7 m) for that.
+    Whether they read well is unseen.
+  - **Wheels only turn one way** (a click is one face on), so a hex
+    wheel can take up to 15 clicks.
+  - **The bot stands out of the board's face**, like a magnet piece,
+    because the board leans back only 18°.
+  - **A sting reddens the whole machine** (the loop's red, by a uniform)
+    for its 2 beats. A short new buzz sound plays, heard only in the
+    close view.
+  - **A right program completes by the clock even if you walk away.**
+    Its chime then plays wherever you are.
+  - **Choices' frame is 4.75 m tall**, so the lifted shutter stays under
+    its top beam.
+  - **Instructions' demo never ends**, so its board keeps only the last
+    4 cells lit.
+  - **The Broken Program's pad moved 34.5 m.** The sand's shader has a
+    special case for it.
+  - The old placeholder receiver post (`buildReceiver`) is no longer
+    used.
+- **The halfway commit was cut from finished work**, as in Run 13. I
+  built everything first. For the first commit I held back the Choices,
+  Broken Program and Ring Lock E kits, so those three machines did not
+  mount; their rules and tests were in. That commit passed the full
+  tests and build. Then I put them back, added the hornet buzz and
+  quieted far Light Jars landings.
+
+### Checks
+
+- **Committed** locally twice with the existing identity:
+  - `c71ea3d`, part 1: the branch to the Gate with both relays and the
+    shifts, the program engine, every level's rules and tests,
+    Instructions' and Loops' machines, the Light Jars fix, save version 8
+    and the dev button;
+  - then the end: the other three kits, the buzz, GAME_DESIGN.md,
+    CLAUDE.md and this summary.
+- **No push. No remote** (`.git/config` has no `[remote]` section). Git
+  config was not changed.
+- **No keychain or password prompts.**
+- **Internet:** not used.
+- **Nothing outside this folder changed,** apart from throwaway check
+  scripts in my session scratchpad, which I deleted.
+- **Nothing left running** (no server was ever started).
+
+---
+
 ## Run 13: The Cipher, Ring Lock V, The Clock, Light Jars, Addresses
 
 **Model:** Claude Opus 5.5 (`claude-opus-5-5`).

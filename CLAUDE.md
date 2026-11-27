@@ -113,6 +113,28 @@ packages: `glslang-validator-prebuilt-predownloaded` (the shader check),
   that completes without a click (Light Jars' write lands on a beat;
   Addresses sees Light Jars' byte arrive) has `poll()`, read by
   BranchScene each frame.
+- Run 14, lessons 28 to 32: the branch goes on from Instructions (R4 S4)
+  by **a second fixed relay** (`RELAYS` 'I relay', `config.relayI`, x 0,
+  z +86) to Loops (R4 S6), Choices (R4 S7), The Broken Program (R1 S8)
+  and Ring Lock E (R4 S8) into **the Gate's receiver** (LAST 'Z' is now
+  the Gate, GATE_ID: a brass ring round the column, BranchExtras.jsx
+  Receiver; `gateReceiver`) (`branch.js` STOPS: I, Lp, Ch, Bp, E, then Z;
+  RUN14 names them; GATED adds Ch: Choices' iron shutter lifts; their legs
+  in aim at the mirror's face, FACE_AIMED: grazing turns). **The Broken
+  Program stands 10° round Ring 1** (`brokenProgram.shift`, degrees) and
+  **its sand pad moves with it**: `world/ground.js` PAD_SHIFT and
+  `padCenter` (the sand's shader, crystals.js and ambient.js use them);
+  Ring Lock E stands 4 m south west (`ringLockE.shift`). **The program
+  engine** (`src/levels/program.js`: the run, a beat a line, the board's
+  look; `programFx.js`: a program machine's look, no garbage) and the
+  levels `instructions.js`, `loops.js`, `choices.js` (wheelLevel),
+  `brokenProgram.js`, `ringLock.js` (E); their places in
+  `act5Layout.js` (programLayout); the 3D side in `act5Parts.js` (the
+  roll, hex wheels, the pixel board and bot, target boards, demo plinths,
+  the Gate ring) and `act5Kits.js`. A kit may have `tick()` (BranchScene
+  calls it every frame, drawn or not, with the time in `kit.t[0]`): Light
+  Jars lands its write there, and a program completes there, by the
+  Gate's clock wherever you are.
 - `src/sectors/jump.js`: exact map jumps (map point → the sand, pushed to
   the nearest free spot). `src/beam/legs.js`: the beam's legs (furniture,
   crystals and tests keep out of them).
@@ -214,7 +236,8 @@ numbers in components. Code reads `config.*` directly.
   near you (`writeBeam`'s `near`, `branch.lightRange`). More than 16 legs
   needs `branch.maxLegs` raised (the mesh, never a shader). Run 12: 19
   legs, `branch.maxLegs` 24. Run 13: 25 legs (24 stops and The Cipher's
-  relay), `branch.maxLegs` 28.
+  relay), `branch.maxLegs` 28. Run 14: 31 legs (29 stops and both
+  relays, to the Gate's receiver), `branch.maxLegs` 36.
 - **The heap checks (Run 12)** read each 10,000 frame window in chunks
   of 1,000 frames with a collection before each (a young-generation
   collection inside a reading hid garbage), and measure frame code
@@ -238,7 +261,8 @@ numbers in components. Code reads `config.*` directly.
   this sector, unlock everything, skip to the laser, skip to Act 2, skip
   to Act 3 end (the branch at The Multiplier), skip to Act 4 (the branch
   at Doors, 3 gems), skip to Act 4 end (the branch at The Cipher, 3
-  gems), fire the laser, aim the mirrors), and `?states` /
+  gems), skip to Act 5 (the branch at Instructions, 4 gems), fire the
+  laser, aim the mirrors), and `?states` /
   `?states=all` previews. F hides or shows
   the meter. `?play` turns all of that off (test as a player).
 - **Any other host** (the public site): no dev tools at all (`?dev` does
@@ -246,7 +270,20 @@ numbers in components. Code reads `config.*` directly.
 
 ## Tests
 
-- `npm test` must pass with no failures. Run 13's tests (`test/run13.test.js`):
+- `npm test` must pass with no failures. Run 14's tests (`test/run14.test.js`):
+  the program engine (LOAD, ADD with its wrap, JUMP, jump if zero, the
+  trail, the end and its rest, the sting, a run that never ends), a
+  solver for each of the five (each answer the only one: Instructions of
+  16 × 16 × 16 × 7 × 16, Loops of 16 × 16 × 16 × 5, Choices of 4 × 4 × 6
+  × 6, The Broken Program's only single line fix, Ring Lock E by 4 on or
+  22 back), the Light Jars fix (a write landed late still takes the beat
+  after its pull), the new legs clear and live stop by stop to the Gate's
+  receiver (31 legs, both relays), the Gate's furniture clear of the last
+  leg, The Broken Program's moved pad and Ring Lock E's shift, exactly one
+  loop crossing and four branch crossings (over open sand), the held loop
+  home and locked with everything solved, the unlock graph, 7 gems, every
+  piece on the sand, save version 8, the real hologram shapes, and the
+  heap check over the new frame code. Run 13's tests (`test/run13.test.js`):
   a solver for each of the five (each answer the only one: The Cipher's
   key of 256, V by 21 on or 5 back, The Clock's 0110 of 16, Light Jars'
   3rd byte of 4 and the write on the next beat, Addresses' row 110),
