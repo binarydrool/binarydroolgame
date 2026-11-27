@@ -525,53 +525,14 @@ test('the installations are keep outs: you, the rabbit, the big jester, map jump
   assert.ok(src('world/Installs.jsx').includes('live.blockers.push(...bs)'))
 })
 
-test("the sand's light pools: never more than the slots (fewer at medium and low), only within 60 m, fading with distance and before a slot changes hands (no pop); the light slots unchanged (the nearest win)", async () => {
-  const { POOL_SLOTS, POOL_UNIFORMS, createPools, stepPools } = await import('../src/world/installs.js')
+// (Run 21) the installations' pools on the sand were dropped (the sand's cost): only the light slots are checked here
+test("(Run 21: no sand pools) the light slots unchanged (the nearest win), each installation one light in the lanterns' list", async () => {
   const { LIGHT_SLOTS, lanterns } = await import('../src/world/lights.js')
-  const P = config.installs.pools
-  assert.equal(POOL_SLOTS, 12)
   assert.equal(LIGHT_SLOTS, config.lantern.slots, 'the light slot count unchanged')
   assert.ok(src('world/Installs.jsx').includes('addLights(installLights('), 'each installation one light in the lanterns\' list')
   assert.ok(lanterns.taken.length >= 256)
-  const st = createPools()
-  for (const [level, n] of [['high', 12], ['medium', 8], ['low', 4]]) assert.equal(config.qualityLevels[level].pools, n)
-  for (const count of [12, 8, 4]) {
-    st.count = count
-    st.keep = 1
-    let before = new Map()
-    let worst = 0
-    for (let i = 0; i < 20000; i++) {
-      const t = i / 60
-      const a = t * 0.05
-      const r = 30 + 150 * (0.5 - 0.5 * Math.cos(t * 0.01))
-      st.camX = Math.sin(a) * r
-      st.camZ = Math.cos(a) * r
-      stepPools(st, POOL_UNIFORMS)
-      const u = POOL_UNIFORMS.uPool.value
-      let on = 0
-      for (let s = 0; s < POOL_SLOTS; s++) {
-        const w = u[s * 4 + 3]
-        if (w > 0) {
-          on++
-          const d = Math.hypot(u[s * 4] - st.camX, u[s * 4 + 1] - st.camZ)
-          assert.ok(d <= P.range + 1e-6, 'only within 60 m')
-          assert.ok(w <= P.strength + 1e-6)
-        }
-      }
-      assert.ok(on <= count, `never more than ${count} pools (${on})`)
-      // no pop: each pool's strength changes only a little a frame (a pool that moves to another slot carries on: matched by its spot)
-      const now = new Map()
-      for (let s = 0; s < POOL_SLOTS; s++) if (u[s * 4 + 3] > 0) now.set(`${u[s * 4]},${u[s * 4 + 1]}`, u[s * 4 + 3])
-      if (i > 0) {
-        for (const [k, w] of now) worst = Math.max(worst, Math.abs(w - (before.get(k) ?? 0)))
-        for (const [k, w] of before) if (!now.has(k)) worst = Math.max(worst, w)
-      }
-      before = now
-    }
-    assert.ok(worst < 0.05 * P.strength + 0.02, `no pool pops (${count} slots: the biggest step in a frame ${worst.toFixed(3)})`)
-  }
+  assert.ok(!src('world/Sand.jsx').includes('uPool'))
 })
-
 test('the installations\' draws: one instanced draw a kind, only those within 70 m (re-sent after a 6 m walk), thinned by quality; a warm point each, far or near; in the final shot they step back; the big map shows small warm dots', async () => {
   const { createInstalls, stepInstalls, installPlan } = await import('../src/world/installs.js')
   const st = createInstalls()

@@ -227,6 +227,7 @@ export const CONTACT_UNIFORMS = {
   uFootB: { value: new Float32Array(CONTACT_SLOTS * 4) },
   uSpots: { value: new Float32Array(CONTACT_SPOTS * 4) },
   uContactK: { value: new Float32Array([config.contact.width, config.contact.darken, config.contact.reach, config.contact.lean]) }, // the skirt's width, how dark, how far the shadow reaches, how far it leans from the light
+  uContactN: { value: new Float32Array([CONTACT_SLOTS, CONTACT_SPOTS]) }, // (Run 21) how many of them a pixel works out (the quality ladder's footSlots, spotSlots)
 }
 // the frame's state: set camX, camZ (where you are) and dt, then stepContact(contact)
 export const contact = { camX: 0.5, camZ: 10.5, dt: 0.5, taken: new Uint8Array(FOOTPRINTS.length), spotTaken: new Uint8Array(1024), clusters: [] }

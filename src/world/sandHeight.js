@@ -89,6 +89,7 @@ uniform vec4 uFootA[FOOT_SLOTS]; // x, z, turn, corner radius
 uniform vec4 uFootB[FOOT_SLOTS]; // half width, half depth, drift height (0: empty), shadow
 uniform vec4 uSpots[SPOT_SLOTS]; // a crystal cluster's spot: x, z, radius, strength
 uniform vec4 uContactK;          // the skirt's width, how dark a shadow, how far it reaches, how far it leans from the light
+uniform vec2 uContactN;          // (Run 21) the pixel's shadows take only this many nearest footprints and crystal spots (the quality: 0 = all)
 float footDist(int i, vec2 p) {
   vec4 A = uFootA[i];
   vec4 B = uFootB[i];
@@ -123,6 +124,7 @@ float contactShade(vec2 p) {
   vec2 toLight = normalize(vec2(0.25, 0.35)) * uContactK.w;
   float k = 0.0;
   for (int i = 0; i < FOOT_SLOTS; i++) {
+    if (uContactN.x > 0.5 && float(i) >= uContactN.x) break; // (the slots are nearest first)
     vec4 B = uFootB[i];
     if (B.w <= 0.0) continue;
     vec2 d = p - uFootA[i].xy;
@@ -134,6 +136,7 @@ float contactShade(vec2 p) {
   }
   k *= uContactK.y;
   for (int j = 0; j < SPOT_SLOTS; j++) {
+    if (uContactN.y > 0.5 && float(j) >= uContactN.y) break;
     vec4 S = uSpots[j];
     if (S.w <= 0.0) continue;
     float d = length(p - S.xy) / S.z;

@@ -4,7 +4,6 @@ import { Color, PlaneGeometry, Vector4 } from 'three'
 import config from '../game.config.js'
 import { DISC } from '../sectors/geometry.js'
 import { CONTACT_UNIFORMS } from './drifts.js'
-import { POOL_SLOTS, POOL_UNIFORMS } from './installs.js'
 import { CONTACT, SAND_HEIGHT } from './sandHeight.js'
 export { SAND_HEIGHT } from './sandHeight.js'
 import { ELEMENTS } from './props.js'
@@ -118,8 +117,7 @@ uniform vec4 uPebble;       // ...the earth's pebbles: share of 30 cm cells, siz
 uniform vec3 uEmberColor;   // ...the fire's ember cracks: their color...
 uniform vec4 uEmberK;       // ...how bright, how thin, their breath (radians a second), the fire's ripples (× taller)
 uniform float uElemShimmer; // ...the air's shimmer in the caustics
-uniform vec4 uPool[${POOL_SLOTS}];    // (Run 20) the light installations' soft warm pools on the sand: x, z, radius (m), strength (0: none)
-uniform vec4 uPoolCol[${POOL_SLOTS}]; // ...their color
+uniform float uSandDetail;  // (Run 21) 1: the ripples, the earth's pebbles and the fire's ember cracks are worked out; 0 (medium, low): they drop out
 #define TAU 6.28318530718
 // the portal's caustic (the classic tileable water caustic). 'sharp' sets
 // how thin its bright lines are: thinner up close, softer far away (thin
@@ -190,7 +188,7 @@ void main() {
            * (1.0 - smoothstep(uRippleSize * 0.08, uRippleSize * 0.22, px))
            * smoothstep(${config.world.gate.radius.toFixed(2)}, ${(config.world.gate.radius + 2.5).toFixed(2)}, length(p))
            * mix(${num(config.world.sand.padRipples)}, 1.0, vPad); // softer on the puzzle pads
-  if (rk > 0.0) {
+  if (rk > 0.0 && uSandDetail > 0.5) {
     float e = 0.04;
     // (Run 18) each element its own ripples: the water's ribbed and close, the earth's and the fire's flatter
     float rsz = mix(uRippleSize, uElemRip.y, ew.x);
@@ -251,7 +249,7 @@ void main() {
     vec3 tint = (uElemTint[0] * ew.x + uElemTint[1] * ew.y + uElemTint[2] * ew.z + uElemTint[3] * ew.w) / ewSum;
     float lum = dot(base, vec3(0.3, 0.59, 0.11));
     base = mix(base, tint * (0.55 + 1.4 * lum), uElemK.x * ewSum);
-    if (ew.y > 0.01 && dist < 30.0 && uDetail.y > 1.5) {
+    if (ew.y > 0.01 && dist < 30.0 && uSandDetail > 0.5) {
       vec2 cell = floor(p / 0.3);
       if (hash12(cell * 1.7 + 3.3) < uPebble.x) {
         vec2 at = (cell + 0.2 + 0.6 * vec2(hash12(cell + 1.3), hash12(cell + 7.1))) * 0.3;
@@ -261,7 +259,7 @@ void main() {
         base = mix(base, base * vec3(0.62, 0.56, 0.5) * (0.75 + 0.6 * hash12(cell + 9.9)) * (1.15 - 0.4 * d), peb);
       }
     }
-    if (ew.w > 0.01 && dist < uElemK.w && uDetail.y > 1.5) { // (only near: past it the fog has them; not at low quality)
+    if (ew.w > 0.01 && dist < uElemK.w && uSandDetail > 0.5) { // (only near: past it the fog has them; high quality only)
       vec2 q = p * 0.55 + vec2(vnoise(p * 0.13), vnoise(p * 0.13 + 5.0)) * 3.0;
       float w = uEmberK.y + px * 0.8;
       float crack = (1.0 - smoothstep(0.0, w, abs(vnoise(q) * 2.0 - 1.0))) * smoothstep(0.35, 0.6, vnoise(p * 0.09 + 2.0))
@@ -337,15 +335,6 @@ void main() {
   // the lanterns' warm light pooled round their feet (Run 9; the nearest few, lights.js)
   vec3 lspec = vec3(0.0);
   col += lanternLight(vWorld, n, normalize(cameraPosition - vWorld), 0.9, lspec) * base * uLanternSand;
-  // (Run 20) the light installations' soft warm pools (the nearest few: installs.js stepPools, fading so none pops)
-  for (int i = 0; i < ${POOL_SLOTS}; i++) {
-    vec4 pl = uPool[i];
-    if (pl.w <= 0.0) continue;
-    vec2 pd = p - pl.xy;
-    float pk = dot(pd, pd) / (pl.z * pl.z);
-    if (pk > 9.0) continue;
-    col += uPoolCol[i].rgb * pl.w * exp(-pk) * (0.25 + base * 2.2);
-  }
   // the laser's soft red glow on the sand under it, and where it strikes
   col += beamSand(vWorld) * (0.3 + base * 1.6);
   // (Run 16) the landing cue: a faint gold glow along the sand under the branch's last leg, a band running toward its receiver
@@ -416,7 +405,6 @@ export default function Sand({ quality, water, sectors }) {
       ...LIGHT_UNIFORMS,
       ...ASSET_UNIFORMS,
       ...CONTACT_UNIFORMS,
-      ...POOL_UNIFORMS, // (Run 20) the installations' pools
       uContactView: { value: config.contact.reachView },
       uElemTint: { value: ELEMENTS.map((e) => new Color(config.elements[e].tint)) },
       uElemK: { value: new Vector4(config.elements.strength, config.elements.blend, 1, config.elements.fire.reach) },
@@ -457,6 +445,7 @@ export default function Sand({ quality, water, sectors }) {
       uEdgeDark: { value: L.edgeDark },
       uPulseW: { value: (Math.PI * 2) / Math.max(0.1, L.newPulseSeconds) },
       uDetail: { value: [4, 2] },
+      uSandDetail: { value: 1 },
       uCausticK: { value: [s.causticsSharpness, s.causticsSoftFar] },
       uCausticReach: { value: s.causticsReach },
       uGrain: { value: s.grain },
@@ -475,6 +464,10 @@ export default function Sand({ quality, water, sectors }) {
 
   // quality only changes uniforms (never the shader), so a ladder step never recompiles
   uniforms.uDetail.value = [quality.detail >= 2 ? 4 : 3, quality.detail >= 1 ? 2 : 1]
+  // (Run 21) the sand's cost by quality: its detail and how many contact slots a pixel takes
+  uniforms.uSandDetail.value = quality.sandDetail ?? 1
+  uniforms.uContactN.value[0] = quality.footSlots ?? 0
+  uniforms.uContactN.value[1] = quality.spotSlots ?? 0
   const material = useMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG }, [uniforms])
   useFrame((state) => {
     const t = state.clock.elapsedTime

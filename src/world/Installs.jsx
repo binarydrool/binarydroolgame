@@ -9,7 +9,7 @@ import { PART_FRAG, panelMaterial } from './switchboardMaterials.js'
 import { LIGHT_UNIFORMS, addLights } from './lights.js'
 import { ASSET_UNIFORMS } from './assets.js'
 import { WATER } from './shaders.js'
-import { KINDS, POOL_UNIFORMS, createInstalls, createPools, installBlockers, installLights, installPlan, stepInstalls, stepPools } from './installs.js'
+import { KINDS, createInstalls, installBlockers, installLights, installPlan, stepInstalls } from './installs.js'
 import { installGeometry } from './installParts.js'
 
 // (Run 20) THE LIGHT INSTALLATIONS in 3D (placed in plain JS: installs.js).
@@ -22,8 +22,7 @@ import { installGeometry } from './installParts.js'
 //  • ONE draw of soft warm points for every installation, far or near
 //    (additive, seeing the fog thinner): from far away they read as warm
 //    points in the dark; in the final shot they step back (sprite.shotKeep).
-//  • their pools on the sand (the sand's fixed pool slots: stepPools) and
-//    their light on the machines (one light each in the lanterns' list:
+//  • (Run 21: no pools on the sand) their light on the machines (one light each in the lanterns' list:
 //    the nearest win the fixed slots)
 //  • their keep outs (you, the rabbit and the jesters walk round them)
 // Two programs, both compiled under the black (installsWarmUp). Nothing
@@ -190,7 +189,6 @@ function instanced(base, cap) {
 
 export default function Installs({ quality, water }) {
   const st = useMemo(() => createInstalls(installPlan()), [])
-  const pools = useMemo(() => createPools(installPlan()), [])
   const mat = useMemo(() => installMaterial(water), [water])
   const draws = useMemo(
     () =>
@@ -249,7 +247,6 @@ export default function Installs({ quality, water }) {
     }
   }, [])
   st.share = quality.installs ?? 1
-  pools.count = quality.pools ?? config.installs.pools.slots
   useFrame((state) => {
     const t0 = performance.now()
     st.camX = state.camera.position.x
@@ -268,12 +265,7 @@ export default function Installs({ quality, water }) {
         if (d.ref.current) d.ref.current.visible = d.pk.count > 0
       }
     }
-    // the sand's pools: the nearest ones (fewer in the final shot)
     const k = finalShot.k
-    pools.camX = st.camX
-    pools.camZ = st.camZ
-    pools.keep = 1 - k
-    stepPools(pools, POOL_UNIFORMS)
     mat.uniforms.uShotK.value = k
     glow.mat.uniforms.uShotK.value = k
     note('world: light installations', performance.now() - t0)

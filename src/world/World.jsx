@@ -32,6 +32,7 @@ import Finale from './Finale.jsx'
 import Fences from './Fences.jsx'
 import { FENCED } from '../levels/gates/fences.js'
 import { loadNote, noteMaterial } from './note.js'
+import { loadDigitFont } from './digits.js'
 import { BRANCH_IDS, MIRRORS, RELAYS, middleOfSector } from '../beam/branch.js'
 import { mirrorMaterial } from './mirrorMaterial.js'
 import { SPINE_IDS } from '../beam/spine.js'
@@ -60,6 +61,9 @@ import { makeSolid, visit } from '../progress/progress.js'
 import { getProgress, updateProgress } from '../progress/store.js'
 import { live } from '../engine/live.js'
 import { setTextureDetail, uploadAssets, useAssets } from './assets.js'
+import { warmScene } from '../engine/warmup.js'
+import { shaderName } from './shaderNames.js'
+import { hillsPicture } from '../map/mapLayers.js'
 
 // THE 3D WORLD: the whole disc (the Gate area and the 4 rings of sectors).
 // The page is black while it loads. Before anything is drawn every shader
@@ -105,6 +109,7 @@ function Scene({ quality, sectors, progress, veiled, compiled, onCompiled, onRea
   const image = useLoader(TextureLoader, cleanUrl)
   useAssets() // the CC0 textures and the HDR (assets.js): the scene waits for them, under the black
   use(loadNote()) // (Run 15) the note in the jar: its font loaded and drawn once, under the black
+  use(loadDigitFont()) // (Run 21) the binary's and the bits' digits: their font before their atlas is drawn (no redraw after landing)
   // Act 1's machine takes the saved settings before its scenes first draw
   useState(() => syncMachine(machine, progress))
   const water = useMemo(() => makeWaterUniforms(), [])
@@ -218,9 +223,14 @@ function SectorLod({ sectors, onNear }) {
 
 // The warm-up: one hidden copy of each shared material kind, so their
 // shaders are built under the black even when no such thing is near yet
-// (and so the GPU keeps them: these copies never go away). Then every
-// shader in the scene is compiled (in the background where the browser can)
-// before the first frame is drawn.
+// (and so the GPU keeps them: these copies never go away). Then (Run 21:
+// engine/warmup.js) EVERYTHING mounted is compiled, hidden or not (three's
+// own compile skips what is hidden: the fences, the gate machines, the
+// dwarves, the props' kinds, the installations...), every texture the
+// materials hold and every skeleton's bone texture is uploaded, and it is
+// all drawn once, culling off, before the first frame is drawn: nothing
+// compiles or uploads after the black lifts (?perf's late guard counts it).
+// The big map's shaded hills (40,000 heights) are worked out here too.
 function WarmUp({ water, compiled, onCompiled }) {
   const gl = useThree((s) => s.gl)
   const scene = useThree((s) => s.scene)
@@ -230,18 +240,27 @@ function WarmUp({ water, compiled, onCompiled }) {
   const mats = useMemo(() => [holoMaterial(water, '#ffffff'), solidMaterial(water, '#ffffff'), beamMaterial(water, 0, '#ffffff', 1, 1, 1), laserMaterial(water), mirrorMaterial(water), noteMaterial(water), ...propsWarmUp(water), ...installsWarmUp(water), ...switchboardWarmUp(water)], [water])
   useEffect(() => {
     let gone = false
+    let w = null
     const finish = () => {
-      if (!gone) onCompiled()
+      if (gone) return
+      try {
+        w?.draw() // everything once, under the black
+      } finally {
+        w?.restore()
+        onCompiled()
+      }
     }
     try {
+      hillsPicture() // (Run 21) the big map's hills, now rather than at its first open
       uploadAssets(gl) // every texture to the GPU now, before anything is drawn
-      const p = gl.compileAsync ? gl.compileAsync(scene, camera) : (gl.compile(scene, camera), Promise.resolve())
-      p.then(finish, finish)
+      w = warmScene(gl, scene, camera, shaderName)
+      w.promise.then(finish, finish)
     } catch {
       finish()
     }
     return () => {
       gone = true
+      w?.restore()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])

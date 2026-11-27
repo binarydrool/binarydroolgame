@@ -14,6 +14,7 @@ import { groundContact, pieceMaterial } from './switchboardMaterials.js'
 import { holoMaterial } from './materials.js'
 import { shapeGeometry } from './Holograms.jsx'
 import { makeGateKit } from './gateKits.js'
+import { FINE_PARTS, splitByPart } from './splitGeo.js'
 import { createMotion, stepMotion } from './motion.js'
 import { KIND, addEmitters, makeEmitter, particleFx, setGroup } from './particles.js'
 import { addUsable } from './usables.js'
@@ -58,12 +59,15 @@ export default function FinaleScene({ which, progress, veiled, water }) {
   }
   useEffect(() => kit.sync(progress), [kit, progress])
 
-  const geo = useMemo(() => ({ body: kit.geo, aim: kit.aim, hits: kit.picks.map((p) => new BoxGeometry(p.w, p.h, p.d)) }), [kit])
+  // (Run 21) the processor and the Workbench: their fine parts are their own draw, drawn only within gateLod.fine
+  const geo = useMemo(() => {
+    const [fine, body] = LOD.has(which) ? splitByPart(kit.geo, (p) => FINE_PARTS.has(p)) : [null, kit.geo]
+    return { body, fine, aim: kit.aim, hits: kit.picks.map((p) => new BoxGeometry(p.w, p.h, p.d)) }
+  }, [kit, which])
   const mat = useMemo(() => {
     const m = pieceMaterial(water, kit.lit[0], kit.lit[1])
     m.uniforms.uLamp.value.set(kit.lit[0]).multiplyScalar(kit.lit[1])
     m.uniforms.uEngrave.value.set(config.carve).multiplyScalar(config.machine.engraveGlow)
-    if (LOD.has(which)) m.uniforms.uFine.value[0] = config.gateLod.fine // (Run 18) its lamps and carved digits only near
     groundContact(m, kit.origin.y, true, kit.lit[0]) // (Run 18) its contact with the sand, the jester's band in its lamps' colour
     return m
   }, [water, kit, which])
@@ -72,6 +76,7 @@ export default function FinaleScene({ which, progress, veiled, water }) {
   useEffect(
     () => () => {
       geo.body.dispose()
+      geo.fine?.dispose()
       geo.aim.dispose()
       for (const g of geo.hits) g.dispose()
       mat.dispose()
@@ -105,6 +110,7 @@ export default function FinaleScene({ which, progress, veiled, water }) {
   }, [lay, kit])
 
   const root = useRef()
+  const fineRef = useRef()
   const holoRef = useRef()
   const aimRef = useRef()
   const hitRefs = useRef([])
@@ -151,6 +157,7 @@ export default function FinaleScene({ which, progress, veiled, water }) {
     f.rise = shows ? Math.min(1, f.rise + dt / Math.max(0.1, config.hologram.riseSeconds)) : 0
     const inRange = shows && near < range
     root.current.visible = inRange && f.dissolve > 0
+    if (fineRef.current) fineRef.current.visible = Math.hypot(live.x - kit.origin.x, live.z - kit.origin.z) < config.gateLod.fine // (Run 21: its fine parts' own draw, only near)
     if (holo) {
       holoRef.current.visible = inRange && f.dissolve < 1
       holo.mat.uniforms.uHeight.value = holo.height
@@ -195,6 +202,7 @@ export default function FinaleScene({ which, progress, veiled, water }) {
     <>
       <group ref={root} position={[o.x, o.y, o.z]} rotation={[0, lay.turn, 0]} visible={false}>
         <mesh geometry={geo.body} material={mat} />
+        {geo.fine && <mesh ref={fineRef} geometry={geo.fine} material={mat} visible={false} />}
         <mesh ref={aimRef} geometry={geo.aim} visible={false} />
         {kit.picks.map((p, i) => (
           <mesh key={i} ref={(m) => (hitRefs.current[i] = m)} geometry={geo.hits[i]} position={[p.x, p.y, p.z]} visible={false} userData={{ pick: p.pick }} />

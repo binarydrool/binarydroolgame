@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { advance, useStore, useThree } from '@react-three/fiber'
 import { addDriver, pace, wake } from './loop.js'
 import { note } from './busy.js'
+import { landGuard, late, stepGuard } from './warmup.js'
 
 // Hooks one 3D canvas into the shared frame loop (loop.js), which decides
 // when frames are drawn (evenly paced, 60 or 30 fps, nothing while the tab
@@ -17,6 +18,7 @@ export default function FrameDriver({ running, warmup = 0, name = 'canvas' }) {
 
   useEffect(() => {
     let warm = warmup
+    const guard = name === 'world'
     // the labels, made once (a new string every frame would be garbage)
     const label = { drawing: `${name}: drawing`, shaders: [], texture: `${name}: uploading a texture`, geometry: `${name}: new geometry` }
     const shaders = (n) => label.shaders[n] || (label.shaders[n] = `${name}: building ${n} shader${n > 1 ? 's' : ''}`)
@@ -35,6 +37,11 @@ export default function FrameDriver({ running, warmup = 0, name = 'canvas' }) {
         if (!live.current && warm > 0) warm--
         const ms = performance.now() - start
         const np = (info.programs ? info.programs.length : 0) - p0
+        // (Run 21) the late guard: from landing on, the world's programs and textures past the warm up's
+        if (guard) {
+          if (late.on === 0 && pace.landedAt > 0) landGuard(late, t0)
+          stepGuard(late, np, info.memory.textures, info.programs)
+        }
         note(np > 0 ? shaders(np) : info.memory.textures > t0 ? label.texture : info.memory.geometries > g0 ? label.geometry : label.drawing, ms)
       },
     })

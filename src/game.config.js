@@ -196,6 +196,7 @@ const config = {
       // random drips of light running down its whole surface (many thin lanes, seeded: they look random but cost nothing and repeat on the clock's 300 s loop)
       // (Run 18) the clouds' level of detail: standing nearer than `near` meters to the column's surface (it fills the screen), each cloud layer drops `cut` octaves (easing back to the quality's own by `far`), never below `min`
       lod: { near: 6, far: 30, cut: [1.5, 1.5, 2], min: [1, 1, 1.5] },
+      octaves: { high: [2, 2, 3], medium: [2, 2, 3], low: [2, 1, 2] }, // (Run 21) the clouds' three layers' octaves by quality (high was 3, 3, 4: now medium's cost, 11 noise calls a pixel instead of 16; the dropped octaves are the finest, the look barely moves)
       rain: { lanes: 150, share: 0.3, runsMin: 18, runsMax: 60, top: 30, tail: 1.8, strength: 1.5, width: 0.16 }, // lanes round it; share lit at once; fewest and most runs per 300 s; where they start (m up); their tail (m); brightness; how thin (share of a lane)
     },
 
@@ -300,7 +301,7 @@ const config = {
     // Where the ladder starts, by the GPU the browser reports (gpu.js): the
     // render scale to start at. Weak = Intel and other built-in graphics;
     // unknown = a name we can't read (Safari says "Apple GPU" for all).
-    gpuStart: { strong: 1.5, unknown: 1.25, weak: 1 }, // (Brave hides the name: unknown)
+    gpuStart: { strong: 1.5, unknown: 1, weak: 1 }, // (Brave hides the name: unknown; Run 21: an unknown GPU starts at 1x high, was 1.25x)
     effectsResolution: 0.5, // the glow (bloom) is worked out at this fraction of the drawn size
     quality: 'auto', // 'auto' = the ladder steps by itself. Or force 'high', 'medium', 'low'
     // Stepping down: only MANY missed beats over time (Run 5). A stall or a
@@ -339,10 +340,16 @@ const config = {
   //  Run 9: particles, crystals, grass, scatter: share of those instance
   //  counts; texBias: texture detail (a mip bias: 0 = full, 1 = half, 2 = a quarter).
   //  Run 18: props: share of the four elements' props (instance counts).
+  //  Run 21 (the sand's cost, uniforms only): footSlots, spotSlots: how many
+  //  of the contact shadows' nearest footprints and crystal spots the sand
+  //  works out per pixel (of contact.slots 16 and contact.spots 8);
+  //  sandDetail: 1 = the sand's ripples, the earth's pebbles and the fire's
+  //  ember cracks are worked out, 0 = they drop out (a uniform branch).
+  //  binary (Run 21): the Gate's binary rain, cut (was 1, 0.5, 0.3).
   qualityLevels: {
-    high: { bloom: true, bloomLevels: 5, detail: 2, binary: 1, bits: 1, sand: 200, particles: 1, columns: 1, edges: 1, crystals: 1, grass: 1, scatter: 1, texBias: 0, props: 1, installs: 1, pools: 12 },
-    medium: { bloom: true, bloomLevels: 4, detail: 1, binary: 0.5, bits: 0.55, sand: 140, particles: 0.5, columns: 0.65, edges: 0.6, crystals: 0.75, grass: 0.6, scatter: 0.6, texBias: 0.6, props: 0.6, installs: 0.7, pools: 8 },
-    low: { bloom: false, bloomLevels: 3, detail: 0, binary: 0.3, bits: 0.3, sand: 90, particles: 0.25, columns: 0.4, edges: 0.35, crystals: 0.5, grass: 0.3, scatter: 0.35, texBias: 1.4, props: 0.35, installs: 0.45, pools: 4 },
+    high: { bloom: true, bloomLevels: 5, detail: 2, binary: 0.65, bits: 1, sand: 200, particles: 1, columns: 1, edges: 1, crystals: 1, grass: 1, scatter: 1, texBias: 0, props: 1, installs: 1, footSlots: 16, spotSlots: 8, sandDetail: 1 },
+    medium: { bloom: true, bloomLevels: 4, detail: 1, binary: 0.4, bits: 0.55, sand: 140, particles: 0.5, columns: 0.65, edges: 0.6, crystals: 0.75, grass: 0.6, scatter: 0.6, texBias: 0.6, props: 0.6, installs: 0.7, footSlots: 8, spotSlots: 4, sandDetail: 0 },
+    low: { bloom: false, bloomLevels: 3, detail: 0, binary: 0.25, bits: 0.3, sand: 90, particles: 0.25, columns: 0.4, edges: 0.35, crystals: 0.5, grass: 0.3, scatter: 0.35, texBias: 1.4, props: 0.35, installs: 0.45, footSlots: 4, spotSlots: 2, sandDetail: 0 },
   },
 
   // ── FINDING YOUR WAY: the lantern lighthouse ─────────────────────────

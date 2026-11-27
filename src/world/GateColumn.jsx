@@ -302,7 +302,7 @@ export default function GateColumn({ quality, water, image }) {
       uLanes: { value: Math.max(1, Math.round(g.dripLanes)) },
       uDripSpeed: { value: g.dripSpeed },
       uThroughSoft: { value: o.throughSoftness },
-      uOct: { value: [3, 3, 4] },
+      uOct: { value: [2, 2, 3] },
       uTime: { value: 0 },
       uSwirl: { value: g.swirl },
       uGlow: { value: g.glow },
@@ -325,7 +325,8 @@ export default function GateColumn({ quality, water, image }) {
   // the quality only changes uniforms (never the shader), so a ladder step never recompiles;
   // (Run 18) the frame thins the octaves further the more of the screen the column fills
   const lod = useMemo(() => ({ base: new Float32Array(3), out: new Float32Array(3), d: 0.5 }), [])
-  lod.base.set(quality.detail >= 2 ? [3, 3, 4] : quality.detail >= 1 ? [2, 2, 3] : [2, 1, 2])
+  const O = g.octaves
+  lod.base.set(quality.detail >= 2 ? O.high : quality.detail >= 1 ? O.medium : O.low) // (Run 21: config.world.gate.octaves)
   uniforms.uOct.value = lod.out
   const material = useMaterial(
     {

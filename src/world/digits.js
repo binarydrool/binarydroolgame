@@ -4,6 +4,12 @@ import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter } from 'three'
 // picture with "0" on its left half and "1" on its right half, with
 // mipmaps, so far ones sample it blurred for free. (Run 8: moved here from
 // the painted frame, which is gone.)
+// (Run 21) the digits' font (Noto Sans Mono, shipped), loaded once under the black (World.jsx waits for it)
+let fontPromise = null
+export function loadDigitFont() {
+  if (!fontPromise) fontPromise = (document.fonts?.load ? document.fonts.load('600 104px "Noto Sans Mono"', '01') : Promise.resolve()).catch(() => null)
+  return fontPromise
+}
 export function makeDigitAtlas() {
   const c = document.createElement('canvas')
   c.width = 256
@@ -23,8 +29,10 @@ export function makeDigitAtlas() {
     g.fillText('1', 192, 68)
     tex.needsUpdate = true
   }
+  // (Run 21) drawn once, with its font already loaded (loadDigitFont: the
+  // world waits for it under the black), before the warm up uploads it: no
+  // redraw (a re-upload) when the font arrived after landing
   draw()
-  document.fonts?.load('600 104px "Noto Sans Mono"').then(draw).catch(() => {})
   return tex
 }
 

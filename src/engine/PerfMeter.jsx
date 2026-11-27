@@ -3,6 +3,7 @@ import config from '../game.config.js'
 import { onFrame, pace } from './loop.js'
 import { live } from './live.js'
 import { topCauses } from './busy.js'
+import { late } from './warmup.js'
 
 // Small frame rate meter in the corner (copied from the portal's FpsMeter).
 // Press F (performance.fpsMeterKey) to show or hide it. The fuller meter is
@@ -106,6 +107,7 @@ export default function PerfMeter() {
           `clock ${pace.time.toFixed(0)} s${pace.drift ? ` (wrapped ${pace.drift.toFixed(0)} s)` : ''}\n` +
           `long tasks >50ms: ${ltText}\n` +
           `long frames came from: ${causes.length ? causes.join(' · ') : 'none yet'}\n` +
+          `since landing: late compiles: ${late.compiles}${late.names.length ? ` (${late.names.join(', ')})` : ''} · late uploads: ${late.uploads}${late.on ? '' : ' (not landed yet)'}\n` +
           (browser.length ? `browser says: ${browser.join(' · ')}\n` : '') +
           `context lost: ${pace.contextLosses}`
       }
