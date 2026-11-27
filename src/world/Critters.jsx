@@ -14,6 +14,8 @@ import { buildJester, buildRabbit, jesterScale } from './critterParts.js'
 import { JB, JESTER_BONES, POSE, createJester, createRabbit, jesterPose, rabbitAlert, rabbitPose, stepJester, stepRabbit } from './critters.js'
 import { KIND, addEmitters, makeEmitter } from './particles.js'
 import { addUsable } from './usables.js'
+import { hangoutPlan } from './hangouts.js'
+import { FENCED } from '../levels/gates/fences.js'
 
 // (Run 18) THE WHITE RABBIT AND THE CLOCKWORK JESTER in 3D, moved by their
 // plain-JS walkers (critters.js) every frame. Nothing made per frame.
@@ -31,7 +33,7 @@ import { addUsable } from './usables.js'
 // Both are hidden while the final shot flies.
 const RABBIT_OWNER = 'the rabbit'
 
-export default function Critters({ water }) {
+export default function Critters({ progress, water }) {
   const rabbitGeo = useMemo(() => buildRabbit(), [])
   const aimGeo = useMemo(() => new BoxGeometry(0.42, 0.55, 0.5).translate(0, 0.27, 0), [])
   const mats = useMemo(() => ({ rabbit: pieceMaterial(water), jester: skinnedMaterial(water) }), [water])
@@ -86,6 +88,21 @@ export default function Critters({ water }) {
     })
   }, [st])
 
+  // (Run 23) the little jesters left (he leads you to them when chased); all 7: he joins the parade
+  const crewKey = FENCED.map((k) => (progress?.crew?.[k] ? 1 : 0)).join('')
+  useEffect(() => {
+    const j = st.jester
+    const H = hangoutPlan()
+    let left = 0
+    for (let i = 0; i < 7; i++) {
+      const h = H[i]
+      j.lx[i] = h ? h.x : 0
+      j.lz[i] = h ? h.z : 0
+      j.lon[i] = h && crewKey[i] === '0' ? 1 : 0
+      left += j.lon[i]
+    }
+    j.all = left === 0 ? 1 : 0
+  }, [crewKey, st])
   // (Run 23) after each life the spider's lock takes: the rabbit pops up with its "psst…" (once each)
   const lifeHint = useRef(0)
   useEffect(() => onLifeEvent((kind) => (kind === 'hit' || kind === 'back' ? (lifeHint.current = 1) : 0)), [])
@@ -141,6 +158,10 @@ export default function Critters({ water }) {
     j.px = live.x
     j.pz = live.z
     j.pyaw = live.yaw ?? 0
+    j.eyeX = r.eyeX
+    j.eyeZ = r.eyeZ
+    j.lookX = r.lookX
+    j.lookZ = r.lookZ
     if (riding) {
       j.state = 0 // (Run 23: he pops in again once the spider stops)
       j.shown = 0
@@ -148,7 +169,7 @@ export default function Critters({ water }) {
     const P = st.pose
     jesterPose(j, P)
     const m = rig.mesh
-    m.visible = !shot && j.shown === 1
+    m.visible = !shot && j.shown === 1 && !(j.state === 6 && RD) // (Run 23: in the parade, never in a close view)
     if (m.visible) {
       m.position.set(j.x, j.y, j.z)
       m.rotation.set(0, j.yaw, 0)

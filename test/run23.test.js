@@ -105,6 +105,90 @@ test('the heap check (Part A): the spider at every jester count (hunting, search
   t.diagnostic(`run 23 part A frame code: ${(best / 1024).toFixed(1)} kB allocated in 10,000 frames`)
 })
 
+test('the heap check (Part B): the little jesters idling at their hangouts, the big jester chased and leading (his grid path), pointing and juggling by a little one, and walking in the parade', async (t) => {
+  const v8 = await import('node:v8')
+  const vm = await import('node:vm')
+  v8.setFlagsFromString('--expose-gc')
+  const gc = vm.runInNewContext('gc')
+  const { FENCED } = await import('../src/levels/gates/fences.js')
+  const { hangoutPlan } = await import('../src/world/hangouts.js')
+  const { createDwarf, stepDwarf, dwarfPose } = await import('../src/world/dwarves.js')
+  const { POSE, createJester, stepJester, jesterPose, warmCritters } = await import('../src/world/critters.js')
+  const bl = (await keepOuts()).slice(0, 200)
+  warmCritters(bl)
+  const H = hangoutPlan()
+  const ds = FENCED.map((k, i) => createDwarf(H[i], config.dwarves.styles[k]))
+  const pose = new Float32Array(POSE.length)
+  const lead = createJester()
+  const par = createJester()
+  for (let i = 0; i < 7; i++) {
+    lead.lon[i] = 1
+    lead.lx[i] = H[i].x
+    lead.lz[i] = H[i].z
+  }
+  par.all = 1
+  const me = { x: H[0].x + 40, z: H[0].z + 20 }
+  const frame = (i) => {
+    const tt = i / 60
+    for (const d of ds) {
+      d.px = d.sx + Math.sin(tt * 0.2) * 9
+      d.pz = d.sz + Math.cos(tt * 0.2) * 9
+      d.now = tt
+      d.dt = 1 / 60
+      stepDwarf(d)
+      dwarfPose(d, pose)
+    }
+    // you chase the leading jester, keeping about 11 m behind him; every 40 s you start again 40 m off
+    if (i % 2400 === 0 && lead.state !== 0 && i > 0) {
+      me.x = lead.x + 20
+      me.z = lead.z + 10
+    }
+    const dx = lead.x - me.x
+    const dz = lead.z - me.z
+    const d = Math.sqrt(dx * dx + dz * dz) || 1
+    if (d > 11) {
+      me.x += (dx / d) * 4.8 / 60
+      me.z += (dz / d) * 4.8 / 60
+    }
+    lead.dt = 1 / 60
+    lead.now = tt
+    lead.px = me.x
+    lead.pz = me.z
+    lead.pyaw = Math.atan2(-dx, -dz)
+    stepJester(lead, bl)
+    jesterPose(lead, pose)
+    par.dt = 1 / 60
+    par.now = tt
+    const a = tt * 0.03
+    par.px = Math.sin(a) * 120
+    par.pz = Math.cos(a) * 120
+    par.pyaw = -a + Math.PI / 2
+    par.eyeX = par.px
+    par.eyeZ = par.pz
+    par.lookX = par.px - Math.sin(par.pyaw) * 7
+    par.lookZ = par.pz - Math.cos(par.pyaw) * 7
+    stepJester(par, bl)
+    jesterPose(par, pose)
+  }
+  const WARM = 150000
+  for (let i = 0; i < WARM; i++) frame(i)
+  let best = Infinity
+  for (let r = 0; r < 3; r++) {
+    gc()
+    let alloc = 0
+    for (let c = 0; c < 10000; c += 1000) {
+      gc()
+      const a0 = process.memoryUsage().heapUsed
+      for (let i = c; i < c + 1000; i++) frame(WARM + r * 10000 + i)
+      alloc += process.memoryUsage().heapUsed - a0
+    }
+    best = Math.min(best, alloc)
+  }
+  assert.ok(lead.leads > 0 && lead.shows > 0 && par.state === 6, `he led (${lead.leads}), showed a little one (${lead.shows}), walked in the parade`)
+  assert.ok(best < 24 * 1024, `allocated ${(best / 1024).toFixed(1)} kB over 10,000 frames`)
+  t.diagnostic(`run 23 part B frame code: ${(best / 1024).toFixed(1)} kB allocated in 10,000 frames`)
+})
+
 // ── PART A: THE SPIDER ──────────────────────────────────────────────────
 test('the detection table: with no jester it finds you from across the whole disc (no line of sight) and walks straight at you; from 1 to 6 only within its range (140, 100, 70, 50, 35, 22 m) and a clear line, rescanning every 2 to 4.5 s, its guess off by up to its error; at 7 never (tame, aimless); the same speed at every count', async () => {
   const { createSpider, stepSpider } = await import('../src/world/spider.js')
@@ -402,7 +486,7 @@ test('tame at 7 and ridden: it turns and walks the way you look at 15 m/s (Shift
   assert.match(read('src/world/Interact.jsx'), /if \(live\.ride\.on\) \{\n\s+live\.ride\.off = true/)
   assert.match(read('src/App.jsx'), /if \(live\.ride\.on\) live\.ride\.on = false \/\/ \(Run 23\) a map jump gets you off/)
   assert.match(read('src/App.jsx'), /live\.ride\.on\) return false/)
-  assert.doesNotMatch(read('src/progress/progress.js'), /\bride\b|riding|ridden/)
+  assert.doesNotMatch(read('src/progress/progress.js'), /riding|ridden|ride\.on/) // (only whether you once rode it: the walkthrough's last step)
   assert.equal(R.eye, 2.3)
   assert.equal(R.speed, 15)
   assert.equal(R.fast, 22)
@@ -448,7 +532,7 @@ test('the maps: the spider a small red marker with its heading on the corner map
   const { freshProgress, serialize, parseSave } = await import('../src/progress/progress.js')
   assert.equal(config.save.version, 14)
   const p = freshProgress()
-  assert.deepEqual(p.spider, { tame: false })
+  assert.deepEqual(p.spider, { tame: false, rode: false })
   const v13 = JSON.parse(serialize(p))
   v13.v = 13
   v13.spider = { gone: true }
@@ -464,4 +548,299 @@ test('the warm up covers the new spider code: every table row, aiming and its lo
   assert.match(read('src/world/Spider.jsx'), /warmSpider\(live\.blockers\)/)
   // no new shader file: the lock glow is HTML, the markers SVG and canvas, the ride the same camera
   assert.doesNotMatch(read('src/codex/Lives.jsx'), /from 'three'/)
+})
+
+// ── PART B: THE HANGOUTS AND THE BIG JESTER ─────────────────────────────
+test('the hangouts: 7 spots on open sand spread round the disc, at least 60 m apart and 80 m from the start, never inside a gated sector\'s wedge, off every pad, beam leg, surge path, installation and machine and the start\'s and the Gate spot\'s views, on the sand; every one reachable on foot from the start at every walkthrough state', async () => {
+  const { hangoutPlan } = await import('../src/world/hangouts.js')
+  const { FENCED, fenceBlockers, inWedge, nearFenceLine } = await import('../src/levels/gates/fences.js')
+  const { keepOffLegs } = await import('../src/world/props.js')
+  const { legDistance } = await import('../src/beam/legs.js')
+  const { padDist, groundAt } = await import('../src/world/ground.js')
+  const { START, inStartView } = await import('../src/sectors/start.js')
+  const { inLandingView } = await import('../src/world/crystals.js')
+  const { allObstacles } = await import('../src/sectors/obstacles.js')
+  const { freshProgress, unlockAll } = await import('../src/progress/progress.js')
+  const { STEPS, runNextStep } = await import('../src/dev/walkthrough.js')
+  const { createGrid, buildGrid, fieldTo, fieldDistance } = await import('../src/world/gridPath.js')
+  const H = config.dwarves.hangouts
+  const plan = hangoutPlan()
+  assert.deepEqual(plan.map((h) => h.key), FENCED)
+  const legs = keepOffLegs()
+  const wedges = fenceBlockers(unlockAll(freshProgress()))
+  const obs = allObstacles().filter((o) => o.r !== H.keep)
+  for (const h of plan) {
+    for (const q of plan) if (q !== h) assert.ok(Math.hypot(h.x - q.x, h.z - q.z) >= H.apart, `${h.key} and ${q.key} at least ${H.apart} m apart`)
+    assert.ok(Math.hypot(h.x - START.x, h.z - START.z) >= 80, `${h.key}: 80 m from the start`)
+    for (const w of wedges) assert.ok(!inWedge(w, h.x, h.z, 0), `${h.key}: in no gated sector`)
+    assert.ok(!nearFenceLine(h.x, h.z, 3), `${h.key}: off every wall's seam`)
+    assert.ok(padDist(h.x, h.z) > config.world.sand.padRadius + 3, `${h.key}: off every pad`)
+    assert.ok(legDistance(legs, h.x, h.z) > 3, `${h.key}: off every beam leg and surge path`)
+    assert.ok(!inStartView(h.x, h.z) && !inLandingView(h.x, h.z), `${h.key}: out of the start's and the Gate spot's views`)
+    for (const o of obs) assert.ok(Math.hypot(h.x - o.x, h.z - o.z) > o.r + 2, `${h.key}: off every machine and installation`)
+    assert.ok(Math.abs(groundAt(h.x, h.z) - h.y) < 1e-9)
+  }
+  // spread round the disc: no gap between neighbours' bearings over 120°
+  const bearings = plan.map((h) => (Math.atan2(h.x, -h.z) + Math.PI * 2) % (Math.PI * 2)).sort((a, b) => a - b)
+  const gaps = bearings.map((b, i) => ((bearings[(i + 1) % 7] - b + Math.PI * 2) % (Math.PI * 2)) * (180 / Math.PI))
+  assert.ok(Math.max(...gaps) < 120, `spread round (largest gap ${Math.max(...gaps).toFixed(0)}°)`)
+  // reachable on foot from the start at every walkthrough state (a grid search round the shut walls, the column and every machine)
+  const machines = obs.filter((o) => Math.hypot(o.x, o.z) > 0.1)
+  let p = freshProgress()
+  let states = 0
+  let last = ''
+  for (let i = 0; i <= STEPS.length; i++) {
+    const shut = fenceBlockers(p)
+    const key = shut.map((b) => b.x.toFixed(1)).join()
+    if (key !== last) {
+      last = key
+      states++
+      const g = createGrid(1, config.world.gate.radius + config.player.gateClearance, 0.35)
+      buildGrid(g, [...machines, ...shut])
+      g.gx = START.x
+      g.gz = START.z
+      fieldTo(g)
+      for (const h of plan) {
+        g.qx = h.x
+        g.qz = h.z
+        fieldDistance(g)
+        assert.ok(Number.isFinite(g.wx), `${h.key} reachable from the start (state ${states})`)
+      }
+    }
+    if (i < STEPS.length) p = runNextStep(p, allObstacles()).p
+  }
+  assert.ok(states >= 8, `${states} gate states`)
+})
+
+test('each little jester plays his own idle at his hangout (the drummer drums, the lute player plays, the bell ringer rings, the key keeper jingles, the juggler juggles, the napper naps and wakes as you come near, the reader reads), taps and waves as you come near; collectable any time; solving a gate only drains its wall', async () => {
+  const { FENCED } = await import('../src/levels/gates/fences.js')
+  const { hangoutOf } = await import('../src/world/hangouts.js')
+  const { PROPS, createDwarf, stepDwarf, dwarfPose, collectLook } = await import('../src/world/dwarves.js')
+  const { POSE, JB } = await import('../src/world/critters.js')
+  const want = { H: 'drum', W: 'lute', A: 'bell', G: 'keys', N: 'juggle', J: 'nap', Lp: 'book' }
+  for (const k of FENCED) {
+    assert.equal(config.dwarves.styles[k].prop, want[k])
+    const d = createDwarf(hangoutOf(k), config.dwarves.styles[k])
+    assert.equal(PROPS[d.prop], want[k])
+    const pose = new Float32Array(POSE.length)
+    let lo = Infinity
+    let hi = -Infinity
+    let waved = false
+    let woke = d.awake
+    for (let i = 0; i < 60 * 20; i++) {
+      const far = i < 60 * 10
+      d.px = d.sx + (far ? 25 : 3)
+      d.pz = d.sz
+      d.now = i / 60
+      d.dt = 1 / 60
+      stepDwarf(d)
+      dwarfPose(d, pose)
+      if (!far) waved ||= d.wave > 0
+      woke = Math.max(woke, d.awake)
+      const arm = pose[JB.elbowR * 3] + pose[JB.shoulderR * 3] + pose[JB.elbowL * 3] + (pose[POSE.ballsOn] > 0 ? pose[POSE.balls + 1] : 0)
+      if (far) {
+        lo = Math.min(lo, arm)
+        hi = Math.max(hi, arm)
+      }
+    }
+    assert.equal(d.state, 0, `${k}: idling, never bowing or sitting by a gate`)
+    assert.ok(waved, `${k}: waves as you come near`)
+    if (want[k] === 'nap') assert.ok(woke > 0.9, 'the napper wakes as you come near')
+    else if (want[k] !== 'book') assert.ok(hi - lo > 0.05, `${k}: his hands busy with his ${want[k]} (${(hi - lo).toFixed(3)})`)
+    collectLook(d, 0)
+    assert.equal(d.state, 4, 'collectable any time: he hops up')
+  }
+  const dw = read('src/world/dwarves.js')
+  assert.doesNotMatch(dw, /export function seatDwarf/)
+  assert.doesNotMatch(dw, /d\.open/)
+  assert.match(read('src/world/Fences.jsx'), /createDwarf\(hangoutOf\(key\), style\)/)
+  const { freshProgress, openFence, collectDwarf } = await import('../src/progress/progress.js')
+  const q = openFence(freshProgress(), 'H')
+  assert.ok(q.fences.H.open && !q.crew.H, 'solving a gate drains its wall, its little jester is not collected by it')
+  assert.ok(collectDwarf(freshProgress(), 'J').crew.J, 'collected any time')
+})
+
+test('the big jester: chased while little ones are left he leads you to the nearest one round the keep outs, 9 to 16 m ahead, glancing back, waiting if you fall 25 m behind; by him he points and juggles, then skips off before you get within 8 m; you never get within 8 m', async () => {
+  const { hangoutPlan } = await import('../src/world/hangouts.js')
+  const { createJester, stepJester, jesterPose, POSE } = await import('../src/world/critters.js')
+  const bl = await keepOuts()
+  const H = hangoutPlan()
+  const L = config.jester.walker.lead
+  assert.deepEqual([L.chaseRange, L.chaseSeconds, L.ahead[0], L.ahead[1], L.wait, L.there], [30, 1.5, 9, 16, 25, 10])
+  const pose = new Float32Array(POSE.length)
+  for (const start of [0, 3, 5]) {
+    const j = createJester()
+    for (let i = 0; i < 7; i++) {
+      j.lon[i] = 1
+      j.lx[i] = H[i].x
+      j.lz[i] = H[i].z
+    }
+    // you start 26 m off him somewhere 70 to 90 m from the start's little one
+    const h0 = H[start]
+    const me = { x: h0.x * 0.55, z: h0.z * 0.55 }
+    let minD = Infinity
+    let ledTo = -1
+    let pointed = 0
+    let glanced = 0
+    let waited = false
+    let fled = false
+    let leadAt = -1
+    for (let i = 0; i < 60 * 300; i++) {
+      const t = i / 60
+      j.dt = 1 / 60
+      j.now = t
+      j.px = me.x
+      j.pz = me.z
+      const dx = j.x - me.x
+      const dz = j.z - me.z
+      const d = Math.hypot(dx, dz)
+      j.pyaw = Math.atan2(-dx, -dz)
+      stepJester(j, bl)
+      jesterPose(j, pose)
+      if (j.shown === 1) minD = Math.min(minD, Math.hypot(j.x - me.x, j.z - me.z))
+      if (j.state === 4 && ledTo < 0) {
+        ledTo = j.ti
+        leadAt = t
+        const best = H.map((h, k) => [Math.hypot(h.x - j.x, h.z - j.z), k]).sort((a, b) => a[0] - b[0])[0][1]
+        assert.equal(ledTo, best, `(${start}) toward the nearest little one`)
+      }
+      if (j.state === 5) pointed++
+      if (j.look > 0.5) glanced++
+      // you: after his lead begins, a pause of 12 s mid way (you fall behind), then you follow him at a jog, keeping about 11 m
+      const pause = leadAt >= 0 && t > leadAt + 2 && t < leadAt + 12
+      if (j.state === 4 && pause && Math.hypot(j.x - me.x, j.z - me.z) > L.wait && j.speed < 0.2) waited = true
+      if (j.state === 3 && pointed > 0) {
+        fled = true
+        break
+      }
+      // by the little one: you walk up to him (not to the big jester), then on toward the big jester
+      if (j.state === 5 || pointed > 0) {
+        const tx = pointed > 60 && Math.hypot(H[ledTo].x - me.x, H[ledTo].z - me.z) < 3 ? j.x : H[ledTo].x
+        const tz = pointed > 60 && Math.hypot(H[ledTo].x - me.x, H[ledTo].z - me.z) < 3 ? j.z : H[ledTo].z
+        const gx = tx - me.x
+        const gz = tz - me.z
+        const g = Math.hypot(gx, gz) || 1
+        if (g > 2.5 || tx === j.x) {
+          me.x += (gx / g) * 4.8 / 60
+          me.z += (gz / g) * 4.8 / 60
+        }
+      } else if (!pause && (d > 11 || j.state !== 4)) {
+        const step = 4.8 / 60
+        me.x += (dx / (d || 1)) * step
+        me.z += (dz / (d || 1)) * step
+      }
+    }
+    // the nearest little one to where he was when the chase began
+    assert.ok(ledTo >= 0, `(${start}) chased, he led`)
+    assert.ok(pointed > 60, `(${start}) by him he pointed and juggled (${pointed} frames)`)
+    assert.ok(fled, `(${start}) and skipped off as you came on`)
+    assert.ok(glanced > 0, `(${start}) he glanced back`)
+    assert.ok(waited, `(${start}) he waited when you fell behind`)
+    assert.ok(minD > config.jester.walker.flee - 1e-6, `(${start}) never within 8 m: ${minD.toFixed(2)} m`)
+  }
+  // with none left he just roams (no lead)
+  const j = createJester()
+  for (let i = 0; i < 60 * 30; i++) {
+    j.dt = 1 / 60
+    j.now = i / 60
+    j.px = 100 + (i / 60) * 4.8 * 0.2
+    j.pz = 60
+    j.pyaw = 0
+    stepJester(j, [])
+    assert.notEqual(j.state, 4)
+  }
+})
+
+test('at all 7 the big jester walks in the parade beside the rabbit: keeping up, out of every keep out, never under the center dot, never fleeing, hidden in a close view; popping in after a jump', async () => {
+  const { createJester, stepJester, jesterPose, POSE } = await import('../src/world/critters.js')
+  const { inWedge } = await import('../src/levels/gates/fences.js')
+  const { createWalker, stepWalker } = await import('../src/engine/fly.js')
+  const bl = (await keepOuts()).filter((o) => o.r !== config.dwarves.hangouts.keep)
+  const j = createJester()
+  j.all = 1
+  const pose = new Float32Array(POSE.length)
+  // you walk for real (the walker: never through a shut wall), round the disc with stops, and jump across it once
+  const walk = (t) => {
+    const tt = t % 40 > 33 ? Math.floor(t / 40) * 40 + 33 : t
+    const a = tt * 0.03
+    return { x: Math.sin(a) * 110, z: Math.cos(a) * 110, still: tt !== t }
+  }
+  const me = createWalker(walk(0).x, walk(0).z)
+  const keys = { f: false, jog: false }
+  let underDot = 0
+  let n = 0
+  const far = []
+  let pops = 0
+  for (let i = 0; i < 60 * 240; i++) {
+    const t = i / 60
+    const w = walk(t)
+    me.dt = 1 / 60
+    const gx = t >= 120 ? -w.x : w.x
+    const gz = t >= 120 ? -w.z : w.z
+    if (i === 60 * 120) {
+      pops = j.pops
+      me.x = gx
+      me.z = gz
+    }
+    me.yaw = Math.atan2(-(gx - me.x), -(gz - me.z))
+    keys.f = !w.still && Math.hypot(gx - me.x, gz - me.z) > 0.5
+    stepWalker(me, keys, bl)
+    j.dt = 1 / 60
+    j.now = t
+    j.px = me.x
+    j.pz = me.z
+    j.pyaw = me.yaw
+    j.eyeX = me.x
+    j.eyeZ = me.z
+    j.lookX = me.x - Math.sin(me.yaw) * 7
+    j.lookZ = me.z - Math.cos(me.yaw) * 7
+    stepJester(j, bl)
+    jesterPose(j, pose)
+    assert.equal(j.state, 6, 'in the parade (never fleeing)')
+    if (i % 10) continue
+    for (const b of bl) {
+      if (b.wedge === 1) assert.ok(!inWedge(b, j.x, j.z, -0.01), 'never in a shut wall')
+      else assert.ok(Math.hypot(j.x - b.x, j.z - b.z) >= b.r - 0.02, 'never through a machine')
+    }
+    const vx = j.lookX - j.eyeX
+    const vz = j.lookZ - j.eyeZ
+    const q = Math.max(0, Math.min(1, ((j.x - j.eyeX) * vx + (j.z - j.eyeZ) * vz) / (vx * vx + vz * vz)))
+    n++
+    if (Math.hypot(j.x - (j.eyeX + vx * q), j.z - (j.eyeZ + vz * q)) < 0.4) underDot++
+    if (Math.abs(t - 120) > 2) far.push(Math.hypot(j.x - me.x, j.z - me.z))
+  }
+  far.sort((a, b) => a - b)
+  assert.ok(far[Math.floor(far.length * 0.95)] < 8, `he keeps up (95% within ${far[Math.floor(far.length * 0.95)].toFixed(1)} m)`)
+  assert.ok(underDot / n < 0.01, `under the dot ${((underDot / n) * 100).toFixed(2)}%`)
+  assert.ok(j.pops > pops, 'after a jump he pops in')
+  assert.match(read('src/world/Critters.jsx'), /m\.visible = !shot && j\.shown === 1 && !\(j\.state === 6 && RD\)/)
+  assert.match(read('src/world/Critters.jsx'), /j\.all = left === 0 \? 1 : 0/)
+})
+
+test('save version 14: collected little jesters carry over from version 13 (only by an open gate there) and stay collected anywhere in 14; uncollected ones at their hangouts; versions 10 to 13 load; the rabbit\'s lonely hint near a hangout', async () => {
+  const { freshProgress, serialize, parseSave, collectDwarf, crewCount, openFence } = await import('../src/progress/progress.js')
+  const { hintFor, DWARF_HINT } = await import('../src/progress/hints.js')
+  const { hangoutOf } = await import('../src/world/hangouts.js')
+  let p = collectDwarf(collectDwarf(openFence(freshProgress(), 'H'), 'H'), 'A') // (A's gate still shut)
+  const v14 = parseSave(serialize(p))
+  assert.ok(v14.crew.H && v14.crew.A && crewCount(v14) === 2, 'version 14 keeps both')
+  const old = JSON.parse(serialize(p))
+  old.v = 13
+  old.spider = { gone: false }
+  const v13 = parseSave(JSON.stringify(old))
+  assert.ok(v13 && v13.v === 14 && v13.crew.H && !v13.crew.A, 'version 13: only by an open gate')
+  for (const v of [10, 11, 12]) {
+    const o = JSON.parse(serialize(freshProgress()))
+    o.v = v
+    delete o.crew
+    delete o.lives
+    delete o.spider
+    if (v === 10) delete o.fences
+    const b = parseSave(JSON.stringify(o))
+    assert.ok(b && b.v === 14 && crewCount(b) === 0 && b.spider.tame === false, `version ${v} loads`)
+  }
+  assert.equal(parseSave(JSON.stringify({ ...old, v: 9 })), null)
+  const h = hangoutOf('N')
+  assert.equal(hintFor(freshProgress(), h.x + 3, h.z, new Map()).text, DWARF_HINT, 'lonely, near his hangout')
+  assert.notEqual(hintFor(collectDwarf(freshProgress(), 'N'), h.x + 3, h.z, new Map()).text, DWARF_HINT)
 })

@@ -13,7 +13,8 @@ import { newPieces } from '../levels/pieces.js'
 import { groundContact, pieceMaterial, skinnedMaterial } from './switchboardMaterials.js'
 import { buildStuds, buildWalls, wallMaterial } from './wallParts.js'
 import { buildDwarf, dwarfScale } from './dwarfParts.js'
-import { DWARF_BONES, collectLook, createDwarf, dwarfPose, followDwarf, homeDwarf, joinParade, seatDwarf, stepDwarf } from './dwarves.js'
+import { DWARF_BONES, collectLook, createDwarf, dwarfPose, followDwarf, homeDwarf, joinParade, stepDwarf } from './dwarves.js'
+import { hangoutOf } from './hangouts.js'
 import { addUsable } from './usables.js'
 import { collectDwarf, crewCount } from '../progress/progress.js'
 import { getProgress, updateProgress } from '../progress/store.js'
@@ -28,6 +29,8 @@ import { JB, POSE } from './critters.js'
 // live.blockers (you walking and flying, the rabbit, the big jester, the
 // spider): a shut wall's whole wedge; an open one, nothing. Near a live
 // wall a faint crackle (a tiny tick now and then).
+// (Run 23) Each little jester hangs out on his own spot (world/hangouts.js),
+// collectable any time; solving a gate only drains its wall.
 // Each little jester is ONE SkinnedMesh (the big jester's skinned
 // material: the same shader, his own motley in its uniforms), drawn only
 // within dwarves.range, moved by his plain-JS walker (world/dwarves.js).
@@ -58,8 +61,7 @@ export default function Fences({ progress, water }) {
         mesh.bind(new Skeleton(bones))
         mesh.boundingSphere = new Sphere(new Vector3(0, 0.45 * k, 0), 0.8 * k)
         mesh.visible = false
-        const dwarf = createDwarf(fc, style)
-        if (fenceOpen(progress, key)) seatDwarf(dwarf)
+        const dwarf = createDwarf(hangoutOf(key), style) // (Run 23: at his own hangout, not his gate)
         // (Run 22) collected in the save: already in the parade (his place: his order among the collected)
         if (progress.crew?.[key]) joinParade(dwarf, FENCED.filter((q) => progress.crew[q]).indexOf(key), live.x, live.z, live.yaw)
         // (Run 22) his aim box (never drawn): the use check's target
@@ -70,13 +72,13 @@ export default function Fences({ progress, water }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [water],
   )
-  // (Run 22) THE PARADE: a little jester sitting by his open gate is usable (the center dot on him within interact.reach, E or a click): he hops up, waves and follows you
+  // (Run 22) THE PARADE: a little jester (Run 23: at his hangout, any time) is usable (the center dot on him within interact.reach, E or a click): he hops up, waves and follows you
   useEffect(() => {
     const offs = items.map((it) =>
       addUsable({
         object: it.dwarf.aim,
         reach: config.interact.reach,
-        enabled: () => it.dwarf.mesh.visible && it.dwarf.d.state === 3 && !live.reading && fenceOpen(getProgress(), it.key) && !getProgress().crew?.[it.key],
+        enabled: () => it.dwarf.mesh.visible && it.dwarf.d.state === 0 && !live.reading && !getProgress().crew?.[it.key],
         use: () => {
           const slot = crewCount(getProgress())
           updateProgress((p) => collectDwarf(p, it.key))
@@ -137,13 +139,13 @@ export default function Fences({ progress, water }) {
     items.forEach((it) => {
       it.look.open = fenceOpen(progress, it.key) ? 1 : 0
       it.look.up = fenceUp(progress, it.key) ? 1 : 0
-      // (Run 22) collected another way (the "next step" button): he joins the parade; a reset: he goes home to his gate
+      // (Run 22) collected another way (the "next step" button): he joins the parade (Run 23: hopping up if you are by him); a reset: he goes home to his hangout
       const d = it.dwarf.d
       const slot = FENCED.filter((q) => progress.crew?.[q]).indexOf(it.key)
       if (progress.crew?.[it.key] && d.state < 4) {
-        if (d.state === 3) collectLook(d, slot)
+        if (Math.hypot(d.x - live.x, d.z - live.z) < config.dwarves.range) collectLook(d, slot)
         else joinParade(d, slot, live.x, live.z, live.yaw)
-      } else if (!progress.crew?.[it.key] && d.state >= 4) homeDwarf(d, fenceOpen(progress, it.key))
+      } else if (!progress.crew?.[it.key] && d.state >= 4) homeDwarf(d)
     })
   }, [items, progress])
   const light = useRef()
@@ -192,14 +194,13 @@ export default function Fences({ progress, water }) {
       }
       const ddx = live.x - it.dwarf.d.x
       const ddz = live.z - it.dwarf.d.z
-      const near = it.look.up === 1 && ddx * ddx + ddz * ddz < config.dwarves.range * config.dwarves.range
+      const near = ddx * ddx + ddz * ddz < config.dwarves.range * config.dwarves.range // (Run 23: at his hangout from the start, his gate or not)
       D.mesh.visible = near && !shot
       if (!near) continue
       dd.px = live.x
       dd.pz = live.z
       dd.now = now
       dd.dt = dt
-      dd.open = it.look.open
       stepDwarf(dd)
       poseDwarf(D)
     }

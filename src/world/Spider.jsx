@@ -128,6 +128,18 @@ export default function Spider({ progress, water }) {
       s.pyaw = START.yaw
       spiderAway(s, live.blockers)
     }
+    if (live.spiderTo) {
+      // (Run 23) the walkthrough's ride: it waits there for you
+      s.x = live.spiderTo.x
+      s.z = live.spiderTo.z
+      s.ox = s.x
+      s.oz = s.z
+      s.tx = s.x
+      s.tz = s.z
+      s.feetOk = 0
+      s.v[0] = 0
+      live.spiderTo = null
+    }
     if (live.spiderToMe) {
       live.spiderToMe = false
       live.spiderOn = true

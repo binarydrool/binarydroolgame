@@ -9,7 +9,7 @@ import { finalShot, finaleMachine, jarReading, shotOn, snapWon, startShot } from
 import { BRANCH_IDS } from '../beam/branch.js'
 import { sandAt } from '../world/drifts.js'
 import { allObstacles } from '../sectors/obstacles.js'
-import { nextStep, standFor } from './walkthrough.js'
+import { nextStep, rideSpot, standFor } from './walkthrough.js'
 
 // THE "NEXT STEP" BUTTON'S CLICK (Run 17, ?dev only), the 3D side of
 // src/dev/walkthrough.js. A click's work, never a frame's:
@@ -56,6 +56,9 @@ export function doNextStep() {
     syncMachine(machine, p)
     syncBranch(branchMachine, p)
     finishBranch(branchMachine)
+  } else if (step.view === 'ride') {
+    // (Run 23) the tame spider waits in front of you
+    live.spiderTo = rideSpot()
   } else if (step.view === 'note') {
     // the cube open and the jar on the sand at once, then its note's close
     // view, wherever you stand (Run 19: straight from levels/finale.js, so

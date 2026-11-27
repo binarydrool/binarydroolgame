@@ -36,6 +36,7 @@ export const live = {
   spider: { state: 'roaming', speed: 0, dist: 0, sight: 0, catches: 0, x: 0, z: 0, yaw: 0, shown: 0, tame: 0, lock: 0, lockSeconds: 0 },
   spiderOn: true, // (Run 22) the dev panel's "spider on/off" (on by default everywhere)
   spiderAway: false, // (Run 22) the dev panel's reset: the spider far from the start (Spider.jsx clears it)
+  spiderTo: null, // (Run 23) { x, z }: the walkthrough's ride step sets the (tame) spider down there (Spider.jsx clears it)
   spiderToMe: false, // (Run 23) the dev panel's "spider to me": it comes in 40 m from you, out of view, hunting (Spider.jsx clears it)
   // (Run 23) RIDING THE TAME SPIDER (Spider.jsx and Player.jsx share it): on (you are on it); your keys for it (f, b, l, r, fast:
   // 1 or 0) and where you look (yaw) from Player.jsx; where it is (x, z, y: the sand under it) and moving (1: faster than

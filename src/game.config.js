@@ -1726,6 +1726,11 @@ const config = {
       peekLean: 0.38, // peeking, he leans out this far (radians)
       popFar: 60, // farther than this from you (a jump, a flight) he pops in again...
       popDist: [20, 28], // ...this far away, out of your view (meters)
+      // (Run 23) LEADING YOU: chase him (closing on him for chaseSeconds while within chaseRange) while a little jester is left and he
+      // skips toward the nearest one left (a grid path round the keep outs), keeping ahead of you, glancing back, waiting if you fall behind
+      lead: { chaseRange: 30, chaseSeconds: 1.5, closing: 0.6, ahead: [9, 16], wait: 25, fast: 5.4, steady: 3.1, slow: 1.4, glanceEvery: 2.6, glanceSeconds: 0.9, path: 2, cell: 2, there: 10, aside: 10, pointSeconds: 1.6, juggleSeconds: 2.2 }, // closing: at least this fast (meters a second); ahead: he keeps this far ahead (meters): nearer he skips fast, farther he slows; beyond wait he waits for you; his speeds (meters a second); he glances back this often for this long (seconds); his way worked out again this often (seconds) on a grid this fine (meters); near the little one he steps `aside` (meters) off your way to him and stops within `there` of him, points at him and juggles in turn (seconds each), and skips off as you come near
+      // (Run 23) THE PARADE: at all 7 he walks with you beside the rabbit (no fleeing), like the little ones: this far behind and to your left (meters)
+      parade: { back: 1.6, side: 2.7, near: 0.6, gain: 2.2, maxSpeed: 10, popFar: 22, stride: 5.5, juggleAfter: 2.5 }, // he walks only past near, at gain meters a second a meter off (at most maxSpeed); left farther than popFar (a jump, a flight) he pops in behind you; stopped this long he juggles
       warmPicks: 300, // at load he tries this many choices of a spot, so V8 optimizes them before he walks (rare calls run unoptimized: every number boxed)...
       warmMachines: 16, // ...and the stand-in rabbit stands in front of this many machines (its rare turns: wedged, going round, giving up a spot)...
       warmFrames: 2000, // ...and a stand-in rabbit and jester walk this many frames through every situation (a stop, aiming at a machine, a jump, a flight, a click)
@@ -1832,7 +1837,12 @@ const config = {
     sight: 7, // ...along its first this many meters
     popFar: 22, // left farther behind than this (a jump, a flight) he pops in again near his place, out of view (meters)
     radius: 0.22, // he keeps this far off the column, the machines, the walls and the wall (meters)
-    hintNear: 30, // (Run 22) within this far of a little jester sitting by his open gate (not collected yet), the rabbit's next hint is about him (once a visit)
+    hintNear: 30, // (Run 22) within this far of a little jester not yet collected (Run 23: at his hangout), the rabbit's next hint is about him (once a visit)
+    // (Run 23) THEIR HANGOUTS (world/hangouts.js): each little jester hangs out on his own spot of open sand, no longer at his gate.
+    // A seeded plan: spread round the disc (one near each of 7 bearings, turned by `turn`), between `ring` meters from the middle,
+    // at least `apart` apart and `startClear` from the start, never inside a gated sector's wedge (nor within wallClear of a wall's seam),
+    // off every pad (padClear past its edge), beam leg and surge path (legClear), installation and machine (clear), and the start's and the Gate spot's views
+    hangouts: { seed: 2323, turn: 20, ring: [60, 205], apart: 60, startClear: 80, padClear: 6, legClear: 5, wallClear: 4, clear: 4, keep: 0.6 }, // keep: a jump never lands on him (meters)
     styles: {
       H: { a: '#c46a10', b: '#2b1a0c', cap: 'three', prop: 'drum' }, // amber and black, a three point cap, a little drum
       W: { a: '#b8862a', b: '#1d3a3a', cap: 'two', prop: 'lute' }, // gold and teal, a two point cap, a lute
@@ -1890,6 +1900,7 @@ const config = {
     tame: { eye: '#dff0ff', eyeGlow: 1.1, reach: 4.5 }, // (Run 23) all 7 collected: tame (never powered down): its lenses a calm cold white (and how bright); you can climb on within this far (the dot on it)
     // (Run 23) RIDING IT (tame): your eyes this high over the sand under its back (meters), its speeds (meters a second: Shift the faster), how fast it gets up to speed and turns (radians a second)
     ride: { eye: 2.3, speed: 15, fast: 22, accel: 2.2, turnRate: 3, grip: 14, offSide: 2.4, stopped: 0.6 }, // it turns at most grip ÷ its speed (meters a second², so its planted feet keep up: a slower turn the faster it goes); E gets you off this far to its side (meters); the rabbit, the parade and the big jester pop in behind you once it goes slower than stopped (meters a second)
+    rideSpot: { north: 9 }, // (Run 23) the walkthrough's last step: the tame spider waits this far north of the start for you to ride it (meters)
     toMe: 40, // (Run 23) the dev panel's "spider to me": it comes in this far from you (meters), out of your view, hunting
     roam: [35, 75], // roaming, its next spot is this far away (meters, between)
     stuckSeconds: 2.2, // held up this long it takes a detour

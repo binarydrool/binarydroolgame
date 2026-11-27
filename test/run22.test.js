@@ -470,7 +470,8 @@ test('the heap check: the new frame code (the walls\' looks and their uniforms, 
   const gc = vm.runInNewContext('gc')
   const { FENCED, fenceAt, fenceBlockers } = await import('../src/levels/gates/fences.js')
   const { createWallLook, stepWallLook, writeWalls, nearLiveRing, wallPlan } = await import('../src/levels/gates/walls.js')
-  const { createDwarf, seatDwarf, collectLook, followDwarf, dwarfPose } = await import('../src/world/dwarves.js')
+  const { createDwarf, collectLook, followDwarf, dwarfPose } = await import('../src/world/dwarves.js')
+  const { hangoutOf } = await import('../src/world/hangouts.js') // (Run 23: the little jesters at their hangouts)
   const { POSE } = await import('../src/world/critters.js')
   const { createSpider, stepSpider, spiderGait, SPOSE } = await import('../src/world/spider.js')
   const { createWalker, stepWalker } = await import('../src/engine/fly.js')
@@ -486,8 +487,7 @@ test('the heap check: the new frame code (the walls\' looks and their uniforms, 
   const near = FENCED.map(() => ({ x: 0.5, z: 0.5, pad: config.fences.crackle.reach + 1, d: 0.5 }))
   const fcs = FENCED.map((k) => fenceAt(k))
   const ds = FENCED.map((k, i) => {
-    const d = createDwarf(fenceAt(k), config.dwarves.styles[k])
-    seatDwarf(d)
+    const d = createDwarf(hangoutOf(k), config.dwarves.styles[k]) // (Run 23: at his hangout; no seatDwarf)
     collectLook(d, i)
     return d
   })
@@ -568,31 +568,31 @@ function walkAt(t) {
   return { x: Math.sin(a) * r, z: Math.cos(a) * r, yaw: -a + Math.PI / 2 + 0.6 * Math.sin(tt * 0.2), still: tt !== t }
 }
 
-test('the dwarf parade: once his gate is open he is usable; clicked he hops up, waves and follows; over a long walk every one stays out of every keep out (walls shut too), never under the center dot, sits when you stop, pops in near after a jump; never in a close view or the final shot; collected ones saved', async () => {
+test('the dwarf parade: (Run 23: at his hangout, any time) he is usable; clicked he hops up, waves and follows; over a long walk every one stays out of every keep out (walls shut too), never under the center dot, sits when you stop, pops in near after a jump; never in a close view or the final shot; collected ones saved', async () => {
   const { FENCED, fenceAt, fenceBlockers, inWedge } = await import('../src/levels/gates/fences.js')
-  const { createDwarf, seatDwarf, collectLook, followDwarf, stepDwarf, dwarfPose } = await import('../src/world/dwarves.js')
+  const { createDwarf, collectLook, followDwarf, stepDwarf, dwarfPose } = await import('../src/world/dwarves.js')
+  const { hangoutOf } = await import('../src/world/hangouts.js') // (Run 23: the little jesters at their hangouts)
   const { POSE } = await import('../src/world/critters.js')
   const { allObstacles } = await import('../src/sectors/obstacles.js')
   const { freshProgress, unlockAll, openFence, collectDwarf, serialize, parseSave, crewCount } = await import('../src/progress/progress.js')
   const D = config.dwarves
-  // the save: only an open gate's jester can be collected; collected ones kept
+  // the save: (Run 23) a little jester can be collected any time, his gate open or not; collected ones kept
   let p = unlockAll(freshProgress())
-  assert.equal(collectDwarf(p, 'H'), p, 'not before his gate opens')
+  assert.ok(collectDwarf(p, 'H').crew.H, '(Run 23) before his gate opens too')
   p = collectDwarf(openFence(p, 'H'), 'H')
   assert.ok(p.crew.H && crewCount(p) === 1)
   const back = parseSave(serialize(p))
   assert.ok(back.crew.H && !back.crew.W, 'collected ones saved')
-  // usable only sitting by his open gate, not collected (Fences.jsx)
+  // usable (Run 23: at his hangout, any time), not collected (Fences.jsx)
   const fj = read('src/world/Fences.jsx')
-  assert.match(fj, /enabled: \(\) => it\.dwarf\.mesh\.visible && it\.dwarf\.d\.state === 3 && !live\.reading && fenceOpen\(getProgress\(\), it\.key\) && !getProgress\(\)\.crew\?\.\[it\.key\]/)
+  assert.match(fj, /enabled: \(\) => it\.dwarf\.mesh\.visible && it\.dwarf\.d\.state === 0 && !live\.reading && !getProgress\(\)\.crew\?\.\[it\.key\]/)
   assert.match(fj, /reach: config\.interact\.reach/)
   assert.match(fj, /D\.mesh\.visible = !shot && !live\.reading && dd\.hidden === 0/, 'never in a close view or the final shot')
   // seven of them, collected one by one, follow you on a long walk with every other wall shut
   const shutP = unlockAll(freshProgress())
-  const bl = [...allObstacles(), ...fenceBlockers(shutP)].filter((o) => Math.hypot(o.x, o.z) > 0.1 && (o.wedge === 1 || o.r < 20) && o.r !== config.fences.dwarfKeep) // (not the jumps' own circles on the jesters' spots)
+  const bl = [...allObstacles(), ...fenceBlockers(shutP)].filter((o) => Math.hypot(o.x, o.z) > 0.1 && (o.wedge === 1 || o.r < 20) && o.r !== config.fences.dwarfKeep && o.r !== config.dwarves.hangouts.keep) // (not the jumps' own circles on the jesters' spots; Run 23: nor at their hangouts)
   const ds = FENCED.map((k, i) => {
-    const d = createDwarf(fenceAt(k), D.styles[k])
-    seatDwarf(d)
+    const d = createDwarf(hangoutOf(k), D.styles[k]) // (Run 23: at his hangout)
     collectLook(d, i)
     return d
   })
@@ -849,13 +849,14 @@ test('the spider keeps out over a long walk (the column and the Gate\'s area, ev
   assert.doesNotMatch(lv.replace(/\/\/.*$/gm, '').replace(/className="[^"]*"/g, ''), />[A-Za-z]{3,}</, 'no words')
 })
 
-test('the rabbit: one new hint after a gate opens, before its little jester is collected (under 20 words, never an answer); the dev panel\'s spider switch; ?perf\'s spider line', async () => {
+test('the rabbit: one new hint (Run 23: near a little jester at his hangout) before he is collected (under 20 words, never an answer); the dev panel\'s spider switch; ?perf\'s spider line', async () => {
   const { hintFor, DWARF_HINT } = await import('../src/progress/hints.js')
-  const { fenceAt } = await import('../src/levels/gates/fences.js')
-  const { freshProgress, unlockAll, openFence, collectDwarf } = await import('../src/progress/progress.js')
+  const { hangoutOf } = await import('../src/world/hangouts.js')
+  const { freshProgress, unlockAll, collectDwarf } = await import('../src/progress/progress.js')
   assert.ok(DWARF_HINT.split(/\s+/).length < 20 && !/\d/.test(DWARF_HINT))
-  const p = openFence(unlockAll(freshProgress()), 'A')
-  const seat = fenceAt('A').seat
+  const p = freshProgress() // (Run 23: by his hangout, his gate open or not; no puzzle to do there, whose own hint would win)
+  void unlockAll
+  const seat = hangoutOf('A')
   const seen = new Map()
   assert.equal(hintFor(p, seat.x + 2, seat.z, seen).text, DWARF_HINT, 'near him: he is the hint')
   assert.notEqual(hintFor(p, seat.x + 2, seat.z, seen).text, DWARF_HINT, 'once a visit')
@@ -865,7 +866,7 @@ test('the rabbit: one new hint after a gate opens, before its little jester is c
   assert.match(read('src/engine/PerfMeter.jsx'), /`spider: \$\{live\.spider\.state\}/)
 })
 
-test('the walkthrough: 47 steps from a fresh game to won (every gate step collects its little jester; the spider gone at the end), the held loop home and locked after every step; version 12 saves carry over (none collected, 3 lives)', async () => {
+test('the walkthrough: (Run 23: 55) steps from a fresh game to won (each little jester collected by his own step; the spider tame at the end), the held loop home and locked after every step; version 12 saves carry over (none collected, 3 lives)', async () => {
   const { STEPS, runNextStep, nextStep } = await import('../src/dev/walkthrough.js')
   const { FENCED } = await import('../src/levels/gates/fences.js')
   const { freshProgress, serialize, parseSave, crewCount } = await import('../src/progress/progress.js')
@@ -874,18 +875,18 @@ test('the walkthrough: 47 steps from a fresh game to won (every gate step collec
   const { getProgress, resetProgress } = await import('../src/progress/store.js')
   const { machine, stepMachine, syncMachine } = await import('../src/levels/act1.js')
   const { endsIn } = await import('../src/beam/beam.js')
-  assert.equal(STEPS.length, 47)
+  assert.equal(STEPS.length, 55) // (Run 23: 55: each gate's little jester his own step just after it, the ride last)
   const obs = allObstacles()
   let p = freshProgress()
   for (let i = 0; i < STEPS.length; i++) {
     const r = runNextStep(p, obs)
-    if (r.step.fence) assert.ok(r.p.crew[r.step.fence], `${r.step.name}: its little jester collected`)
+    if (r.step.dwarf) assert.ok(r.p.crew[r.step.dwarf], `${r.step.name}: collected`)
     p = r.p
   }
   assert.equal(nextStep(p), null)
   assert.ok(p.gate.won && crewCount(p) === FENCED.length && p.spider.tame, 'won, all 7 collected, the spider tame') // (Run 23: tame, not gone)
   resetProgress()
-  for (let n = 1; n <= 47; n++) {
+  for (let n = 1; n <= STEPS.length; n++) {
     assert.equal(doNextStep()?.n, n)
     syncMachine(machine, getProgress())
     for (let f = 0; f < 3; f++) {
@@ -907,7 +908,8 @@ test('the walkthrough: 47 steps from a fresh game to won (every gate step collec
   const b = parseSave(JSON.stringify(v12))
   assert.ok(b && b.v === 14 && crewCount(b) === 0 && b.lives === 3 && !b.spider.tame) // (Run 23: into version 14)
   assert.deepEqual(b.sectors, q.sectors)
-  assert.equal(nextStep(b).name, 'Doors')
+  assert.equal(nextStep(b).name, 'The drummer (a little jester)') // (Run 23: none collected: the first little jester comes first)
+  assert.equal(STEPS.find((s) => !s.done(b) && !s.dwarf).name, 'Doors')
   assert.equal(config.save.version, 14) // (Run 23)
 })
 

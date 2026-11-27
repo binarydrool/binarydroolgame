@@ -112,7 +112,7 @@ export function freshProgress() {
   const sectors = {}
   for (const id of ALL_IDS) sectors[id] = { state: 'locked', solid: false, layers: {} }
   sectors[START_ID].state = 'new'
-  return { v: config.save.version, sectors, gems: 0, codex: [], act1: freshAct1(), act2: freshAct2(), gate: freshGate(), power: freshPower(), bench: freshBench(), fences: freshFences(), crew: freshCrew(), lives: config.lives.count, spider: { tame: false } }
+  return { v: config.save.version, sectors, gems: 0, codex: [], act1: freshAct1(), act2: freshAct2(), gate: freshGate(), power: freshPower(), bench: freshBench(), fences: freshFences(), crew: freshCrew(), lives: config.lives.count, spider: { tame: false, rode: false } }
 }
 
 // (Run 22, save version 13) THE PARADE: each gate's dwarf collected
@@ -124,12 +124,19 @@ export function freshCrew() {
   return out
 }
 export const crewCount = (p) => FENCED.filter((k) => p.crew?.[k]).length
-// his gate open: he is collected (the 7th: the spider powers down for good)
+// he is collected (Run 23: wherever he hangs out, any time; the 7th: the spider tame for good)
 export function collectDwarf(p, key) {
-  if (!FENCED.includes(key) || !p.fences[key].open || p.crew[key]) return p
+  if (!FENCED.includes(key) || p.crew[key]) return p
   const out = copy(p)
   out.crew[key] = true
-  if (crewCount(out) === FENCED.length) out.spider = { tame: true }
+  if (crewCount(out) === FENCED.length) out.spider = { tame: true, rode: !!p.spider?.rode }
+  return out
+}
+// (Run 23) you rode the tame spider once (the walkthrough's last step: the ride itself is never saved)
+export function rideSpider(p) {
+  if (!p.spider?.tame || p.spider.rode) return p
+  const out = copy(p)
+  out.spider = { tame: true, rode: true }
   return out
 }
 // the spider caught you: one bulb goes dark (0: all lost)
@@ -491,7 +498,7 @@ export function parseSave(text) {
     if (!inRange(d.lives, config.lives.count) || !d.spider || typeof d.spider[flag] !== 'boolean') return null
     for (const k of FENCED) out.crew[k] = c[k] && (v13 ? out.fences[k].open : true) // (Run 23: collected wherever he hangs out; version 13: only by an open gate)
     out.lives = d.lives > 0 ? d.lives : config.lives.count // (saved with none left: you start again with all 3)
-    out.spider = { tame: d.spider[flag] || crewCount(out) === FENCED.length }
+    out.spider = { tame: d.spider[flag] || crewCount(out) === FENCED.length, rode: !v13 && d.spider.rode === true }
   }
   // something must be playable: at least one sector new, open or solved
   if (!ALL_IDS.some((id) => out.sectors[id].state !== 'locked')) return null

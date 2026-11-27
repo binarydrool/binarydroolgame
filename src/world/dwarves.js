@@ -7,31 +7,26 @@ const DISC_EDGE = DISC.edge
 // (Run 22) the sand's height through a scratch of the player's foot's own shape (sandInto sees one shape more, never a new one: megamorphic code boxes numbers)
 const FOOT = { x: 0.5, z: 0.5, y: 0.5 }
 
-// (Run 20) THE LITTLE DWARF JESTERS, one at each sector gate, in plain
-// JavaScript (the Node tests run them; their frame makes no garbage). Each
-// is the big jester's skeleton family (critters.js JB, POSE: the same 25
-// bones, the same pose array), scaled down (about 0.9 m) and restyled
-// (dwarfParts.js: his own motley, his cap, his prop). Every number a frame
-// changes lives in his own fields.
-//  idle    he stands by the arch tapping a foot, looks at you as you come
-//          near (within dwarves.look), waves a little once (within wave),
-//          and plays with his prop: a little drum, a lute, a hand bell, a
-//          lantern held up, a big brass key ring jingling, three balls
-//          juggled, a nap leaning on the arch (he wakes as you come within
-//          wake), a tiny book read
-//  bow     you solved his gate: he bows...
-//  walk    ...then steps aside...
-//  sit     ...and sits down on the sand by his gate machine, legs out,
-//          leaning back on his hands (Run 21: no stool; a solved gate's jester
-//          is found sitting there), waiting to be collected
-//  (Run 22) hop    you click him: he hops up and waves...
+// (Run 20) THE LITTLE DWARF JESTERS, in plain JavaScript (the Node tests
+// run them; their frame makes no garbage). Each is the big jester's
+// skeleton family (critters.js JB, POSE: the same 25 bones, the same pose
+// array), scaled down (about 0.9 m) and restyled (dwarfParts.js: his own
+// motley, his cap, his prop). Every number a frame changes lives in his
+// own fields. (Run 23) Each hangs out on his own spot of open sand
+// (world/hangouts.js), no longer at a gate:
+//  idle    he stands there tapping a foot, looks at you as you come near
+//          (within dwarves.look), waves a little once (within wave), and
+//          plays with his prop: a little drum, a lute, a hand bell, a big
+//          brass key ring jingling, three balls juggled, a nap (he wakes
+//          as you come within wake), a tiny book read
+//  (Run 22) hop    you click him (any time): he hops up and waves...
 //  (Run 22) follow ...and follows you from then on (followDwarf): his own
 //          place in the parade behind you and to one side, out of every keep
 //          out, never under the center dot, sitting on the sand when you
 //          stop; after a jump or a flight he pops in near his place, out of
 //          view. Hidden in a close view and the final shot (Fences.jsx).
-// Never in a beam (he stands outside the fence, 30 m and more from every
-// held loop leg: tested), never saved.
+// (Run 23: the bow, the steps aside and the sitting by his gate are gone.)
+// Never in a beam (his hangout is off every leg: tested), never saved.
 export const PROPS = ['drum', 'lute', 'bell', 'lantern', 'keys', 'juggle', 'nap', 'book']
 export const CAPS = ['three', 'two', 'floppy', 'crown']
 const TAU = Math.PI * 2
@@ -65,18 +60,15 @@ export const DWARF_BONES = [
   ['ball2', 0, 0, 0.55, 0.18],
 ]
 
-// One dwarf at a gate: fc (levels/gates/fences.js fenceAt), his style (config.dwarves.styles)
-export function createDwarf(fc, style) {
-  const d = { prop: 0.5, x: 0.5, z: 0.5, y: 0.5, yaw: 0.5, sx: 0.5, sz: 0.5, sy: 0.5, tx: 0.5, tz: 0.5, ty: 0.5, face: 0.5, state: 0, t: 0.5, px: 0.5, pz: 0.5, now: 0.5, dt: 0.5, open: 0, head: 0.5, headUp: 0.5, wave: 0.5, waved: 0, awake: 0.5, near: 0.5, walk: 0.5, bow: 0.5, sit: 0.5, seed: 0.5, shown: 0, lean: 0.5, slot: 0, pyaw: 0.5, eyeX: 0.5, eyeZ: 0.5, lookX: 0.5, lookZ: 0.5, alt: 0.5, lastPX: 0.5, lastPZ: 0.5, still: 0.5, ox: 0.5, oz: 0.5, pad: 0.5, qx: 0.5, qz: 0.5, gx: 0.5, gz: 0.5, pops: 0, walkT: 0.5, hopK: 0.5, hidden: 0 }
+// (Run 23) One little jester at his hangout: h (world/hangouts.js: { x, z, y, face }), his style (config.dwarves.styles)
+export function createDwarf(h, style) {
+  const d = { prop: 0.5, x: 0.5, z: 0.5, y: 0.5, yaw: 0.5, sx: 0.5, sz: 0.5, sy: 0.5, face: 0.5, state: 0, t: 0.5, px: 0.5, pz: 0.5, now: 0.5, dt: 0.5, head: 0.5, headUp: 0.5, wave: 0.5, waved: 0, awake: 0.5, near: 0.5, walk: 0.5, bow: 0.5, sit: 0.5, seed: 0.5, shown: 0, lean: 0.5, slot: 0, pyaw: 0.5, eyeX: 0.5, eyeZ: 0.5, lookX: 0.5, lookZ: 0.5, alt: 0.5, lastPX: 0.5, lastPZ: 0.5, still: 0.5, ox: 0.5, oz: 0.5, pad: 0.5, qx: 0.5, qz: 0.5, gx: 0.5, gz: 0.5, pops: 0, walkT: 0.5, hopK: 0.5, hidden: 0 }
   d.prop = PROPS.indexOf(style.prop)
-  d.sx = d.x = fc.dwarf.x
-  d.sz = d.z = fc.dwarf.z
-  d.sy = d.y = fc.dwarf.y
-  d.tx = fc.seat.x
-  d.tz = fc.seat.z
-  d.ty = fc.seat.y
-  d.face = fc.dwarf.turn
-  d.yaw = fc.dwarf.turn
+  d.sx = d.x = h.x
+  d.sz = d.z = h.z
+  d.sy = d.y = h.y
+  d.face = h.face
+  d.yaw = h.face
   d.t = 0
   d.px = 0
   d.pz = 0
@@ -90,7 +82,7 @@ export function createDwarf(fc, style) {
   d.walk = 0
   d.bow = 0
   d.sit = 0
-  d.seed = (fc.center.x * 0.37 + fc.center.z * 0.11) % 1
+  d.seed = (Math.abs(h.x) * 0.37 + Math.abs(h.z) * 0.11) % 1
   d.lean = 0
   d.pyaw = 0
   d.eyeX = 0
@@ -112,8 +104,8 @@ export function createDwarf(fc, style) {
   d.hopK = 0
   return d
 }
-// (Run 22) back home at his gate (a reset): standing by it (or sitting, if his gate is open), out of the parade
-export function homeDwarf(d, open) {
+// (Run 22) back home (a reset; Run 23: at his hangout), standing there, out of the parade
+export function homeDwarf(d) {
   d.state = 0
   d.x = d.sx
   d.z = d.sz
@@ -125,9 +117,8 @@ export function homeDwarf(d, open) {
   d.hidden = 0
   d.waved = 0
   d.wave = 0
-  if (open) seatDwarf(d)
 }
-// (Run 22) you clicked him (his gate open, him sitting there): he hops up and waves, then follows (slot: his place in the parade)
+// (Run 22) you clicked him (Run 23: at his hangout, any time): he hops up and waves, then follows (slot: his place in the parade)
 export function collectLook(d, slot) {
   if (d.state >= 4) return
   d.state = 4
@@ -152,66 +143,16 @@ export function joinParade(d, slot, px, pz, pyaw) {
   d.ox = d.x
   d.oz = d.z
 }
-// his gate was already open (a load, a skip): sitting on the sand by the arch
-export function seatDwarf(d) {
-  d.state = 3
-  d.x = d.tx
-  d.z = d.tz
-  d.y = d.ty
-  d.yaw = d.face
-  d.sit = 1
-  d.bow = 0
-  d.walk = 0
-  d.awake = 1
-}
 
-// One frame: set d.px, d.pz (you), d.now, d.dt, d.open (his gate open: 1), then stepDwarf(d).
+// One frame (Run 23: at his hangout): set d.px, d.pz (you), d.now, d.dt, then stepDwarf(d).
 export function stepDwarf(d) {
   const D = config.dwarves
   const dt = d.dt
   const dx = d.px - d.x
   const dz = d.pz - d.z
   d.near = Math.sqrt(dx * dx + dz * dz)
-  if (d.state === 0 && d.open === 1) {
-    d.state = 1
-    d.t = 0
-  }
   d.t += dt
-  if (d.state === 1) {
-    // the bow: down and up again
-    const u = Math.min(1, d.t / D.bowSeconds)
-    d.bow = Math.sin(u * Math.PI)
-    if (u >= 1) {
-      d.state = 2
-      d.t = 0
-      d.bow = 0
-    }
-  } else if (d.state === 2) {
-    // a few steps aside, facing the way he goes, then round to face out
-    const u = Math.min(1, d.t / D.walkSeconds)
-    const e = u * u * (3 - 2 * u)
-    d.x = d.sx + (d.tx - d.sx) * e
-    d.z = d.sz + (d.tz - d.sz) * e
-    d.y = d.sy + (d.ty - d.sy) * e
-    d.walk = u < 1 ? 1 : 0
-    const go = Math.atan2(d.tx - d.sx, d.tz - d.sz)
-    let want = u < 0.85 ? go : d.face
-    let da = want - d.yaw
-    da = Math.atan2(Math.sin(da), Math.cos(da))
-    d.yaw += da * Math.min(1, dt * 6)
-    if (u >= 1) {
-      d.state = 3
-      d.t = 0
-      d.walk = 0
-    }
-  } else if (d.state >= 4) {
-    return // (Run 22: collected: followDwarf moves him)
-  } else if (d.state === 3) {
-    d.sit = Math.min(1, d.sit + dt / D.sitSeconds)
-    let da = d.face - d.yaw
-    da = Math.atan2(Math.sin(da), Math.cos(da))
-    d.yaw += da * Math.min(1, dt * 4)
-  }
+  if (d.state >= 4) return // (Run 22: collected: followDwarf moves him)
   // his head turns to you as you come near (never past his shoulder)
   let want = 0
   let up = 0
@@ -234,7 +175,7 @@ export function stepDwarf(d) {
     d.wave += dt / 1.6
     if (d.wave >= 1) d.wave = 0
   }
-  // the napper: asleep against the arch until you come near
+  // the napper: asleep on his feet until you come near
   if (d.prop === 6) {
     const target = d.near < D.wake || d.state > 0 ? 1 : d.near > D.wake + 4 ? 0 : d.awake > 0.5 ? 1 : 0
     d.awake += (target - d.awake) * Math.min(1, dt * 2.5)

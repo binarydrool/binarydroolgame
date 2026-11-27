@@ -4,6 +4,7 @@ import { DISC } from '../sectors/geometry.js'
 import { FOOTPRINTS, sandInto } from './drifts.js'
 import { keepOffLegs } from './props.js'
 import { START } from '../sectors/start.js'
+import { buildGrid, createGrid, fieldTo, lineClear, steerOn } from './gridPath.js'
 
 // (Run 18) THE WHITE RABBIT AND THE CLOCKWORK JESTER, in plain JavaScript
 // (no three.js: the Node tests walk them for a long while and run their
@@ -557,7 +558,7 @@ const SHIN = 0.31 - 0.07
 // j.dt, j.px, j.pz (you), j.pyaw (where you face), j.now; then
 // stepJester(j, blockers).
 export function createJester() {
-  const j = { check: 0.5, x: 0.5, z: 0.5, y: 0.5, yaw: 0.5, wantYaw: 0.5, dyaw: 0.5, state: 0, act: 0, tx: 0.5, tz: 0.5, faceX: 0.5, faceZ: 0.5, work: 0.5, skip: 0, crouch: 0.5, juggle: 0.5, jugT: 0.5, peek: 0.5, peekSide: 1, lean: 0.5, walkT: 0.5, speed: 0.5, gait: 0.5, stuck: 0.5, lastD: 0.5, key: 0.5, dt: 0.5, px: 0.5, pz: 0.5, pyaw: 0.5, lastPX: 0.5, lastPZ: 0.5, now: 0.5, seed: 0.5, tick: 0, ticks: 0.5, sparkOn: 0, sparkX: 0.5, sparkY: 0.5, sparkZ: 0.5, flees: 0, pops: 0, shown: 0, rnd: 0.5, pad: 0.5, ox: 0.5, oz: 0.5, flee: 0, view: 1, you: null, pd: 0.5, side: 1 }
+  const j = { check: 0.5, x: 0.5, z: 0.5, y: 0.5, yaw: 0.5, wantYaw: 0.5, dyaw: 0.5, state: 0, act: 0, tx: 0.5, tz: 0.5, faceX: 0.5, faceZ: 0.5, work: 0.5, skip: 0, crouch: 0.5, juggle: 0.5, jugT: 0.5, peek: 0.5, peekSide: 1, lean: 0.5, walkT: 0.5, speed: 0.5, gait: 0.5, stuck: 0.5, lastD: 0.5, key: 0.5, dt: 0.5, px: 0.5, pz: 0.5, pyaw: 0.5, lastPX: 0.5, lastPZ: 0.5, now: 0.5, seed: 0.5, tick: 0, ticks: 0.5, sparkOn: 0, sparkX: 0.5, sparkY: 0.5, sparkZ: 0.5, flees: 0, pops: 0, shown: 0, rnd: 0.5, pad: 0.5, ox: 0.5, oz: 0.5, flee: 0, view: 1, you: null, pd: 0.5, side: 1, chase: 0.5, lastPd: 0.5, ti: -1, all: 0, look: 0.5, lookYaw: 0.5, glance: 0.5, present: 0.5, point: 0.5, pathT: 0.5, leads: 0, shows: 0, eyeX: 0.5, eyeZ: 0.5, lookX: 0.5, lookZ: 0.5, alt: 0.5, still: 0.5, wx: 0.5, wz: 0.5, lon: null, lx: null, lz: null, grid: null }
   j.x = 1e4
   j.z = 1e4
   j.y = 0
@@ -597,6 +598,29 @@ export function createJester() {
   j.oz = j.z
   j.pd = 0
   j.you = { x: 0.5, z: 0.5, r: config.jester.walker.flee + config.jester.walker.fleeMargin - 0.2 - config.jester.walker.radius } // you: a keep out to him (he never runs into you)
+  // (Run 23) leading you to the little jesters left (set j.lon[i] 1 for each one not collected, at j.lx[i], j.lz[i]); all 7: j.all 1 (the parade)
+  j.chase = 0
+  j.lastPd = 0
+  j.look = 0
+  j.lookYaw = 0
+  j.glance = 0
+  j.present = 0
+  j.point = 0
+  j.pathT = 0
+  j.eyeX = 0
+  j.eyeZ = 0
+  j.lookX = 0
+  j.lookZ = 0
+  j.alt = 0
+  j.still = 0
+  j.wx = 0
+  j.wz = 0
+  j.lon = new Uint8Array(7)
+  j.lx = new Float64Array(7)
+  j.lz = new Float64Array(7)
+  const L = config.jester.walker.lead
+  j.grid = createGrid(L.cell, config.world.gate.radius + config.player.gateClearance, config.jester.walker.radius + 0.3)
+  j.grid.ahead = 4
   return j
 }
 // the machines he may visit: every machine and stone footprint shown
@@ -873,6 +897,38 @@ export function warmCritters(blockers) {
     j.pyaw = yaw
     stepJester(j, blockers)
   }
+  // (Run 23) leading: a stand-in jester chased toward little ones left, pointing and juggling by one; then the parade
+  const lj = createJester()
+  for (let i = 0; i < 7; i++) {
+    lj.lon[i] = 1
+    lj.lx[i] = b.x + 40 + i * 25
+    lj.lz[i] = b.z + 30 - i * 12
+  }
+  let cx = b.x + 30
+  let cz = b.z
+  for (let i = 0; i < 2400; i++) {
+    lj.dt = 1 / 30
+    lj.now = i / 30
+    const chase = i % 600 < 450
+    if (chase && lj.state !== 0) {
+      const dx = lj.x - cx
+      const dz = lj.z - cz
+      const d = Math.sqrt(dx * dx + dz * dz) || 1
+      cx += (dx / d) * 4.8 / 30
+      cz += (dz / d) * 4.8 / 30
+    }
+    lj.px = cx
+    lj.pz = cz
+    lj.pyaw = Math.atan2(-(lj.x - cx), -(lj.z - cz))
+    lj.eyeX = cx
+    lj.eyeZ = cz
+    lj.lookX = cx - Math.sin(lj.pyaw) * 7
+    lj.lookZ = cz - Math.cos(lj.pyaw) * 7
+    lj.all = i > 2000 ? 1 : 0
+    if (i === 1500) lj.lon[0] = 0
+    stepJester(lj, blockers)
+    jesterPose(lj, POSE_SCRATCH)
+  }
   // the rabbit's rare turns: standing in front of machines, facing them (aiming), it starting behind or beside each one: it wedges, goes round, gives up a spot, sits, hops out from under the dot
   const W = config.jester.walker
   const step = Math.max(1, Math.floor(blockers.length / W.warmMachines))
@@ -926,6 +982,207 @@ function warmJester(blockers) {
   BLOCKERS = keep
 }
 
+// ── (Run 23) LEADING YOU TO THE LITTLE ONES, AND THE PARADE ────────────
+// the nearest little jester left (to him) → j.ti (−1: none left)
+function nearestLeft(j) {
+  let best = -1
+  let bd = 1e18
+  for (let i = 0; i < 7; i++) {
+    if (j.lon[i] === 0) continue
+    const dx = j.lx[i] - j.x
+    const dz = j.lz[i] - j.z
+    const d = dx * dx + dz * dz
+    if (d < bd) {
+      bd = d
+      best = i
+    }
+  }
+  j.ti = best
+}
+// steer for (j.tx, j.tz) round the keep outs: straight when the line is clear, else down his grid path → (j.wx, j.wz)
+function jSteer(j, blockers) {
+  const g = j.grid
+  buildGrid(g, blockers)
+  g.qx = j.x
+  g.qz = j.z
+  g.wx = j.tx
+  g.wz = j.tz
+  lineClear(g)
+  if (g.clear === 1) {
+    j.wx = j.tx
+    j.wz = j.tz
+    return
+  }
+  if (j.pathT <= 0 || g.goal < 0) {
+    j.pathT = config.jester.walker.lead.path
+    g.gx = j.tx
+    g.gz = j.tz
+    fieldTo(g)
+  }
+  g.qx = j.x
+  g.qz = j.z
+  steerOn(g)
+  j.wx = g.ok === 1 ? g.wx : j.tx
+  j.wz = g.ok === 1 ? g.wz : j.tz
+}
+// he turns toward j.wantYaw (at most his turn rate, a bit quicker) and steps j.speed along the way he faces
+function jWalk(j, blockers, quick) {
+  const J = config.jester.walker
+  turnTo(j)
+  const k = J.turnRate * j.dt * quick
+  j.yaw += j.dyaw > k ? k : j.dyaw < -k ? -k : j.dyaw
+  const c = Math.cos(j.dyaw)
+  const step = j.speed * j.dt * (c > 0.2 ? c : 0.2)
+  j.ox = j.x
+  j.oz = j.z
+  j.x += Math.sin(j.yaw) * step
+  j.z += Math.cos(j.yaw) * step
+  jKeepOut(j, blockers, j.state !== 6)
+  j.walkT += step * J.stride
+}
+// state 4: skipping toward the nearest little jester left, 9 to 16 m ahead of you, glancing back, waiting if you fall behind
+function leadJester(j, blockers) {
+  const J = config.jester.walker
+  const L = J.lead
+  const dt = j.dt
+  if (j.ti < 0 || j.lon[j.ti] === 0) {
+    nearestLeft(j)
+    j.grid.goal = -1
+    if (j.ti < 0) {
+      j.state = 1
+      walkOn(j, false)
+      return
+    }
+  }
+  j.tx = j.lx[j.ti]
+  j.tz = j.lz[j.ti]
+  let ex = j.tx - j.x
+  let ez = j.tz - j.z
+  if (ex * ex + ez * ez < (L.there + 4) * (L.there + 4)) {
+    // nearly there: he steps aside, off your way to the little one (L.aside to its side of the line from you to him)
+    let ux = j.tx - j.px
+    let uz = j.tz - j.pz
+    const ul = Math.sqrt(ux * ux + uz * uz) || 1
+    ux /= ul
+    uz /= ul
+    const side = (j.x - j.tx) * -uz + (j.z - j.tz) * ux >= 0 ? 1 : -1
+    j.tx += -uz * L.aside * side
+    j.tz += ux * L.aside * side
+    ex = j.tx - j.x
+    ez = j.tz - j.z
+    if (ex * ex + ez * ez < 2.25 || j.stuck > 1.5) {
+      // there: he stops by him, points at him and juggles in turn
+      j.stuck = 0
+      j.state = 5
+      j.present = 0
+      j.shows++
+      return
+    }
+  }
+  const want = j.pd < L.ahead[0] ? L.fast : j.pd < L.ahead[1] ? L.steady : j.pd < L.wait ? L.slow : 0
+  j.skip = want >= L.steady ? 1 : 0
+  j.speed += (want - j.speed) * Math.min(1, dt * 3)
+  jSteer(j, blockers)
+  if (want === 0 && j.speed < 0.3) j.wantYaw = Math.atan2(j.px - j.x, j.pz - j.z) // (waiting for you: facing you)
+  else j.wantYaw = Math.atan2(j.wx - j.x, j.wz - j.z)
+  const d0 = Math.sqrt(ex * ex + ez * ez)
+  jWalk(j, blockers, 1.4)
+  const e1x = j.tx - j.x
+  const e1z = j.tz - j.z
+  j.stuck = j.speed > 0.5 && d0 - Math.sqrt(e1x * e1x + e1z * e1z) < j.speed * dt * 0.2 ? j.stuck + dt : 0
+  if (j.pathT > 0) j.pathT -= dt
+  // a glance back at you now and then
+  j.glance -= dt
+  if (j.glance < -L.glanceSeconds) j.glance = L.glanceEvery
+  j.crouch = Math.max(0, j.crouch - dt * 3)
+}
+// state 5: by the little one: pointing at him, then juggling, in turn (he skips off as you come near: the flee rule)
+function presentJester(j, blockers) {
+  const L = config.jester.walker.lead
+  const dt = j.dt
+  j.speed = 0
+  j.present += dt
+  if (j.ti < 0 || j.lon[j.ti] === 0) {
+    // (collected meanwhile) on his way
+    j.state = 1
+    walkOn(j, false)
+    return
+  }
+  const ph = j.present % (L.pointSeconds + L.juggleSeconds)
+  const pointing = ph < L.pointSeconds ? 1 : 0
+  j.point += (pointing - j.point) * Math.min(1, dt * 4)
+  j.wantYaw = pointing === 1 ? Math.atan2(j.lx[j.ti] - j.x, j.lz[j.ti] - j.z) : Math.atan2(j.px - j.x, j.pz - j.z)
+  jWalk(j, blockers, 1)
+}
+// state 6: the parade (all 7 collected): beside you and the rabbit, behind you to your left, never under the center dot
+function paradeJester(j, blockers) {
+  const P = config.jester.walker.parade
+  const dt = j.dt
+  const fx = -Math.sin(j.pyaw)
+  const fz = -Math.cos(j.pyaw)
+  let gx = j.px - fx * P.back - Math.cos(j.pyaw) * P.side
+  let gz = j.pz - fz * P.back + Math.sin(j.pyaw) * P.side
+  // never under the center dot: his place off its line
+  const vx = j.lookX - j.eyeX
+  const vz = j.lookZ - j.eyeZ
+  const L2 = vx * vx + vz * vz || 1
+  let t = ((gx - j.eyeX) * vx + (gz - j.eyeZ) * vz) / L2
+  t = t < 0 ? 0 : t > 1 ? 1 : t
+  const ox = gx - (j.eyeX + vx * t)
+  const oz = gz - (j.eyeZ + vz * t)
+  const od = Math.sqrt(ox * ox + oz * oz)
+  const clear = config.dwarves.sightClear + 0.4
+  if (od < clear) {
+    const L = Math.sqrt(L2)
+    gx += (-vz / L) * (clear - od) * 1.5
+    gz += (vx / L) * (clear - od) * 1.5
+  }
+  const ex = gx - j.x
+  const ez = gz - j.z
+  const far = Math.sqrt(ex * ex + ez * ez)
+  if (far > P.popFar || j.stuck > 1) {
+    // left behind (a jump, a flight, a ride) or held up behind something a moment: he pops in at his place, out of view behind you
+    j.stuck = 0
+    j.x = gx
+    j.z = gz
+    j.ox = j.px
+    j.oz = j.pz
+    jKeepOut(j, blockers, false)
+    j.pops++
+    j.speed = 0
+  } else if (far > P.near) {
+    // straight for his place (as the little ones walk), turning to face the way he goes
+    let v = far * P.gain
+    if (v > P.maxSpeed) v = P.maxSpeed
+    let step = v * dt
+    if (step > far) step = far
+    j.speed = v
+    j.skip = v > 3 ? 1 : 0
+    j.ox = j.x
+    j.oz = j.z
+    j.x += (ex / far) * step
+    j.z += (ez / far) * step
+    jKeepOut(j, blockers, false)
+    const mx = j.x - j.ox
+    const mz = j.z - j.oz
+    const got = Math.sqrt(mx * mx + mz * mz)
+    j.walkT += got * P.stride
+    j.stuck = got < step * 0.3 ? j.stuck + dt : 0
+    if (got > 0.2 * dt) j.wantYaw = Math.atan2(mx, mz)
+    turnTo(j)
+    const k = config.jester.walker.turnRate * dt * 2.5
+    j.yaw += j.dyaw > k ? k : j.dyaw < -k ? -k : j.dyaw
+  } else {
+    j.speed = 0
+    j.stuck = 0
+    j.wantYaw = Math.atan2(j.px - j.x, j.pz - j.z)
+    turnTo(j)
+    const k = config.jester.walker.turnRate * dt
+    j.yaw += j.dyaw > k ? k : j.dyaw < -k ? -k : j.dyaw
+  }
+  j.still = j.speed < 0.2 ? j.still + dt : 0
+}
+
 export function stepJester(j, blockers) {
   if (!warmedAll) warmCritters(blockers)
   const J = config.jester.walker
@@ -942,7 +1199,35 @@ export function stepJester(j, blockers) {
   let dx = j.x - j.px
   let dz = j.z - j.pz
   j.pd = Math.sqrt(dx * dx + dz * dz)
+  // (Run 23) all 7 collected: he walks in the parade (no fleeing)
+  if (j.all === 1) {
+    if (j.state !== 6) {
+      j.state = 6
+      j.still = 0
+    }
+    j.shown = 1
+    paradeJester(j, blockers)
+    jesterTail(j)
+    return
+  }
+  if (j.state === 6) j.state = 0 // (a reset: back to roaming)
+  // (Run 23) chased (closing on him within lead.chaseRange for lead.chaseSeconds) while a little one is left: he leads you to him
+  const LD = J.lead
+  if (j.state >= 1 && j.state <= 3 && j.pd < LD.chaseRange && dt > 0 && (j.lastPd - j.pd) / dt > LD.closing) j.chase += dt
+  else if (j.chase > 0) j.chase -= dt
+  j.lastPd = j.pd
+  if (j.chase >= LD.chaseSeconds && j.state >= 1 && j.state <= 3 && !jumped) {
+    j.chase = 0
+    nearestLeft(j)
+    if (j.ti >= 0) {
+      j.state = 4
+      j.leads++
+      j.pathT = 0
+      j.grid.goal = -1
+    }
+  }
   if (j.state === 0 || jumped || j.pd > J.popFar) {
+    j.chase = 0
     if (!popIn(j, blockers)) {
       j.shown = 0
       j.state = 0
@@ -953,8 +1238,9 @@ export function stepJester(j, blockers) {
     j.pd = Math.sqrt(dx * dx + dz * dz)
   }
   j.shown = 1
-  // you come near: he skips away (as you reach flee + fleeMargin, so you never get within flee: you are a keep out to him)
-  if (j.pd < J.flee + J.fleeMargin && j.state !== 3) {
+  // you come near: he skips away (as you reach flee + fleeMargin, so you never get within flee: you are a keep out to him; Run 23: leading, he skips on fast and breaks off only nearer)
+  if (j.pd < (j.state === 4 ? J.flee + 0.4 : J.flee + J.fleeMargin) && j.state !== 3) {
+    j.chase = 0
     if (!walkOn(j, true)) {
       j.state = 3 // (nowhere to go: he still keeps you out)
       j.tx = j.x
@@ -974,7 +1260,9 @@ export function stepJester(j, blockers) {
       if (g2 > (J.far - 2) * (J.far - 2) || g2 < J.near * J.near) walkOn(j, false)
     }
   }
-  if (j.state === 1 || j.state === 3) {
+  if (j.state === 4) leadJester(j, blockers)
+  else if (j.state === 5) presentJester(j, blockers)
+  else if (j.state === 1 || j.state === 3) {
     const hurry = j.pd > J.prefer[1] ? 1 : 0 // (you are pulling away: he skips to catch up)
     const speed = j.state === 3 ? J.skipAway : hurry === 1 ? J.catchUp : j.skip === 1 ? J.skip : J.walk
     if (hurry === 1) j.skip = 1
@@ -1048,9 +1336,23 @@ export function stepJester(j, blockers) {
   const cx = j.x - j.px
   const cz = j.z - j.pz
   if (inView(j) || cx * cx + cz * cz < J.flee * J.flee) popIn(j, blockers)
-  j.juggle += ((j.state === 2 && j.act === 1 ? 1 : 0) - j.juggle) * Math.min(1, dt * 4)
+  jesterTail(j)
+}
+// (Run 23) the end of every frame: his acts' blends, his key, the sand under him, his wrench's sparks' place
+function jesterTail(j) {
+  const J = config.jester.walker
+  const dt = j.dt
+  const jug = (j.state === 2 && j.act === 1) || (j.state === 5 && j.point < 0.5) || (j.state === 6 && j.still > J.parade.juggleAfter) ? 1 : 0
+  j.juggle += (jug - j.juggle) * Math.min(1, dt * 4)
   j.peek += ((j.state === 2 && j.act === 2 ? 1 : 0) - j.peek) * Math.min(1, dt * 3)
-  j.gait += ((j.state === 1 || j.state === 3 ? 1 : 0) - j.gait) * Math.min(1, dt * 5)
+  const walking = j.state === 1 || j.state === 3 || ((j.state === 4 || j.state === 6) && j.speed > 0.25) ? 1 : 0
+  j.gait += (walking - j.gait) * Math.min(1, dt * 5)
+  if (j.state !== 5) j.point += (0 - j.point) * Math.min(1, dt * 4)
+  // a glance back at you (leading), his head turned to you (never past his shoulder)
+  let a = Math.atan2(j.px - j.x, j.pz - j.z) - j.yaw
+  a = Math.atan2(Math.sin(a), Math.cos(a))
+  j.lookYaw = a > 1.3 ? 1.3 : a < -1.3 ? -1.3 : a
+  j.look += ((j.state === 4 && j.glance < 0 ? 1 : 0) - j.look) * Math.min(1, dt * 6)
   j.jugT += dt
   j.key += dt * J.keyTurns * TAU
   sandInto(j)
@@ -1136,6 +1438,9 @@ export function jesterPose(j, out) {
   out[I.elbowR + 1] = 0
   out[I.elbowR + 2] = 0
   out[I.wristR] = 0.3 * cr
+  // (Run 23) pointing at the little jester (his right arm up and out, straight)
+  out[I.shoulderR] += (-1.45 - out[I.shoulderR]) * j.point
+  out[I.elbowR] += (-0.05 - out[I.elbowR]) * j.point
   out[I.wristR + 1] = 0
   out[I.wristR + 2] = 0
   // the head: bobbing a little with the steps, down at his work, up after the balls, turned to you peeking
@@ -1143,7 +1448,7 @@ export function jesterPose(j, out) {
   out[I.neck + 1] = 0
   out[I.neck + 2] = 0
   out[I.head] = -0.06 * c * g - 0.15 * ju
-  out[I.head + 1] = 0.25 * Math.sin(j.now * 0.7) * (1 - g) * (1 - pk) - pk * 0.5 * ps
+  out[I.head + 1] = 0.25 * Math.sin(j.now * 0.7) * (1 - g) * (1 - pk) - pk * 0.5 * ps + j.look * j.lookYaw // (Run 23: a glance back at you, leading)
   out[I.head + 2] = -pk * 0.25 * ps
   // his cap's three points bounce with every step (and sway when still)
   const bo = (0.12 + 0.2 * skip) * g

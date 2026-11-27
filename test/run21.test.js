@@ -372,15 +372,16 @@ test('the walkthrough: 47 steps (7 gates, each just before its lesson); from a f
   const { getProgress, resetProgress } = await import('../src/progress/store.js')
   const { machine, stepMachine, syncMachine } = await import('../src/levels/act1.js')
   const { endsIn } = await import('../src/beam/beam.js')
-  assert.equal(STEPS.length, 47)
+  assert.equal(STEPS.length, 55) // (Run 23: 55, each gate's little jester just after it and the ride last)
   const gateSteps = FENCED.map((k) => STEPS.findIndex((s) => s.fence === k) + 1)
-  assert.deepEqual(gateSteps, [7, 10, 13, 22, 26, 33, 37], 'the gate steps')
+  assert.deepEqual(gateSteps, [7, 11, 15, 25, 30, 38, 43], 'the gate steps') // (Run 23: the little jesters' steps among them)
   for (const k of FENCED) {
     const i = STEPS.findIndex((s) => s.fence === k)
-    assert.equal(STEPS[i + 1].key, k, `${k}'s gate is the step just before its lesson`)
+    assert.equal(STEPS[i + 1].dwarf, k, `(Run 23) ${k}'s little jester just after its gate`)
+    assert.equal(STEPS[i + 2].key, k, `${k}'s gate (and its little jester) just before its lesson`)
   }
   assert.ok(!STEPS.some((s) => s.name === "The Vault's gate"))
-  assert.equal(stepLabel(STEPS[6]), "step 7 of 47: Honeycomb's gate")
+  assert.equal(stepLabel(STEPS[6]), "step 7 of 55: Honeycomb's gate")
   const obs = allObstacles()
   let p = freshProgress()
   for (let i = 0; i < STEPS.length; i++) {
@@ -392,9 +393,9 @@ test('the walkthrough: 47 steps (7 gates, each just before its lesson); from a f
   }
   assert.equal(nextStep(p), null)
   assert.ok(p.gate.won && FENCED.every((k) => p.fences[k].open))
-  // the 3D side's own path (the next step button): the held loop home and locked after every one of the 47
+  // the 3D side's own path (the next step button): the held loop home and locked after every one of the 47 (Run 23: 55)
   resetProgress()
-  for (let n = 1; n <= 47; n++) {
+  for (let n = 1; n <= STEPS.length; n++) {
     const s = doNextStep()
     assert.equal(s?.n, n)
     syncMachine(machine, getProgress())
@@ -419,7 +420,8 @@ test('the walkthrough: 47 steps (7 gates, each just before its lesson); from a f
   assert.ok(!back.codex.includes('gate-divider'), "...and its Codex line")
   assert.ok(back.fences.H.open && back.fences.W.open && back.fences.A.open && !back.fences.G.open, 'the rest kept')
   assert.deepEqual(back.sectors, q.sectors)
-  assert.equal(nextStep(back).name, 'The Vault')
+  assert.equal(nextStep(back).name, 'The drummer (a little jester)') // (Run 23: a version 11 save has no little jester collected: the first comes first, then on at The Vault)
+  assert.equal(STEPS.find((s) => !s.done(back) && !s.dwarf).name, 'The Vault')
   // a version 10 save (Run 19: no fences) made after Ring Lock L: its solved sectors' gates open; it carries on at The Abacus' gate
   let o = freshProgress()
   while (!o.sectors[5].state.startsWith('sol')) o = runNextStep(o, obs).p
@@ -430,7 +432,8 @@ test('the walkthrough: 47 steps (7 gates, each just before its lesson); from a f
   const b10 = parseSave(JSON.stringify(v10))
   assert.ok(b10 && b10.v === 14) // (Run 22: into version 13; Run 23: 14)
   assert.ok(b10.fences.H.open && b10.fences.W.open && ['A', 'G', 'N', 'J', 'Lp'].every((k) => !b10.fences[k].open))
-  assert.equal(nextStep(b10).name, "The Abacus' gate")
+  assert.equal(nextStep(b10).name, 'The drummer (a little jester)') // (Run 23: none collected)
+  assert.equal(STEPS.find((s) => !s.done(b10) && !s.dwarf).name, "The Abacus' gate")
   assert.equal(parseSave(JSON.stringify({ ...v10, v: 9 })), null, 'older ones start fresh')
 })
 
@@ -443,7 +446,7 @@ test("the gates' hints: at a gate's machine (when it is the next step) the rabbi
   const { allObstacles } = await import('../src/sectors/obstacles.js')
   const guide = fs.readFileSync(path.join(ROOT, 'TEST_GUIDE.md'), 'utf8')
   assert.equal(Object.keys(GATE_HINTS).length, 7)
-  assert.equal(HINTS.length, 47)
+  assert.equal(HINTS.length, 55) // (Run 23: 55 steps)
   const obs = allObstacles()
   let p = freshProgress()
   for (const k of FENCED) {
@@ -466,7 +469,7 @@ test("the gates' hints: at a gate's machine (when it is the next step) the rabbi
   assert.ok(!guide.includes('The voltmeter wants its carved mark'), "The Vault's gate's hints gone from TEST_GUIDE.md")
 })
 
-test('the heap check: the changed frame code (the fences\' looks and their rising, the crackle\'s nearness, the dwarves sitting on the sand, you walking along a shut wedge, the late guard)', async (t) => {
+test('the heap check: the changed frame code (the fences\' looks and their rising, the crackle\'s nearness, the dwarves idling (Run 23: at their hangouts), you walking along a shut wedge, the late guard)', async (t) => {
   const v8 = await import('node:v8')
   const vm = await import('node:vm')
   v8.setFlagsFromString('--expose-gc')
@@ -474,6 +477,7 @@ test('the heap check: the changed frame code (the fences\' looks and their risin
   const { FENCED, fenceAt, fenceBlockers } = await import('../src/levels/gates/fences.js')
   const { createWallLook: createFenceLook, stepWallLook: stepFenceLook, nearLiveRing } = await import('../src/levels/gates/walls.js') // (Run 22: the walls' look)
   const { createDwarf, dwarfPose, stepDwarf } = await import('../src/world/dwarves.js')
+  const { hangoutOf } = await import('../src/world/hangouts.js') // (Run 23: the little jesters at their hangouts, idling: no more sitting by the gate)
   const { POSE } = await import('../src/world/critters.js')
   const { newPieces } = await import('../src/levels/pieces.js')
   const { createWalker, stepWalker } = await import('../src/engine/fly.js')
@@ -481,7 +485,7 @@ test('the heap check: the changed frame code (the fences\' looks and their risin
   const bl = fenceBlockers(p)
   const fs7 = FENCED.map((k) => {
     const fc = fenceAt(k)
-    return { fc, d: createDwarf(fc, config.dwarves.styles[k]), pose: new Float32Array(POSE.length), look: createFenceLook(false, false), out: { x: 0.5, z: 0.5, pad: config.fences.crackle.reach + 1, d: 0.5 } }
+    return { fc, d: createDwarf(hangoutOf(k), config.dwarves.styles[k]), pose: new Float32Array(POSE.length), look: createFenceLook(false, false), out: { x: 0.5, z: 0.5, pad: config.fences.crackle.reach + 1, d: 0.5 } }
   })
   const fc = fenceAt('A')
   const w = createWalker(fc.stand.x, fc.stand.z)
@@ -493,16 +497,16 @@ test('the heap check: the changed frame code (the fences\' looks and their risin
     for (let k = 0; k < fs7.length; k++) {
       const f = fs7[k]
       const d = f.d
-      d.px = f.fc.arch.x + Math.sin(tt * 0.3) * 6
-      d.pz = f.fc.arch.z + Math.cos(tt * 0.3) * 6
+      d.px = d.sx + Math.sin(tt * 0.3) * 6
+      d.pz = d.sz + Math.cos(tt * 0.3) * 6
       d.now = tt
       d.dt = 1 / 60
-      d.open = tt > 300 + k * 20 ? 1 : 0
+      const open = tt > 300 + k * 20 ? 1 : 0
       stepDwarf(d)
       dwarfPose(d, f.pose)
       f.look.now = tt
       f.look.up = tt > 10 + k ? 1 : 0
-      f.look.open = d.open
+      f.look.open = open
       stepFenceLook(f.look)
       f.out.x = d.px
       f.out.z = d.pz
@@ -528,7 +532,7 @@ test('the heap check: the changed frame code (the fences\' looks and their risin
     }
     best = Math.min(best, alloc)
   }
-  assert.ok(fs7.every((f) => f.d.state === 3 && f.look.rise === 1), 'every jester sat down, every fence risen')
+  assert.ok(fs7.every((f) => f.d.state === 0 && f.look.rise === 1), 'every jester idling at his hangout (Run 23), every fence risen')
   assert.ok(best < 24 * 1024, `allocated ${(best / 1024).toFixed(1)} kB over 10,000 frames`)
   t.diagnostic(`run 21 part B frame code: ${(best / 1024).toFixed(1)} kB allocated in 10,000 frames`)
 })

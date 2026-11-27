@@ -163,7 +163,7 @@ function Scene({ quality, sectors, progress, veiled, compiled, onCompiled, onRea
       <Furniture quality={quality} water={water} />
       <Props quality={quality} water={water} clusters={plan.clusters} />
       <Installs quality={quality} water={water} />
-      <Critters water={water} />
+      <Critters progress={progress} water={water} />
       <Spider progress={progress} water={water} />
       <SwitchboardScene sector={byId(SPINE_IDS.switchboard)} sectors={sectors} progress={progress} veiled={veiled} water={water} />
       <PulleyScene sector={byId(SPINE_IDS.A)} progress={progress} veiled={veiled} water={water} />
