@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { Raycaster, Vector2 } from 'three'
 import config from '../game.config.js'
 import { live, setReading } from '../engine/live.js'
 import { nearestUsable, ringWidthString } from '../engine/hoverRing.js'
+import { TOUCH, nearestPick } from '../engine/touch.js'
 import { usables } from './usables.js'
 
 // USING THINGS: what's under the tiny center dot, within reach of your
@@ -16,7 +17,9 @@ import { usables } from './usables.js'
 // forms round it (App.jsx, styles.css), its width set here from how far
 // that thing is (hoverRing.js ringSize, a fixed table of strings: no
 // garbage). In a free-mouse close view the center dot rests: the mouse
-// itself points.
+// itself points. (Run 29) On a touch screen there is no dot: a tap uses what
+// is under the tap (live.tapUse: within reach, as E does; the nearest within
+// touch.tolerance pixels counts), the rabbit and the jar too.
 const MAX = 256
 export default function Interact() {
   const I = config.interact
@@ -25,35 +28,60 @@ export default function Interact() {
   const hovered = useRef(null)
   const next = useRef(0)
   const hits = useMemo(() => [], []) // reused for every test (no garbage)
-  const scratch = useMemo(() => ({ d: new Float64Array(MAX), r: new Float64Array(MAX), u: new Array(MAX).fill(null), el: null, width: '' }), [])
+  const scratch = useMemo(() => ({ d: new Float64Array(MAX), r: new Float64Array(MAX), u: new Array(MAX).fill(null), el: null, width: '', bestD: 0.5 }), [])
+  const camera = useThree((s) => s.camera)
+  const gl = useThree((s) => s.gl)
+  // the nearest usable along the line through `at` (−1 .. 1 on the screen), within reach (null: none)
+  const usableAt = (at, cam) => {
+    ray.setFromCamera(at, cam)
+    ray.far = Math.max(I.reach, config.jester.rabbit.useReach) // from your eyes (Run 19: a usable may reach farther: the rabbit, 6 m)
+    let n = 0
+    for (let i = 0; i < usables.length && n < MAX; i++) {
+      const u = usables[i]
+      if (!u.object || !u.enabled()) continue
+      hits.length = 0
+      ray.intersectObject(u.object, false, hits)
+      if (!hits.length) continue
+      scratch.d[n] = hits[0].distance
+      scratch.r[n] = u.reach ?? NaN
+      scratch.u[n] = u
+      n++
+    }
+    const k = nearestUsable(scratch.d, scratch.r, n, I.reach)
+    const best = k >= 0 ? scratch.u[k] : null
+    scratch.bestD = k >= 0 ? scratch.d[k] : Infinity
+    for (let i = 0; i < n; i++) scratch.u[i] = null
+    return best
+  }
+
+  // (Run 29) a tap on a touch screen (Player.jsx): what is under it, else the nearest within the touch tolerance
+  useEffect(() => {
+    if (!TOUCH) return
+    const at = new Vector2()
+    live.tapUse = (x, y) => {
+      if (!live.started || live.mapOpen || live.codexOpen || live.reading || !usables.length) return
+      const r = gl.domElement.getBoundingClientRect()
+      const u = nearestPick((px, py) => {
+        at.set(((px - r.left) / r.width) * 2 - 1, -((py - r.top) / r.height) * 2 + 1)
+        return usableAt(at, camera)
+      }, x, y)
+      if (u && u.enabled()) u.use()
+    }
+    return () => {
+      live.tapUse = null
+    }
+  })
 
   useFrame((state) => {
+    if (TOUCH) return // (no dot on a touch screen: a tap points)
     const t = state.clock.elapsedTime
     if (t < next.current && next.current - t < 1) return
     next.current = t + 1 / Math.max(1, I.hz)
     let best = null
     let bestD = Infinity
     if (live.started && !live.mapOpen && !live.codexOpen && !live.reading?.free && usables.length) {
-      ray.setFromCamera(center, state.camera)
-      ray.far = Math.max(I.reach, config.jester.rabbit.useReach) // from your eyes (Run 19: a usable may reach farther: the rabbit, 6 m)
-      let n = 0
-      for (let i = 0; i < usables.length && n < MAX; i++) {
-        const u = usables[i]
-        if (!u.object || !u.enabled()) continue
-        hits.length = 0
-        ray.intersectObject(u.object, false, hits)
-        if (!hits.length) continue
-        scratch.d[n] = hits[0].distance
-        scratch.r[n] = u.reach ?? NaN
-        scratch.u[n] = u
-        n++
-      }
-      const k = nearestUsable(scratch.d, scratch.r, n, I.reach)
-      if (k >= 0) {
-        best = scratch.u[k]
-        bestD = scratch.d[k]
-      }
-      for (let i = 0; i < n; i++) scratch.u[i] = null
+      best = usableAt(center, state.camera)
+      bestD = scratch.bestD
     }
     const el = scratch.el?.isConnected ? scratch.el : (scratch.el = document.querySelector('.crosshair'))
     if (best !== hovered.current) {

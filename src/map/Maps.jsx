@@ -182,7 +182,7 @@ export function LegendMap({ sectors, hidden, onOpen }) {
 
 export function FullMap({ sectors, gems = 0, onClose, onLook, onPick, canFly = false, dev = false, onCodex }) {
   const M = config.map
-  const size = `min(${M.fullSize * 100}vh, ${M.fullMaxSize}px)`
+  const size = `min(${M.fullSize * 100}vh, ${M.fullWidth * 100}vw, ${M.fullMaxSize}px)` // (Run 29: and never wider than the screen: a phone held upright)
   const solved = sectors.filter((s) => s.ring > 0 && s.state === 'solved').length
   // (Run 27) a click anywhere outside the disc's circle and the side panel (the backdrop, the gap between them, the
   // square corners round the round disc) closes the map and locks the mouse to look; it must also have been pressed

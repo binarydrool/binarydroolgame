@@ -15,7 +15,17 @@ export const LEVELS = ['high', 'medium', 'low']
 
 const round = (v) => Math.round(v * 1000) / 1000
 
-export function buildLadder(perf, dpr = 1) {
+// (Run 29) `touch` (a phone or a tablet: { scale, level }, config.touch.start): the ladder starts at that draw size
+// (never the phone's full pixel ratio) and level, then the same steps down from there (the desktop ladder's steps at
+// or below both). Without it, exactly the desktop ladder.
+export function buildLadder(perf, dpr = 1, touch = null) {
+  if (touch) {
+    const desk = buildLadder(perf, dpr)
+    const fitT = round(Math.min(touch.scale, Math.max(0.5, dpr)))
+    const lv = LEVELS.indexOf(touch.level)
+    const rest = desk.filter((s) => s.scale <= fitT + 1e-9 && LEVELS.indexOf(s.level) >= lv && !(s.scale === fitT && s.level === touch.level && s.fps === perf.targetFps))
+    return [{ scale: fitT, level: touch.level, fps: perf.targetFps }, ...rest]
+  }
   const fit = (s) => round(Math.min(s, Math.max(0.5, dpr)))
   const scales = perf.renderScales?.length ? perf.renderScales : [1]
   if (perf.quality !== 'auto') {
@@ -52,7 +62,8 @@ export function classifyGpu(renderer) {
 
 // The step to start on: the first 'high' step whose scale is at or below
 // the GPU kind's starting scale (perf.gpuStart).
-export function startStepFor(ladder, kind, perf) {
+export function startStepFor(ladder, kind, perf, touch = null) {
+  if (touch) return 0 // (Run 29: a touch ladder starts at its own first step, whatever the GPU)
   const target = perf.gpuStart?.[kind] ?? perf.gpuStart?.unknown ?? Infinity
   const i = ladder.findIndex((s) => s.level === 'high' && s.scale <= target + 1e-6)
   return i < 0 ? 0 : i

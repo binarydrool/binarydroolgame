@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import config from '../game.config.js'
 import { codexPages, earnedCount, ALL } from '../progress/codex.js'
+import { TOUCH, swipeOf } from '../engine/touch.js'
 
 // THE CODEX (Run 16): a book over the world (an HTML overlay: nothing in
 // the 3D world costs anything while it is closed). C opens it (or the
@@ -214,6 +215,19 @@ export default function Codex({ progress, onClose, onSheet, onLook }) {
   }, [pages.length])
   const pg = pages[page]
   const got = earnedCount(progress)
+  // (Run 29) a swipe across the page turns it (engine/touch.js swipeOf); a finger only, the mouse as before
+  const swipe = useRef({ id: -1, x: 0, y: 0, t: 0 })
+  const onDown = (e) => {
+    if (e.pointerType !== 'touch') return
+    swipe.current = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() }
+  }
+  const onUp = (e) => {
+    const s = swipe.current
+    if (e.pointerId !== s.id) return
+    s.id = -1
+    const dir = swipeOf(e.clientX - s.x, e.clientY - s.y, performance.now() - s.t)
+    if (dir !== 0) setPage((v) => Math.max(0, Math.min(pages.length - 1, v + dir)))
+  }
   return (
     <div className="codex-overlay" onClick={onLook} role="dialog" aria-label="The Codex">
       {/* (Run 29) the game's own style: smoked glass in a riveted brass frame, filigree corners (the hint card's) */}
@@ -231,7 +245,7 @@ export default function Codex({ progress, onClose, onSheet, onLook }) {
             ))}
           </nav>
         </header>
-        <section className="codex-page">
+        <section className="codex-page" onPointerDown={onDown} onPointerUp={onUp} onPointerCancel={() => (swipe.current.id = -1)}>
           <h3 className="codex-page-title">{pg.title}</h3>
           <ul className="codex-entries">
             {pg.entries.map((e) => (
@@ -262,7 +276,7 @@ export default function Codex({ progress, onClose, onSheet, onLook }) {
             close
           </button>
         </footer>
-        <p className="codex-help">C or Esc closes · arrows turn pages</p>
+        <p className="codex-help">{TOUCH ? 'the back arrow closes · swipe to turn pages' : 'C or Esc closes · arrows turn pages'}</p>
       </div>
     </div>
   )

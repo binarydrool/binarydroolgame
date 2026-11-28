@@ -346,7 +346,7 @@ test('Run 29 B: the Codex\'s foot ("solved N of 44", "gems N of 7", the page arr
   assert.match(jsx, /aria-label="the next page"/)
   assert.match(jsx, /make a cheat sheet/)
   assert.match(jsx, />\s*close\s*</)
-  assert.match(jsx, /<p className="codex-help">C or Esc closes · arrows turn pages<\/p>/)
+  assert.match(jsx, /<p className="codex-help">\{TOUCH \? 'the back arrow closes · swipe to turn pages' : 'C or Esc closes · arrows turn pages'\}<\/p>/)
   assert.equal(config.map.gems, 7)
 })
 
@@ -674,4 +674,305 @@ test('Run 29 C: the music in pieces: about 20 minutes each, AAC 80 kb/s stereo (
   assert.ok(!/ffmpeg|cut-music/.test(code('src/engine/sound.js') + code('src/engine/music.js')))
   // no timers
   assert.ok(!/setTimeout|setInterval/.test(code('src/engine/music.js') + code('src/engine/sound.js')))
+})
+
+// ── PART D: PHONES AND TABLETS ──────────────────────────────────────────
+// (the real World on the touch path: test/run29d.test.js, its own process: the touch switch is decided at load)
+test('Run 29 D: touch screens only (a coarse pointer with touch points); this desktop process has it off', async () => {
+  const { isTouchDevice, TOUCH } = await import('../src/engine/touch.js')
+  const mm = (coarse) => ({ matchMedia: (q) => ({ matches: q === '(pointer: coarse)' && coarse }) })
+  assert.equal(isTouchDevice(mm(true), { maxTouchPoints: 5 }), true, 'a phone')
+  assert.equal(isTouchDevice(mm(false), { maxTouchPoints: 10 }), false, 'a laptop with a touch screen keeps the desktop')
+  assert.equal(isTouchDevice(mm(true), { maxTouchPoints: 0 }), false)
+  assert.equal(isTouchDevice(undefined, undefined), false)
+  assert.equal(isTouchDevice({ matchMedia: () => { throw new Error('no') } }, { maxTouchPoints: 5 }), false)
+  assert.equal(TOUCH, false, 'Node: no touch')
+})
+
+test('Run 29 D: the move ring: it appears where the left thumb lands (left half only), the knob sets the way and the speed (walking, near the edge a jog), it fades away when lifted; a drag elsewhere looks, smoothed and never lost', async () => {
+  const T = await import('../src/engine/touch.js')
+  const C = config.touch
+  assert.ok(C.ring.size >= 88 && C.ring.size <= 104, 'about 96 px')
+  const t = T.createTouch()
+  t.w = 1000
+  t.h = 600
+  // the left thumb
+  T.touchStart(t, 7, 200, 400, 0)
+  assert.equal(t.ring, 0)
+  assert.deepEqual([t.rx, t.ry], [200, 400], 'right where it landed')
+  assert.equal(t.mk, 0, 'nothing until the knob moves')
+  T.touchMove(t, 7, 200, 380) // 20 px up: walking forward, slowly
+  assert.ok(t.mf > 0 && Math.abs(t.ms) < 1e-9 && t.mk > 0 && t.mk < 1 && t.jog === 0, `walking forward slowly (${t.mf.toFixed(2)}, ${t.mk.toFixed(2)})`)
+  T.touchMove(t, 7, 246, 400) // to the right, near the edge
+  assert.ok(t.ms > 0.8 && Math.abs(t.mf) < 1e-9 && t.mk === 1 && t.jog === 1, 'near the edge: a jog (with Run, a run)')
+  T.touchMove(t, 7, 400, 400) // far past the edge: the knob stays on the ring
+  assert.ok(Math.hypot(t.kx, t.ky) <= C.ring.size / 2 + 1e-9)
+  assert.equal(T.touchEnd(t, 7, 400, 400, 900), T.NONE)
+  assert.ok(t.ring === -1 && t.mf === 0 && t.ms === 0 && t.mk === 0 && t.jog === 0, 'lifted: it stops')
+  // near the screen's edge the ring stays on the screen
+  T.touchStart(t, 8, 3, 598, 1000)
+  assert.ok(t.rx >= C.ring.size / 2 && t.ry <= 600 - C.ring.size / 2)
+  T.touchEnd(t, 8, 3, 598, 1100)
+  // the right half: a look drag, no ring
+  T.touchStart(t, 9, 700, 300, 2000)
+  assert.equal(t.ring, -1)
+  T.touchMove(t, 9, 705, 300) // (under the slop: nothing yet)
+  T.touchMove(t, 9, 760, 280)
+  T.touchMove(t, 9, 800, 280)
+  const want = (800 - 705) * C.lookSensitivity
+  let sum = 0
+  T.stepTouch(t, 1 / 60)
+  const first = t.dYaw
+  sum += first
+  for (let i = 0; i < 120; i++) {
+    T.stepTouch(t, 1 / 60)
+    sum += t.dYaw
+  }
+  assert.ok(first > 0 && first < want * 0.6, `smoothed: the first frame turns ${(first / want).toFixed(2)} of it`)
+  assert.ok(Math.abs(sum - want) < 1e-6, `never lost: ${sum.toFixed(4)} of ${want.toFixed(4)} rad`)
+  T.touchEnd(t, 9, 800, 280, 2600)
+  // in a close view (no moving): never a ring
+  T.touchStart(t, 10, 100, 300, 3000, false)
+  assert.equal(t.ring, -1)
+  T.touchEnd(t, 10, 100, 300, 3100)
+})
+
+test('Run 29 D: a tap (under 250 ms, little movement) uses; a long press (450 ms) is the right click; a two finger tap opens the map (never two taps); a drag is none of them', async () => {
+  const T = await import('../src/engine/touch.js')
+  const C = config.touch
+  assert.equal(C.tapMs, 250)
+  assert.equal(C.longMs, 450)
+  const t = T.createTouch()
+  t.w = 1000
+  t.h = 600
+  T.touchStart(t, 1, 600, 200, 0)
+  T.touchMove(t, 1, 604, 203)
+  assert.equal(T.touchEnd(t, 1, 604, 203, 120), T.TAP)
+  assert.deepEqual([t.ex, t.ey], [600, 200], 'where it landed')
+  T.touchStart(t, 2, 600, 200, 1000)
+  assert.equal(T.touchEnd(t, 2, 600, 200, 1300), T.NONE, 'between a tap and a long press: nothing')
+  T.touchStart(t, 3, 600, 200, 2000)
+  assert.equal(T.touchEnd(t, 3, 600, 200, 2500), T.LONG)
+  T.touchStart(t, 4, 600, 200, 3000)
+  T.touchMove(t, 4, 640, 200)
+  assert.equal(T.touchEnd(t, 4, 640, 200, 3100), T.NONE, 'a drag')
+  // a two finger tap (the first on the left: its ring goes)
+  T.touchStart(t, 5, 200, 300, 4000)
+  assert.equal(t.ring >= 0, true)
+  T.touchStart(t, 6, 700, 300, 4080)
+  assert.equal(t.ring, -1, 'a two finger tap never walks')
+  assert.equal(T.touchEnd(t, 5, 200, 300, 4150), T.NONE)
+  assert.equal(T.touchEnd(t, 6, 700, 300, 4180), T.TWO_TAP)
+  // two fingers that move (a pinch on the world) or come far apart in time: no map
+  T.touchStart(t, 7, 600, 300, 5000)
+  T.touchStart(t, 8, 700, 300, 5050)
+  T.touchMove(t, 8, 760, 300)
+  T.touchEnd(t, 7, 600, 300, 5100)
+  assert.equal(T.touchEnd(t, 8, 760, 300, 5150), T.NONE)
+  T.touchStart(t, 9, 600, 300, 6000)
+  T.touchStart(t, 10, 700, 300, 6400)
+  assert.equal(T.touchEnd(t, 9, 600, 300, 6440), T.NONE, '(held too long for a tap)')
+  assert.equal(T.touchEnd(t, 10, 700, 300, 6500), T.TAP, 'a late second finger is its own tap')
+  // a cancelled finger is never a tap
+  T.touchStart(t, 11, 600, 300, 7000)
+  assert.equal(T.touchCancel(t, 11), T.NONE)
+  assert.equal(t.id.indexOf(11), -1)
+  // a close view's press, at its lift
+  assert.equal(T.pressOf(100, 3), T.TAP)
+  assert.equal(T.pressOf(500, 3), T.LONG)
+  assert.equal(T.pressOf(100, 30), T.NONE)
+  assert.equal(T.pressOf(300, 0), T.NONE)
+})
+
+test('Run 29 D: the touch tolerance: a tap counts the nearest part within about 22 px (the nearest ring of tries first), never one farther', async () => {
+  const T = await import('../src/engine/touch.js')
+  assert.equal(config.touch.tolerance, 22)
+  // a small part (6 px across) this far from the tap
+  const part = (dx, dy, r = 3) => (x, y) => (Math.hypot(x - (500 + dx), y - (300 + dy)) <= r ? 'part' : null)
+  assert.equal(T.nearestPick(part(0, 0), 500, 300), 'part', 'right on it')
+  for (const [dx, dy] of [[10, 0], [0, -14], [-15, 9], [21, 0], [0, 22], [-14, -16]]) assert.equal(T.nearestPick(part(dx, dy), 500, 300), 'part', `${Math.hypot(dx, dy).toFixed(0)} px off`)
+  for (const [dx, dy] of [[30, 0], [0, -28], [24, 20]]) assert.equal(T.nearestPick(part(dx, dy), 500, 300), null, `${Math.hypot(dx, dy).toFixed(0)} px off: too far`)
+  // two parts: the nearer wins
+  const two = (x, y) => (Math.hypot(x - 508, y - 300) <= 3 ? 'near' : Math.hypot(x - 480, y - 300) <= 3 ? 'far' : null)
+  assert.equal(T.nearestPick(two, 500, 300), 'near')
+  // both pickers use it: the close views (closeView.js) and the Switchboard, and the world's tap (Interact.jsx)
+  for (const f of ['src/world/closeView.js', 'src/world/SwitchboardScene.jsx', 'src/world/Interact.jsx']) assert.match(read(f), /nearestPick\(/, f)
+  assert.match(read('src/world/closeView.js'), /if \(kind === TAP\) use\(b, 1, false\)\n\s+else use\(b, -1, true\)/, 'a long press turns a wheel back')
+})
+
+test('Run 29 D: the big map pinches and pans; the Codex swipes', async () => {
+  const T = await import('../src/engine/touch.js')
+  const p = T.createPinch()
+  assert.equal(T.pinchDown(p, 1, 100, 100), 1)
+  assert.equal(T.pinchDown(p, 2, 200, 100), 2)
+  assert.equal(T.pinchMove(p, 2, 300, 100), 2)
+  assert.ok(Math.abs(p.scale - 2) < 1e-9 && p.mx === 200 && p.my === 100, `pinched apart: ×${p.scale}`)
+  T.pinchMove(p, 1, 150, 100)
+  assert.ok(Math.abs(p.scale - 1.5) < 1e-9)
+  assert.equal(T.pinchUp(p, 1), 1)
+  assert.equal(T.pinchUp(p, 2), 0)
+  const bm = read('src/map/BigMap.jsx')
+  assert.match(bm, /zoomAt\(st\.view, pinch\.mx, pinch\.my, d\.z0 \* pinch\.scale\)/)
+  assert.match(bm, /if \(d\.moved \|\| !pick\.current\) return/, 'a tap still picks (with Fly: a flight)')
+  // swipes
+  assert.equal(T.swipeOf(-120, 10, 200), 1, 'left: the next page')
+  assert.equal(T.swipeOf(120, -10, 200), -1, 'right: the page before')
+  assert.equal(T.swipeOf(30, 0, 200), 0, 'too short')
+  assert.equal(T.swipeOf(-120, 100, 200), 0, 'a scroll, not a swipe')
+  assert.equal(T.swipeOf(-120, 0, 900), 0, 'too slow')
+  assert.match(read('src/codex/Codex.jsx'), /const dir = swipeOf\(/)
+})
+
+test('Run 29 D: the touch gesture frame makes no garbage (10,000 frames of the ring, the look and the walker)', async () => {
+  const v8 = await import('node:v8')
+  const vm = await import('node:vm')
+  v8.setFlagsFromString('--expose-gc')
+  const gc = vm.runInNewContext('gc')
+  const T = await import('../src/engine/touch.js')
+  const { createWalker, stepWalker } = await import('../src/engine/fly.js')
+  const t = T.createTouch()
+  t.w = 1280
+  t.h = 720
+  const w = createWalker(60, 120)
+  const keys = { f: false, b: false, l: false, r: false, jog: false, fly: false, tf: 0, ts: 0, tk: 0 }
+  const none = []
+  // the fingers' events (input events, not frames: measured apart, as the other heap checks measure clicks apart)
+  const fingers = (c) => {
+    T.touchEnd(t, 1, 0, 0, c * 1000)
+    T.touchEnd(t, 2, 0, 0, c * 1000)
+    T.touchStart(t, 1, 180, 520, c * 1000)
+    T.touchMove(t, 1, 180 + (c % 3) * 12, 470 - (c % 2) * 10)
+    T.touchStart(t, 2, 900, 300, c * 1000 + 300)
+    T.touchMove(t, 2, 960 + (c % 4) * 30, 300)
+  }
+  // the frame: the look's share, the ring into the walker, the walker (a drag going on: its pixels a field write)
+  const frame = (i) => {
+    t.lookX += 2.5
+    t.lookY += (i & 1) === 0 ? 0.5 : -0.5
+    T.stepTouch(t, 1 / 60)
+    keys.tf = t.mf
+    keys.ts = t.ms
+    keys.tk = t.mk
+    keys.jog = t.jog === 1
+    w.dt = 1 / 60
+    w.yaw -= t.dYaw
+    stepWalker(w, keys, none)
+    if (w.x * w.x + w.z * w.z > 190 * 190) {
+      w.x = 60
+      w.z = 120
+    }
+  }
+  const WARM = 60000
+  for (let i = 0; i < WARM; i++) {
+    if (i % 1000 === 0) fingers(i / 1000)
+    frame(i)
+  }
+  let best = Infinity
+  for (let k = 0; k < 3; k++) {
+    let alloc = 0
+    for (let c = 0; c < 10000; c += 1000) {
+      fingers(c / 1000 + k)
+      gc()
+      const a = process.memoryUsage().heapUsed
+      for (let i = c; i < c + 1000; i++) frame(WARM + k * 10000 + i)
+      alloc += process.memoryUsage().heapUsed - a
+    }
+    best = Math.min(best, alloc)
+  }
+  assert.ok(t.mk > 0 && t.dYaw > 0, 'walking and looking all the while')
+  assert.ok(best < 8 * 1024, `allocated ${(best / 1024).toFixed(1)} kB over 10,000 frames`)
+})
+
+test('Run 29 D: the start on a touch device: 1x draw size (never the phone\'s full pixel ratio), medium quality, the lightest fog steps and thinner props, the same ladder down from there; the desktop ladder and levels unchanged', async () => {
+  const { buildLadder, startStepFor } = await import('../src/engine/ladder.js')
+  const { levelSettings } = await import('../src/engine/quality.js')
+  const P = config.performance
+  const S = config.touch.start
+  assert.deepEqual([S.scale, S.level, S.fogSteps], [1, 'medium', 1])
+  for (const dpr of [2, 3, 1]) {
+    const L = buildLadder(P, dpr, S)
+    assert.deepEqual(L[0], { scale: 1, level: 'medium', fps: P.targetFps }, `${dpr}x screen: starts at 1x medium`)
+    assert.equal(startStepFor(L, 'strong', P, S), 0)
+    assert.ok(L.every((s) => s.scale <= 1 && s.level !== 'high'), 'never above its start')
+    assert.deepEqual(L.slice(1), buildLadder(P, dpr).filter((s) => s.scale <= 1 && s.level !== 'high' && !(s.scale === 1 && s.level === 'medium')), 'then the desktop ladder\'s own steps down')
+    assert.equal(L.at(-1).fps, P.fallbackFps, '30 fps still the last step')
+  }
+  for (const lv of ['high', 'medium', 'low']) {
+    const q = levelSettings(lv, true)
+    assert.equal(q.fogSteps, 1, `${lv}: the lightest fog steps`)
+    assert.ok(q.props <= S.props && q.props <= config.qualityLevels[lv].props, `${lv}: thinner props`)
+    assert.equal(levelSettings(lv, true), q, 'made once')
+    // nothing that would compile differs (the same keys; only uniforms and counts)
+    assert.deepEqual(Object.keys(q).sort(), Object.keys(config.qualityLevels[lv]).sort())
+    assert.equal(levelSettings(lv), config.qualityLevels[lv], `${lv}: the desktop's level itself`)
+  }
+  // the desktop ladder, exactly as before Run 29
+  assert.deepEqual(buildLadder(P, 2).map((s) => `${s.scale} ${s.level} ${s.fps}`), ['1.5 high 60', '1.25 high 60', '1 high 60', '0.85 high 60', '0.85 medium 60', '0.85 low 60', '0.7 low 60', '0.7 low 30'])
+  assert.equal(startStepFor(buildLadder(P, 2), 'strong', P), 0)
+  assert.equal(startStepFor(buildLadder(P, 2), 'weak', P), 2)
+  assert.match(read('src/engine/loop.js'), /buildLadder\(P, SCREEN_DPR, TOUCH \? config\.touch\.start : null\)/)
+  assert.match(read('src/App.jsx'), /levelSettings\(level, TOUCH\)/)
+})
+
+test('Run 29 D: the desktop path unchanged: the walker with no touch fields moves exactly as before; the mouse lock, the dot and the keys only off on touch', async () => {
+  const { createWalker, stepWalker } = await import('../src/engine/fly.js')
+  const a = createWalker(30, 150)
+  const b = createWalker(30, 150)
+  const ka = { f: true, b: false, l: true, r: false, jog: false, fly: false }
+  const kb = { f: true, b: false, l: true, r: false, jog: false, fly: false, tf: 0, ts: 0, tk: 0 }
+  for (let i = 0; i < 300; i++) {
+    a.dt = b.dt = 1 / 60
+    a.yaw = b.yaw = i * 0.01
+    ka.jog = kb.jog = i > 150
+    stepWalker(a, ka, [])
+    stepWalker(b, kb, [])
+  }
+  assert.ok(a.x === b.x && a.z === b.z, 'the same, to the last bit')
+  // the touch ring's way and speed: walking speed × its share
+  const c = createWalker(0, 150)
+  const kc = { f: false, b: false, l: false, r: false, jog: false, fly: false, tf: 1, ts: 0, tk: 0.5 }
+  for (let i = 0; i < 240; i++) {
+    c.dt = 1 / 60
+    stepWalker(c, kc, [])
+  }
+  assert.ok(Math.abs(Math.hypot(c.vx, c.vz) - config.player.walkSpeed * 0.5) < 0.01, `half the ring: half walking speed (${Math.hypot(c.vx, c.vz).toFixed(2)})`)
+  const pl = read('src/world/Player.jsx')
+  assert.match(pl, /if \(TOUCH \|\| !live\.started \|\| locked\(\)/, 'no mouse lock on touch, the desktop\'s as before')
+  assert.match(pl, /live\.lockMouse = TOUCH \? null : onClick/)
+  assert.match(pl, /if \(!TOUCH\) return/, 'the touch listeners only on touch')
+  assert.match(read('src/world/Interact.jsx'), /if \(TOUCH\) return \/\/ \(no dot on a touch screen: a tap points\)/)
+  const app = read('src/App.jsx')
+  assert.match(app, /\{inWorld && !TOUCH && locked && !shot && <div className="crosshair"/)
+  assert.match(app, /const test = \(\) => !TOUCH && \(window\.innerWidth < config\.performance\.minWidth/, '"make the window bigger" only on a desktop')
+})
+
+test('Run 29 D: the icons (the map, the Codex, mute top right; back top left only in a view; rise with Fly), safe areas, no scroll, bounce or zoom; close views pull back on a narrow screen; npm run phone written (never run here)', async () => {
+  const tc = read('src/codex/TouchControls.jsx')
+  for (const k of ['codex', 'map', 'back', 'rise']) assert.match(tc, new RegExp(`kind="${k}"`))
+  assert.match(tc, /\{back && <Icon kind="back"/)
+  assert.match(tc, /\{canRise && <Icon kind="rise"/)
+  assert.match(tc, /onDown=\{lift\} onUp=\{drop\}/, 'held to rise')
+  assert.match(tc, /env\(safe-area-inset-top/)
+  assert.ok(config.touch.icon.size >= 28 && config.touch.icon.size <= 36, 'about 32 px')
+  assert.match(read('src/codex/MuteButton.jsx'), /TOUCH \? touchSpot\(\)/, 'mute joins them top right')
+  const app = read('src/App.jsx')
+  assert.match(app, /<TouchControls back=\{reading \|\| mapOpen \|\| codexOpen\}/)
+  assert.match(app, /live\.openMap = openMap/, 'a two finger tap opens the map')
+  assert.match(app, /document\.addEventListener\('gesturestart', no\)/)
+  const html = read('index.html')
+  assert.match(html, /width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover/)
+  const css = read('src/styles.css')
+  assert.match(css, /overscroll-behavior: none;/)
+  assert.match(css, /\.world-canvas canvas \{\s*touch-action: none;/)
+  assert.match(css, /\.codex-page \{\s*touch-action: pan-y;/)
+  // a close view on a narrow screen pulls back along its line (touch only)
+  assert.match(read('src/world/Player.jsx'), /if \(TOUCH && cam\.aspect < config\.touch\.fitAspect\) v\.tmp\.sub\(v\.at\)\.multiplyScalar\(config\.touch\.fitAspect \/ Math\.max\(0\.2, cam\.aspect\)\)\.add\(v\.at\)/)
+  // the map's disc never wider than the screen; on a desktop the 900 px minimum never reaches it
+  assert.ok(config.map.fullWidth * config.performance.minWidth > config.map.fullMaxSize)
+  // npm run phone: builds, then serves on the home network and prints the address
+  const pkg = JSON.parse(read('package.json'))
+  assert.equal(pkg.scripts.phone, 'vite build && node tools/phone.mjs')
+  const { lanAddresses } = await import('../tools/phone.mjs')
+  assert.deepEqual(lanAddresses({ lo0: [{ family: 'IPv4', address: '127.0.0.1', internal: true }], en0: [{ family: 'IPv6', address: 'fe80::1', internal: false }, { family: 'IPv4', address: '192.168.1.20', internal: false }] }), ['192.168.1.20'])
+  assert.match(read('tools/phone.mjs'), /'preview', '--host', '0\.0\.0\.0'/)
 })

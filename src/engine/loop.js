@@ -2,6 +2,7 @@ import config from '../game.config.js'
 import { buildLadder } from './ladder.js'
 import { frameGap, note } from './busy.js'
 import { live } from './live.js'
+import { TOUCH } from './touch.js'
 
 // THE FRAME LOOP: one requestAnimationFrame loop for the whole page. Every
 // 3D canvas (the painted frame, the world) registers here and is drawn on the
@@ -54,7 +55,7 @@ export function dividerFor(refreshHz, fps) {
   return Math.max(1, Math.ceil(refreshHz / (fps * (1 + (P.maxOverTarget ?? 0))) - 1e-9))
 }
 
-const ladder = buildLadder(P, SCREEN_DPR)
+const ladder = buildLadder(P, SCREEN_DPR, TOUCH ? config.touch.start : null) // (Run 29: a touch device starts at 1x, medium)
 // plain arrays, walked by index: the loop makes no garbage per frame
 const drivers = []
 const listeners = []

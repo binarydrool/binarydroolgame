@@ -6,7 +6,7 @@ import { hold, onStep, pace, rebase, release, startAt } from './engine/loop.js'
 import { note } from './engine/busy.js'
 import { startStepFor } from './engine/ladder.js'
 import { probeGpu } from './engine/gpu.js'
-import { live, onReading, onShot } from './engine/live.js'
+import { live, onReading, onShot, setReading } from './engine/live.js'
 import { createSecret, devState, loadDevTools, onDev, secretPress, setDev } from './engine/env.js'
 import { listenForMusic, startMusic } from './engine/sound.js'
 import { makeSectors } from './sectors/sectors.js'
@@ -17,6 +17,8 @@ import Codex from './codex/Codex.jsx'
 import HintCard from './codex/HintCard.jsx'
 import CheatSheet from './codex/CheatSheet.jsx'
 import MuteButton from './codex/MuteButton.jsx'
+import TouchControls from './codex/TouchControls.jsx'
+import { TOUCH } from './engine/touch.js'
 import { flightTo } from './engine/fly.js'
 import { allObstacles } from './sectors/obstacles.js'
 import { sectorIdAt } from './sectors/geometry.js'
@@ -45,8 +47,9 @@ const JUMP_OBSTACLES = allObstacles() // (Run 17: one list, shared with the dev 
 const RING = config.interact.ring
 const RING_STYLE = { '--breath': `${RING.breathSeconds}s`, '--shimmer': `${RING.shimmerSeconds}s`, '--grow': `${RING.grow}s`, '--ring': `${RING.farSize}px` }
 
+// (Run 29) only on a desktop: phones and tablets play at any size
 function useTooSmall() {
-  const test = () => window.innerWidth < config.performance.minWidth || window.innerHeight < config.performance.minHeight
+  const test = () => !TOUCH && (window.innerWidth < config.performance.minWidth || window.innerHeight < config.performance.minHeight)
   const [small, setSmall] = useState(test)
   useEffect(() => {
     const on = () => setSmall(test())
@@ -82,6 +85,9 @@ function useDevTools() {
   return { on: on && !!mod, mod, toggled: on, noteKey }
 }
 
+// (Run 29) a close view's hint on a touch screen: tap, not click, and the back arrow
+const touchWords = (hint) => `${hint.trim() ? `${hint.replace(/\bclick/g, 'tap').replace(/\bClick/g, 'Tap').replace(/\bright tap\b/g, 'long press')} · ` : ''}the back arrow steps away`
+
 function DevNote({ on, noteKey }) {
   const [shown, setShown] = useState(false)
   useEffect(() => {
@@ -102,7 +108,7 @@ export default function App() {
     const g = probeGpu()
     pace.gpu = g.renderer || 'not reported'
     pace.gpuKind = g.kind
-    startAt(startStepFor(pace.ladder, g.kind, config.performance))
+    startAt(startStepFor(pace.ladder, g.kind, config.performance, TOUCH ? config.touch.start : null)) // (Run 29: a touch device starts at its ladder's first step: 1x, medium)
     hold('landing') // loading is never judged
     return g
   })
@@ -123,7 +129,15 @@ export default function App() {
     return veiled.length ? list.map((s) => (veiled.includes(s.id) ? { ...s, state: 'locked' } : s)) : list
   }, [progress, veiled])
   const [closeView, setCloseView] = useState(null) // a puzzle's close view (the mouse is free to click its parts): its hint
-  useEffect(() => onReading((r) => setCloseView(r?.free ? r.hint || 'click a lever to flip it' : null)), [])
+  const [reading, setReadingOn] = useState(false) // (Run 29) any close view (the touch back arrow)
+  useEffect(
+    () =>
+      onReading((r) => {
+        setCloseView(r?.free ? r.hint || 'click a lever to flip it' : null)
+        setReadingOn(!!r)
+      }),
+    [],
+  )
   const [shot, setShot] = useState(false) // (Run 15) the final shot: no map, no dot, no notes
   useEffect(() => onShot(setShot), [])
   const small = useTooSmall()
@@ -133,7 +147,7 @@ export default function App() {
     live.power.fly = !!progress.power?.fly
   }, [progress])
   const { level, scale } = pace.ladder[step]
-  const quality = useMemo(() => levelSettings(level), [level])
+  const quality = useMemo(() => levelSettings(level, TOUCH), [level]) // (Run 29: on touch, the lightest fog steps and thinner props in every level)
 
   useEffect(() => onStep(setStep), [])
   // (Run 22) the loading animation (index.html, engine/loader.js) fades out with the black, then leaves the page
@@ -280,6 +294,41 @@ export default function App() {
     setSheetOpen(false)
     setMapOpen(true)
   }, [])
+  // (Run 29) THE TOUCH SCREEN: a two finger tap opens the map (Player.jsx), the icons open the map and the Codex, the
+  // back arrow steps back (the cheat sheet to the Codex, the Codex or the map closed, a close view backed out of); the
+  // page never zooms on a pinch or a double tap (Safari's own gesture events too)
+  useEffect(() => {
+    if (!TOUCH) return
+    live.openMap = openMap
+    const no = (e) => e.preventDefault()
+    document.addEventListener('gesturestart', no)
+    document.addEventListener('dblclick', no)
+    return () => {
+      live.openMap = null
+      document.removeEventListener('gesturestart', no)
+      document.removeEventListener('dblclick', no)
+    }
+  }, [openMap])
+  const touchBack = useCallback(() => {
+    if (live.sheetOpen) setSheetOpen(false)
+    else if (live.codexOpen) setCodexOpen(false)
+    else if (live.mapOpen) setMapOpen(false)
+    else if (live.reading) setReading(null)
+  }, [])
+  const toggleCodex = useCallback(() => {
+    if (live.shot) return
+    setMapOpen(false)
+    setSheetOpen(false)
+    setCodexOpen((v) => !v)
+  }, [])
+  const toggleMap = useCallback(() => (live.mapOpen ? setMapOpen(false) : openMap()), [openMap])
+  const [touched, setTouched] = useState(false) // (Run 29) the first touch in the world (the how-to-play hint goes)
+  useEffect(() => {
+    if (!TOUCH || touched || phase !== 'world') return
+    const on = () => setTouched(true)
+    window.addEventListener('pointerdown', on, { once: true })
+    return () => window.removeEventListener('pointerdown', on)
+  }, [touched, phase])
 
   if (!webgl) {
     return (
@@ -299,8 +348,18 @@ export default function App() {
       <div className={`blackout ${phase === 'world' ? 'is-gone' : ''}`} style={{ transitionDuration: `${config.start.fadeSeconds}s` }} aria-hidden="true" />
       {/* (Run 23) the dev switch: in every close view a small brass "cheat" button runs its machine's click script (the dev chunk) */}
       {DEV && inWorld && closeView && !mapOpen && !codexOpen && !shot && <dev.mod.CheatButton />}
-      {inWorld && closeView && !mapOpen && !codexOpen && !shot && <div className="controls-hint is-short">{closeView.trim() ? `${closeView} · ` : ''}E, Esc or a step to back away</div>}
-      {inWorld && !locked && !mapOpen && !codexOpen && !closeView && !shot && (
+      {inWorld && closeView && !mapOpen && !codexOpen && !shot && <div className="controls-hint is-short">{TOUCH ? touchWords(closeView) : closeView.trim() ? `${closeView} · E, Esc or a step to back away` : 'E, Esc or a step to back away'}</div>}
+      {/* (Run 29) a touch screen: how to play, until your first touch */}
+      {inWorld && TOUCH && !touched && !mapOpen && !codexOpen && !closeView && !shot && (
+        <div className="controls-hint">
+          <span>drag to look around</span>
+          <span>your left thumb walks · tap to use{progress.power?.fly ? ' · hold the arrow to rise' : ''} · two fingers or the map icon for the map</span>
+        </div>
+      )}
+      {inWorld && TOUCH && (
+        <TouchControls back={reading || mapOpen || codexOpen} onBack={touchBack} onMap={toggleMap} onCodex={toggleCodex} canRise={!!progress.power?.fly && !reading && !mapOpen && !codexOpen} hidden={shot} />
+      )}
+      {inWorld && !TOUCH && !locked && !mapOpen && !codexOpen && !closeView && !shot && (
         <div className={`controls-hint ${everLocked ? 'is-short' : ''}`}>
           {everLocked ? (
             'click to look around'
@@ -313,7 +372,7 @@ export default function App() {
           )}
         </div>
       )}
-      {inWorld && locked && !shot && <div className="crosshair" aria-hidden="true" style={RING_STYLE} />}
+      {inWorld && !TOUCH && locked && !shot && <div className="crosshair" aria-hidden="true" style={RING_STYLE} />}
       {inWorld && <LegendMap sectors={sectors} hidden={mapOpen || codexOpen || shot} onOpen={openMap} />}
       {inWorld && mapOpen && <FullMap sectors={sectors} gems={progress.gems} onClose={() => setMapOpen(false)} onLook={closeMapAndLook} onPick={DEV || progress.power?.fly ? pickOnFullMap : null} canFly={!!progress.power?.fly} dev={DEV} onCodex={openCodex} />}
       {inWorld && codexOpen && !sheetOpen && <Codex progress={progress} onClose={() => setCodexOpen(false)} onLook={closeCodexAndLook} onSheet={() => setSheetOpen(true)} />}

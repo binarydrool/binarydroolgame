@@ -8,6 +8,7 @@ import { sandInto } from './drifts.js'
 import { createWalker, stepFlight, stepWalker } from '../engine/fly.js'
 import { START } from '../sectors/start.js'
 import { backOutSpot } from '../engine/backOut.js'
+import { LONG, TAP, TOUCH, TWO_TAP, stepTouch, touch, touchCancel, touchClear, touchEnd, touchMove, touchStart } from '../engine/touch.js'
 
 // YOU, in first person: the camera is your eyes (player.eyeHeight up).
 // You start (Run 22) near the disc's far south wall (sectors/start.js
@@ -25,6 +26,12 @@ import { backOutSpot } from '../engine/backOut.js'
 // open (live.mapOpen) you slow to a stop.
 // Where you are and which way you face go to `live` (maps, holograms,
 // using things). Nothing is made per frame (every vector is kept).
+// (Run 29) ON A TOUCH SCREEN (engine/touch.js TOUCH; a desktop is unchanged): no
+// mouse lock; the left thumb's move ring walks you (its way and speed into the
+// walker), a drag anywhere else looks (smoothed), a tap uses what is under it
+// (Interact.jsx live.tapUse) or, in a close view that is not free, backs out; a
+// two finger tap opens the map; the rise button (TouchControls.jsx) is Space; a
+// close view narrower than touch.fitAspect pulls back so its machine still fits.
 
 const DEG = Math.PI / 180
 const clamp01 = (v) => Math.max(0, Math.min(1, v))
@@ -54,7 +61,7 @@ function easeInOut(p, k = 2) {
 export default function Player({ onLock }) {
   const gl = useThree((s) => s.gl)
   const P = config.player
-  const keys = useRef({ f: false, b: false, l: false, r: false, jog: false, fly: false })
+  const keys = useRef({ f: false, b: false, l: false, r: false, jog: false, fly: false, tf: 0, ts: 0, tk: 0 }) // (Run 29: tf, ts, tk the touch ring's way and speed; 0 on a desktop)
   const walker = useMemo(() => createWalker(START.x, START.z), []) // (Run 16: walking, running and flying: engine/fly.js)
   const me = useRef({
     x: START.x, // where you stand (meters)
@@ -82,6 +89,7 @@ export default function Player({ onLock }) {
   const clearKeys = () => {
     const k = keys.current
     k.f = k.b = k.l = k.r = k.jog = k.fly = false
+    k.tf = k.ts = k.tk = 0
   }
 
   // keys (only once you are in the world)
@@ -134,7 +142,7 @@ export default function Player({ onLock }) {
     const canvas = gl.domElement
     const locked = () => document.pointerLockElement === canvas
     const onClick = () => {
-      if (!live.started || locked() || live.mapOpen || live.reading?.free) return
+      if (TOUCH || !live.started || locked() || live.mapOpen || live.reading?.free) return // (Run 29: never a mouse lock on touch)
       try {
         const r = canvas.requestPointerLock()
         r?.catch?.(() => {})
@@ -158,7 +166,7 @@ export default function Player({ onLock }) {
       m.yaw -= mx * P.mouseSensitivity
       m.pitch -= my * P.mouseSensitivity
     }
-    live.lockMouse = onClick
+    live.lockMouse = TOUCH ? null : onClick
     canvas.addEventListener('click', onClick)
     document.addEventListener('pointerlockchange', onChange)
     document.addEventListener('mousemove', onMove)
@@ -170,6 +178,64 @@ export default function Player({ onLock }) {
       if (locked()) document.exitPointerLock?.()
     }
   }, [gl, onLock, P])
+
+  // (Run 29) THE TOUCH SCREEN: fingers on the world (only touch pointers: a mouse or a pen is the desktop's)
+  useEffect(() => {
+    if (!TOUCH) return
+    const canvas = gl.domElement
+    const isTouch = (e) => e.pointerType === 'touch'
+    const canMove = () => live.started && !live.reading && !live.mapOpen && !live.codexOpen && !live.flight && !live.shot
+    const down = (e) => {
+      if (!isTouch(e) || !live.started) return
+      touch.w = window.innerWidth
+      touch.h = window.innerHeight
+      touchStart(touch, e.pointerId, e.clientX, e.clientY, performance.now(), canMove())
+      touch.view?.()
+    }
+    const move = (e) => {
+      if (!isTouch(e)) return
+      touchMove(touch, e.pointerId, e.clientX, e.clientY)
+      touch.view?.()
+    }
+    const up = (e) => {
+      if (!isTouch(e)) return
+      const ev = touchEnd(touch, e.pointerId, e.clientX, e.clientY, performance.now())
+      touch.view?.()
+      if (!live.started || live.mapOpen || live.codexOpen) return
+      if (shotOn(finalShot)) {
+        if (ev === TAP) skipShot(finalShot) // (a tap skips the final shot back down, as walking does)
+        return
+      }
+      if (ev === TWO_TAP && !live.reading) live.openMap?.()
+      else if (ev === TAP) {
+        if (live.reading && !live.reading.free) setReading(null) // (a close view with nothing to work: a tap backs out)
+        else if (!live.reading) live.tapUse?.(touch.ex, touch.ey)
+      } else if (ev === LONG) {
+        // (a long press in the world does nothing; in a close view it turns a wheel back: closeView.js)
+      }
+    }
+    const cancel = (e) => {
+      if (!isTouch(e)) return
+      touchCancel(touch, e.pointerId) // (never a tap)
+      touch.view?.()
+    }
+    const gone = () => {
+      touchClear(touch)
+      touch.view?.()
+    }
+    canvas.addEventListener('pointerdown', down)
+    canvas.addEventListener('pointermove', move)
+    canvas.addEventListener('pointerup', up)
+    canvas.addEventListener('pointercancel', cancel)
+    window.addEventListener('blur', gone)
+    return () => {
+      canvas.removeEventListener('pointerdown', down)
+      canvas.removeEventListener('pointermove', move)
+      canvas.removeEventListener('pointerup', up)
+      canvas.removeEventListener('pointercancel', cancel)
+      window.removeEventListener('blur', gone)
+    }
+  }, [gl])
 
   useFrame((state, dt) => {
     const cam = state.camera
@@ -211,6 +277,24 @@ export default function Player({ onLock }) {
     }
     m.was = live.reading ? 1 : 0
     const flying = shotOn(finalShot) // (Run 15: the final shot flies the camera)
+    // (Run 29) a touch screen: the look drags (smoothed), the move ring, the rise button (before the stop below)
+    if (TOUCH) {
+      stepTouch(touch, dt)
+      const k = keys.current
+      if (!live.reading && !flying && !live.mapOpen && !live.codexOpen) {
+        m.yaw -= touch.dYaw
+        m.pitch -= touch.dPitch
+      }
+      k.tf = touch.mf
+      k.ts = touch.ms
+      k.tk = touch.mk
+      k.jog = touch.jog === 1
+      k.fly = touch.rise === 1
+      if (touch.jump === 1) {
+        touch.jump = 0
+        if (live.power.fly && !live.reading && !live.flight) walker.jump = 1
+      }
+    }
     if (live.mapOpen || live.codexOpen || live.reading || flying || live.flight) clearKeys() // the map or the Codex is open (or a close view, the final shot, a map flight): walking slows to a stop
     // (Run 16) walking, running and flying (engine/fly.js); a map flight flies you
     const w = walker
@@ -290,6 +374,8 @@ export default function Player({ onLock }) {
       v.q0.copy(cam.quaternion)
       v.tmp.set(rp.x, rp.y, rp.z)
       v.at.set(rp.lookX, rp.lookY, rp.lookZ)
+      // (Run 29) a touch screen held upright (narrower than touch.fitAspect): back along the view's line, so the machine still fits across
+      if (TOUCH && cam.aspect < config.touch.fitAspect) v.tmp.sub(v.at).multiplyScalar(config.touch.fitAspect / Math.max(0.2, cam.aspect)).add(v.at)
       v.q1.setFromRotationMatrix(v.mat.lookAt(v.tmp, v.at, v.up))
       cam.position.lerp(v.tmp, rd)
       cam.quaternion.slerpQuaternions(v.q0, v.q1, rd)

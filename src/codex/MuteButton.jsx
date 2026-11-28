@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import config from '../game.config.js'
 import { isMuted, onMute, setMuted } from '../engine/sound.js'
+import { TOUCH } from '../engine/touch.js'
 
 // (Run 27) THE MUTE TOGGLE: a small round brass button with a glass face and a
 // fine engraved speaker (a thin slash across it when muted), bottom left
@@ -10,6 +11,12 @@ import { isMuted, onMute, setMuted } from '../engine/sound.js'
 // Clickable while the mouse is free; its press never reaches the world (it
 // never locks the mouse), and it lets go of the focus (Space flies, never
 // presses it again). An HTML overlay: nothing in the 3D world.
+// (Run 29) On a touch screen it sits top right with the map and the Codex icons
+// (touch.icon's size, inside the safe area: styles.css .mute-button.is-touch).
+const touchSpot = () => {
+  const I = config.touch.icon
+  return { top: `calc(env(safe-area-inset-top, 0px) + ${I.margin}px)`, right: `calc(env(safe-area-inset-right, 0px) + ${I.margin + 2 * (I.size + I.gap)}px)`, width: I.size, height: I.size }
+}
 export default function MuteButton({ hidden }) {
   const [muted, setM] = useState(isMuted)
   useEffect(() => onMute(setM), [])
@@ -18,8 +25,8 @@ export default function MuteButton({ hidden }) {
   return (
     <button
       type="button"
-      className={`mute-button ${muted ? 'is-muted' : ''}`}
-      style={{ left: M.left, bottom: M.bottom, width: M.size, height: M.size }}
+      className={`mute-button ${muted ? 'is-muted' : ''}${TOUCH ? ' is-touch' : ''}`}
+      style={TOUCH ? touchSpot() : { left: M.left, bottom: M.bottom, width: M.size, height: M.size }}
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => {
         e.stopPropagation()

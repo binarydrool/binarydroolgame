@@ -7,6 +7,7 @@ import { live } from '../engine/live.js'
 import { mapArrowDegrees } from '../sectors/geometry.js'
 import { YouMark } from './Maps.jsx'
 import { getProgress } from '../progress/store.js'
+import { createPinch, pinchDown, pinchMove, pinchUp } from '../engine/touch.js'
 import './mapLayers.js' // (Run 18) the hills and the elements layers
 
 // THE BIG MAP's canvas (Run 17; its math and drawing: bigMap.js). ONE
@@ -16,6 +17,8 @@ import './mapLayers.js' // (Run 18) the hills and the elements layers
 //  • a click (no drag) calls onPick({ x, z } world meters, shiftKey); with
 //    no onPick it does nothing (a player without Fly)
 //  • dev: a thin crosshair follows the mouse with the world x and z under it
+//  • (Run 29) a touch screen: one finger pans, two pinch to zoom round their
+//    middle (engine/touch.js createPinch), a tap picks (with Fly: a flight)
 export default function BigMap({ sectors, dev = false, onPick = null }) {
   const wrap = useRef(null)
   const canvas = useRef(null)
@@ -79,7 +82,8 @@ export default function BigMap({ sectors, dev = false, onPick = null }) {
   useEffect(() => {
     const c = canvas.current
     const M = config.map.big
-    const d = { on: false, moved: false, x0: 0, y0: 0, lx: 0, ly: 0, mx: 0, my: 0 }
+    const d = { on: false, moved: false, x0: 0, y0: 0, lx: 0, ly: 0, mx: 0, my: 0, z0: 1, pinched: false }
+    const pinch = createPinch() // (Run 29) two fingers: a pinch zooms round their middle
     const at = (e) => {
       const r = c.getBoundingClientRect()
       d.mx = e.clientX - r.left
@@ -88,14 +92,26 @@ export default function BigMap({ sectors, dev = false, onPick = null }) {
     const down = (e) => {
       if (e.button !== 0) return
       at(e)
+      if (e.pointerType === 'touch' && pinchDown(pinch, e.pointerId, d.mx, d.my) === 2) {
+        d.z0 = st.view.zoom
+        d.pinched = true // (no pan, no pick until every finger is up)
+        c.setPointerCapture?.(e.pointerId)
+        return
+      }
       d.on = true
       d.moved = false
+      d.pinched = false
       d.x0 = d.lx = d.mx
       d.y0 = d.ly = d.my
       c.setPointerCapture?.(e.pointerId)
     }
     const move = (e) => {
       at(e)
+      if (e.pointerType === 'touch' && pinchMove(pinch, e.pointerId, d.mx, d.my) === 2) {
+        zoomAt(st.view, pinch.mx, pinch.my, d.z0 * pinch.scale)
+        return
+      }
+      if (d.pinched) return
       if (d.on) {
         if (!d.moved && Math.hypot(d.mx - d.x0, d.my - d.y0) > M.dragPixels) {
           d.moved = true
@@ -108,7 +124,13 @@ export default function BigMap({ sectors, dev = false, onPick = null }) {
       setMouse(st, true, d.mx, d.my)
     }
     const up = (e) => {
-      if (!d.on) return
+      if (e.pointerType === 'touch' && pinchUp(pinch, e.pointerId) === 0 && d.pinched) {
+        d.pinched = false
+        d.on = false
+        c.releasePointerCapture?.(e.pointerId)
+        return
+      }
+      if (!d.on || d.pinched) return
       at(e)
       d.on = false
       c.releasePointerCapture?.(e.pointerId)
@@ -117,8 +139,10 @@ export default function BigMap({ sectors, dev = false, onPick = null }) {
       const w = toWorld(st.view, d.mx, d.my, { x: 0, z: 0 })
       pick.current(w, e.shiftKey)
     }
-    const cancel = () => {
+    const cancel = (e) => {
+      if (e?.pointerType === 'touch') pinchUp(pinch, e.pointerId)
       d.on = false
+      d.pinched = false
       c.classList.remove('is-dragging')
     }
     const leave = () => {

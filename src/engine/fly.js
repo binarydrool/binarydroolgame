@@ -123,13 +123,21 @@ export function stepWalker(m, k, blockers) {
   // along the sand (or the air)
   let fx = (k.f ? 1 : 0) - (k.b ? 1 : 0)
   let sx = (k.r ? 1 : 0) - (k.l ? 1 : 0)
+  // (Run 29) a touch screen's move ring (engine/touch.js): its way (k.tf forward, k.ts right) and how fast (k.tk, 0 .. 1:
+  // walking speed at 1; k.jog past the ring's edge); the keys' object has no tk on a desktop: exactly as before
+  let amt = 1
+  if (k.tk > 0) {
+    fx = k.tf
+    sx = k.ts
+    amt = k.tk
+  }
   const len = Math.sqrt(fx * fx + sx * sx)
   if (len > 0) {
     fx /= len
     sx /= len
   }
   const fast = m.run ? P.runSpeed : P.jogSpeed
-  const speed = m.alt > 0.05 ? (k.jog && m.run ? P.runSpeed : F.glideSpeed) : k.jog ? fast : P.walkSpeed
+  const speed = (m.alt > 0.05 ? (k.jog && m.run ? P.runSpeed : F.glideSpeed) : k.jog ? fast : P.walkSpeed) * (k.jog ? 1 : amt)
   // forward is north (−z) at yaw 0; right is east (+x) (geometry.js forwardOf / rightOf)
   const sy = Math.sin(m.yaw)
   const cy = Math.cos(m.yaw)

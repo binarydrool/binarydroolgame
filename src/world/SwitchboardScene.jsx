@@ -5,6 +5,7 @@ import config from '../game.config.js'
 import { pace } from '../engine/loop.js'
 import { note } from '../engine/busy.js'
 import { live, onReading, setReading } from '../engine/live.js'
+import { TAP, nearestPick, pressOf } from '../engine/touch.js'
 import { clack, chime } from '../engine/sound.js'
 import { BYTE, BYTE2, TIMING, TIMING2, boostOf, createSwitchboard, createSwitchboardFx, sequenceOf, stepSwitchboardFx, swingLever } from '../levels/switchboard.js'
 import { HIT_HOME, machine } from '../levels/act1.js'
@@ -230,9 +231,11 @@ export default function SwitchboardScene({ sector, sectors, progress, veiled, wa
     const ndc = new Vector2()
     const hits = []
     const inView = () => live.reading?.owner === 'switchboard' && !document.pointerLockElement
-    const pick = (e) => {
+    const press = { id: -1, x: 0, y: 0, t: 0, far: 0 } // (Run 29) a finger's press, worked at its lift (closeView.js does the same)
+    const pick = (e) => pickXY(e.clientX, e.clientY)
+    const pickXY = (x, y) => {
       const r = el.getBoundingClientRect()
-      ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1)
+      ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1)
       ray.setFromCamera(ndc, camera)
       let best = -1
       let bd = Infinity
@@ -257,11 +260,35 @@ export default function SwitchboardScene({ sector, sectors, progress, veiled, wa
     const onDown = (e) => {
       if (e.button !== 0 || !inView()) return
       if (performance.now() - live.reading.since < B.view.clickDelay * 1000) return // the click that brought you here
+      if (e.pointerType === 'touch') {
+        press.id = e.pointerId
+        press.x = e.clientX
+        press.y = e.clientY
+        press.t = performance.now()
+        press.far = 0
+        return
+      }
       const b = pick(e)
       if (b >= 0) flipLever(b)
     }
+    // (Run 29) a finger: a tap flips the lever under it, or the nearest within touch.tolerance pixels
+    const onTouchMove = (e) => {
+      if (e.pointerId === press.id) press.far = Math.max(press.far, Math.hypot(e.clientX - press.x, e.clientY - press.y))
+    }
+    const onUp = (e) => {
+      if (e.pointerId !== press.id) return
+      press.id = -1
+      if (!inView() || game.current.solved || pressOf(performance.now() - press.t, press.far) !== TAP) return
+      const b = nearestPick((x, y) => {
+        const k = pickXY(x, y)
+        return k >= 0 ? k : null
+      }, press.x, press.y)
+      if (b != null) flipLever(b)
+    }
     el.addEventListener('pointermove', onMove)
+    el.addEventListener('pointermove', onTouchMove)
     el.addEventListener('pointerdown', onDown)
+    el.addEventListener('pointerup', onUp)
     offs.push(
       onReading((r) => {
         if (r?.owner === 'switchboard') return
@@ -272,7 +299,9 @@ export default function SwitchboardScene({ sector, sectors, progress, veiled, wa
     return () => {
       offs.forEach((off) => off())
       el.removeEventListener('pointermove', onMove)
+      el.removeEventListener('pointermove', onTouchMove)
       el.removeEventListener('pointerdown', onDown)
+      el.removeEventListener('pointerup', onUp)
       el.style.cursor = ''
       if (live.reading?.owner === 'switchboard') setReading(null)
     }

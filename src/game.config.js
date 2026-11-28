@@ -383,6 +383,36 @@ const config = {
     cheapRange: 70, // ...within this, cheap detail; beyond it, none
   },
 
+  // ── (Run 29) PHONES AND TABLETS (engine/touch.js the gestures, codex/TouchControls.jsx the ring and the icons) ──
+  // Only on a touch screen (a coarse pointer with touch points); a desktop's controls and look are unchanged.
+  touch: {
+    // the move ring: a small floating brass ring with a glass knob where the left thumb lands
+    ring: {
+      size: 96, // its diameter (CSS pixels); the knob travels this far over 2 from its middle
+      knob: 40, // the glass knob's diameter (CSS pixels)
+      side: 0.5, // it appears for a thumb landing on this share of the screen from the left
+      margin: 14, // ...kept at least this far in from the screen's edges (CSS pixels)
+      dead: 0.12, // the knob this little off its middle does nothing (share of the ring's radius)
+      jog: 0.82, // past this share of the way to the edge: a jog (with Run, a run); under it, walking, slower the nearer the middle
+      fadeSeconds: 0.25, // it fades in and away this fast (seconds, CSS)
+    },
+    lookSensitivity: 0.0058, // a look drag turns you this far a pixel (radians)...
+    lookSmooth: 24, // ...eased in this fast (bigger = snappier; smoothed over a few frames, never lost)
+    tapMs: 250, // a tap: lifted within this long (ms)...
+    slop: 12, // ...moving less than this (CSS pixels)
+    longMs: 450, // a long press (held this long, still: ms) turns a wheel back (the right click)
+    twoWindow: 200, // a two finger tap: the second finger within this long of the first (ms); it opens the map
+    tolerance: 22, // a tap counts the nearest part within this far of it (CSS pixels)...
+    toleranceStep: 4, // ...trying rings this far apart, their tries this far apart along each (CSS pixels: a part this small is never missed)
+    swipe: { px: 60, ms: 600, straight: 1.5 }, // a Codex page turn: a swipe at least this far (CSS pixels), within this long (ms), this many times more across than up
+    icon: { size: 32, gap: 10, margin: 12 }, // the brass icons (the map, the Codex, mute; back; rise): their size, the gap between them and their margin from the safe area's edge (CSS pixels)
+    fitAspect: 1.5, // a close view narrower than this (width over height: a phone held upright) pulls back so the machine still fits
+    // the start on a touch device: this draw size (device pixels per CSS pixel: never the phone's full pixel ratio), this
+    // quality level, and in every level the lightest fog steps and this share of the props at most (uniforms and instance
+    // counts only: nothing new compiles); the same ladder steps down from there
+    start: { scale: 1, level: 'medium', fogSteps: 1, props: 0.45 },
+  },
+
   // What each quality level does.
   //  (the draw resolution is its own ladder step: performance.renderScales)
   //  bloom: glow on/off. bloomLevels: glow softness.
@@ -2147,6 +2177,7 @@ const config = {
     legendHz: 15, // how often your dot and arrow move on it (times a second)
     fullSize: 0.82, // the full map's diameter (share of the window's height)
     fullMaxSize: 760, // ...but never more than this (pixels)
+    fullWidth: 0.92, // (Run 29) ...nor more than this share of the window's width (a phone held upright; a desktop's 900 px minimum never reaches it)
     key: 'm', // opens and closes the full map (Esc closes it too)
     gems: 7, // gems needed to lift the pulley (shown as 0 / 7 for now)
     // (Run 25) YOU on the corner map and the big map (Maps.jsx YouMark), on top of everything: a bright pulsing gold dot,

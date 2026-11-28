@@ -1,5 +1,6 @@
 import { Raycaster, Vector2 } from 'three'
 import { live, onReading, setReading } from '../engine/live.js'
+import { LONG, NONE, TAP, nearestPick, pressOf } from '../engine/touch.js'
 
 // A PUZZLE MACHINE'S CLOSE VIEW (Act 1's Pulley and turntables; the
 // Switchboard has its own): E or a click on the machine glides the camera
@@ -24,15 +25,20 @@ export function enterView(lay, y0, V, owner, hint) {
 // click is used only if `backs` (the machine has wheels that turn back),
 // and a close view never shows the browser's menu on a right click.
 // Returns the cleanup.
+// (Run 29) On a touch screen a press is worked at its lift (engine/touch.js pressOf): a tap works the part under it,
+// or the nearest within touch.tolerance pixels (nearestPick); a long press (touch.longMs) is the right click (a wheel
+// turned back, if `backs`); a drag does nothing. A mouse is exactly as before.
 export function bindPicking({ gl, camera, owner, targets, hover, use, clickDelay = 0.35, backs = false }) {
   const el = gl.domElement
   const ray = new Raycaster()
   const ndc = new Vector2()
   const hits = []
+  const press = { id: -1, x: 0, y: 0, t: 0, far: 0 }
   const inView = () => live.reading?.owner === owner && !document.pointerLockElement
-  const pick = (e) => {
+  const pick = (e) => pickXY(e.clientX, e.clientY)
+  const pickXY = (x, y) => {
     const r = el.getBoundingClientRect()
-    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1)
+    ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1)
     ray.setFromCamera(ndc, camera)
     let best = null
     let bd = Infinity
@@ -60,6 +66,16 @@ export function bindPicking({ gl, camera, owner, targets, hover, use, clickDelay
     el.style.cursor = b == null ? '' : 'pointer'
   }
   const onDown = (e) => {
+    if (e.pointerType === 'touch') {
+      // (Run 29) a finger: worked at its lift
+      if (!inView() || performance.now() - live.reading.since < clickDelay * 1000) return
+      press.id = e.pointerId
+      press.x = e.clientX
+      press.y = e.clientY
+      press.t = performance.now()
+      press.far = 0
+      return
+    }
     const right = e.button === 2
     if ((e.button !== 0 && !right) || !inView()) return
     if (right && !backs) return
@@ -67,11 +83,31 @@ export function bindPicking({ gl, camera, owner, targets, hover, use, clickDelay
     const b = pick(e)
     if (b != null) use(b, right || e.shiftKey ? -1 : 1, right)
   }
+  const onTouchMove = (e) => {
+    if (e.pointerId === press.id) press.far = Math.max(press.far, Math.hypot(e.clientX - press.x, e.clientY - press.y))
+  }
+  const onUp = (e) => {
+    if (e.pointerId !== press.id) return
+    press.id = -1
+    if (!inView()) return
+    const kind = pressOf(performance.now() - press.t, press.far)
+    if (kind === NONE || (kind === LONG && !backs)) return
+    const b = nearestPick(pickXY, press.x, press.y)
+    if (b == null) return
+    if (kind === TAP) use(b, 1, false)
+    else use(b, -1, true)
+  }
+  const onCancel = (e) => {
+    if (e.pointerId === press.id) press.id = -1
+  }
   const onMenu = (e) => {
-    if (live.reading?.free) e.preventDefault() // (no menu in a close view: a right click turns a wheel back)
+    if (live.reading?.free) e.preventDefault() // (no menu in a close view: a right click turns a wheel back; a long press on a phone neither)
   }
   el.addEventListener('pointermove', onMove)
+  el.addEventListener('pointermove', onTouchMove)
   el.addEventListener('pointerdown', onDown)
+  el.addEventListener('pointerup', onUp)
+  el.addEventListener('pointercancel', onCancel)
   el.addEventListener('contextmenu', onMenu)
   const off = onReading((r) => {
     if (r?.owner === owner) return
@@ -82,7 +118,10 @@ export function bindPicking({ gl, camera, owner, targets, hover, use, clickDelay
   return () => {
     off()
     el.removeEventListener('pointermove', onMove)
+    el.removeEventListener('pointermove', onTouchMove)
     el.removeEventListener('pointerdown', onDown)
+    el.removeEventListener('pointerup', onUp)
+    el.removeEventListener('pointercancel', onCancel)
     el.removeEventListener('contextmenu', onMenu)
     el.style.cursor = ''
     if (live.reading?.owner === owner) setReading(null)
