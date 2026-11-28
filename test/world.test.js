@@ -26,19 +26,58 @@ test('the sand height (ground.js): flat where you land, gentle mounds in the Gat
   for (let x = 30; x < 200; x += 3.1) for (let z = -200; z < 200; z += 9.7) assert.ok(Math.abs(groundAt(x, z) - groundAt(x + 0.1, z)) < 0.09)
 })
 
-async function envAt(href) {
-  const u = new URL(href)
-  globalThis.location = { hostname: u.hostname, search: u.search }
-  const env = await import(`../src/engine/env.js?t=${Math.random()}`)
-  delete globalThis.location
-  return { DEV: env.DEV, PERF: env.PERF }
-}
-
-test('one link: dev tools and the meter on locally, ?play turns them off, other hosts have none', async () => {
-  assert.deepEqual(await envAt('http://localhost:4173/'), { DEV: true, PERF: true })
-  assert.deepEqual(await envAt('http://127.0.0.1:4173/?states=all'), { DEV: true, PERF: true })
-  assert.deepEqual(await envAt('http://localhost:4173/?play'), { DEV: false, PERF: false })
-  assert.deepEqual(await envAt('https://game.example.com/'), { DEV: false, PERF: false })
-  assert.deepEqual(await envAt('https://game.example.com/?dev'), { DEV: false, PERF: false })
-  assert.deepEqual(await envAt('https://game.example.com/?perf'), { DEV: false, PERF: true })
+// (Run 27) the dev switch: off at every load on every host (no address switch), Shift and ? three times within 2 s toggles it
+test('the dev switch: off by default everywhere, the address does nothing, Shift ? ? ? toggles it (never while typing)', async () => {
+  for (const href of ['http://localhost:4173/', 'http://127.0.0.1:4173/?states=all', 'http://localhost:4173/?dev', 'https://game.example.com/?perf', 'https://game.example.com/?play']) {
+    const u = new URL(href)
+    globalThis.location = { hostname: u.hostname, search: u.search }
+    const env = await import(`../src/engine/env.js?t=${Math.random()}`)
+    delete globalThis.location
+    assert.equal(env.devOn(), false, href)
+    assert.equal(env.devState.on, false)
+    assert.ok(!('DEV' in env) && !('PERF' in env) && !('PLAY' in env) && !('LOCAL' in env), 'no address switches left')
+  }
+  const env = await import('../src/engine/env.js')
+  const st = env.createSecret()
+  const q = (extra = {}) => ({ key: '?', shiftKey: true, repeat: false, target: null, ...extra })
+  assert.equal(env.secretPress(st, q(), 0), false)
+  assert.equal(env.secretPress(st, q(), 500), false)
+  assert.equal(env.secretPress(st, q(), 1900), true, 'three within 2 s')
+  // too slow: the first press drops out of the window
+  assert.equal(env.secretPress(st, q(), 10000), false)
+  assert.equal(env.secretPress(st, q(), 11000), false)
+  assert.equal(env.secretPress(st, q(), 12100), false, 'the first of those is 2.1 s back')
+  assert.equal(env.secretPress(st, q(), 12500), true)
+  // "/" with Shift (other layouts) counts; a held key's repeats and Shift itself never do
+  const s2 = env.createSecret()
+  env.secretPress(s2, q({ key: '/' }), 0)
+  env.secretPress(s2, q({ key: '?', repeat: true }), 100)
+  env.secretPress(s2, q({ key: 'Shift' }), 150)
+  env.secretPress(s2, q({ key: '/' }), 200)
+  assert.equal(env.secretPress(s2, q({ key: '/' }), 300), true)
+  // no Shift, another key between, or typing in a field: never
+  const s3 = env.createSecret()
+  env.secretPress(s3, q(), 0)
+  env.secretPress(s3, q(), 10)
+  assert.equal(env.secretPress(s3, q({ shiftKey: false }), 20), false)
+  env.secretPress(s3, q(), 30)
+  env.secretPress(s3, q(), 40)
+  env.secretPress(s3, q({ key: 'w', shiftKey: false }), 50)
+  assert.equal(env.secretPress(s3, q(), 60), false, 'another key breaks the row')
+  const field = { tagName: 'INPUT' }
+  const s4 = env.createSecret()
+  for (let i = 0; i < 5; i++) assert.equal(env.secretPress(s4, q({ target: field }), i * 10), false)
+  // the toggle: listeners hear it, turning off stops what the dev chunk runs
+  const heard = []
+  let stopped = 0
+  const off = env.onDev((v) => heard.push(v))
+  env.devState.stop = () => stopped++
+  env.setDev(true)
+  env.setDev(true)
+  env.setDev(false)
+  off()
+  env.devState.stop = null
+  assert.deepEqual(heard, [true, false])
+  assert.equal(stopped, 1)
+  assert.equal(env.devOn(), false)
 })

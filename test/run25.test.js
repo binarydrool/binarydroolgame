@@ -1000,7 +1000,7 @@ test('play the whole game: the jar\'s note opens, is held 4 s, then closes by it
   assert.equal(config.dev.play.noteHold, 4)
   const P = read('src/dev/playthrough.js')
   assert.match(P, /\{ k: 'do', fn: \(\) => P\.env\.openNote\(\) \}, \{ k: 'hold', s: C\.noteHold, real: 1 \}, \{ k: 'close' \}/)
-  const D = read('src/DevPanel.jsx')
+  const D = read('src/dev/DevPanel.jsx')
   assert.match(D, /if \(playing\(\) && e\.key === 'Escape'\) pausePlay\(true\)/)
   assert.ok(!/!e\.metaKey && !e\.ctrlKey && !e\.altKey\) pausePlay/.test(D), 'no other key pauses it')
   // in Node: from the state just before the final shot, it plays on past the note with no fallback

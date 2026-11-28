@@ -193,12 +193,12 @@ body,
   display: none;
 }
 
-/* ?dev only */
+/* (Run 27) the dev switch only (Shift ? ? ?): the dev panel (the dev chunk) */
 .dev-panel {
   position: absolute;
   z-index: 8;
   left: 18px;
-  bottom: 18px;
+  bottom: 62px; /* (Run 27: above the mute button) */
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -230,7 +230,7 @@ body,
   opacity: 0.6;
   max-width: 170px;
 }
-/* (Run 23) ?dev: the close views' small brass cheat button, bottom right; the play controls */
+/* (Run 23) the dev switch: the close views' small brass cheat button, bottom right; the play controls */
 .cheat-button {
   position: absolute;
   z-index: 9;
@@ -304,7 +304,39 @@ body,
   color: var(--ink-dim);
 }
 
-/* frame rate meter (F, or ?perf in the address for the fuller one) */
+/* (Run 27) the dev switch's tiny brass note, top middle: "dev on" or "dev off", fading in and out (--note seconds) */
+.dev-note {
+  position: fixed;
+  left: 50%;
+  top: 22px;
+  z-index: 1001;
+  transform: translateX(-50%);
+  padding: 3px 12px 4px;
+  border: 1px solid #b98a3e;
+  border-radius: 4px;
+  background: rgba(8, 16, 20, 0.82);
+  box-shadow: 0 0 0 1px rgba(240, 207, 134, 0.35), inset 0 0 8px rgba(255, 176, 80, 0.14), 0 3px 10px rgba(0, 0, 0, 0.5);
+  font: 400 13px/1.2 var(--serif, Georgia, serif);
+  font-variant: small-caps;
+  letter-spacing: 0.08em;
+  color: #f3d79a;
+  pointer-events: none;
+  animation: dev-note var(--note, 1.5s) ease both;
+}
+@keyframes dev-note {
+  0% {
+    opacity: 0;
+  }
+  15%,
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* frame rate meter (the dev switch only: the dev chunk; F hides or shows it) */
 .perf-meter {
   position: fixed;
   right: 10px;

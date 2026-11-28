@@ -755,7 +755,7 @@ test('the final check: "next step" from a fresh game to won, 47 steps, each stan
 
 test('leftovers from removed features are gone (the lives, the laser lock, riding, the little jesters, the installations, the gates\' veil and wake surge): code, config, the dev panel, ?perf, the maps, the hints', async () => {
   const src = (f) => read(f).replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')
-  for (const f of ['src/sectors/jump.js', 'src/world/critters.js', 'src/world/spider.js', 'src/world/Spider.jsx', 'src/DevPanel.jsx', 'src/engine/PerfMeter.jsx', 'src/map/Maps.jsx', 'src/map/bigMap.js', 'src/progress/hints.js', 'src/App.jsx', 'src/world/World.jsx']) {
+  for (const f of ['src/sectors/jump.js', 'src/world/critters.js', 'src/world/spider.js', 'src/world/Spider.jsx', 'src/dev/DevPanel.jsx', 'src/dev/PerfMeter.jsx', 'src/map/Maps.jsx', 'src/map/bigMap.js', 'src/progress/hints.js', 'src/App.jsx', 'src/world/World.jsx']) {
     const s = src(f)
     assert.ok(!/dwarf|insideMachines|b\.soft|lifeEvent|lockTone|\blives\b|rideSpider|gateShut|wakeGate|installs/.test(s), `${f}: nothing of the removed features`)
   }

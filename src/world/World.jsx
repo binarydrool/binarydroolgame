@@ -67,8 +67,7 @@ import { late, warmScene } from '../engine/warmup.js'
 import { shaderName } from './shaderNames.js'
 import { hillsPicture } from '../map/mapLayers.js'
 import { START } from '../sectors/start.js'
-import { DEV } from '../engine/dev.js'
-import { stepDev } from '../dev/devPlay.js'
+import { devState } from '../engine/env.js'
 
 // THE 3D WORLD: the whole disc (the Gate area and the 4 rings of sectors).
 // The page is black while it loads. Before anything is drawn every shader
@@ -147,7 +146,7 @@ function Scene({ quality, sectors, progress, veiled, compiled, onCompiled, onRea
   // them in the render, a new list every render, so every re-render (a new sector near) re-planned every prop and threw
   // away its materials and buffers: the late compiles and long frames Run 25's browser test saw
   const baseClusters = useMemo(() => plan.clusters.slice(0, plan.base), [plan])
-  // (Run 25) every cluster's soft breathing light, in the lanterns' list (the light installations' slots: their count never changes)
+  // (Run 25) every cluster's soft breathing light, in the lanterns' list (the slot count never changes)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => addLights(clusterLights(plan)), [])
   // (Run 25) the fog banks: drifting every frame; their samples by quality (a uniform)
@@ -183,7 +182,7 @@ function Scene({ quality, sectors, progress, veiled, compiled, onCompiled, onRea
       <Furniture quality={quality} water={water} />
       <Props quality={quality} water={water} clusters={baseClusters} />
       <Critters water={water} progress={progress} />
-      {DEV && <DevDriver />}
+      <DevDriver />
       <Spider water={water} />
       {/* (Run 25) the sun and the moon over Ring 2, on the game's clock (their light: two fixed slots of their own) */}
       <Sky water={water} />
@@ -357,8 +356,11 @@ function DrawSize() {
   return null
 }
 
-// (Run 23) ?dev: the cheat button's click script and "play the whole game", stepped on the frame loop's beat
+// (Run 23) the dev tools: the cheat button's click script and "play the whole game", stepped on the frame loop's beat
+// (Run 27: only while the dev switch is on and its chunk has loaded: devState.step is the dev chunk's own; nothing otherwise)
 function DevDriver() {
-  useFrame((_, dt) => stepDev(dt))
+  useFrame((_, dt) => {
+    if (devState.on && devState.step) devState.step(dt)
+  })
   return null
 }

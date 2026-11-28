@@ -45,3 +45,8 @@ export function stepDev(dt) {
     }
   }
 }
+// (Run 27) the dev switch turned off: whatever it runs stops (the cheat button's script, the whole game's play)
+export function stopDev() {
+  devPlay.cheat = null
+  if (devPlay.play?.on) endPlay()
+}

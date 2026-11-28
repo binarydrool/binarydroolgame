@@ -154,7 +154,7 @@ test('every runtime texture is made under the black: the world mounts warmScene,
   assert.match(world, /use\(loadDigitFont\(\)\)/, 'their font loaded under the black')
   const fd = fs.readFileSync(path.join(ROOT, 'src/engine/FrameDriver.jsx'), 'utf8')
   assert.match(fd, /stepGuard\(late/)
-  const perf = fs.readFileSync(path.join(ROOT, 'src/engine/PerfMeter.jsx'), 'utf8')
+  const perf = fs.readFileSync(path.join(ROOT, 'src/dev/PerfMeter.jsx'), 'utf8')
   assert.match(perf, /late compiles: \$\{late\.compiles\}/)
   assert.match(perf, /late uploads: \$\{late\.uploads\}/)
 })

@@ -1233,7 +1233,7 @@ function pickSpot(j, away) {
     // open sand: he juggles there (well off any machine)
     if (!spotOk(j)) continue
     spot.pad = J.radius + J.openClear
-    if (inside(spot, BLOCKERS)) continue // (Run 26: the installations' soft keep outs gone, insideMachines was this)
+    if (inside(spot, BLOCKERS)) continue
     spot.fx = j.px
     spot.fz = j.pz
     spot.act = 1

@@ -236,7 +236,7 @@ test('the held loop comes home and stays locked after every one of the 40 steps 
   updateProgress((p) => skipToLaser(p))
   assert.deepEqual(getProgress().act1, { laser: true, loop: true, weights: 6, turnA: 5, turnB: 9, turnC: 14 })
   assert.equal(setAct1(getProgress(), AFTER_PUZZLES), getProgress())
-  assert.ok(src('DevPanel.jsx').includes('if (machine.locked) return // (Run 19)'))
+  assert.ok(src('dev/DevPanel.jsx').includes('if (machine.locked) return // (Run 19)'))
   // and if anything ever did, the locked loop is set back home at once (?perf counts it)
   setSettings(machine, AFTER_PUZZLES, true)
   frames(1)
@@ -284,7 +284,7 @@ test("the player's cues, no words: once the processor is solved the Gate pulses 
 })
 
 test("?perf shows the game's own WebGL renderer string; the ladder has one more step (0.7x low at 60 fps) before 30 fps", async () => {
-  assert.ok(src('engine/PerfMeter.jsx').includes('webgl renderer:') && src('world/World.jsx').includes('rendererOf(gl.getContext())'))
+  assert.ok(src('dev/PerfMeter.jsx').includes('webgl renderer:') && src('world/World.jsx').includes('rendererOf(gl.getContext())'))
   assert.ok(src('engine/gpu.js').includes('UNMASKED_RENDERER_WEBGL'))
   const { buildLadder } = await import('../src/engine/ladder.js')
   const l = buildLadder({ ...config.performance, quality: 'auto' }, 2)

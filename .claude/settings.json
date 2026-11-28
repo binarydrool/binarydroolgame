@@ -46,7 +46,16 @@
       "Bash(mkdir:*)",
       "Bash(git log --oneline:*)",
       "Bash(date)",
-      "Bash(git rm:*)"
+      "Bash(git rm:*)",
+      "Bash(git mv:*)",
+      "Bash(mv:*)",
+      "Bash(rm:*)",
+      "Bash(rmdir:*)",
+      "Bash(afinfo:*)",
+      "Bash(git count-objects:*)",
+      "Bash(npm uninstall --cache /Users/pat/projects/binarydroolgame/.cache/npm:*)",
+      "Bash(npm test:*)",
+      "Bash(npm run build:*)"
     ],
     "deny": [
       "Bash(git push:*)",

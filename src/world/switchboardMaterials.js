@@ -270,7 +270,7 @@ const vec3s = (h, k) => {
 // velvet, 25 black velvet, 26 porcelain, 27 fur; (Run 19) 28 a window's
 // glass (only its shine is drawn: the drums' odometer windows), 29 pink skin;
 // (Run 20) 30 copper, 31 a live copper wire (current runs along it as light),
-// 32 (Run 20 to 23: a fence's strand of light; removed in Run 24), 33 (Run 20 to 24: a light installation's glass; removed in Run 25)
+// 32 and 33 unused (free for a new part)
 // (the rabbit's inner ears and nose).
 export const PART_FRAG = /* glsl */ `
 uniform highp sampler2DArray uMatColor;
@@ -644,7 +644,7 @@ void main() {
     float lum = dot(col, vec3(0.3, 0.59, 0.11));
     col = mix(col, uRedColor * (lum * 2.4 + 0.035), uRed * uRedShare);
   }
-  gl_FragColor = vec4(applyFog(col, vWorld), 1.0); // (Run 25: the light installations' glass, part 33, and its thinner fog are gone)
+  gl_FragColor = vec4(applyFog(col, vWorld), 1.0);
 }
 `
 

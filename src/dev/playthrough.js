@@ -22,8 +22,7 @@ import { makeSectors } from '../sectors/sectors.js'
 //          next receiver, a gate's wall draining into the sand, a Ring
 //          Lock's new bands on the column
 // The loop's 9 s hold, the finale at real speed and both stones are shown.
-// (Run 24: no little jesters, no ride; the spider, harmless now, stays as it
-// is.) A beat that never completes falls back to the step's own solve
+// (The spider stays as it is.) A beat that never completes falls back to the step's own solve
 // (walkthrough.js: "next step"'s) and counts a miss.
 // `env` is the world it plays in (the 3D side's, dev/playEnv.js, or the
 // Node test's): progress(), stand(step, p), glide(stand, seconds), gliding(),

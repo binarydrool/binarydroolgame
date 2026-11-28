@@ -85,34 +85,4 @@ export function makeSectors() {
   return list
 }
 
-// Sector states for this visit. Normally everything but the Gate is locked
-// (unlocking comes in M3). Hidden test switches in the address:
-//   ?states       a sample mix: Ring 1 solved (L: gold 1s, blue 0s), Ring 2's
-//                 first three solved, its fourth new, one open, the rest locked
-//   ?states=all   every sector solved (the whole floor reads LOVE)
-export function statesMode(search = '') {
-  const m = /[?&]states(?:=([^&]*))?/.exec(search)
-  if (!m) return 'normal'
-  return m[1] === 'all' ? 'all' : 'sample'
-}
-
-export function applyStates(list, mode) {
-  for (const s of list) {
-    if (s.ring === 0) s.state = 'open'
-    else if (mode === 'all') s.state = 'solved'
-    else if (mode === 'sample') {
-      if (s.ring === 1) s.state = 'solved'
-      else if (s.ring === 2 && s.slice <= 3) s.state = 'solved'
-      else if (s.ring === 2 && s.slice === 4) s.state = 'new'
-      else if (s.ring === 2 && s.slice === 5) s.state = 'open'
-      else s.state = 'locked'
-    } else s.state = 'locked'
-  }
-  return list
-}
-
-export function sectorsForVisit(search = typeof location !== 'undefined' ? location.search : '') {
-  return applyStates(makeSectors(), statesMode(search))
-}
-
 export const isUnlocked = (s) => s.state !== 'locked'

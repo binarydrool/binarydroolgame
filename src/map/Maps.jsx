@@ -15,13 +15,15 @@ import { FENCED, fenceAt, fenceOpen, fenceUp } from '../levels/gates/fences.js'
 //  • LegendMap: small, bottom right, always on in the world (SVG drawn
 //    once; only your dot, the arrow and the pulse change, about 15 times a
 //    second: map.legendHz, on the frame loop's beat). (Run 17) A click on
-//    it opens the full map (in dev and in player mode); it no longer jumps.
+//    it opens the full map; it no longer jumps.
 //  • FullMap (M, or that click): large and centered. (Run 17) Its disc is
 //    THE BIG MAP (BigMap.jsx, bigMap.js: one canvas): sector names (locked
 //    ones read "???"), every machine's footprint, the live beams, zoom and
-//    pan, and in dev a crosshair with the world x and z; beside it the
-//    gems, the key and the Codex button.
-//  • dev (locally): a click on the full map drops you on the exact spot
+//    pan, and with the dev switch on (Run 27: engine/env.js) a crosshair with
+//    the world x and z; beside it the gems, the key and the Codex button.
+//    (Run 27) Its title reads "Underboria"; a click anywhere outside the
+//    disc's circle and the side panel closes it and locks the mouse to look.
+//  • the dev switch: a click on the full map drops you on the exact spot
 //    under it (onPick gets the world point; App.jsx pushes it to the
 //    nearest free spot only if it must, and faces you north).
 //  • (Run 16) with the Fly power up, a click on an unlocked sector of the

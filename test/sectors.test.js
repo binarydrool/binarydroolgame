@@ -23,7 +23,7 @@ import {
   wedgePath,
   worldToMap,
 } from '../src/sectors/geometry.js'
-import { applyStates, makeSectors, statesMode } from '../src/sectors/sectors.js'
+import { makeSectors } from '../src/sectors/sectors.js'
 import { distanceToSector } from '../src/sectors/nearby.js'
 import { dividerFor } from '../src/engine/loop.js'
 
@@ -210,20 +210,6 @@ test('the legend map uses the same angles as the world', () => {
     const r = rightOf(yaw)
     assert.ok(close(mod(bearingOf(r.x, r.z) - bearingOf(f.x, f.z), TAU), TAU / 4, 1e-9))
   }
-})
-
-test('sector states: locked by default, ?states gives the sample mix', () => {
-  assert.equal(statesMode(''), 'normal')
-  assert.equal(statesMode('?perf&states'), 'sample')
-  assert.equal(statesMode('?states=all'), 'all')
-  const plain = applyStates(makeSectors(), 'normal')
-  assert.ok(plain.every((s) => (s.ring === 0 ? s.state === 'open' : s.state === 'locked')))
-  const mix = applyStates(makeSectors(), 'sample')
-  const count = (st) => mix.filter((s) => s.ring > 0 && s.state === st).length
-  assert.equal(count('new'), 1)
-  assert.ok(mix.some((s) => s.state === 'solved' && s.bit === 1))
-  assert.ok(mix.some((s) => s.state === 'solved' && s.bit === 0))
-  assert.ok(count('locked') > 0)
 })
 
 test('near sectors: the distance to a sector is 0 inside it and grows outside', () => {

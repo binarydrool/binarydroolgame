@@ -1,27 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import config from './game.config.js'
 import World from './world/World.jsx'
-import PerfMeter from './engine/PerfMeter.jsx'
 import { levelSettings } from './engine/quality.js'
 import { hold, onStep, pace, rebase, release, startAt } from './engine/loop.js'
 import { note } from './engine/busy.js'
 import { startStepFor } from './engine/ladder.js'
 import { probeGpu } from './engine/gpu.js'
 import { live, onReading, onShot } from './engine/live.js'
-import { DEV } from './engine/dev.js'
+import { createSecret, devState, loadDevTools, onDev, secretPress, setDev } from './engine/env.js'
 import { wakeAudio } from './engine/sound.js'
-import { applyStates, makeSectors, statesMode } from './sectors/sectors.js'
+import { makeSectors } from './sectors/sectors.js'
 import { applyProgress } from './progress/progress.js'
 import { getProgress, useProgress, useVeiled } from './progress/store.js'
-import { fenceBlockers, outsideFences } from './levels/gates/fences.js'
 import { FullMap, LegendMap } from './map/Maps.jsx'
-import DevPanel from './DevPanel.jsx'
-import { cheating, startCheat } from './dev/devPlay.js'
 import Codex from './codex/Codex.jsx'
 import HintCard from './codex/HintCard.jsx'
 import CheatSheet from './codex/CheatSheet.jsx'
 import { flightTo } from './engine/fly.js'
-import { freeSpot } from './sectors/jump.js'
 import { allObstacles } from './sectors/obstacles.js'
 import { sectorIdAt } from './sectors/geometry.js'
 import { hideLoader } from './engine/loader.js'
@@ -43,9 +38,8 @@ import { hideLoader } from './engine/loader.js'
 // At start the GPU is asked for once (gpu.js): its kind picks the quality
 // ladder's starting step (weak built-in graphics start at a lower resolution).
 
-const PREVIEW = DEV && typeof location !== 'undefined' ? statesMode(location.search) : 'normal' // ?states previews: dev only
 const BASE_SECTORS = makeSectors()
-const JUMP_OBSTACLES = allObstacles() // (Run 17: one list, shared with the dev panel's "next step" button)
+const JUMP_OBSTACLES = allObstacles() // (Run 17: one list, shared with the dev panel's "next step" button; here: the player's Fly flights)
 // (Run 20) the hover ring's timings (styles.css reads them)
 const RING = config.interact.ring
 const RING_STYLE = { '--breath': `${RING.breathSeconds}s`, '--shimmer': `${RING.shimmerSeconds}s`, '--grow': `${RING.grow}s`, '--ring': `${RING.farSize}px` }
@@ -59,6 +53,47 @@ function useTooSmall() {
     return () => window.removeEventListener('resize', on)
   }, [])
   return small
+}
+
+// (Run 27) THE DEV SWITCH (engine/env.js): Shift and ? three times toggles every
+// dev tool; the first time on, the dev chunk downloads (its module, once). A
+// tiny brass note says "dev on" or "dev off" for dev.secret.noteSeconds.
+function useDevTools() {
+  const [on, setOn] = useState(devState.on)
+  const [mod, setMod] = useState(null)
+  const [noteKey, setNoteKey] = useState(0)
+  useEffect(() => {
+    const st = createSecret()
+    const key = (e) => {
+      if (secretPress(st, e, performance.now())) setDev(!devState.on)
+    }
+    const off = onDev((v) => {
+      setOn(v)
+      setNoteKey((n) => n + 1)
+      if (v) loadDevTools().then((m) => setMod(() => m))
+    })
+    window.addEventListener('keydown', key, true)
+    return () => {
+      off()
+      window.removeEventListener('keydown', key, true)
+    }
+  }, [])
+  return { on: on && !!mod, mod, toggled: on, noteKey }
+}
+
+function DevNote({ on, noteKey }) {
+  const [shown, setShown] = useState(false)
+  useEffect(() => {
+    if (!noteKey) return
+    setShown(true)
+  }, [noteKey])
+  if (!shown) return null
+  // the note fades in and out by CSS (its length a CSS variable): it leaves the page when its animation ends
+  return (
+    <div key={noteKey} className="dev-note" style={{ '--note': `${config.dev.secret.noteSeconds}s` }} onAnimationEnd={() => setShown(false)} aria-live="polite">
+      {on ? 'dev on' : 'dev off'}
+    </div>
+  )
 }
 
 export default function App() {
@@ -79,9 +114,10 @@ export default function App() {
   const [codexOpen, setCodexOpen] = useState(false) // (Run 16) the Codex
   const [sheetOpen, setSheetOpen] = useState(false) // (Run 16) its cheat sheet, over it
   const progress = useProgress()
+  const dev = useDevTools() // (Run 27) the dev tools: off until the secret code, never saved
+  const DEV = dev.on
   const veiled = useVeiled() // sectors the surge hasn't reached yet still look locked
   const sectors = useMemo(() => {
-    if (PREVIEW !== 'normal') return applyStates(BASE_SECTORS.map((s) => ({ ...s })), PREVIEW)
     const list = applyProgress(BASE_SECTORS, progress)
     return veiled.length ? list.map((s) => (veiled.includes(s.id) ? { ...s, state: 'locked' } : s)) : list
   }, [progress, veiled])
@@ -210,21 +246,14 @@ export default function App() {
   }, [])
 
   // dev: a click on the full map drops you on the exact spot under the
-  // click, always facing north (pushed to the nearest free spot only if that
-  // is inside the Gate column, a machine or past the wall: sectors/jump.js)
-  const jump = useCallback((p) => {
-    // (Run 20) inside a shut fence: outside its arch instead (and never inside one)
-    const q = getProgress()
-    const o = outsideFences(q, p.x, p.z, config.dev.jumpClearance)
-    const s = freeSpot(o.x, o.z, [...JUMP_OBSTACLES, ...fenceBlockers(q)])
-    live.teleport = { x: s.x, z: s.z, yaw: 0 }
-  }, [])
+  // click, always facing north (the dev chunk's devJump)
+  const devMod = dev.mod
   const jumpFromFullMap = useCallback(
     (s) => {
-      jump(s)
+      devMod?.devJump(s)
       closeMapAndLook()
     },
-    [jump, closeMapAndLook],
+    [devMod, closeMapAndLook],
   )
 
   // (Run 16) with Fly, a click on an unlocked sector of the full map flies you there in a smooth arc (locked ones do nothing)
@@ -248,7 +277,7 @@ export default function App() {
       if (DEV && !(shift && live.power.fly)) return jumpFromFullMap(pt)
       if (live.power.fly && s && s.state !== 'locked') return flyTo(s)
     },
-    [sectors, flyTo, jumpFromFullMap],
+    [sectors, flyTo, jumpFromFullMap, DEV],
   )
   const openMap = useCallback(() => {
     if (live.shot) return
@@ -273,12 +302,8 @@ export default function App() {
       {/* the world builds under the black, then the black fades away */}
       <World quality={quality} scale={scale} sectors={sectors} progress={progress} veiled={veiled} running={!small} onReady={onWorldReady} onLock={onLock} />
       <div className={`blackout ${phase === 'world' ? 'is-gone' : ''}`} style={{ transitionDuration: `${config.start.fadeSeconds}s` }} aria-hidden="true" />
-      {/* (Run 23) ?dev: in every close view a small brass "cheat" button runs its machine's click script */}
-      {DEV && inWorld && closeView && !mapOpen && !codexOpen && !shot && (
-        <button type="button" className="cheat-button" onPointerDown={(e) => e.stopPropagation()} onClick={() => !cheating() && live.reading && startCheat(live.reading.owner)}>
-          cheat
-        </button>
-      )}
+      {/* (Run 23) the dev switch: in every close view a small brass "cheat" button runs its machine's click script (the dev chunk) */}
+      {DEV && inWorld && closeView && !mapOpen && !codexOpen && !shot && <dev.mod.CheatButton />}
       {inWorld && closeView && !mapOpen && !codexOpen && !shot && <div className="controls-hint is-short">{closeView.trim() ? `${closeView} · ` : ''}E, Esc or a step to back away</div>}
       {inWorld && !locked && !mapOpen && !codexOpen && !closeView && !shot && (
         <div className={`controls-hint ${everLocked ? 'is-short' : ''}`}>
@@ -299,7 +324,7 @@ export default function App() {
       {inWorld && codexOpen && !sheetOpen && <Codex progress={progress} onClose={() => setCodexOpen(false)} onLook={closeCodexAndLook} onSheet={() => setSheetOpen(true)} />}
       {inWorld && codexOpen && sheetOpen && <CheatSheet progress={progress} onClose={() => setSheetOpen(false)} />}
       {inWorld && <HintCard hidden={mapOpen || codexOpen || shot} />}
-      {DEV && inWorld && !shot && !codexOpen && <DevPanel sectors={sectors} />}
+      {DEV && inWorld && !shot && !codexOpen && <dev.mod.DevPanel sectors={sectors} />}
       {small && (
         <div className="note">
           <p>Make the window bigger</p>
@@ -308,7 +333,8 @@ export default function App() {
           </p>
         </div>
       )}
-      <PerfMeter />
+      {DEV && <dev.mod.PerfMeter />}
+      <DevNote on={dev.toggled} noteKey={dev.noteKey} />
     </main>
   )
 }

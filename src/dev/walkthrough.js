@@ -85,8 +85,8 @@ export const STEPS = [
   // A's weights 6 and dial 5, B 9, C 14; the loop locked at once with its gem (skipToAct2's last part)
   { name: 'Aim the laser and hold the loop', machine: SWITCHBOARD, done: (p) => p.act1.loop, solve: (p) => addCodex(lockLoop(setAct1(p, AIMED)), CODEX_IDS.loop), view: 'snap' },
   ...MIRRORS.flatMap((k) => [
-    // (Run 20) a fenced sector's gate first: its machine where the branch comes in, solved through the progress (its codex line;
-    // Run 24: a surge of light from it wakes the lesson's hologram)
+    // (Run 20) a walled sector's gate machine first: where the branch comes in, solved through the progress (its codex line;
+    // its wall of light drains into the sand)
     ...(FENCED.includes(k) ? [{ name: gateName(k), fence: k, machine: once(() => fenceAt(k).machine), done: (p) => fenceOpen(p, k), solve: (p) => openFence(p, k) }] : []),
     { name: BRANCH_NAMES[k], key: k, machine: stopOf(k), done: (p) => solved(p, BRANCH_IDS[k]), solve: (p) => solveLevel(p, k) },
   ]),

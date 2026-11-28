@@ -3,10 +3,10 @@ import config from '../game.config.js'
 // (Run 22) WHERE YOU START, in plain JavaScript (the Node tests check its
 // rules): on open sand near the disc's far south wall (player.start: a
 // bearing and a distance from the Gate's middle), facing north toward the
-// Gate. A fresh game, the dev panel's "reset progress" and losing all 3
-// lives set you here. Its own view toward the Gate (a band
-// start.viewLength long, start.viewHalfWidth either side) and a circle
-// round it (start.clear) stay clear of props (Run 26: the installations are long gone).
+// Gate. A fresh game and the dev panel's "reset progress" set you here.
+// Its own view toward the Gate (a band start.viewLength long,
+// start.viewHalfWidth either side) and a circle round it (start.clear)
+// stay clear of props.
 // (The Gate spot, player.startDistance south of the Gate's middle, where
 // Runs 8 to 21 began, keeps its own rules: crystals.js inLandingView.)
 

@@ -127,11 +127,11 @@ test('play the whole game (fake time, from a fresh game): every one of the 47 st
 })
 
 test('the dev tools: the close views\' brass cheat button, the panel\'s play the whole game (pause / resume, next, 1x 2x 4x, stop; any key pauses), the glides as flight arcs (never a jump), 47 steps for next step too (Run 24: the spider stays as it is)', async () => {
-  const app = read('src/App.jsx')
-  assert.match(app, /className="cheat-button"/)
-  assert.match(app, /DEV && inWorld && closeView/)
+  // (Run 27) the button lives in the dev chunk; App shows it only with the dev switch on
+  assert.match(read('src/dev/DevTools.jsx'), /className="cheat-button"/)
+  assert.match(read('src/App.jsx'), /DEV && inWorld && closeView && !mapOpen && !codexOpen && !shot && <dev\.mod\.CheatButton \/>/)
   assert.match(read('src/styles.css'), /\.cheat-button \{[^}]*right: 22px;[^}]*bottom: 22px;/)
-  const dp = read('src/DevPanel.jsx')
+  const dp = read('src/dev/DevPanel.jsx')
   for (const want of ["'play the whole game'", "'resume'", "'pause'", 'nextPlay', 'speedPlay(s)', 'endPlay', "window.addEventListener('keydown', key)"]) assert.ok(dp.includes(want), want)
   assert.deepEqual(config.dev.play.speeds, [1, 2, 4])
   assert.match(read('src/world/Spider.jsx'), /s\.on = live\.spiderOn \? 1 : 0/) // (Run 24: play the whole game no longer switches it off)

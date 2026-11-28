@@ -371,7 +371,7 @@ const config = {
     stepUpTries: 2, // after this many failed tries at a step, it is not tried again this visit
     rebaseAfterSeconds: 900, // the animation clock is wrapped back (by whole 300 s loops) when the tab comes back or the map opens past this...
     rebaseForceSeconds: 14400, // ...and at the latest after this long (4 hours), so shader times stay small and precise
-    fpsMeterKey: 'f', // press to show or hide the frame rate meter (?perf in the address shows the full one)
+    fpsMeterKey: 'f', // (Run 27) with the dev switch on, press to hide or show the frame meter (its full view); a player's F does nothing
     minWidth: 900, // below this window size a "make the window bigger" note shows (and nothing draws)
     minHeight: 600,
     cullFog: 0.997, // things this deep in the fog (0 to 1) are not drawn at all: the Gate's column, binary and orb when you're far out
@@ -1460,10 +1460,10 @@ const config = {
       clear: 1.2, // ...off every machine, lantern, stone, relay, gate machine and prop (meters, past both sizes)
       apart: 7, // ...and at least this far from any other cluster (meters)
     },
-    // (Run 25) THEIR LIGHT: the light installations' (removed): every cluster is one light in the lanterns' list (the
+    // (Run 25) THEIR LIGHT: every cluster is one light in the lanterns' list (the
     // nearest win the fixed light slots: lantern.slots), in its act's color, breathing slowly (never a flicker or a flash)
     light: {
-      strength: 1.25, // how much light it throws on the machines, props and sand near it (the installations' was 1.7: the darkness stays)...
+      strength: 1.25, // how much light it throws on the machines, props and sand near it (soft: the darkness stays)...
       reach: 5.5, // ...this far (meters)
       height: 0.9, // ...from this high over the cluster's foot (meters)
       breath: { seconds: [6, 10], amp: 0.08 }, // one breath in its own seeded time (seconds) and at most ± this share (a 16% change at most)
@@ -2016,8 +2016,6 @@ const config = {
     },
   },
 
-  // (Run 20 to 24: THE LIGHT INSTALLATIONS, installs: removed in Run 25; their light slots went to the crystal clusters: crystals.light)
-
   // ── (Run 25) THE SUN AND THE MOON (world/sky.js the clock and their places, world/Sky.jsx the draw) ─────
   // Two small glowing orbs, game made (no real world data), floating over the middle of Ring 2 (the third ring out
   // from the Gate), going round counterclockwise as seen from the dome, on the game's own clock (play time, saved:
@@ -2060,8 +2058,11 @@ const config = {
     gateZone: 45, // you are "at the Gate" within this far of its middle (meters): a quality step down there may step back up 20 s after you leave (performance.stepUpAwaySeconds)
   },
 
-  // ── ?dev: testing helpers (only locally, see engine/env.js) ──────────
+  // ── THE DEV TOOLS (Run 27: off for everyone, on every host; the secret switch, engine/env.js) ──
   dev: {
+    // (Run 27) THE SECRET SWITCH: hold Shift and press ? (or / with Shift) this many times within `seconds` (seconds): every dev tool on, and again off;
+    // a tiny brass note says "dev on" or "dev off" for noteSeconds (seconds)
+    secret: { presses: 3, seconds: 2, noteSeconds: 1.5 },
     // (Run 23) THE CHEAT (dev/cheats.js): a machine's click script, one click this often at 1x (seconds); its steps run out unsolved: it plans again after `settle` seconds (at most `replans` times), and gives up after giveUp seconds
     cheat: { every: 0.45, settle: 1.5, replans: 4, giveUp: 40 },
     // (Run 23) PLAY THE WHOLE GAME (dev/playthrough.js): a glide to each step (rising `rise` meters, between `glide` seconds at 1x),

@@ -413,8 +413,8 @@ export function parseSave(text) {
   }
   // (Run 20) a version 10 save is carried over: its gates open for every fenced sector already solved;
   // (Run 21) a version 11 save too: The Vault's gate (its fence and its Codex line) is dropped, the rest kept;
-  // (Run 24) versions 12, 13 and 14 too: their progress kept; what Runs 22 and 23 added and Run 24 removed (their
-  // crew, lives and the creature's fields) is ignored; (Run 25) version 15 too: its gates as they were (a wall stands
+  // (Run 24) versions 12, 13 and 14 too: their progress kept; the extra fields those versions saved (no longer part of
+  // the game) are ignored; (Run 25) version 15 too: its gates as they were (a wall stands
   // until its gate is solved, so a shut gate's wall now stands round its sector)
   if (!d || typeof d !== 'object' || (d.v !== config.save.version && !CARRIED.includes(d.v))) return null
   const v10 = d.v === 10

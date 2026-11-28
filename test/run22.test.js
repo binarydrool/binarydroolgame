@@ -105,7 +105,7 @@ test('the start: on open sand near the far south wall (200 to 210 m out), at lea
   assert.ok(Math.hypot(rb.x - START.x, rb.z - START.z) < 6)
   assert.ok(live.x === START.x && live.z === START.z && live.yaw === START.yaw)
   for (const p of ['src/world/Player.jsx', 'src/world/World.jsx']) assert.match(read(p), /START\.x/)
-  assert.match(read('src/DevPanel.jsx'), /resetProgress\(\), \(live\.teleport = \{ x: START\.x, z: START\.z, yaw: START\.yaw \}\)/, 'reset progress sets you back at the start')
+  assert.match(read('src/dev/DevPanel.jsx'), /resetProgress\(\), \(live\.teleport = \{ x: START\.x, z: START\.z, yaw: START\.yaw \}\)/, 'reset progress sets you back at the start')
   // the Gate spot keeps its rules (its view north), the jar, the Workbench and the processor where they were
   assert.equal(config.player.startDistance, 10)
   assert.ok(inLandingView(0, 0 - 20) && inLandingView(0, 10) && !inLandingView(20, 0))

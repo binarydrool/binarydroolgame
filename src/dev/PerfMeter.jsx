@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import config from '../game.config.js'
-import { onFrame, pace } from './loop.js'
-import { live } from './live.js'
-import { topCauses } from './busy.js'
-import { late } from './warmup.js'
+import { onFrame, pace } from '../engine/loop.js'
+import { live } from '../engine/live.js'
+import { topCauses } from '../engine/busy.js'
+import { late } from '../engine/warmup.js'
 
-// Small frame rate meter in the corner (copied from the portal's FpsMeter).
-// Press F (performance.fpsMeterKey) to show or hide it. The fuller meter is
-// on from the start when the game runs on this computer (npm run local; not
-// with ?play), or anywhere with ?perf in the address (engine/env.js): the target and real frame
+// THE FRAME METER (Run 27: part of the dev chunk, shown only while the dev
+// switch is on: engine/env.js; F (performance.fpsMeterKey) hides or shows it
+// then, and does nothing for a player). Its full view: the target and real frame
 // rate, the screen's refresh, frame pacing (how evenly the frames arrive),
 // missed beats, the quality step and draw resolution, the GPU the browser
 // reports, the screen's pixel ratio and the real drawn size, long tasks (the page busy for over 50 ms at a time:
@@ -18,10 +17,9 @@ import { late } from './warmup.js'
 // the top causes of long frames (busy.js: what ran in them), plus what the
 // browser itself names (Chromium's long animation frames). It updates
 // twice a second, on the frame loop's own beat (no timers).
-import { PERF } from './env.js'
 
 export default function PerfMeter() {
-  const [on, setOn] = useState(PERF)
+  const [on, setOn] = useState(true)
   const el = useRef(null)
 
   useEffect(() => {
@@ -39,12 +37,12 @@ export default function PerfMeter() {
     // long tasks, counted apart: before landing (loading, building every
     // shader under the painting: expected) and since landing (stutters)
     const lt = { pre: 0, preMax: 0, post: 0, postMax: 0 }
-    let longTasks = PERF ? 0 : null
+    let longTasks = 0
     let watch = null
     let frames = null
     const browserSays = new Map() // what Chromium names as the work in a long frame → count
     const types = typeof PerformanceObserver !== 'undefined' ? PerformanceObserver.supportedEntryTypes || [] : []
-    if (PERF && types.includes('longtask')) {
+    if (types.includes('longtask')) {
       watch = new PerformanceObserver((list) => {
         for (const t of list.getEntries()) {
           longTasks++
@@ -58,8 +56,8 @@ export default function PerfMeter() {
         }
       })
       watch.observe({ type: 'longtask', buffered: true })
-    } else if (PERF) longTasks = 'n/a (Chrome and Edge only)'
-    if (PERF && types.includes('long-animation-frame')) {
+    } else longTasks = 'n/a (Chrome and Edge only)'
+    if (types.includes('long-animation-frame')) {
       frames = new PerformanceObserver((list) => {
         for (const f of list.getEntries()) {
           if (!pace.landedAt || f.startTime < pace.landedAt || f.duration < 100) continue
@@ -83,7 +81,7 @@ export default function PerfMeter() {
       if (now - shown < 500) return
       shown = now
       let text = `${Math.round(pace.fps)} fps · ${pace.level}`
-      if (PERF) {
+      {
         const ltText =
           typeof longTasks === 'number'
             ? `loading ${lt.pre}${lt.pre ? ` (max ${Math.round(lt.preMax)} ms)` : ''} · since landing ${lt.post}${lt.post ? ` (max ${Math.round(lt.postMax)} ms)` : ''}`
@@ -125,7 +123,7 @@ export default function PerfMeter() {
 
   if (!on) return null
   return (
-    <div ref={el} className={`perf-meter ${PERF ? 'is-perf' : ''}`} aria-hidden="true">
+    <div ref={el} className="perf-meter is-perf" aria-hidden="true">
       …
     </div>
   )

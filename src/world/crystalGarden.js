@@ -17,7 +17,7 @@ import { rand } from './rand.js'
 // rule): the base plan's clusters (crystals.js: 3 round each sector's pad and
 // the Gate's own), and 2 or 3 more clusters in every sector (crystals.extra:
 // seeded, the same every visit), spread farther out across it, placed by the
-// same rules the light installations had (Run 25 removed them): inside their
+// these rules: inside their
 // own sector, off every pad, off every beam leg (the held loop, the branch,
 // the finale beam) and Act 1's surge paths, off the start's view toward the
 // Gate and the Gate spot's view north, off the Gate's machines and the jar's
@@ -25,7 +25,7 @@ import { rand } from './rand.js'
 // Gate's furniture, the props, the other clusters and every wall of light's
 // seam; on the sand's real height. (The base clusters stay where they were:
 // the gate machines, the props and the rabbit read only those.)
-// THEIR LIGHT (the installations' slots, lights.js): every cluster is one
+// THEIR LIGHT (lights.js): every cluster is one
 // light in the lanterns' list, in its act's color, breathing slowly
 // (crystals.light: its own seeded breath, never a flicker); the nearest win
 // the fixed light slots (their count never changes).
