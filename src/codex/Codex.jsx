@@ -2,15 +2,17 @@ import { useEffect, useMemo, useState } from 'react'
 import config from '../game.config.js'
 import { codexPages, earnedCount, ALL } from '../progress/codex.js'
 
-// THE CODEX (Run 16): a brass bound book over the world (an HTML overlay:
-// nothing in the 3D world costs anything while it is closed). C opens it
-// (or the Codex button on the M map); the mouse is freed and walking
-// stops; C or Esc closes it (App.jsx). Its pages go by act (Act 1 to 5,
-// then the Gate): each solved lesson's entry shows its name, its real name
-// (e.g. "a half adder"), its Codex line and a small drawing of its rule
-// where it helps; an unsolved one shows "???" in its place. A page count
-// and the gems sit at its foot. "Make a cheat sheet" opens the one page
-// sheet to print (CheatSheet.jsx).
+// THE CODEX (Run 16): a book over the world (an HTML overlay: nothing in
+// the 3D world costs anything while it is closed). C opens it (or the
+// Codex button on the M map); the mouse is freed and walking stops; C or
+// Esc closes it (App.jsx). Its pages go by act (Act 1 to 5, then the
+// Gate). (Run 29) In the game's own style (smoked glass in a riveted brass
+// frame, the hint card's), every entry numbered in play order with its
+// name and its place (progress/codex.js entryView); a solved one shows its
+// real name (e.g. "a half adder"), its Codex line and a small drawing of
+// its rule in warm gold lines; an unsolved one "not yet solved". Its foot:
+// the page arrows, how many are solved, the gems, "make a cheat sheet"
+// (the one page sheet to print, CheatSheet.jsx) and close.
 
 // (Run 20) A small circuit drawing in ink (a sector gate's: levels/gates/figures.js).
 function CircuitItem({ it }) {
@@ -165,21 +167,28 @@ export function Figure({ figure }) {
   )
 }
 
+// (Run 29) an entry (progress/codex.js entryView: only what it may show): its number in play order, its own name and its
+// place (as the map has it), where to look for an extra; solved, its real name, its line and its drawing; else "not yet solved"
 function Entry({ e }) {
-  if (!e.earned) {
-    return (
-      <li className="codex-entry is-unknown">
-        <h3>???</h3>
-        <p className="codex-lesson">{e.gate ? 'a sector gate' : e.extra ? 'something to find' : `lesson ${e.lesson}`}</p>
-      </li>
-    )
-  }
   return (
-    <li className={`codex-entry ${e.extra ? 'is-extra' : ''}`}>
-      <h3>{e.name}</h3>
-      <p className="codex-real">{e.real}</p>
-      <p className="codex-text">{e.text}</p>
-      <Figure figure={e.figure} />
+    <li className={`codex-entry${e.extra ? ' is-extra' : ''}${e.earned ? '' : ' is-unknown'}`}>
+      <h3>
+        <span className="codex-n">{e.n}</span>
+        {e.name}
+      </h3>
+      <p className="codex-place">
+        {e.place}
+        {e.where && <span> · {e.where}</span>}
+      </p>
+      {e.earned ? (
+        <>
+          <p className="codex-real">{e.real}</p>
+          <p className="codex-text">{e.text}</p>
+          <Figure figure={e.figure} />
+        </>
+      ) : (
+        <p className="codex-status">{e.status}</p>
+      )}
     </li>
   )
 }
@@ -207,23 +216,23 @@ export default function Codex({ progress, onClose, onSheet, onLook }) {
   const got = earnedCount(progress)
   return (
     <div className="codex-overlay" onClick={onLook} role="dialog" aria-label="The Codex">
-      <div className="codex-book" onClick={(e) => e.stopPropagation()}>
-        <i className="codex-corner is-tl" />
-        <i className="codex-corner is-tr" />
-        <i className="codex-corner is-bl" />
-        <i className="codex-corner is-br" />
+      {/* (Run 29) the game's own style: smoked glass in a riveted brass frame, filigree corners (the hint card's) */}
+      <div className="codex-book brass-panel" onClick={(e) => e.stopPropagation()}>
+        {['tl', 'tr', 'bl', 'br'].map((c) => (
+          <span key={c} className={`hint-corner codex-corner is-${c}`} aria-hidden="true" />
+        ))}
         <header className="codex-head">
-          <h1>The Codex</h1>
+          <h2>The Codex</h2>
           <nav className="codex-tabs">
             {pages.map((p, i) => (
-              <button type="button" key={i} className={i === page ? 'is-here' : ''} onClick={() => setPage(i)}>
+              <button type="button" key={i} className={`brass-button codex-tab${i === page ? ' is-here' : ''}`} onClick={() => setPage(i)}>
                 {p.title.split(':')[0]}
               </button>
             ))}
           </nav>
         </header>
         <section className="codex-page">
-          <h2>{pg.title}</h2>
+          <h3 className="codex-page-title">{pg.title}</h3>
           <ul className="codex-entries">
             {pg.entries.map((e) => (
               <Entry key={e.id} e={e} />
@@ -231,29 +240,29 @@ export default function Codex({ progress, onClose, onSheet, onLook }) {
           </ul>
         </section>
         <footer className="codex-foot">
-          <button type="button" className="codex-turn" disabled={page === 0} onClick={() => setPage(page - 1)} aria-label="the page before">
+          <button type="button" className="brass-button codex-turn" disabled={page === 0} onClick={() => setPage(page - 1)} aria-label="the page before">
             ‹
           </button>
-          <span>
+          <span className="codex-count">
             page {page + 1} of {pages.length}
           </span>
-          <span>
-            {got} of {ALL.length} entries
+          <button type="button" className="brass-button codex-turn" disabled={page === pages.length - 1} onClick={() => setPage(page + 1)} aria-label="the next page">
+            ›
+          </button>
+          <span className="codex-count">
+            solved {got} of {ALL.length}
           </span>
-          <span>
-            gems {progress.gems} / {config.map.gems}
+          <span className="codex-count">
+            gems {progress.gems} of {config.map.gems}
           </span>
           <button type="button" className="codex-sheet-button brass-button" onClick={onSheet}>
             make a cheat sheet
           </button>
-          <button type="button" className="codex-turn" disabled={page === pages.length - 1} onClick={() => setPage(page + 1)} aria-label="the next page">
-            ›
-          </button>
-          <button type="button" className="codex-close" onClick={onClose}>
+          <button type="button" className="brass-button codex-close" onClick={onClose}>
             close
           </button>
         </footer>
-        <p className="codex-help">C or Esc closes the Codex · ‹ › or the arrow keys turn the page · click outside it to look around</p>
+        <p className="codex-help">C or Esc closes · arrows turn pages</p>
       </div>
     </div>
   )

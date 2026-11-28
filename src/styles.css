@@ -866,13 +866,15 @@ button.brass-button:hover,
   color: rgba(240, 207, 134, 0.62);
 }
 
-/* ── (Run 16) THE CODEX: a brass bound book over the world ──────── */
+/* ── (Run 16) THE CODEX over the world. (Run 29) In the game's own style, no parchment: dark smoked glass in a
+   riveted brass frame with filigree corners and a thin warm inner glow (.brass-panel, the hint card's); its title
+   in brass small caps, its text the warm gold serif, brass tabs (the current one lit), brass buttons with a soft
+   hover, the drawings in warm gold lines. ── */
 :root {
-  --paper: #efe2c2;
-  --paper-dark: #d9c79c;
-  --ink-brown: #3b2616;
   --brass: #b98a3e;
   --brass-hi: #f0cf86;
+  --gold-ink: #f3d79a;
+  --gold-dim: rgba(243, 215, 154, 0.62);
   --serif: Georgia, 'Noto Serif Display', 'Times New Roman', serif;
 }
 .codex-overlay,
@@ -887,94 +889,68 @@ button.brass-button:hover,
   user-select: text;
   -webkit-user-select: text;
 }
-.codex-book {
-  position: relative;
+.codex-book.brass-panel {
+  box-sizing: border-box;
   width: min(1040px, 94vw);
   height: min(720px, 92vh);
   display: flex;
   flex-direction: column;
-  padding: 26px 34px 14px;
-  border-radius: 10px;
-  color: var(--ink-brown);
+  padding: 22px 32px 12px;
   font-family: var(--serif);
-  background:
-    radial-gradient(ellipse at 30% 20%, rgba(255, 250, 230, 0.55), transparent 60%),
-    radial-gradient(ellipse at 80% 90%, rgba(120, 80, 30, 0.18), transparent 55%),
-    linear-gradient(90deg, var(--paper-dark), var(--paper) 6%, var(--paper) 94%, var(--paper-dark));
-  border: 10px solid #4a2d17;
-  box-shadow: 0 0 0 3px var(--brass), 0 0 0 5px #2a1a0d, 0 24px 70px rgba(0, 0, 0, 0.7), inset 0 0 40px rgba(90, 60, 20, 0.35);
+  color: var(--gold-ink);
 }
-.codex-corner {
-  position: absolute;
-  width: 44px;
-  height: 44px;
-  background: linear-gradient(135deg, var(--brass-hi), var(--brass) 45%, #6d4c1d);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
-}
-.codex-corner.is-tl {
-  left: -14px;
-  top: -14px;
-  clip-path: polygon(0 0, 100% 0, 0 100%);
-}
-.codex-corner.is-tr {
-  right: -14px;
-  top: -14px;
-  clip-path: polygon(0 0, 100% 0, 100% 100%);
-}
-.codex-corner.is-bl {
-  left: -14px;
-  bottom: -14px;
-  clip-path: polygon(0 0, 100% 100%, 0 100%);
-}
-.codex-corner.is-br {
-  right: -14px;
-  bottom: -14px;
-  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+/* its filigree corners: the hint card's, a little bigger on the book */
+.codex-corner.hint-corner {
+  width: 30px;
+  height: 30px;
 }
 .codex-head {
   display: flex;
-  align-items: baseline;
-  gap: 24px;
-  border-bottom: 1px solid rgba(59, 38, 22, 0.35);
-  padding-bottom: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  border-bottom: 1px solid rgba(240, 207, 134, 0.28);
+  padding-bottom: 8px;
 }
-.codex-head h1 {
+.codex-head h2 {
   margin: 0;
-  font: 400 44px/1 Caveat, cursive;
-  color: #5a2e12;
+  font-size: 30px;
 }
 .codex-tabs {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
-.codex-tabs button,
-.codex-foot button {
-  font: 14px var(--serif);
-  color: var(--ink-brown);
-  background: linear-gradient(var(--brass-hi), var(--brass));
-  border: 1px solid #6d4c1d;
-  border-radius: 4px;
-  padding: 3px 10px;
-  cursor: pointer;
+.codex-tabs button.brass-button {
+  padding: 3px 11px 4px;
+  font-size: 14px;
 }
-.codex-tabs button.is-here {
-  background: #5a2e12;
-  color: var(--paper);
+/* the current tab lit: warm brass glowing through the glass */
+.codex-tabs button.brass-button.is-here {
+  color: #2a1a0d;
+  border-color: #f0cf86;
+  background: linear-gradient(180deg, #fff0c4, #e2b45e 55%, #a8772f);
+  text-shadow: none;
+  box-shadow:
+    0 0 0 1px #4a2d17,
+    0 0 12px rgba(255, 190, 90, 0.45),
+    inset 0 0 0 1px rgba(255, 245, 210, 0.5);
 }
-.codex-foot button:disabled {
-  opacity: 0.4;
+.codex-foot button.brass-button:disabled {
+  opacity: 0.38;
   cursor: default;
+  box-shadow: 0 0 0 1px #4a2d17;
 }
 .codex-page {
   flex: 1;
   overflow-y: auto;
   padding: 10px 4px 6px;
+  scrollbar-color: rgba(185, 138, 62, 0.6) transparent;
 }
-.codex-page h2 {
-  margin: 4px 0 10px;
-  font: italic 400 22px var(--serif);
-  color: #6b3a17;
+.codex-page-title {
+  margin: 4px 0 12px;
+  font: italic 400 21px var(--serif);
+  color: #e2b45e;
 }
 .codex-entries {
   list-style: none;
@@ -987,33 +963,66 @@ button.brass-button:hover,
   break-inside: avoid;
   margin: 0 0 14px;
   padding-left: 12px;
-  border-left: 3px solid var(--brass);
+  border-left: 2px solid rgba(240, 207, 134, 0.7);
 }
 .codex-entry.is-extra {
   border-left-style: dotted;
 }
-.codex-entry.is-unknown {
-  color: rgba(59, 38, 22, 0.42);
-  border-left-color: rgba(185, 138, 62, 0.35);
-}
 .codex-entry h3 {
   margin: 0;
-  font: 700 17px var(--serif);
+  font: 400 18px/1.25 var(--serif);
+  color: #fff0c4;
+  text-shadow: 0 0 8px rgba(255, 180, 80, 0.22);
+}
+/* its number in play order: a small brass disc */
+.codex-n {
+  display: inline-block;
+  min-width: 1.6em;
+  margin-right: 8px;
+  padding: 0 4px;
+  border: 1px solid rgba(240, 207, 134, 0.6);
+  border-radius: 9px;
+  font: 600 11px/16px var(--mono);
+  text-align: center;
+  vertical-align: 2px;
+  color: #f0cf86;
+  background: rgba(185, 138, 62, 0.16);
+}
+.codex-place {
+  margin: 1px 0 3px;
+  font: italic 13px var(--serif);
+  color: var(--gold-dim);
 }
 .codex-real {
-  margin: 1px 0 3px;
+  margin: 2px 0 3px;
   font-style: italic;
-  font-size: 14px;
-  color: #7a4a1e;
+  font-size: 15px;
+  color: #e2b45e;
 }
-.codex-lesson {
+.codex-status {
   margin: 0;
-  font-size: 13px;
+  font: italic 14px var(--serif);
 }
 .codex-text {
   margin: 0 0 6px;
   font-size: 15px;
-  line-height: 1.35;
+  line-height: 1.4;
+  color: var(--gold-ink);
+}
+/* unsolved: dim */
+.codex-entry.is-unknown {
+  border-left-color: rgba(240, 207, 134, 0.22);
+}
+.codex-entry.is-unknown h3,
+.codex-entry.is-unknown .codex-place,
+.codex-entry.is-unknown .codex-status {
+  color: rgba(243, 215, 154, 0.4);
+  text-shadow: none;
+}
+.codex-entry.is-unknown .codex-n {
+  color: rgba(240, 207, 134, 0.45);
+  border-color: rgba(240, 207, 134, 0.25);
+  background: none;
 }
 .fig-bytes {
   display: grid;
@@ -1030,6 +1039,7 @@ button.brass-button:hover,
   text-align: right;
   font-family: var(--serif);
   font-style: italic;
+  color: var(--gold-dim);
 }
 .fig-lamps {
   display: inline-flex;
@@ -1039,46 +1049,75 @@ button.brass-button:hover,
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  border: 1px solid #6d4c1d;
-  background: #3a2a1c;
+  border: 1px solid rgba(240, 207, 134, 0.55);
+  background: rgba(20, 16, 10, 0.8);
 }
 .fig-lamps i.is-on {
   background: radial-gradient(circle at 40% 35%, #fff6d2, #f5b440 60%, #b06a10);
-  box-shadow: 0 0 4px rgba(245, 180, 64, 0.8);
+  box-shadow: 0 0 5px rgba(245, 180, 64, 0.8);
 }
 .fig-bits {
-  color: rgba(59, 38, 22, 0.7);
+  color: var(--gold-dim);
 }
 .fig-table {
   border-collapse: collapse;
   font: 12px var(--mono);
+  color: var(--gold-ink);
 }
 .fig-table th,
 .fig-table td {
-  border: 1px solid rgba(109, 76, 29, 0.45);
+  border: 1px solid rgba(240, 207, 134, 0.38);
   padding: 1px 6px;
   text-align: center;
 }
 .fig-table th {
-  background: rgba(185, 138, 62, 0.25);
+  background: rgba(185, 138, 62, 0.2);
   font-weight: 600;
+  color: #fff0c4;
 }
 .codex-foot {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding-top: 8px;
-  border-top: 1px solid rgba(59, 38, 22, 0.35);
-  font-size: 14px;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding-top: 9px;
+  border-top: 1px solid rgba(240, 207, 134, 0.28);
+  font: italic 14px var(--serif);
+}
+.codex-foot .codex-turn {
+  min-width: 34px;
+  font-size: 17px;
+  line-height: 1;
+}
+.codex-count {
+  color: var(--gold-ink);
+  text-shadow: 0 0 8px rgba(255, 180, 80, 0.2);
 }
 .codex-foot .codex-sheet-button {
   margin-left: auto;
 }
 .codex-help {
-  margin: 6px 0 0;
-  font-size: 12px;
-  color: rgba(59, 38, 22, 0.6);
+  margin: 7px 0 0;
+  font: italic 12px var(--serif);
+  color: var(--gold-dim);
   text-align: center;
+}
+/* (Run 29) a narrow screen (a phone held upright, a small window): one column, smaller type */
+@media (max-width: 720px) {
+  .codex-book.brass-panel {
+    width: 96vw;
+    height: 94vh;
+    padding: 16px 16px 10px;
+  }
+  .codex-entries {
+    columns: 1;
+  }
+  .codex-head h2 {
+    font-size: 24px;
+  }
+  .codex-foot .codex-sheet-button {
+    margin-left: 0;
+  }
 }
 .full-map-codex {
   display: block;
@@ -1230,7 +1269,7 @@ button.brass-button:hover,
   stroke-width: 0.7;
   opacity: 0.85;
 }
-/* (Run 20) a sector gate's circuit drawing in the Codex, in ink */
+/* (Run 20) a sector gate's circuit drawing in the Codex. (Run 29) In warm gold lines on the smoked glass */
 .fig-circuit {
   display: block;
   width: 100%;
@@ -1238,23 +1277,24 @@ button.brass-button:hover,
   height: auto;
   margin: 6px 0 2px;
   fill: none;
-  stroke: #5a3a1a;
+  stroke: #e9c27a;
   stroke-width: 1.1;
   stroke-linecap: round;
   stroke-linejoin: round;
+  filter: drop-shadow(0 0 2px rgba(255, 190, 90, 0.3));
 }
 .fig-circuit .thick {
   stroke-width: 2.4;
 }
 .fig-circuit .dot,
 .fig-circuit polygon {
-  fill: #5a3a1a;
+  fill: #e9c27a;
 }
 .fig-circuit .is-lit circle {
-  fill: rgba(240, 190, 90, 0.45);
+  fill: rgba(255, 200, 100, 0.4);
 }
 .fig-circuit text {
-  fill: #5a3a1a;
+  fill: #e9c27a;
   stroke: none;
   font: italic 7px var(--display);
 }

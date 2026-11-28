@@ -1,3 +1,4 @@
+import config from '../game.config.js'
 import { GATE_ID } from '../sectors/geometry.js'
 import { PLAN, actOf } from '../sectors/sectors.js'
 import { CODEX as ACT1_TEXTS } from '../levels/act1.js'
@@ -19,8 +20,9 @@ import { FIGURES } from '../levels/gates/figures.js'
 // (EXTRAS) are the other lines a sector earns: the Switchboard's second
 // byte and the held loop, and the two power ups' stones.
 // The pages go by act (1 to 5, then the Gate). An entry is earned once its
-// codex id is in the progress (the solve adds it); until then it shows as
-// "???" in its place.
+// codex id is in the progress (the solve adds it); until then it shows in
+// its place with its number, its name and its place, "not yet solved" (Run 29;
+// it was "???").
 
 const bytes = (...rows) => ({ kind: 'bytes', rows }) // rows: [label, '01001100'] (lamps: 1 lit)
 const table = (head, ...rows) => ({ kind: 'table', head, rows }) // a small table of text
@@ -72,25 +74,43 @@ const pageOf = (lesson) => (lesson > 32 ? 5 : actOf(lesson) - 1)
 // THE 33 ENTRIES, in lesson order: { sector, lesson, page (0..5), name, real, id, text, figure }
 export const ENTRIES = ROWS.map(([sector, real, id, text, figure]) => ({ sector, lesson: lessonOf(sector), page: pageOf(lessonOf(sector)), name: nameOf(sector), real, id, text, figure })).sort((a, b) => a.lesson - b.lesson)
 
-// THE EXTRAS: the other lines a sector earns (each after its sector's lesson on its page).
+// THE EXTRAS: the other lines a sector earns (each after its sector's lesson on its page). (Run 29) `where` says where to look.
 export const EXTRAS = [
-  { sector: 1, lesson: 4.5, page: 0, name: 'The second byte', real: 'a signal: bits in time', id: 'second-byte', text: ACT1_TEXTS['second-byte'], figure: bytes(['', '01001100']), extra: true },
-  { sector: 1, lesson: 4.6, page: 0, name: 'The loop', real: 'a memory bit (a latch)', id: 'loop-memory', text: ACT1_TEXTS['loop-memory'], figure: null, extra: true },
-  { sector: 4, lesson: 7.5, page: 1, name: 'The Run Stone', real: 'a message in ASCII (a power up)', id: RunStone.CODEX_ID, text: RunStone.CODEX, figure: bytes(...RunStone.BYTES.map((b, i) => [RunStone.MESSAGE[i], b.toString(2).padStart(8, '0')])), extra: true, power: 'run' },
-  { sector: 11, lesson: 15.5, page: 2, name: 'The Wing Stone', real: 'solving for x (a power up)', id: WingStone.CODEX_ID, text: WingStone.CODEX, figure: table(['x + 0011 = 1010', 'x'], ['7 + 3 = 10', '0111']), extra: true, power: 'fly' },
+  { sector: 1, lesson: 4.5, page: 0, name: 'The second byte', real: 'a signal: bits in time', id: 'second-byte', text: ACT1_TEXTS['second-byte'], figure: bytes(['', '01001100']), extra: true, where: "the Switchboard's second byte" },
+  { sector: 1, lesson: 4.6, page: 0, name: 'The loop', real: 'a memory bit (a latch)', id: 'loop-memory', text: ACT1_TEXTS['loop-memory'], figure: null, extra: true, where: 'the held loop' },
+  { sector: 4, lesson: 7.5, page: 1, name: 'The Run Stone', real: 'a message in ASCII (a power up)', id: RunStone.CODEX_ID, text: RunStone.CODEX, figure: bytes(...RunStone.BYTES.map((b, i) => [RunStone.MESSAGE[i], b.toString(2).padStart(8, '0')])), extra: true, power: 'run', where: `a carved stone near ${nameOf(4)}` },
+  { sector: 11, lesson: 15.5, page: 2, name: 'The Wing Stone', real: 'solving for x (a power up)', id: WingStone.CODEX_ID, text: WingStone.CODEX, figure: table(['x + 0011 = 1010', 'x'], ['7 + 3 = 10', '0111']), extra: true, power: 'fly', where: `a carved stone by ${nameOf(11)}` },
 ]
-// (Run 20) THE SECTOR GATES: an entry each, on its act's page just after its sector's lesson ("???" until its gate is solved), with a circuit drawing
+// (Run 20) THE SECTOR GATES: an entry each, on its act's page, with a circuit drawing. (Run 29) In play order: just BEFORE
+// its sector's lesson (its wall stands until its gate machine is solved); `where`: by its act's colored wall.
+const ACT_WORD = (lesson) => config.themes[`act${actOf(lesson)}`].word
 export const GATE_ENTRIES = FENCED.map((key) => {
   const sector = FENCE_SECTORS[key]
   const P = PUZZLES[key]
-  const lesson = lessonOf(sector) + 0.3
-  return { sector, lesson, page: pageOf(lessonOf(sector)), name: P.NAME, real: P.REAL, id: P.CODEX_ID, text: P.CODEX, figure: FIGURES[key], extra: true, gate: key }
+  const lesson = lessonOf(sector) - 0.5
+  return { sector, lesson, page: pageOf(lessonOf(sector)), name: P.NAME, real: P.REAL, id: P.CODEX_ID, text: P.CODEX, figure: FIGURES[key], extra: true, gate: key, where: `a gate machine by the ${ACT_WORD(lessonOf(sector))} wall` }
 })
 EXTRAS.push(...GATE_ENTRIES)
+// (Run 29) every entry numbered in play order (n: 1 .. 44)
 export const ALL = [...ENTRIES, ...EXTRAS].sort((a, b) => a.page - b.page || a.lesson - b.lesson)
+ALL.forEach((e, i) => (e.n = i + 1))
 export const earned = (p, e) => p.codex.includes(e.id)
-// The Codex's pages: [{ title, entries: [{ ...entry, earned }] }]
+// (Run 29) an entry's place, as the map shows it: "Ring 1 · slice 1" (the Gate: "the Gate")
+export const placeOf = (sector) => (sector === GATE_ID ? 'the Gate' : `Ring ${Math.ceil(sector / 8)} · slice ${((sector - 1) % 8) + 1}`)
+// (Run 29) WHAT THE CODEX SHOWS OF AN ENTRY (Codex.jsx draws only this): always its number, its own name, its place and,
+// for an extra, where to look; solved, its real name, its line and its drawing; unsolved, "not yet solved" (never an answer)
+export function entryView(p, e) {
+  const got = earned(p, e)
+  const v = { n: e.n, id: e.id, name: e.name, place: placeOf(e.sector), where: e.where ?? null, earned: got, extra: !!e.extra, gate: e.gate ?? null, status: got ? null : 'not yet solved', real: null, text: null, figure: null }
+  if (got) {
+    v.real = e.real
+    v.text = e.text
+    v.figure = e.figure
+  }
+  return v
+}
+// The Codex's pages: [{ title, entries: [entryView] }]
 export function codexPages(p) {
-  return PAGES.map((title, i) => ({ title, entries: ALL.filter((e) => e.page === i).map((e) => ({ ...e, earned: earned(p, e) })) }))
+  return PAGES.map((title, i) => ({ title, entries: ALL.filter((e) => e.page === i).map((e) => entryView(p, e)) }))
 }
 export const earnedCount = (p) => ALL.filter((e) => earned(p, e)).length

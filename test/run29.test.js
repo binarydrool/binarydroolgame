@@ -16,6 +16,13 @@ async function keepOuts(p = {}) {
   return [...allObstacles().filter((o) => Math.hypot(o.x, o.z) > 0.1 && o.r < 20), ...fenceBlockers(p)]
 }
 
+// a CSS rule's body (the first rule with exactly this selector)
+const block = (css, sel) => {
+  const i = css.indexOf(`${sel} {`)
+  assert.ok(i >= 0, `the rule ${sel}`)
+  return css.slice(i, css.indexOf('}', i))
+}
+
 // ── PART A: THE BEAMS ───────────────────────────────────────────────────
 test('Run 29 A: the spider\'s red dot is gone (its sprite, its config, its code)', () => {
   assert.equal(config.spider.dot, undefined, 'config.spider.dot gone')
@@ -213,4 +220,132 @@ test('Run 29 A: one look for every beam: the held loop, the branch, the finale b
   assert.equal(config.switchboard.emitter.height, 1.92)
   assert.equal(config.finale.beamY, 4.52)
   assert.equal(config.branch.maxLegs, 36)
+})
+
+// ── PART B: THE CODEX ───────────────────────────────────────────────────
+test('Run 29 B: the Codex in our brass and glass: smoked glass in a riveted brass frame with filigree corners and a warm inner glow, its title in brass small caps, gold serif text, brass tabs (the current one lit), brass buttons, the drawings in warm gold lines; no parchment', () => {
+  const css = read('src/styles.css')
+  const jsx = read('src/codex/Codex.jsx')
+  assert.match(jsx, /<div className="codex-book brass-panel"/, 'the hint card\'s panel (smoked glass, rivets, warm inner glow)')
+  assert.match(jsx, /className=\{`hint-corner codex-corner is-\$\{c\}`\}/, 'its filigree corners')
+  assert.match(jsx, /<h2>The Codex<\/h2>/, 'its title: .brass-panel h2 (brass small caps)')
+  assert.match(jsx, /className=\{`brass-button codex-tab\$\{i === page \? ' is-here' : ''\}`\}/, 'brass tabs')
+  assert.ok(/background: linear-gradient\(180deg, #fff0c4, #e2b45e/.test(block(css, '.codex-tabs button.brass-button.is-here')), 'the current tab lit')
+  for (const b of ['codex-turn', 'codex-close', 'codex-sheet-button']) assert.ok(new RegExp(`brass-button[^"]*${b}|${b}[^"]*brass-button`).test(jsx), `${b}: a brass button`)
+  assert.ok(/color: var\(--gold-ink\)/.test(block(css, '.codex-book.brass-panel')) && /font-family: var\(--serif\)/.test(block(css, '.codex-book.brass-panel')), 'the warm gold serif')
+  assert.ok(/stroke: #e9c27a/.test(block(css, '.fig-circuit')), 'circuit drawings in warm gold lines')
+  assert.ok(/border: 1px solid rgba\(240, 207, 134/.test(block(css, '.fig-table th,\n.fig-table td')), 'tables in gold lines')
+  // no parchment anywhere in the Codex
+  const codexCss = css.slice(css.indexOf('/* ── (Run 16) THE CODEX'), css.indexOf('/* ── (Run 16) THE CHEAT SHEET'))
+  assert.ok(!/--paper|#efe2c2|#d9c79c|Caveat|--ink-brown/.test(codexCss + jsx), 'no parchment, no paper colors, no handwriting title')
+  // the cheat sheet's window and buttons match; the printed page stays dark ink on white
+  const S = read('src/codex/CheatSheet.jsx')
+  assert.ok(S.includes('<div className="sheet-bar brass-panel">') && (S.match(/className="brass-button"/g) ?? []).length === 2)
+  assert.ok(/background: #fffdf6;/.test(block(css, '.cheat-sheet')) && /color: #1d140c;/.test(block(css, '.cheat-sheet')))
+})
+
+test('Run 29 B: every entry numbered in play order (1 to 44), with its own name and its place as the map has it ("Ring 1 · slice 1"); gate machines "a gate machine by the amber wall" in their act\'s color word, each just before its lesson; the extras say where to look', async () => {
+  const { ALL, codexPages, entryView, placeOf, GATE_ENTRIES } = await import('../src/progress/codex.js')
+  const { makeSectors } = await import('../src/sectors/sectors.js')
+  const { freshProgress } = await import('../src/progress/progress.js')
+  const { FENCE_SECTORS } = await import('../src/levels/gates/index.js')
+  assert.equal(ALL.length, 44)
+  assert.deepEqual(ALL.map((e) => e.n), Array.from({ length: 44 }, (_, i) => i + 1), 'numbered 1 to 44 in order')
+  // play order: by act, then by lesson; a gate machine just before its lesson (its wall stands until it is solved)
+  for (let i = 1; i < ALL.length; i++) assert.ok(ALL[i].page > ALL[i - 1].page || ALL[i].lesson > ALL[i - 1].lesson, `${ALL[i].name} after ${ALL[i - 1].name}`)
+  const at = (name) => ALL.find((e) => e.name === name).n
+  for (const g of GATE_ENTRIES) {
+    const lesson = ALL.find((e) => !e.extra && e.sector === FENCE_SECTORS[g.gate])
+    assert.equal(g.n, lesson.n - 1, `${g.name} just before ${lesson.name}`)
+  }
+  assert.ok(at('The Switchboard') === 1 && at('The Gate') === 44)
+  // places, as the map's sectors have them
+  const sectors = makeSectors()
+  for (const e of ALL) {
+    const s = sectors.find((x) => x.id === e.sector)
+    assert.equal(placeOf(e.sector), s.ring === 0 ? 'the Gate' : `Ring ${s.ring} · slice ${s.slice}`)
+  }
+  assert.equal(placeOf(1), 'Ring 1 · slice 1')
+  // where to look: the gates by their act's colored wall, the stones, the second byte, the held loop
+  const words = { 2: 'amber', 3: 'emerald', 4: 'violet', 5: 'ice blue' }
+  for (const g of GATE_ENTRIES) assert.equal(g.where, `a gate machine by the ${words[g.page + 1]} wall`)
+  assert.equal(GATE_ENTRIES.find((g) => g.gate === 'H').where, 'a gate machine by the amber wall')
+  const where = (name) => ALL.find((e) => e.name === name).where
+  assert.equal(where('The Run Stone'), 'a carved stone near First Words')
+  assert.equal(where('The Wing Stone'), 'a carved stone by The Vault')
+  assert.equal(where('The second byte'), "the Switchboard's second byte")
+  assert.equal(where('The loop'), 'the held loop')
+  // every entry always shows its name and place, even unsolved
+  const fresh = freshProgress()
+  const views = codexPages(fresh).flatMap((p) => p.entries)
+  assert.equal(views.length, 44)
+  for (const v of views) {
+    assert.ok(v.name && v.place && v.n >= 1, `${v.n}: its name and place`)
+    assert.equal(v.status, 'not yet solved')
+  }
+  assert.equal(entryView(fresh, ALL[0]).name, 'The Switchboard')
+})
+
+test('Run 29 B: never an answer before it is solved (checked against the real answers); solved, its real name, its line and its drawing', async () => {
+  const { ALL, codexPages, entryView } = await import('../src/progress/codex.js')
+  const { freshProgress } = await import('../src/progress/progress.js')
+  const { ANSWERS, skipToAct4 } = await import('../src/levels/act2.js')
+  const { PUZZLES } = await import('../src/levels/gates/index.js')
+  const SB = await import('../src/levels/switchboard.js')
+  const Pu = await import('../src/levels/pulley.js')
+  const Ws = await import('../src/levels/wingStone.js')
+  const Rs = await import('../src/levels/runStone.js')
+  const Pr = await import('../src/levels/processor.js')
+  // every answer, in every form it might show
+  const forms = new Set()
+  const num = (n) => {
+    if (n >= 10) forms.add(String(n))
+    if (n >= 16) forms.add(n.toString(16).toUpperCase())
+    forms.add(n.toString(2).padStart(8, '0'))
+    if (n < 32) forms.add(n.toString(2).padStart(4, '0'))
+  }
+  const any = (v) => (typeof v === 'number' ? num(v) : typeof v === 'string' ? v.length > 1 && forms.add(v) : Array.isArray(v) || ArrayBuffer.isView(v) ? [...v].forEach(any) : v && typeof v === 'object' ? Object.values(v).forEach(any) : null)
+  any(ANSWERS)
+  for (const P of Object.values(PUZZLES)) any(P.ANSWER)
+  any([SB.BYTE, SB.BYTE2, Pu.GOAL, Ws.GOAL, Rs.MESSAGE, Pr.GOAL, Pr.ANSWER])
+  // ...and every entry's own real name, line and drawing
+  for (const e of ALL) {
+    forms.add(e.real)
+    forms.add(e.text)
+    const f = e.figure
+    // (its cells with a number in them: the drawing's bytes and sums; its plain words like "byte" or "does" are labels)
+    const cell = (c) => String(c).length > 1 && /\d/.test(String(c)) && forms.add(String(c))
+    if (f?.rows) for (const r of f.rows) for (const c of r) cell(c)
+    if (f?.head) for (const c of f.head) cell(c)
+  }
+  for (const p of [freshProgress(), skipToAct4(freshProgress())]) {
+    for (const v of codexPages(p).flatMap((g) => g.entries)) {
+      if (v.earned) continue
+      assert.ok(v.real === null && v.text === null && v.figure === null, `${v.name}: nothing of its lesson`)
+      const shown = [v.name, v.place, v.where, v.status].filter(Boolean).join(' | ')
+      for (const a of forms) assert.ok(!shown.includes(a), `${v.n} ${v.name}: shows "${a}" (${shown})`)
+    }
+  }
+  // solved: its real name, its line and its drawing
+  const all = { ...freshProgress(), codex: ALL.map((e) => e.id) }
+  for (const e of ALL) {
+    const v = entryView(all, e)
+    assert.ok(v.earned && v.real === e.real && v.text === e.text && v.figure === e.figure && v.status === null)
+  }
+  // Codex.jsx draws only the view (never the entry table)
+  const jsx = code('src/codex/Codex.jsx')
+  assert.ok(!/ENTRIES|EXTRAS|\.lesson\b/.test(jsx), 'it reads only entryView')
+  assert.match(jsx, /\{e\.earned \? \(/)
+})
+
+test('Run 29 B: the Codex\'s foot ("solved N of 44", "gems N of 7", the page arrows, "make a cheat sheet", "close") and its help line', () => {
+  const jsx = read('src/codex/Codex.jsx')
+  assert.match(jsx, /solved \{got\} of \{ALL\.length\}/)
+  assert.match(jsx, /gems \{progress\.gems\} of \{config\.map\.gems\}/)
+  assert.match(jsx, /aria-label="the page before"/)
+  assert.match(jsx, /aria-label="the next page"/)
+  assert.match(jsx, /make a cheat sheet/)
+  assert.match(jsx, />\s*close\s*</)
+  assert.match(jsx, /<p className="codex-help">C or Esc closes · arrows turn pages<\/p>/)
+  assert.equal(config.map.gems, 7)
 })
