@@ -130,6 +130,17 @@ void main() {
 }
 `
 
+// (Run 29) ONE LOOK FOR EVERY BEAM: the held loop, the branch, the finale beam and the spider's beam all draw their shaft in
+// the fog banks from config.beam.shaft, each at its own share of its strength (k) and its width (wk): writes the shaft's
+// uniforms in place (at load; the spider's strength also each frame, uShaft[0] = its share × its light: no garbage).
+export function beamLook(u, k = 1, wk = 1) {
+  const S = config.beam.shaft
+  u.uShaft.value[0] = S.strength * k
+  u.uShaft.value[1] = S.halo * wk
+  u.uShaft2.value[0] = S.core * wk
+  u.uShaft2.value[1] = S.soft * wk
+}
+
 export function laserMaterial(water) {
   const Bm = config.beam
   return new ShaderMaterial({

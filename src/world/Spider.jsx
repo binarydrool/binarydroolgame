@@ -7,8 +7,8 @@ import { live } from '../engine/live.js'
 import { finalShot, shotOn } from '../levels/finale.js'
 import { skinnedMaterial } from './switchboardMaterials.js'
 import { beamMaterial } from './materials.js'
-import { laserGeometry, laserMaterial } from './Laser.jsx'
-import { BONE, MODES, SPOSE, SPIDER_BONES, createDot, createSpider, spiderDot, spiderGait, stepSpider, viewHalf, warmSpider } from './spider.js'
+import { beamLook, laserGeometry, laserMaterial } from './Laser.jsx'
+import { BONE, MODES, SPOSE, SPIDER_BONES, createBeam, createSpider, spiderBeam, spiderGait, stepSpider, viewHalf, warmSpider } from './spider.js'
 import { buildSpider, spiderBones } from './spiderParts.js'
 
 // (Run 22) THE SPIDER ROBOT in 3D, moved by its plain-JS walker (spider.js)
@@ -20,19 +20,19 @@ import { buildSpider, spiderBones } from './spiderParts.js'
 // come near (no map markers). It pauses only
 // for the big map and the Codex, and is hidden in the final shot and when
 // the dev panel switches it off. (Run 28) It is silent: it makes no sound at all.
-// (Run 27) ITS HARMLESS RED LASER DOT (spider.dot; spider.js spiderDot): a
-// thin faint red beam from its main lens, ONE fixed strip of the laser's own
+// (Run 29) ITS HARMLESS SOFT RED BEAM (spider.beam; spider.js spiderBeam):
+// only while it watches you, from its main lens toward your chest, ending
+// short of you (never into your eyes); ONE fixed strip of the laser's own
 // strip mesh and shader (its own instance of the laser material: the same
-// program, warmed up; its own color, dimmer, its shaft in a fog bank soft) to
-// a small soft red dot (the laser hit glow's sprite program) on the sand
-// just ahead of your feet, all the time it is out and drawn; stopped by a
-// machine, the column or a wall in between. No light slot, no sparks, no tone.
-// ?perf's spider line reads live.spider (its mode, how far from you).
-// (Run 26) Its lenses' glow: one small soft cold blue sprite in front of its
-// head (materials.js beamMaterial, the laser's hit glow's program: nothing
-// new to build, no light slot), seeing the fog thinner so it reads in the
-// dark from 40 m, brighter while it watches you. It lurks beyond the big
-// jester (live.jester, written by Critters.jsx).
+// program, warmed up; its own color, the main lasers' shaft at its share:
+// Laser.jsx beamLook, one look); stopped by a machine, the column or a wall
+// in between. No dot, no light slot, no sparks, no tone.
+// The frame meter's spider line reads live.spider (its mode, how far from you).
+// (Run 26) Its lenses' glow: one small soft sprite in front of its head
+// (materials.js beamMaterial, the laser's hit glow's program: nothing new to
+// build, no light slot), seeing the fog thinner so it reads in the dark from
+// 40 m, brighter while it watches you; (Run 29) soft red, its lenses' glint
+// too. It lurks beyond the big jester (live.jester, written by Critters.jsx).
 // Nothing made per frame.
 export default function Spider({ water }) {
   const rig = useMemo(() => {
@@ -68,10 +68,9 @@ export default function Spider({ water }) {
     },
     [glow],
   )
-  // (Run 27) its laser dot: the beam (one strip) and the dot
-  const dot = useMemo(() => {
-    const D = config.spider.dot
-    const Bm = D.beam
+  // (Run 29) its beam (one strip of the laser's mesh, the main lasers' look at its own share)
+  const ray = useMemo(() => {
+    const Bm = config.spider.beam
     const geo = laserGeometry(1)
     const mat = laserMaterial(water)
     const u = mat.uniforms
@@ -84,18 +83,15 @@ export default function Spider({ water }) {
     u.uFogLeft.value = Bm.fogLeft
     u.uWidth.value = Bm.width
     u.uMinPx.value = Bm.minPixels
-    u.uShaft.value[0] *= Bm.shaft
-    u.uShaft.value[1] = Math.min(u.uShaft.value[1], 0.25)
-    return { geo, mat, glowGeo: new PlaneGeometry(1, 1), glow: beamMaterial(water, 1, D.color, D.size, D.size, D.fogLeft), beam: null, spot: null, d: createDot() }
+    beamLook(u, Bm.shaft, Bm.shaftWidth)
+    return { geo, mat, beam: null, d: createBeam() }
   }, [water])
   useEffect(
     () => () => {
-      dot.geo.dispose()
-      dot.mat.dispose()
-      dot.glowGeo.dispose()
-      dot.glow.dispose()
+      ray.geo.dispose()
+      ray.mat.dispose()
     },
-    [dot],
+    [ray],
   )
   const st = useMemo(() => ({ s: createSpider(), pose: new Float32Array(SPOSE.length), warmed: false, dir: new Vector3(), fov: 0, aspect: 0 }), [])
   useFrame((state, dt) => {
@@ -134,9 +130,8 @@ export default function Spider({ water }) {
     const near = s.shown === 1 && s.pd < config.spider.drawRange
     m.visible = near && !shot
     if (glow.mesh) glow.mesh.visible = m.visible
-    if (dot.beam) dot.beam.visible = m.visible
-    if (dot.spot) dot.spot.visible = m.visible
     if (!near) s.feetOk = 0
+    if (!m.visible) ray.d.k = 0 // (hidden: its beam starts dark when it shows again)
     if (m.visible) {
       spiderGait(s, st.pose)
       const P = st.pose
@@ -156,14 +151,15 @@ export default function Spider({ water }) {
       const fg = s.fogGone
       const ft = Math.max(0, Math.min(1, (s.pd - fg * G.fade) / (fg * (1 - G.fade) || 1)))
       glow.mat.uniforms.uIntensity.value = G.strength * (1 + (G.watch - 1) * s.watchK) * (1 - ft * ft * (3 - 2 * ft))
-      // (Run 27) its laser dot: from its main lens to the sand just ahead of your feet (or on what stands between)
-      const d = dot.d
+      // (Run 29) its beam: from its main lens toward your chest while it watches you (or on what stands between)
+      const d = ray.d
       d.px = live.x
       d.pz = live.z
-      d.yaw = live.yaw
-      spiderDot(s, d, live.blockers)
-      const pos = dot.geo.attributes.position.array
-      const b = dot.geo.attributes.aB.array
+      d.alt = live.alt
+      d.dt = dt
+      spiderBeam(s, d, live.blockers)
+      const pos = ray.geo.attributes.position.array
+      const b = ray.geo.attributes.aB.array
       for (let c = 0; c < 12; c += 3) {
         pos[c] = d.ax
         pos[c + 1] = d.ay
@@ -172,12 +168,15 @@ export default function Spider({ water }) {
         b[c + 1] = d.by
         b[c + 2] = d.bz
       }
-      dot.geo.attributes.position.needsUpdate = true
-      dot.geo.attributes.aB.needsUpdate = true
-      dot.mat.uniforms.uPixel.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / Math.max(1, state.size.height * state.viewport.dpr)
-      if (dot.spot) dot.spot.position.set(d.bx, d.by, d.bz)
-      dot.glow.uniforms.uIntensity.value = config.spider.dot.strength
+      ray.geo.attributes.position.needsUpdate = true
+      ray.geo.attributes.aB.needsUpdate = true
+      const u = ray.mat.uniforms
+      const Bm = config.spider.beam
+      u.uPixel.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / Math.max(1, state.size.height * state.viewport.dpr)
+      u.uStrength.value = Bm.strength * d.k
+      u.uShaft.value[0] = config.beam.shaft.strength * Bm.shaft * d.k
     }
+    if (ray.beam) ray.beam.visible = m.visible && ray.d.k > 0.004
     // for ?perf
     const sp = live.spider
     sp.state = s.on === 0 ? 'off' : s.frozen === 1 ? 'paused' : s.shown === 0 ? 'hidden' : s.still === 1 ? 'still' : MODES[s.mode]
@@ -188,8 +187,7 @@ export default function Spider({ water }) {
     <>
       <primitive object={rig.mesh} />
       <mesh ref={(o) => (glow.mesh = o)} geometry={glow.geo} material={glow.mat} visible={false} frustumCulled={false} renderOrder={49} />
-      <mesh ref={(o) => (dot.beam = o)} geometry={dot.geo} material={dot.mat} visible={false} frustumCulled={false} renderOrder={48} />
-      <mesh ref={(o) => (dot.spot = o)} geometry={dot.glowGeo} material={dot.glow} visible={false} frustumCulled={false} renderOrder={49} />
+      <mesh ref={(o) => (ray.beam = o)} geometry={ray.geo} material={ray.mat} visible={false} frustumCulled={false} renderOrder={48} />
     </>
   )
 }

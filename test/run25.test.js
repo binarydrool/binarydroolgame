@@ -927,7 +927,7 @@ test('the laser in the fog: the held loop\'s and the branch\'s red light shows a
   const L = read('src/world/Laser.jsx')
   for (const s of ['uniform vec4 uShaft;', 'float bank = fogBankAt(vAxis);', 'if (uShaft.x > 0.0) hw = max(hw, uShaft.y);']) assert.ok(L.includes(s), `Laser.jsx: ${s}`)
   const S = config.beam.shaft
-  assert.ok(S.strength > 0 && S.halo > 0.3 && S.halo < 1 && S.gone[0] < S.gone[1], 'soft, never a solid tube')
+  assert.ok(S.strength > 0 && S.halo > 0.3 && S.halo < 1.5 && S.gone[0] < S.gone[1], 'soft, never a solid tube') // (Run 29: wider, 1.05 m; its softness is checked in run29.test.js)
   // the finale beam: the same material (warm: its own uColor), so its shaft is warm
   const F = read('src/world/Finale.jsx')
   assert.match(F, /const mat = laserMaterial\(water\)\n    mat\.uniforms\.uColor\.value\.set\(F\.beamColor\)/)

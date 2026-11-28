@@ -112,7 +112,7 @@ test('Run 27 B: the heap check over the new frame code (the wall rule\'s step ch
   v8.setFlagsFromString('--no-concurrent-osr')
   const gc = vm.runInNewContext('gc')
   const { createWalker, stepWalker } = await import('../src/engine/fly.js')
-  const { createSpider, stepSpider, spiderGait, spiderDot, createDot, SPOSE } = await import('../src/world/spider.js')
+  const { createSpider, stepSpider, spiderGait, spiderBeam, createBeam, SPOSE } = await import('../src/world/spider.js')
   const { createLeadField, buildLeadField, leadAlong } = await import('../src/world/leadPath.js')
   const { allFootprintsOn } = await import('../src/world/drifts.js')
   allFootprintsOn(true)
@@ -124,7 +124,7 @@ test('Run 27 B: the heap check over the new frame code (the wall rule\'s step ch
   const keys = { f: true, b: false, l: false, r: false, jog: false, fly: false }
   const s = createSpider()
   const out = new Float32Array(SPOSE.length)
-  const d = createDot()
+  const d = createBeam() // (Run 29: its beam, was its dot)
   const F = createLeadField()
   buildLeadField(F, -120, 80, p)
   const way = { fromX: 0.5, fromZ: 0.5, ahead: 4, x: 0.5, z: 0.5, total: 0.5, ok: 0 }
@@ -150,8 +150,9 @@ test('Run 27 B: the heap check over the new frame code (the wall rule\'s step ch
     spiderGait(s, out)
     d.px = w.x
     d.pz = w.z
-    d.yaw = w.yaw
-    spiderDot(s, d, bl)
+    d.alt = w.alt
+    d.dt = 1 / 60
+    spiderBeam(s, d, bl)
     way.fromX = w.x
     way.fromZ = w.z
     leadAlong(F, way)
@@ -400,85 +401,7 @@ test('Run 27 B: over a 20 minute walk with every wall shut, and again at a mid g
   }
 })
 
-test('Run 27 B: the spider\'s laser dot follows you (walk, jog, run, fly): on the sand dot.ahead in front of your feet (under you in the air), its beam from the main lens; a machine or a shut wall between stops it there; harmless (no light slot, no sparks, no tone); hidden in the final shot and while the spider is off', async () => {
-  const { createWalker, stepWalker } = await import('../src/engine/fly.js')
-  const { createSpider, spiderDot, createDot } = await import('../src/world/spider.js')
-  const { sandAt } = await import('../src/world/drifts.js')
-  const D = config.spider.dot
-  assert.equal(D.ahead, 1.2)
-  const s = createSpider()
-  const d = createDot()
-  const keys = { f: true, b: false, l: false, r: false, jog: false, fly: false }
-  for (const [mode, jog, run, fly] of [['walk', false, 0, 0], ['jog', true, 0, 0], ['run', true, 1, 0], ['fly', false, 1, 1]]) {
-    const w = createWalker(30, 150)
-    w.run = run
-    w.fly = fly
-    w.yaw = 0.7
-    keys.jog = jog
-    let worst = 0
-    let speed = 0
-    for (let i = 0; i < 30 * 8; i++) {
-      w.dt = 1 / 30
-      w.hold = fly
-      if (fly && i === 1) w.jump = 1
-      const x0 = w.x
-      const z0 = w.z
-      stepWalker(w, keys, [])
-      speed = Math.hypot(w.x - x0, w.z - z0) * 30
-      // the spider 20 m off to one side, its lens up at its head
-      s.eyeX = w.x + 20
-      s.eyeY = 0.85
-      s.eyeZ = w.z + 4
-      d.px = w.x
-      d.pz = w.z
-      d.yaw = w.yaw
-      spiderDot(s, d, [])
-      const ex = w.x - Math.sin(w.yaw) * D.ahead
-      const ez = w.z - Math.cos(w.yaw) * D.ahead
-      worst = Math.max(worst, Math.hypot(d.bx - ex, d.bz - ez), Math.abs(d.by - (sandAt(ex, ez) + D.lift)))
-      assert.equal(d.hit, 0)
-      assert.ok(d.ax === s.eyeX && d.ay === s.eyeY && d.az === s.eyeZ, 'from its lens')
-    }
-    assert.ok(worst < 1e-6, `${mode}: the dot right where it should be (off by ${worst})`)
-    if (mode === 'fly') assert.ok(w.alt > 1, 'flying: you are up in the water, the dot still on the sand')
-    assert.ok(speed > (mode === 'walk' ? 3 : mode === 'jog' ? 4.5 : 7), `${mode} at ${speed.toFixed(1)} m/s`)
-  }
-  // a machine between: the beam stops on it, the dot sits on it
-  d.px = 0
-  d.pz = 150
-  d.yaw = 0
-  s.eyeX = 0
-  s.eyeY = 0.85
-  s.eyeZ = 120
-  spiderDot(s, d, [{ x: 0, z: 135, r: 1.5 }])
-  assert.equal(d.hit, 1)
-  assert.ok(Math.abs(d.bz - (135 - 1.5 - D.lift)) < 0.05 && Math.abs(d.bx) < 1e-9, `on the machine's near side (${d.bz.toFixed(2)})`)
-  // a shut wall between: on the wall
-  const zones = await seams({})
-  const bl = await keepOuts({})
-  const zn = zones[3]
-  const mid = Math.hypot(zn.x, zn.z)
-  const a = Math.atan2(zn.x, zn.z)
-  // you just outside its inner seam, the spider just outside its outer one (both outside, the wedge between)
-  d.px = Math.sin(a) * (zn.sIn - 3)
-  d.pz = Math.cos(a) * (zn.sIn - 3)
-  d.yaw = Math.atan2(Math.sin(a), Math.cos(a)) // (facing in toward the middle: the dot further out of the wedge)
-  s.eyeX = Math.sin(a) * (zn.sOut + 3)
-  s.eyeY = 0.85
-  s.eyeZ = Math.cos(a) * (zn.sOut + 3)
-  spiderDot(s, d, bl)
-  assert.equal(d.hit, 1, 'the wall stops it')
-  assert.ok(Math.abs(Math.hypot(d.bx, d.bz) - zn.sOut) < 0.2, `the dot on the wall's outer seam (${Math.hypot(d.bx, d.bz).toFixed(2)} m, seam ${zn.sOut} m; wedge middle ${mid.toFixed(0)} m)`)
-  // drawn: the laser's own strip mesh and program (its own material instance and color), the hit glow's sprite; no light slot, no sparks, no tone
-  const jsx = read('src/world/Spider.jsx')
-  assert.match(jsx, /const geo = laserGeometry\(1\)/)
-  assert.match(jsx, /const mat = laserMaterial\(water\)/)
-  assert.match(jsx, /glow: beamMaterial\(water, 1, D\.color, D\.size, D\.size, D\.fogLeft\)/)
-  assert.match(jsx, /if \(dot\.beam\) dot\.beam\.visible = m\.visible/)
-  assert.match(jsx, /m\.visible = near && !shot/)
-  assert.ok(!/addLights|spark|chime|deepTone|ring\(/.test(jsx.replace(/\/\/.*$/gm, '')), 'no light, no sparks, no tone')
-  assert.ok(!/dot/.test(read('src/progress/progress.js')), 'never saved')
-})
+// (Run 29) the spider's laser dot is gone: its beam (toward your chest while it watches you) is tested in run29.test.js
 
 test('Run 27 B: the jester\'s way: a 2 m grid, every cell within 4 m of a shut wall costly (his way keeps 4 m off wherever it can, ending 4 m off), machines blocked; a rebuild is quick; his step aside spot 4 m off every wall', async (t) => {
   const { createLeadField, buildLeadField, leadAlong } = await import('../src/world/leadPath.js')

@@ -429,14 +429,14 @@ test('the spider, findable: over a 15 minute walk with the big jester about and 
   t.diagnostic(`the spider: nearest ${minD.toFixed(1)} m, 15 to 30 m ${Math.round((inKeep / roaming) * 100)}% while you walk about (${Math.round((inAll / outside) * 100)}% with the chases), at the Gate's edge ${Math.round((gateEdge / gateF) * 100)}% while you were in it, ${s.walls} spots by a wall, ${s.beyonds} beyond the jester, ${s.peeks} spots, ${s.flees} flights, ${s.pops} pops`)
 })
 
-test("the spider's lenses glow a soft cold blue that reads from 40 m (one small sprite on the laser hit glow's program: no light slot, nothing new to build), brighter while it watches you, in front of its head as it turns; its plates catch a faint cold rim light", async () => {
+test("the spider's lenses glow softly and read from 40 m (one small sprite on the laser hit glow's program: no light slot, nothing new to build), brighter while it watches you, in front of its head as it turns; its plates catch a faint cold rim light (Run 29: the glow soft red, see run29)", async () => {
   const { createSpider, stepSpider, spiderGait, SPOSE, HEAD } = await import('../src/world/spider.js')
   const G = config.spider.lensGlow
   const left = Math.exp(-((config.world.fog.density * G.fogLeft * 40) ** 2))
   assert.ok(left > 0.6, `at 40 m ${Math.round(left * 100)}% of it shows through the fog`)
   assert.ok(G.size > 0.2 && G.size < 0.5 && G.strength > 1 && G.watch > 1, 'small, soft, brighter while it watches')
   const c = new (await import('three')).Color(G.color)
-  assert.ok(c.b > 0.9 && c.r < c.g, 'cold blue')
+  assert.ok(c.r > 0.9 && c.r > c.g * 2 && c.r > c.b * 2, 'soft red (Run 29)')
   const jsx = read('src/world/Spider.jsx')
   assert.match(jsx, /beamMaterial\(water, 1, G\.color, G\.size, G\.size, G\.fogLeft\)/, "the hit glow's own program (materials.js): nothing new to build")
   assert.match(jsx, /glow\.mesh\.visible = m\.visible/)
@@ -488,8 +488,8 @@ test("the lasers' shafts in the fog: real scattered light, read from the bank's 
   assert.ok(loop < sand && branch < loop && branch > sand * 0.5, `at the beams' heights (${(loop / sand).toFixed(2)} and ${(branch / sand).toFixed(2)} of the sand's)`)
   // round and soft across: brightest at the beam, falling smoothly, a halo out to 0.6 m and nothing past it
   const at = (r, d = 20, sinA = 1, b = 0.7) => shaftAt(r, d, sinA, b)
-  for (let r = 0; r < 0.6; r += 0.05) assert.ok(at(r) >= at(r + 0.05), 'falling off across')
-  assert.ok(at(0.3) > at(0) * 0.08 && at(0.45) > 0 && at(0.62) === 0, `a soft halo to ${S.halo} m`)
+  for (let r = 0; r < S.halo; r += 0.05) assert.ok(at(r) >= at(r + 0.05), 'falling off across')
+  assert.ok(at(0.3) > at(0) * 0.08 && at(0.45) > 0 && at(S.halo + 0.02) === 0, `a soft halo to ${S.halo} m`)
   assert.ok(at(0) > 0.5, `clearly visible in a bank (${at(0).toFixed(2)} of the beam's color)`)
   // stronger looking along it
   assert.ok(at(0, 20, 0.2) > at(0, 20, 1) * 1.5 && at(0, 20, 0.01) <= at(0, 20, 1) * S.alongMax + 1e-9, 'stronger along the beam (capped)')

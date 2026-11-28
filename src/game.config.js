@@ -600,16 +600,19 @@ const config = {
     // soft shaft (the bank's density along it; soft edges; fading with distance); in clear water only its core and glow
     // (Run 26) real scattered light: the light a sight line gathers passing r meters from the beam through the bank there
     // (a soft core and a wider halo, both round falloffs), more looking along the beam (a longer path through its light)
+    // (Run 29) ONE LOOK FOR EVERY BEAM: the held loop, the branch, the finale beam and the spider's beam all take this shaft
+    // (Laser.jsx beamLook: the same shader and uniforms), each at its own share (spider.beam.shaft, .shaftWidth); stronger and
+    // fuller than Run 26's (strength 1.1, halo 0.6, inner 0.13, outer 0.3), still soft and round, never a solid tube
     shaft: {
-      strength: 1.1, // how bright in a thick bank, at the beam (additive, × the bank's density at the beam's own height)
-      halo: 0.6, // how far its light reaches either side of the beam (meters: the strips are this wide either side)
-      core: 0.13, // the bright inner glow's softness (meters: its light falls to a third this far off the beam)...
-      soft: 0.3, // ...and the halo's (meters)
-      coreShare: 0.6, // the inner glow's share of it (the halo the rest)
+      strength: 1.75, // how bright in a thick bank, at the beam (additive, × the bank's density at the beam's own height)
+      halo: 1.05, // how far its light reaches either side of the beam (meters: the strips are this wide either side)
+      core: 0.2, // the bright inner glow's softness (meters: its light falls to a third this far off the beam)...
+      soft: 0.5, // ...and the halo's (meters)
+      coreShare: 0.45, // the inner glow's share of it (the halo the rest: fuller)
       along: 0.7, // how much stronger looking along the beam (0: the same from every side; the path through it is longer)
       alongMax: 2.4, // ...at most this many times (looking straight down it)
-      fogLeft: 0.22, // it sees the fog between you and it this much thinner (share), so it reads up to 120 m away
-      near: [1.5, 5], // it fades in between these distances (meters: never a red wash over your eyes under the beam)
+      fogLeft: 0.2, // it sees the fog between you and it this much thinner (share), so it reads up to 120 m away
+      near: [1.5, 5], // it fades in between these distances (meters: never a wash of light over your eyes under the beam)
       gone: [115, 150], // ...and out between these (meters)
     },
     // its red light on what is near it (the sand under it, the machines, the posts it passes)
@@ -1428,12 +1431,13 @@ const config = {
   // Each act has a theme and a crystal color; thin obelisk crystals grow in
   // clusters round each sector's pad in its act's color (world/Crystals.jsx).
   themes: {
-    act1: { theme: 'a sunken power station', crystal: '#ff3b2f' }, // red
-    act2: { theme: 'a hive and telegraph works', crystal: '#ffb238' }, // amber (Signal)
-    act3: { theme: 'a clockwork counting house', crystal: '#2fdc8c' }, // emerald (Arithmetic)
-    act4: { theme: 'a glass and optics observatory', crystal: '#a46bff' }, // violet (Logic and Light)
-    act5: { theme: 'an organ and engine hall', crystal: '#90dcff' }, // ice blue (The Machine)
-    gate: { theme: 'the Gate', crystal: '#e8c47a' }, // pale gold (Run 18: was '#fff1cc', which read as flat white)
+    // (Run 29) word: the act's color as the Codex says it ("a gate machine by the amber wall")
+    act1: { theme: 'a sunken power station', crystal: '#ff3b2f', word: 'red' }, // red
+    act2: { theme: 'a hive and telegraph works', crystal: '#ffb238', word: 'amber' }, // amber (Signal)
+    act3: { theme: 'a clockwork counting house', crystal: '#2fdc8c', word: 'emerald' }, // emerald (Arithmetic)
+    act4: { theme: 'a glass and optics observatory', crystal: '#a46bff', word: 'violet' }, // violet (Logic and Light)
+    act5: { theme: 'an organ and engine hall', crystal: '#90dcff', word: 'ice blue' }, // ice blue (The Machine)
+    gate: { theme: 'the Gate', crystal: '#e8c47a', word: 'pale gold' }, // pale gold (Run 18: was '#fff1cc', which read as flat white)
   },
   crystals: {
     clusters: 3, // clusters round each sector's pad
@@ -1970,7 +1974,8 @@ const config = {
   // ── (Run 22) THE SPIDER ROBOT (world/spider.js its walker, gait and pose; spiderParts.js its shape; Spider.jsx in 3D) ─
   // Modern and futuristic against the steampunk. (Run 24) A harmless creature that spies on you: it keeps its distance,
   // peeks at you from behind cover, goes still when you look at it and scuttles off as you come near. (Run 27) Its
-  // harmless red laser dot on the sand just ahead of you (spider.dot), all the time it is out.
+  // harmless red laser dot on the sand just ahead of you (spider.dot), all the time it is out. (Run 29) No dot: a soft red
+  // beam from its main lens toward your chest while it watches you (spider.beam); its lenses glow a soft red.
   spider: {
     height: 1.2, // how tall, its knees and all (meters)
     bodyHeight: 0.78, // its body's middle over the sand (meters)
@@ -1979,22 +1984,31 @@ const config = {
     tibia: 1.15, // ...and its lower leg, to the foot
     reach: 0.95, // a foot rests this far out from its hip, along the sand (meters)
     splay: [52, 18, -18, -52], // the legs' rest angles, front to back, toward the front (degrees off straight out)
-    look: { gunmetal: '#2b3038', steel: '#9aa2ad', gunmetalRough: 0.72, panel: 0.15, eye: '#7fd8ff', eyeGlow: 1.5, rim: '#9fd4ff', rimK: 0.09 }, // its armored plates' dark gunmetal and their worn bright steel edges, how rough, its panel lines this far apart (meters); its lenses' cold blue glint and how bright; (Run 26) the faint cold rim light its plates catch at their edges, and how strong (0..1)
-    // (Run 26) ITS LENSES' GLOW: a small soft cold blue glow in front of its head (one soft sprite, the laser's hit glow's
-    // program: no light slot, nothing new to build), reading in the dark from 40 m (it sees the fog this much thinner)
-    lensGlow: { color: '#8fdcff', size: 0.34, strength: 1.25, watch: 1.35, fogLeft: 0.32, front: 0.12, fade: 0.8 }, // its color, how big (meters across), how bright, × this while it watches you, the fog it sees (share), how far in front of its head's middle (meters); (Run 27) it fades out from this share of spy.pop's fog distance to all of it (so the spider is wholly lost in the fog there)
-    // (Run 27) ITS HARMLESS RED LASER DOT, all the time it is out and drawn: a thin faint red beam from its main lens (the laser's own
-    // shader, its own fixed strip and color) to a small soft red dot (the laser hit glow's sprite program) on the sand `ahead` meters in
-    // front of your feet (flying: on the sand under you); a machine, the column or a wall between: the beam stops there, the dot on it.
-    // No light slot, no sparks, no tone, never saved; hidden in the final shot and while the spider is off.
-    dot: {
-      ahead: 1.2, // the dot this far in front of your feet, the way you face (meters)
-      size: 0.16, // the dot's glow, across (meters)...
-      strength: 0.85, // ...how bright...
-      lift: 0.07, // ...lifted this far off the sand (or off what it sits on, toward the spider; meters)
-      color: '#ff2a1a', // ...and its red
-      fogLeft: 0.35, // the dot sees the fog this much thinner (share of its density)
-      beam: { color: '#ff3020', core: '#ff8a70', width: 0.03, coreWidth: 0.008, minPixels: 2, coreMinPixels: 1, strength: 0.32, glow: 0.55, fogLeft: 0.3, shaft: 0.25 }, // the beam: its red, its core's, its glow's and core's widths (meters), never thinner than these pixels, how bright (the lasers' core is 2.2), its glow's share, the fog it sees, its shaft in a fog bank (× the laser's: soft)
+    look: { gunmetal: '#2b3038', steel: '#9aa2ad', gunmetalRough: 0.72, panel: 0.15, eye: '#ff5a46', eyeGlow: 1.5, rim: '#9fd4ff', rimK: 0.09 }, // its armored plates' dark gunmetal and their worn bright steel edges, how rough, its panel lines this far apart (meters); (Run 29) its lenses' soft red glint and how bright; (Run 26) the faint cold rim light its plates catch at their edges, and how strong (0..1)
+    // (Run 26) ITS LENSES' GLOW: a small soft glow in front of its head (one soft sprite, the laser's hit glow's
+    // program: no light slot, nothing new to build), reading in the dark from 40 m (it sees the fog this much thinner); (Run 29) soft red
+    lensGlow: { color: '#ff6a52', size: 0.34, strength: 1.25, watch: 1.35, fogLeft: 0.32, front: 0.12, fade: 0.8 }, // its color, how big (meters across), how bright, × this while it watches you, the fog it sees (share), how far in front of its head's middle (meters); (Run 27) it fades out from this share of spy.pop's fog distance to all of it (so the spider is wholly lost in the fog there)
+    // (Run 29) ITS HARMLESS RED BEAM (spider.js spiderBeam), only while it watches you: from its main lens toward your chest (`chest`
+    // over your feet), ending `short` meters short of you, never into your eyes; a machine, the column or a shut wall between stops it
+    // there. One fixed strip of the laser's own strip mesh and shader (its own instance: the same program; the main lasers' shaft at
+    // its own share: beam.shaft, one look). No dot, no light slot, no sparks, no tone, never saved; hidden in the final shot and off.
+    beam: {
+      chest: 1.2, // it aims at your chest: this high over your feet (meters; your eyes are at player.eyeHeight)
+      short: 0.8, // ...and ends this far short of it (meters, along the beam)
+      back: 0.04, // stopped by something: it ends this far before it (meters)
+      watch: [0.2, 0.85], // it fades in as its watching eases in (spider.js watchK: 0 roaming .. 1 watching), from the first share to full at the second
+      fadeRate: 3, // ...and its light eases toward that this fast (bigger = quicker; a second's share)
+      color: '#ff3424', // its red
+      core: '#ff9a80', // its core's
+      width: 0.045, // its glow's width (meters)...
+      coreWidth: 0.012, // ...and its core's
+      minPixels: 2.5, // never thinner than this on screen (pixels)...
+      coreMinPixels: 1, // ...its core this
+      strength: 0.46, // how bright (the lasers' core is 2.2; Run 27's beam 0.32)
+      glow: 0.7, // its glow's share
+      fogLeft: 0.28, // the fog it sees (share of its density)
+      shaft: 0.5, // its shaft in a fog bank: this share of the main lasers' (beam.shaft)...
+      shaftWidth: 0.45, // ...and this share of their width (a thin soft beam)
     },
     gait: { stride: 0.5, strideGrow: 0.2, lift: 0.16, bob: 0.04, settle: 0.22, settleRate: 2.2, turnReach: 0.9 }, // its legs' step: a stride's length (meters, + this many per meter a second of speed), how high a foot lifts, how much its body bobs; standing still, a foot farther than settle (m) from its rest steps back (this many steps a second); turning counts as moving this far a radian
     turnRate: 2.4, // creeping, it turns this fast at most (radians a second)

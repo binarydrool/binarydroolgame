@@ -8,14 +8,13 @@ import { WALL, wallHas, wallPush, wallsCrossed } from '../levels/gates/wallRule.
 
 // (Run 22) THE SPIDER ROBOT, in plain JavaScript (no three.js: the Node
 // tests walk it for a long while and run its frame 10,000 times for
-// garbage). (Run 24) A HARMLESS CREATURE THAT SPIES ON YOU. (Run 27) Its
-// harmless red laser dot (spiderDot): a thin faint beam from its main lens to
-// a small soft red dot on the sand just ahead of your feet, all the time it is
-// out and drawn. It keeps spider.spy.keep (Run 26: 15 to 30 m) from
+// garbage). (Run 24) A HARMLESS CREATURE THAT SPIES ON YOU. (Run 29) Its
+// harmless soft red beam (spiderBeam): from its main lens toward your chest
+// while it watches you, ending short of you. It keeps spider.spy.keep (Run 26: 15 to 30 m) from
 // you, roaming near you so you can find it, often at the edge of your view.
 // (Run 26) It lurks by the walls of light, the machines and the hills, often
 // beyond the big jester as you see him (watching you both: its head turns to
-// him now and then), its lenses glowing a soft cold blue (Spider.jsx); with
+// him now and then), its lenses glowing a soft red (Spider.jsx; Run 29: red, was cold blue); with
 // you in the Gate's area it waits at the area's edge, where you can see it:
 //  PEEKING  it picks a spot beside or behind a machine, a lantern, an
 //           hill (the sand rising between it and you), on
@@ -929,31 +928,46 @@ export function stepSpider(s, blockers) {
   s.watchK += (wk - s.watchK) * (1 - Math.exp(-2 * dt))
 }
 
-// (Run 27) ITS HARMLESS LASER DOT (spider.dot), plain JS (the tests walk it): a beam from its main lens (s.eyeX, eyeY,
-// eyeZ: spiderGait works them out) to the sand dot.ahead in front of your feet (d.px, d.pz, your feet; d.yaw, where you
-// face: flying, the sand under you), cut short where a machine's circle, the Gate column or a shut wall (wallRule.js's
-// step check) stands in the way in plan: the dot sits on it. Writes d.ax..d.az (the lens), d.bx..d.bz (the dot), d.hit
-// (0 on the sand, 1 on something). No garbage: every number in d's fields; the sand through d.foot (the player's foot's shape).
-export function createDot() {
-  const d = { ax: 0.5, ay: 0.5, az: 0.5, bx: 0.5, by: 0.5, bz: 0.5, px: 0.5, pz: 0.5, yaw: 0.5, hit: 0, u: 0.5, foot: null }
+// (Run 29) ITS HARMLESS RED BEAM (spider.beam), plain JS (the tests walk it): only while it watches you, from its main
+// lens (s.eyeX, eyeY, eyeZ: spiderGait works them out) toward your chest (d.px, d.pz, your feet; d.alt, how high they are
+// over the sand: flying; beam.chest over them), ending beam.short meters short of it (never into your eyes), cut short
+// where a machine's circle, the Gate column or a shut wall (wallRule.js's step check) stands in the way in plan.
+// Writes d.ax..d.az (the lens), d.bx..d.bz (its end), d.hit (0 short of you, 1 on something), d.k (its light: 0 .. 1,
+// eased toward how much it watches you). No garbage: every number in d's fields; the sand through d.foot (the player's
+// foot's shape).
+export function createBeam() {
+  const d = { ax: 0.5, ay: 0.5, az: 0.5, bx: 0.5, by: 0.5, bz: 0.5, px: 0.5, pz: 0.5, alt: 0.5, dt: 0.5, hit: 0, u: 0.5, k: 0, foot: null }
   d.foot = { x: 0.5, z: 0.5, y: 0.5 }
+  d.k = 0
   return d
 }
 const COLUMN_R = config.world.gate.radius
-export function spiderDot(s, d, blockers) {
-  const D = S().dot
-  const tx = d.px - Math.sin(d.yaw) * D.ahead
-  const tz = d.pz - Math.cos(d.yaw) * D.ahead
+export function spiderBeam(s, d, blockers) {
+  const D = S().beam
+  // its light: eased toward how much it watches you (none while it roams, flees or creeps)
+  const w = (s.watchK - D.watch[0]) / (D.watch[1] - D.watch[0])
+  const wt = w <= 0 ? 0 : w >= 1 ? 1 : w * w * (3 - 2 * w)
+  d.k += (wt - d.k) * (1 - Math.exp(-D.fadeRate * d.dt))
+  if (d.k < 1e-3 && wt === 0) d.k = 0
   const f = d.foot
-  f.x = tx
-  f.z = tz
+  f.x = d.px
+  f.z = d.pz
   sandInto(f)
-  const ty = f.y
+  const cy = f.y + d.alt + D.chest
   d.ax = s.eyeX
   d.ay = s.eyeY
   d.az = s.eyeZ
-  const ex = tx - d.ax
-  const ez = tz - d.az
+  // toward your chest, ending beam.short meters short of it
+  let ex = d.px - d.ax
+  let ey = cy - d.ay
+  let ez = d.pz - d.az
+  const el = Math.sqrt(ex * ex + ey * ey + ez * ez)
+  const keep = el > D.short ? (el - D.short) / el : 0
+  ex *= keep
+  ey *= keep
+  ez *= keep
+  const tx = d.ax + ex
+  const tz = d.az + ez
   const e2 = ex * ex + ez * ez
   d.u = 1
   d.hit = 0
@@ -978,7 +992,7 @@ export function spiderDot(s, d, blockers) {
         d.hit = 1
       }
     }
-    // every shut wall (the wall rule's step check, the lens to the dot)
+    // every shut wall (the wall rule's step check, the lens to its end)
     WALL.ox = d.ax
     WALL.oz = d.az
     WALL.x = tx
@@ -988,19 +1002,16 @@ export function spiderDot(s, d, blockers) {
       d.hit = 1
     }
   }
-  if (d.hit === 0) {
-    d.bx = tx
-    d.by = ty + D.lift
-    d.bz = tz
-    return
+  // stopped by something: ending a little before it, toward the spider
+  let u = d.u
+  if (d.hit === 1) {
+    const pl = Math.sqrt(e2) || 1
+    const back = D.back / pl
+    u = u > back ? u - back : 0
   }
-  // on what stands in the way, a little back toward the spider
-  const el = Math.sqrt(e2) || 1
-  const back = D.lift / el
-  const u = d.u > back ? d.u - back : 0
   d.bx = d.ax + ex * u
+  d.by = d.ay + ey * u
   d.bz = d.az + ez * u
-  d.by = d.ay + (ty + D.lift - d.ay) * u
 }
 
 // its feet at their rests (it was far, or popped in)
@@ -1186,7 +1197,7 @@ export function spiderGait(s, out) {
     out[k + 7] = 0
     out[k + 8] = tib * (1 - fold) - 2.7 * fold
   }
-  // its eyes (its lenses' glow and the laser dot's beam start here, in front of its head, which turns to you)
+  // its eyes (its lenses' glow and its beam start here, in front of its head, which turns to you)
   const hy = s.yaw + s.headYaw
   const fr = C.lensGlow.front
   s.eyeX = s.x + Math.sin(s.yaw) * HEAD.z + Math.sin(hy) * fr
