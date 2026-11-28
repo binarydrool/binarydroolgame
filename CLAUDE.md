@@ -354,6 +354,33 @@ packages: `glslang-validator-prebuilt-predownloaded` (the shader check),
   Tests: `test/run23.test.js` (with `test/helpers/kitCheat.js`, a branch
   kit's cheat in Node, and `test/helpers/playEnv.js`, the whole game in Node
   on fake time).
+- Run 24, simpler creatures, no walls (GAME_DESIGN.md 2d, 6b, 6c, 13).
+  **Removed** (the Run 20 to 23 entries above name them as history): the
+  little jesters (`world/dwarves.js`, `dwarfParts.js`, `hangouts.js`,
+  `config.dwarves`, the big jester's leading and parade), the lives
+  (`codex/Lives.jsx`, `config.lives`), the hunting spider (its laser, lock,
+  detection, taming, riding, map markers; `world/gridPath.js`), the walls of
+  light (`levels/gates/walls.js`, `world/wallParts.js`,
+  `tools/wall-cost.mjs`, the studs, the crackle, PART.strand's look and
+  `uStrand`) and every keep out from the gates (fences.js fenceBlockers,
+  closedFenceAt, outsideFences, riseCheck, wedgeOut, wedgeHas, outOfWedge,
+  insideBlocker; fly.js pushWedge; the maps' fence lines). **The spider, a
+  spy** (`world/spider.js` stepSpider, `config.spider.spy`: 25 to 50 m off,
+  peeking from cover, still in the middle of your view, fleeing at 18 m,
+  popping past a beam leg out of view; `spyLines` its capsules). **The
+  rabbit plays** (`critters.js` PLAYS, startPlay, rabbitSpot;
+  `config.jester.rabbit.play`; Critters.jsx its puff and bubble emitters).
+  **The gate rule**: `progress.js` gateShut (makeSolid refuses a gated
+  lesson until its gate is open), `levels/gates/wake.js` (each gate's surge
+  in flight: WAKE, wakeGate, stepWake, waking), `world/Fences.jsx` (the 7
+  gates' surges: Act 1's surge ribbon and program, one a gate built at
+  load), Holograms.jsx's veiled look (`hologram.veiled`, `veiledColor`),
+  `config.fences.surge`; fences.js keeps only the plan (where each gate
+  machine stands, unchanged) and the gates' state. Save version 15; 47
+  walkthrough steps. **The warm ups keep their stand-ins** (critters.js and
+  spider.js `WARM_KEEP`): optimized code holds object shapes weakly, and a
+  dead stand-in's shape threw away every optimized critter function at the
+  first full collection. Tests: `test/run24.test.js`.
 - **Number fields a frame writes (Run 22)**: one field of the spider's
   walker allocated a heap number on every write (a field V8 keeps tagged);
   a number a frame rewrites in place can live in a typed array slot
@@ -486,10 +513,11 @@ numbers in components. Code reads `config.*` directly.
   installations are one instanced draw a kind plus one draw of warm
   points; their light reaches the machines only through the lanterns'
   fixed slots (one light each in the list) and the sand only through its
-  fixed pool slots (`installs.pools.slots`, uniforms). A shut fence is one
-  keep out in live.blockers; the critters' rare branches tier up late
+  fixed pool slots (`installs.pools.slots`, uniforms). (Run 24: no fence
+  or wall keep outs any more.) The critters' rare branches tier up late
   with more keep outs (the Run 18 and 19 heap checks warm 300,000 and
-  500,000 frames).
+  500,000 frames; Run 19's takes the best of 5 rounds: the jester's walk
+  has a few short allocating stretches).
 - **Nothing uploads after the start (Run 21)**: three uploads a texture
   only at its first draw and makes a skinned mesh's bone texture then too:
   the warm up pass (`engine/warmup.js`) does both under the black and
@@ -500,8 +528,9 @@ numbers in components. Code reads `config.*` directly.
 - **Shapes a frame function sees (Run 21)**: a frame function shared by
   walkers of different shapes (you, the rabbit, the jester) turns
   megamorphic and boxes numbers every frame once the others have run: give
-  each walker shape its own copy (fly.js pushWedge, fenceLook.js's inline
-  wedge check).
+  each walker shape its own copy (Run 21's pushWedge was one; Run 24: the
+  rabbit's and the jester's sand height go through one foot-shaped
+  scratch, critters.js FOOT).
 - **The particle pool (Run 9)**: one instanced draw, a fixed pool, a fixed
   number of emitter slots (`particles.js`). Never spawn particles on the
   CPU or grow the pool at runtime: register emitters once (`addEmitters`),
@@ -518,7 +547,7 @@ numbers in components. Code reads `config.*` directly.
   corner map opens the full map, the big map, where a click jumps you to
   that exact spot (always facing north; a crosshair reads the world x and
   z; with Fly a Shift click flies), the dev panel (**next step** (Run 17:
-  the whole game one click at a time, 48 steps (Run 20; 40 before), from the real progress,
+  the whole game one click at a time, 47 steps (Run 24; 55 in Run 23, 47 in Run 21, 48 in Run 20, 40 before), from the real progress,
   you standing in front of each machine facing it), reset progress, solve
   this sector, unlock everything, skip to the laser, skip to Act 2, skip
   to Act 3 end (the branch at The Multiplier), skip to Act 4 (the branch
@@ -535,7 +564,7 @@ numbers in components. Code reads `config.*` directly.
 
 ## Tests
 
-- `npm test` must pass with no failures. Run 23's tests (`test/run23.test.js`): the heap checks first (the spider at every jester count, ridden, the big map; the little jesters idling, the big jester leading and in the parade), the detection table, the lock and its drain, the freeze rules, its way round a long wall, a 15 minute walk, tame riding with no sliding, the maps and save version 14; the hangouts' rules and reachability, the idles, the big jester leading and in the parade, version 10 to 13 saves; every machine's cheat through its real handler (the branch kits from scrambled states too, the gate machines from every setting) and the whole game played at 1x, 2x and 4x to won. Run 22's tests (`test/run22.test.js`): the loading overlay (8 lamps counting in binary, injected into index.html, removed after the fade), the loads together, the south start's rules (the jar, the Workbench and the processor unchanged), the walls exactly on the seams (one wall on a shared seam, no gaps along every seam and corner, under every beam), their draws and drain, an opened wall leaves no keep out, every step reachable on foot from the start at every walkthrough state (a grid path search), the dwarf parade over a long walk, the spider (its shape, gait, speed and sight table, freeze, catch, backing off, Gate kept out, powering down), the lives, the rabbit's new hint, the 47 step walkthrough (all 7 collected, the spider gone), version 12 saves, the warm up covering the spider and the walls, and the heap check over the new frame code. Run 20's tests (`test/run20.test.js`):
+- `npm test` must pass with no failures. Run 24's tests (`test/run24.test.js`): the heap checks first (the spy spider and the rabbit playing; the gates' waking); the spider's look with no laser, lock, lives, riding or markers; a 15 minute walk (never within 15 m, out of every keep out, beam leg, the Gate's area and both views north, mostly 25 to 50 m, still in the middle of your view, fleeing at 18 m, popping in after a jump); its spots by cover, never on a machine's front, its head tracking you; the rabbit over a long walk (within 15 m, behind or beside, every play, none twice in a row) and never under the dot while you aim; the little jesters and the walls gone (files, config, functions, shaders, map lines); the gate machines where they stood; each gated lesson veiled until its gate is solved, then working; the gate's surge and its waking; no keep out from any gate and every step reachable on foot; the gates' hints; the 47 steps; save version 15 with versions 12 to 14 carried over. Run 23's tests (`test/run23.test.js`, Run 24: its spider and little jester tests gone): every machine's cheat through its real handler (the branch kits from scrambled states too, the gate machines from every setting) and the whole game played at 1x, 2x and 4x to won. Run 22's tests (`test/run22.test.js`, Run 24: its walls, parade, spider and lives tests gone): the loading overlay (8 lamps counting in binary, injected into index.html, removed after the fade), the loads together, the south start's rules (the jar, the Workbench and the processor unchanged) and the warm up covering the spider. Run 20's tests (`test/run20.test.js`):
   the use reach and the hover ring's size curve (the nearest hit wins);
   every gate puzzle's one answer by brute force (no setting starts right,
   whole numbers); every fence and gate machine 3 m off the held loop,

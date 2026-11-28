@@ -37,6 +37,10 @@ are walking meters; at a walk (3.2 m/s) 150 m takes about 45 s, at a jog
    jogs). **The Gate spot** (10 m south of the Gate's middle, where
    Runs 8 to 21 began) keeps its name below: the jar lands beside it, the
    Workbench stands on its left.
+6. (Run 24) **Nothing can hurt you**: no lives, no laser. The white rabbit
+   plays near you, the clockwork jester roams 12 to 35 m off, and a dark
+   spider robot spies on you from 25 to 50 m away (it scuttles off if you
+   walk at it). No walls anywhere: you can walk into every sector.
 
 ## 2. The controls
 
@@ -112,7 +116,7 @@ receiver (often behind you or high over your head). **Run 16:** that
 receiver's rim pulses gold until you look at it, and a faint gold glow
 runs along the sand under the branch's last leg for 6 s.
 
-**Before 7: Honeycomb's gate: The Closed Loop** (Run 20, the dev panel's step 7 of 55). This sector is **walled in light** (Run 22): when it opens, a wall of soft vertical rays in its act's lamp color rises out of the sand exactly on the sector's seams (its two slice lines and its ring edges; none along the disc's wall), over small flush brass studs, and you can't walk, fly or jump in. Where the branch comes in (a few meters along the seam from the beam) its **gate machine** stands just outside the wall, facing out west north west. (Run 23) Its little jester (a little drummer in amber and black, a three point cap) no longer stands here: he hangs out on his own spot of open sand (the hangouts, below). *See:* a battery of 6 cells on the left, 3 knife switches in the loop round a glass lamp, and a 4th knife switch standing upright on the right, straight across the lamp. *Answer:* close the **3 switches in the loop** (the 2 along the top and the 1 along the bottom); leave the **upright switch beside the lamp open**. Closing that one too shorts the lamp: it goes dark and its wire glows hot orange. *Solved:* a chime; the light drains down into the sand in a ripple running both ways from the gate machine along the whole wall (about 4 s), the studs sink, and only the glowing seam on the sand is left (gone for good: walk in anywhere); (Run 23: solving it only drains the wall; its little jester is collected at his hangout, any time.) *Teaches:* a closed circuit, and a short circuit.
+**Before 7: Honeycomb's gate: The Closed Loop** (Run 20, the dev panel's step 7 of 47). (Run 24) No wall: when this sector opens its lesson's hologram rises **veiled** (faint, cold grey; walking in does nothing) until this gate is solved. Where the branch comes in (a few meters along the seam from the beam) its **gate machine** stands just outside the sector's seam, facing out west north west. *See:* a battery of 6 cells on the left, 3 knife switches in the loop round a glass lamp, and a 4th knife switch standing upright on the right, straight across the lamp. *Answer:* close the **3 switches in the loop** (the 2 along the top and the 1 along the bottom); leave the **upright switch beside the lamp open**. Closing that one too shorts the lamp: it goes dark and its wire glows hot orange. *Solved:* a chime, and (Run 24) a soft surge of light in the act's lamp color runs along the sand from the gate machine to the lesson's hologram (about 2 s), a soft chime as it lands; the hologram wakes to its full glow and works as every other (walk in, it turns solid). *Teaches:* a closed circuit, and a short circuit.
 
 **7. Honeycomb (sector 2, Ring 1 slice 2).** 151 m ESE of the Switchboard.
 *See:* a honeycomb wall of 16 hex cells (0 to F, each with 4 lamps),
@@ -124,7 +128,7 @@ the Gate). *See:* a 4 by 4 grid of stones, parity stones at the row ends
 and column feet, 3 example grids. *Answer:* click the stone in **row 2,
 column 3** (counting from the top left, 1). The grid slides down. Gems 1.
 
-**Before 9: First Words' gate: Two Lamps** (Run 20, the dev panel's step 11 of 55). This sector is **walled in light** (Run 22): when it opens, a wall of soft vertical rays in its act's lamp color rises out of the sand exactly on the sector's seams (its two slice lines and its ring edges; none along the disc's wall), over small flush brass studs, and you can't walk, fly or jump in. Where the branch comes in (a few meters along the seam from the beam) its **gate machine** stands just outside the wall, facing out north north east. (Run 23) Its little jester (a lute player in gold and teal, a two point cap) no longer stands here: he hangs out on his own spot of open sand (the hangouts, below). *See:* a battery, two glass lamps, three plug links (one lying flat between the lamps, one upright under the left lamp, one upright over the right lamp), a carved picture of two bright lamps; it starts with only the flat plug in: both lamps glow dim (in series). *Answer:* pull the **flat plug out** and push **both upright plugs in**: the lamps side by side (in parallel), both bright. All three in shorts the battery. *Solved:* a chime; the light drains down into the sand in a ripple running both ways from the gate machine along the whole wall (about 4 s), the studs sink, and only the glowing seam on the sand is left (gone for good: walk in anywhere); (Run 23: solving it only drains the wall; its little jester is collected at his hangout, any time.) *Teaches:* series and parallel.
+**Before 9: First Words' gate: Two Lamps** (Run 20, the dev panel's step 10 of 47). (Run 24) No wall: when this sector opens its lesson's hologram rises **veiled** (faint, cold grey; walking in does nothing) until this gate is solved. Where the branch comes in (a few meters along the seam from the beam) its **gate machine** stands just outside the sector's seam, facing out north north east. *See:* a battery, two glass lamps, three plug links (one lying flat between the lamps, one upright under the left lamp, one upright over the right lamp), a carved picture of two bright lamps; it starts with only the flat plug in: both lamps glow dim (in series). *Answer:* pull the **flat plug out** and push **both upright plugs in**: the lamps side by side (in parallel), both bright. All three in shorts the battery. *Solved:* a chime, and (Run 24) a soft surge of light in the act's lamp color runs along the sand from the gate machine to the lesson's hologram (about 2 s), a soft chime as it lands; the hologram wakes to its full glow and works as every other (walk in, it turns solid). *Teaches:* series and parallel.
 
 **9. First Words (sector 4, Ring 1 slice 4).** 151 m SSW. *See:* a
 telegraph mast, a paper tape of 5 bytes (8 holes across, high bit on
@@ -139,7 +143,7 @@ wheel to **L** (11 clicks on from A, or 15 back with the left handle).
 
 ### Act 3, Arithmetic: a clockwork counting house (emerald)
 
-**Before 11: The Abacus' gate: The Coil Bank** (Run 20, the dev panel's step 15 of 55). This sector is **walled in light** (Run 22): when it opens, a wall of soft vertical rays in its act's lamp color rises out of the sand exactly on the sector's seams (its two slice lines and its ring edges; none along the disc's wall), over small flush brass studs, and you can't walk, fly or jump in. Where the branch comes in (a few meters along the seam from the beam) its **gate machine** stands just outside the wall, facing out south. (Run 23) Its little jester (a bell ringer in green and gold, a floppy single point cap) no longer stands here: he hangs out on his own spot of open sand (the hangouts, below). *See:* 12 brass studs (a 12 V battery), 4 copper coils wound with 8, 4, 2 and 1 turns (8, 4, 2 and 1 ohms) left to right, each with a lever (up: in the loop; down: a brass bar bypasses it), an ammeter carved **2** at its target mark. It starts with every coil in (0.8 A). *Answer:* only the **4 and the 2 coils up** (levers 2 and 3 from the left up, 1 and 4 down): 6 ohms, **12 ÷ 6 = 2 A**. Every coil down shorts it (the needle pegs, the bars glow hot). *Solved:* a chime; the light drains down into the sand in a ripple running both ways from the gate machine along the whole wall (about 4 s), the studs sink, and only the glowing seam on the sand is left (gone for good: walk in anywhere); (Run 23: solving it only drains the wall; its little jester is collected at his hangout, any time.) *Teaches:* Ohm's law, V = I × R (and binary weights again).
+**Before 11: The Abacus' gate: The Coil Bank** (Run 20, the dev panel's step 13 of 47). (Run 24) No wall: when this sector opens its lesson's hologram rises **veiled** (faint, cold grey; walking in does nothing) until this gate is solved. Where the branch comes in (a few meters along the seam from the beam) its **gate machine** stands just outside the sector's seam, facing out south. *See:* 12 brass studs (a 12 V battery), 4 copper coils wound with 8, 4, 2 and 1 turns (8, 4, 2 and 1 ohms) left to right, each with a lever (up: in the loop; down: a brass bar bypasses it), an ammeter carved **2** at its target mark. It starts with every coil in (0.8 A). *Answer:* only the **4 and the 2 coils up** (levers 2 and 3 from the left up, 1 and 4 down): 6 ohms, **12 ÷ 6 = 2 A**. Every coil down shorts it (the needle pegs, the bars glow hot). *Solved:* a chime, and (Run 24) a soft surge of light in the act's lamp color runs along the sand from the gate machine to the lesson's hologram (about 2 s), a soft chime as it lands; the hologram wakes to its full glow and works as every other (walk in, it turns solid). *Teaches:* Ohm's law, V = I × R (and binary weights again).
 
 **11. The Abacus (sector 13, Ring 2 slice 5).** 45 m due north of Ring
 Lock L. *See:* three rows of 8 bead rods; rows 1 and 2 fixed (01011011,
@@ -186,7 +190,7 @@ from A, or 12 back). **Gem 3.**
 
 ### Act 4, Logic and Light: a glass and optics observatory (violet)
 
-**Before 19: Doors' gate: The One Way Glass** (Run 20, the dev panel's step 25 of 55). This sector is **walled in light** (Run 22): when it opens, a wall of soft vertical rays in its act's lamp color rises out of the sand exactly on the sector's seams (its two slice lines and its ring edges; none along the disc's wall), over small flush brass studs, and you can't walk, fly or jump in. Where the branch comes in (a few meters along the seam from the beam) its **gate machine** stands just outside the wall, facing out south south west. (Run 23) Its little jester (a key keeper in violet and silver jingling a big brass key ring, a three point cap) no longer stands here: he hangs out on his own spot of open sand (the hangouts, below). *See:* a battery, three glass diodes each with an arrow of light inside (click one to flip it end for end), two lamps, a carved picture: the left lamp dark, the right lamp lit. It starts with every arrow as built: both lamps lit. *Answer:* flip **only the upper left diode** (the one feeding the left lamp from the battery's plus side): the left lamp goes dark, the right stays lit (fed by the top right diode; the middle one only lets current from the left lamp's side to the right). *Solved:* a chime; the light drains down into the sand in a ripple running both ways from the gate machine along the whole wall (about 4 s), the studs sink, and only the glowing seam on the sand is left (gone for good: walk in anywhere); (Run 23: solving it only drains the wall; its little jester is collected at his hangout, any time.) *Teaches:* a diode (one way only).
+**Before 19: Doors' gate: The One Way Glass** (Run 20, the dev panel's step 22 of 47). (Run 24) No wall: when this sector opens its lesson's hologram rises **veiled** (faint, cold grey; walking in does nothing) until this gate is solved. Where the branch comes in (a few meters along the seam from the beam) its **gate machine** stands just outside the sector's seam, facing out south south west. *See:* a battery, three glass diodes each with an arrow of light inside (click one to flip it end for end), two lamps, a carved picture: the left lamp dark, the right lamp lit. It starts with every arrow as built: both lamps lit. *Answer:* flip **only the upper left diode** (the one feeding the left lamp from the battery's plus side): the left lamp goes dark, the right stays lit (fed by the top right diode; the middle one only lets current from the left lamp's side to the right). *Solved:* a chime, and (Run 24) a soft surge of light in the act's lamp color runs along the sand from the gate machine to the lesson's hologram (about 2 s), a soft chime as it lands; the hologram wakes to its full glow and works as every other (walk in, it turns solid). *Teaches:* a diode (one way only).
 
 **19. Doors (sector 19, Ring 3 slice 3).** 108 m due north of Ring Lock O
 (108 m east of the Gate). *See:* tall glass doors; a console with input
@@ -205,7 +209,7 @@ south of the Gate, 45 m past the Pulley). *See:* a round stone door with
 (start OR). *Answer:* left **XOR** (1 click), middle **NOR** (3 clicks),
 right **AND** (5 clicks). The door rolls aside. Gems 3.
 
-**Before 22: One Crystal's gate: The Lifting Coil** (Run 20, the dev panel's step 30 of 55). This sector is **walled in light** (Run 22): when it opens, a wall of soft vertical rays in its act's lamp color rises out of the sand exactly on the sector's seams (its two slice lines and its ring edges; none along the disc's wall), over small flush brass studs, and you can't walk, fly or jump in. Where the branch comes in (a few meters along the seam from the beam) its **gate machine** stands just outside the wall, facing out east south east. (Run 23) Its little jester (a juggler in blue and orange, a two point cap) no longer stands here: he hangs out on his own spot of open sand (the hangouts, below). *See:* 2 cells with a cell lever between them, 4 levers worth 8, 4, 2 and 1 turns of a copper coil, an iron latch carved **22** (with a small red **23** beside it: its limit), a pull meter. It starts with no turns and 1 cell. *Answer:* levers **8, 2 and 1 up** (the 1st, 3rd and 4th from the left; 11 turns) and the **cell lever up** (2 cells): 11 × 2 = **22**: the latch lifts. More than 23 jams it (it rattles and stays down). *Solved:* a chime; the light drains down into the sand in a ripple running both ways from the gate machine along the whole wall (about 4 s), the studs sink, and only the glowing seam on the sand is left (gone for good: walk in anywhere); (Run 23: solving it only drains the wall; its little jester is collected at his hangout, any time.) *Teaches:* an electromagnet: pull = turns × current.
+**Before 22: One Crystal's gate: The Lifting Coil** (Run 20, the dev panel's step 26 of 47). (Run 24) No wall: when this sector opens its lesson's hologram rises **veiled** (faint, cold grey; walking in does nothing) until this gate is solved. Where the branch comes in (a few meters along the seam from the beam) its **gate machine** stands just outside the sector's seam, facing out east south east. *See:* 2 cells with a cell lever between them, 4 levers worth 8, 4, 2 and 1 turns of a copper coil, an iron latch carved **22** (with a small red **23** beside it: its limit), a pull meter. It starts with no turns and 1 cell. *Answer:* levers **8, 2 and 1 up** (the 1st, 3rd and 4th from the left; 11 turns) and the **cell lever up** (2 cells): 11 × 2 = **22**: the latch lifts. More than 23 jams it (it rattles and stays down). *Solved:* a chime, and (Run 24) a soft surge of light in the act's lamp color runs along the sand from the gate machine to the lesson's hologram (about 2 s), a soft chime as it lands; the hologram wakes to its full glow and works as every other (walk in, it turns solid). *Teaches:* an electromagnet: pull = turns × current.
 
 **22. One Crystal (sector 22, Ring 3 slice 6).** 82 m WNW. *See:* three
 boards (targets NOT, AND, OR), every crystal a NAND, feed mirrors.
@@ -242,7 +246,7 @@ escapement and bell, 4 levers (worth 8, 4, 2, 1; the tick is the count ×
 1/8 s), a great shutter wheel in the branch. *Answer:* **0110** (levers 2
 and 3 up). The wheel lifts and turns in time. Gems 4.
 
-**Before 28: Light Jars' gate: The Little Lever** (Run 20, the dev panel's step 38 of 55). This sector is **walled in light** (Run 22): when it opens, a wall of soft vertical rays in its act's lamp color rises out of the sand exactly on the sector's seams (its two slice lines and its ring edges; none along the disc's wall), over small flush brass studs, and you can't walk, fly or jump in. Where the branch comes in (a few meters along the seam from the beam) its **gate machine** stands just outside the wall, facing out west north west. (Run 23) Its little jester (a napper in navy and cream leaning on the arch (he wakes as you come near), a floppy cap) no longer stands here: he hangs out on his own spot of open sand (the hangouts, below). *See:* a small cell with a tiny lever and a small lamp feeding the transistor's base (a brass can) through a fuse, a big battery of 4 cells with a knife switch and the big lamp, whose plug hangs loose by two sockets (the nearer: the collector, the farther: the base), a carved picture of both lamps lit. *Answer:* the **tiny lever up**, the **big lamp's plug in the nearer socket** (click the plug: it goes out, then the nearer socket, then the farther), the **knife switch closed**: both lamps light. The big current into the farther socket (the base) burns the fuse: it flares and the plug clacks back out after a moment. *Solved:* a chime; the light drains down into the sand in a ripple running both ways from the gate machine along the whole wall (about 4 s), the studs sink, and only the glowing seam on the sand is left (gone for good: walk in anywhere); (Run 23: solving it only drains the wall; its little jester is collected at his hangout, any time.) *Teaches:* a transistor as a switch.
+**Before 28: Light Jars' gate: The Little Lever** (Run 20, the dev panel's step 33 of 47). (Run 24) No wall: when this sector opens its lesson's hologram rises **veiled** (faint, cold grey; walking in does nothing) until this gate is solved. Where the branch comes in (a few meters along the seam from the beam) its **gate machine** stands just outside the sector's seam, facing out west north west. *See:* a small cell with a tiny lever and a small lamp feeding the transistor's base (a brass can) through a fuse, a big battery of 4 cells with a knife switch and the big lamp, whose plug hangs loose by two sockets (the nearer: the collector, the farther: the base), a carved picture of both lamps lit. *Answer:* the **tiny lever up**, the **big lamp's plug in the nearer socket** (click the plug: it goes out, then the nearer socket, then the farther), the **knife switch closed**: both lamps light. The big current into the farther socket (the base) burns the fuse: it flares and the plug clacks back out after a moment. *Solved:* a chime, and (Run 24) a soft surge of light in the act's lamp color runs along the sand from the gate machine to the lesson's hologram (about 2 s), a soft chime as it lands; the hologram wakes to its full glow and works as every other (walk in, it turns solid). *Teaches:* a transistor as a switch.
 
 **28. Light Jars (sector 26, Ring 4 slice 2).** 42 m ESE. *See:* 8 jars,
 a data rail flashing 4 bytes a beat each (01000100, 01010101, 01000101,
@@ -262,7 +266,7 @@ a demo plinth. Run 16: **the drums turn sideways** (upright axles) with
 ADD C, JUMP 5, (ADD 8), ADD 1**. Clicks: line 0 nine, line 1 one right
 click, line 2 four right clicks, line 3 five, line 5 one. Gems 4.
 
-**Before 31: Loops' gate: The Charging Jar** (Run 20, the dev panel's step 43 of 55). This sector is **walled in light** (Run 22): when it opens, a wall of soft vertical rays in its act's lamp color rises out of the sand exactly on the sector's seams (its two slice lines and its ring edges; none along the disc's wall), over small flush brass studs, and you can't walk, fly or jump in. Where the branch comes in (a few meters along the seam from the beam) its **gate machine** stands just outside the wall, facing out east south east. (Run 23) Its little jester (a reader in red and cream with a tiny book, a crown of bells) no longer stands here: he hangs out on his own spot of open sand (the hangouts, below). *See:* a battery, a resistor drum and a capacitor drum (1 to 8 each), a glass jar of light that slowly fills and flashes, and a small beat lamp in a brass ring fed from the Gate, carved **9**: it flashes every 9 beats. It starts at 1 and 1: the jar flashes every beat. *Answer:* both drums to **3**: the jar flashes every 3 × 3 = **9 beats**, in time with the beat lamp; it completes at the next flash. *Solved:* a chime; the light drains down into the sand in a ripple running both ways from the gate machine along the whole wall (about 4 s), the studs sink, and only the glowing seam on the sand is left (gone for good: walk in anywhere); (Run 23: solving it only drains the wall; its little jester is collected at his hangout, any time.) *Teaches:* a capacitor's charge time, R × C.
+**Before 31: Loops' gate: The Charging Jar** (Run 20, the dev panel's step 37 of 47). (Run 24) No wall: when this sector opens its lesson's hologram rises **veiled** (faint, cold grey; walking in does nothing) until this gate is solved. Where the branch comes in (a few meters along the seam from the beam) its **gate machine** stands just outside the sector's seam, facing out east south east. *See:* a battery, a resistor drum and a capacitor drum (1 to 8 each), a glass jar of light that slowly fills and flashes, and a small beat lamp in a brass ring fed from the Gate, carved **9**: it flashes every 9 beats. It starts at 1 and 1: the jar flashes every beat. *Answer:* both drums to **3**: the jar flashes every 3 × 3 = **9 beats**, in time with the beat lamp; it completes at the next flash. *Solved:* a chime, and (Run 24) a soft surge of light in the act's lamp color runs along the sand from the gate machine to the lesson's hologram (about 2 s), a soft chime as it lands; the hologram wakes to its full glow and works as every other (walk in, it turns solid). *Teaches:* a capacitor's charge time, R × C.
 
 **31. Loops (sector 30, Ring 4 slice 6).** 88 m due west (63 m SW of the
 Gate). *Answer:* **LOAD 0, ADD 5, ADD F, JUMP 1** (line 1 five clicks,
@@ -288,34 +292,7 @@ the Gate, 4 m south west of its sector's middle). Its bands,
 to 108 m, so they sit on it). *Answer:* **E** (4 on, or 22 back). **Gem
 7.** The branch runs into a brass ring round the Gate column.
 
-### (Run 23) The little jesters' hangouts
-
-The 7 little jesters no longer wait at their gates: each **hangs out on his
-own spot of open sand**, playing his own idle (the drummer drums, the lute
-player plays, the bell ringer rings, the key keeper jingles, the juggler
-juggles, the napper naps and wakes as you come near, the reader reads),
-tapping a foot, looking at you and waving as you come near. **Collect him
-any time**, his gate open or not: the center dot on him within 4.5 m, E or
-a click: he hops up, waves and joins your parade. Where they are (from the
-Gate's middle; a seeded plan, at least 60 m apart, 80 m and more from the
-start, never in a gated sector, off every pad, beam and installation):
-
-| Little jester | Where | (world x, z) | In the sector of |
-| --- | --- | --- | --- |
-| the drummer (amber and black) | northeast, 141 m out | (108.0, −90.1) | Overflow |
-| the lute player (gold and teal) | east, 199 m out | (194.2, 42.5) | The Liar |
-| the bell ringer (green and gold) | southeast, 150 m out | (78.8, 127.9) | Ring Lock O |
-| the key keeper (violet and silver) | south, 114 m out | (−34.6, 108.4) | Truth Stones |
-| the juggler (blue and orange) | west, 159 m out | (−149.7, 53.2) | The Multiplier |
-| the napper (navy and cream) | northwest, 194 m out | (−173.4, −87.1) | The Broken Program |
-| the reader (red and cream) | north, 201 m out | (−30.2, −199.1) | The Switchboard |
-
-**The big jester knows where they hide**: chase him (close on him for
-1.5 s while within 30 m) and, while any is left, he leads you to the
-nearest one, skipping 9 to 16 m ahead of you, glancing back, waiting if
-you fall 25 m behind; near him he steps aside, points at him and juggles,
-and skips off before you get within 8 m. With all 7 collected he walks in
-your parade beside the rabbit.
+(Run 23's little jesters at their hangouts were removed in Run 24.)
 
 ### The Gate (sector 33): the finale
 
@@ -419,18 +396,17 @@ Only on the plain address (not `?play`), top left.
 ### The "next step" button (Run 17)
 
 At the top of the panel, with a label beside it saying what the next
-click does, e.g. **"step 9 of 55: Honeycomb"** (Run 20: 48 steps; Run 21: 47, 7 gates; Run 23: 55, the 7 little jesters and the ride; after the last one:
+click does, e.g. **"step 8 of 47: Honeycomb"** (Run 20: 48 steps; Run 21: 47, 7 gates; Run 23: 55; Run 24: 47 again, the little jesters and the ride gone; after the last one:
 **"all done"**, and the button greys out). **Each click does one step of
 the whole game**, in section 3's order:
 
 | Steps | What a click does |
 | --- | --- |
 | 1 to 6 | 1 the Switchboard, 2 the Pulley, 3 the West Mirror, 4 the East Mirror, 5 the Switchboard's second byte, 6 aim the laser and hold the loop |
-| 7 to 48 | (Run 20) the 28 branch machines from Honeycomb to Ring Lock E, each fenced sector's **gate** just before its lesson, and (Run 23) **each gate's little jester just after its gate** (he hangs out on his own spot of open sand: the click stands you in front of him and collects him; the 7th tames the spider): 7 Honeycomb's gate, 8 The drummer (a little jester), 9 Honeycomb, 10 The Liar, 11 First Words' gate, 12 The lute player (a little jester), 13 First Words, 14 Ring Lock L, 15 The Abacus' gate, 16 The bell ringer (a little jester), 17 The Abacus, 18 Mirror Rails, 19 The Multiplier, 20 The Dark Ring, 21 Take Away, 22 Overflow, 23 The Vault, 24 Ring Lock O, 25 Doors' gate, 26 The key keeper (a little jester), 27 Doors, 28 Poppy Field, 29 Truth Stones, 30 One Crystal's gate, 31 The juggler (a little jester), 32 One Crystal, 33 Half Adder, 34 Full Adder, 35 The Cipher, 36 Ring Lock V, 37 The Clock, 38 Light Jars' gate, 39 The napper (a little jester), 40 Light Jars, 41 Addresses, 42 Instructions, 43 Loops' gate, 44 The reader (a little jester), 45 Loops, 46 Choices, 47 The Broken Program, 48 Ring Lock E |
-| 49 to 52 | 49 the gem cradle, 50 the processor, 51 the word goes up, 52 the final shot |
-| 53 | the Run Stone (section 4): Run unlocks |
-| 54 | the Wing Stone (section 4): Fly unlocks |
-| 55 | (Run 23) ride the spider: the tame spider is set down just north of the start, the click stands you in front of it (climb on yourself: the dot on it, E) |
+| 7 to 41 | (Run 20) the 28 branch machines from Honeycomb to Ring Lock E, each gated sector's **gate** just before its lesson: 7 Honeycomb's gate, 8 Honeycomb, 9 The Liar, 10 First Words' gate, 11 First Words, 12 Ring Lock L, 13 The Abacus' gate, 14 The Abacus, 15 Mirror Rails, 16 The Multiplier, 17 The Dark Ring, 18 Take Away, 19 Overflow, 20 The Vault, 21 Ring Lock O, 22 Doors' gate, 23 Doors, 24 Poppy Field, 25 Truth Stones, 26 One Crystal's gate, 27 One Crystal, 28 Half Adder, 29 Full Adder, 30 The Cipher, 31 Ring Lock V, 32 The Clock, 33 Light Jars' gate, 34 Light Jars, 35 Addresses, 36 Instructions, 37 Loops' gate, 38 Loops, 39 Choices, 40 The Broken Program, 41 Ring Lock E |
+| 42 to 45 | 42 the gem cradle, 43 the processor, 44 the word goes up, 45 the final shot |
+| 46 | the Run Stone (section 4): Run unlocks |
+| 47 | the Wing Stone (section 4): Fly unlocks |
 
 What one click does:
 
@@ -448,30 +424,27 @@ What one click does:
    sector" and the skips), so you see the machine change in front of you:
    - step 6: A's weights 6 and dial 5, B 9, C 14, and the loop locks at
      once with its gem: the prism stands and the branch reaches Honeycomb;
-   - (Run 20) a gate step (Run 23: 7, 11, 15, 25, 30, 38, 43): it stands you
-     outside the wall facing the gate machine and solves it: the wall's
-     light drains into the sand; (Run 23) the next click is its little
-     jester (8, 12, 16, 26, 31, 39, 44) at his hangout: he hops up and
-     follows you; the click after does the lesson as before;
-   - steps 9 to 48 (the lessons): the machine's answer; its mirror turns (or its door
+   - (Run 20) a gate step (Run 24: 7, 10, 13, 22, 26, 33, 37): it stands you
+     in front of the gate machine, facing it, and solves it: its surge
+     runs to the lesson's veiled hologram and wakes it; the next click does
+     the lesson as before;
+   - steps 8 to 41 (the lessons): the machine's answer; its mirror turns (or its door
      opens) and the branch grows on toward the next sector (the next
      click finishes it at once if it hasn't landed yet);
-   - step 49: all 7 gems set in the cradle (the crown rides up);
-   - step 50: the processor solved (the word starts up the beam);
-   - step 51: the cube opens and the jar sinks **at once** (fast
+   - step 42: all 7 gems set in the cradle (the crown rides up);
+   - step 43: the processor solved (the word starts up the beam);
+   - step 44: the cube opens and the jar sinks **at once** (fast
      forwarded): the jar is on the sand and **its note's close view
      opens** ("you won ♥"), wherever you stand when you click (Run 19:
      it no longer waits for the scene);
-   - step 52 (its label: **"The final shot: close the note"**): **the
+   - step 45 (its label: **"The final shot: close the note"**): **the
      final shot plays** (Esc or a step skips it);
-   - steps 53 and 54: each stone done: Run, then Fly unlocks (the
-     stone shows itself done);
-   - step 55: the spider waits for you just north of the start.
+   - steps 46 and 47: each stone done: Run, then Fly unlocks (the
+     stone shows itself done).
 
-So a full walk from a fresh game is: **reset progress**, then 55 clicks.
-To check one part, use a skip first (e.g. "skip to Act 4"): the skips
-collect no little jester, so the button first does the drummer, the lute
-player and the bell ringer, then carries on from Doors' gate (step 25). The save format, the puzzles,
+So a full walk from a fresh game is: **reset progress**, then 47 clicks.
+To check one part, use a skip first (e.g. "skip to Act 4"): the button
+carries on from Doors' gate (step 22). The save format, the puzzles,
 the branch and the held loop are all unchanged by it.
 
 ### Play the whole game (Run 23)
@@ -488,26 +461,22 @@ machine solved by **its own cheat** (see below). For each step:
    click handlers the mouse uses, so every part moves as if clicked.
 4. It **holds 2 s on the completion** (the chime, the solved state).
 5. It **backs out and follows the light** for up to 6 s: the surge (Act 1),
-   the branch growing to its next receiver, a wall draining into the sand
-   (a gate), the new bands up the column (a Ring Lock).
+   the branch growing to its next receiver, (Run 24) a gate's surge to its
+   lesson's hologram, the new bands up the column (a Ring Lock).
 
 Special steps: step 6 glides to the Pulley, the West Mirror and the East
 Mirror in turn (each its aim), then back to the Switchboard to **watch the
 loop's 9 s red hold**; the **finale plays at real speed** (the beam, the
 word a beat a bit, the crown riding up, the cube's petals, the jar sinking
 about 26 s, its note held 4 s, the final shot); the **Run Stone** steps you
-onto its plate and turns the camera three times; a **little jester's
-step** glides to him and clicks him (he hops up and follows); the **last
-step rides the spider**: it is set down just north of the start, the
-walkthrough climbs on, rides a short loop of about 15 s (Shift for the
-second half) and gets off. **The spider is switched off for the whole
-walkthrough until its last step.**
+onto its plate and turns the camera three times. (Run 24: no little
+jester steps and no ride; the spider, harmless now, stays as it is.)
 
 Its controls: **pause / resume** (any key, or Esc, pauses it too),
 **next** (the rest of this step skipped: solved by its own solve if it
 isn't done yet), **1x 2x 4x**, **stop**. Its label shows the step it is on.
-A full play from a fresh game takes about **14 min at 1x, 8.5 at 2x,
-5.5 at 4x** (measured in Node on fake time: the finale and the note
+A full play from a fresh game takes about **12.5 min at 1x, 7.3 at 2x,
+5.4 at 4x** (Run 24; measured in Node on fake time: the finale and the note
 always play at real speed).
 
 ### The cheat button (Run 23)
@@ -551,8 +520,8 @@ click does nothing.
 
 | Button | What it leaves |
 | --- | --- |
-| reset progress | a fresh game (only the Switchboard new; Run 22: you are set back at the start near the far south wall, no little jester collected (Run 23: each back at his hangout), 3 lives, the spider about and far away) |
-| solve this sector | the sector you stand in solved with its real answer (Act 2 on: its mirror turns and the branch reaches on); at the Gate it solves the processor; at the Pulley, once the cradle shows, it sets every gem; **within 6 m of the Run Stone or the Wing Stone it does that stone** (Run or Fly unlocks) |
+| reset progress | a fresh game (only the Switchboard new; Run 22: you are set back at the start near the far south wall) |
+| solve this sector | the sector you stand in solved with its real answer (Act 2 on: its mirror turns and the branch reaches on; Run 24: in a gated sector whose gate is shut, its gate first, the lesson on the next press); at the Gate it solves the processor; at the Pulley, once the cradle shows, it sets every gem; **within 6 m of the Run Stone or the Wing Stone it does that stone** (Run or Fly unlocks) |
 | unlock everything | every locked sector opened (none solved) |
 | skip to the laser | Act 1 solved up to the laser firing (A at 11, B and C on their arrows): aim it yourself |
 | skip to Act 2 | Act 1 solved and the loop locked (1 gem): the prism rises and the branch fires at Honeycomb |
@@ -562,11 +531,10 @@ click does nothing.
 | skip to Act 5 | everything through Addresses (4 gems): the branch at Instructions |
 | skip to the Gate | everything through Ring Lock E (7 gems): the branch in the Gate's receiver, the processor's hologram up, the cradle at the Pulley |
 | **unlock power ups** (Run 16) | Run and Fly unlocked (both stones done, their Codex entries) |
-| **next step** (Run 17) | see above: the next of the 55 steps (Run 23; 47 in Run 21, 48 in Run 20, 40 before) done, you in front of its machine |
+| **next step** (Run 17) | see above: the next of the 47 steps (Run 24; 55 in Run 23, 47 in Runs 21 and 22, 48 in Run 20, 40 before) done, you in front of its machine |
 | **play the whole game** (Run 23) | see above: the whole game as a slide show from the first step not done; pause / resume, next, 1x 2x 4x, stop |
 | replay the finale | the cradle full, the processor solved, the cube shut: the word goes up again, the jar sinks, the note plays the final shot again |
-| **spider off / spider on** (Run 22) | the spider robot switched off (gone from view, it does nothing) or on again (on by default everywhere) |
-| **spider to me** (Run 23) | the spider comes in 40 m from you, out of your view, hunting (switched on if it was off) |
+| **spider off / spider on** (Run 22) | the spider robot switched off (gone from view, it does nothing) or on again (on by default everywhere; Run 24: it only spies on you) |
 | fire the laser | the laser on or off whatever the progress says |
 | aim the mirrors | A, B and C set to the loop's answers (or back to the first puzzles') |
 
@@ -741,7 +709,7 @@ Tick each line, or note what is wrong (section 9). Grouped by place.
 
 ### The testing tools (Run 17)
 
-- [ ] "next step" from a fresh game: 55 clicks (Run 23: the 7 little jesters and the ride too; Run 21: 47, the 7 gates; 48 in Run 20) play the whole game; each one lands you facing the right machine, close enough to use it; the label always names the next step (Run 17).
+- [ ] "next step" from a fresh game: 47 clicks (Run 24; Run 23: 55, with the little jesters and the ride; Run 21: 47, the 7 gates; 48 in Run 20) play the whole game; each one lands you facing the right machine, close enough to use it; the label always names the next step (Run 17).
 - [ ] After a skip or a hand solve, "next step" carries on from the first step not done, never repeating one (Run 17).
 - [ ] Step 44 opens the jar's note at once; step 45 plays the final shot (Run 17; Run 21's numbers).
 - [ ] A click on the corner map opens the big map; the wheel zooms smoothly round the mouse to 8×; a drag pans; a short drag never jumps you (Run 17).
@@ -778,7 +746,7 @@ Tick each line, or note what is wrong (section 9). Grouped by place.
 - [ ] **The drums**: on every program machine, the processor and the Workbench, each drum sits behind a brass faceplate with one window: only the digit facing you shows (an odometer), with a faint glint on its glass; turning it shows the next digit in the window; clicks still work as before (Run 19).
 - [ ] The drums' digits are narrower (odometer digits): still easy to read at 2.5 m? (Run 19)
 - [ ] **The held loop**: through the whole game (and after the finale), ?perf's laser line says "ends at switchboard · LOCKED"; if it ever says "re-aimed", tell me what you did just before (Run 19).
-- [ ] **Step 51** ("next step"; Run 21: 44; 45 in Run 20, 37 before): the cube opens at once and the jar is down with its note open, wherever you stand. The label then reads "step 52 of 55: The final shot: close the note" (Run 19; Run 23's numbers).
+- [ ] **Step 44** ("next step"; Run 24 and Run 21: 44; 51 in Run 23, 45 in Run 20, 37 before): the cube opens at once and the jar is down with its note open, wherever you stand. The label then reads "step 45 of 47: The final shot: close the note" (Run 19; Run 24's numbers).
 - [ ] **The finale for a player**: once the processor is solved, a soft gold chime, and the corner map's Gate pulses gold until the cube opens; once the jar lands, its glow pulses and the corner map shows a small jar mark beside the Gate until you read the note (Run 19).
 - [ ] **The jester, a real character**: about 1.5 m, a clockwork body with ball joints, worn red and black velvet, a porcelain face, a cap with three bouncing bells, his key turning. He walks with a real gait (legs bend, arms swing, cap bounces), skips lightly now and then, turns smoothly (Run 19).
 - [ ] He is easy to find: usually 12 to 35 m from you, often crossing ahead of you; now and then he fiddles at a machine's side or back (sparks, a tiny tick near), juggles three brass balls on open sand, or peeks out from behind a machine at you, then skips off. Walk at him: he skips away before you get within 8 m. Never in a beam, on a machine's front, through a machine or the column, or in the landing spot's view north; gone in the final shot (Run 19).
@@ -789,7 +757,7 @@ Tick each line, or note what is wrong (section 9). Grouped by place.
 
 ### Run 20: the pointer, the sector gates, the light installations
 
-(Run 21 changed the gates and rebuilt the installations: where a Run 20 line below says 8 gates, a ring fence, a stool, The Vault's jester, the 12 old kinds or the pools on the sand, the "Run 21" group after this one wins.)
+(Run 21 changed the gates and rebuilt the installations: where a Run 20 line below says 8 gates, a ring fence, a stool, The Vault's jester, the 12 old kinds or the pools on the sand, the "Run 21" group after this one wins. **Run 24 removed the fences, their keep outs, the little jesters and the maps' fence lines**: the lines about them below no longer apply (the gate machines, their hints and their Codex entries do; the "Run 24" group has the new gate rule).)
 
 - [ ] **The use reach**: E works from about 4.5 m now (from your eyes), on every machine, the cradle, the jar; the rabbit from 6 m. Every close view still glides in to the right pose from there. Aiming past a near machine never picks the one behind it.
 - [ ] **The hover ring**: with the center dot on something usable, a soft glowing ring forms round it, breathing gently, a slow shimmer running round its rim. Small at 4.5 m, growing smoothly as you walk in, about 3 times as wide at 1 m (and no wider). Off anything usable: the plain tiny dot.
@@ -798,7 +766,7 @@ Tick each line, or note what is wrong (section 9). Grouped by place.
 - [ ] **Each little jester** (about 0.9 m): Honeycomb's drummer (amber and black, three points), First Words' lute player (gold and teal, two points), The Abacus' bell ringer (green and gold, a floppy point), The Vault's lantern bearer (plum and green, a crown of bells), Doors' key keeper (violet and silver, three points, a big key ring), One Crystal's juggler (blue and orange, two points), Light Jars' napper (navy and cream, a floppy cap: leaning on the arch, he wakes as you come near), Loops' reader (red and cream, a crown of bells, a tiny book). Each taps a foot, looks at you as you come near, waves once. Solved: he bows, steps aside and sits on his little stool for good (and is found sitting there next time).
 - [ ] **Each gate machine** (section 3, "Before" each fenced lesson): readable, every part easy to click (big hit boxes), current running as light along its copper wires, a shorted wire glowing hot orange; it completes by itself with a chime.
 - [ ] **The fence powering down**: the strands fade out post by post from the arch round both sides, the insulators dim, the doors swing open inward; it stays open (and is open after a reload).
-- [ ] **The rabbit's gate hints** at a fenced sector (section 7b, steps 7, 10, 13, 20, 23, 27, 34, 38): about the gate machine, a nudge then stronger, never its numbers or settings.
+- [ ] **The rabbit's gate hints** at a gate machine (section 7b, Run 24's steps 7, 10, 13, 22, 26, 33, 37): about the gate machine, a nudge then stronger, never its numbers or settings.
 - [ ] **The Codex**: a new entry after each fenced lesson, "a sector gate" (???) until solved, then its name and a small ink circuit drawing; the cheat sheet gets a "Circuits: Ohm's law" table once any gate is solved, and still fits one page.
 - [ ] **The maps**: each fence a thin ring in its act's color round its sector, its arch marked; dashed once open (the corner map and the big map).
 - [ ] **A Run 19 save** (version 10) loads with your progress: every gate of a sector you had already solved is open; the next one you reach is shut.
@@ -819,17 +787,9 @@ Tick each line, or note what is wrong (section 9). Grouped by place.
 - [ ] **The sand at medium and low**: no ripples, pebbles or ember cracks (the sand texture's own bumps stay); at high they are back. No pools of light from the installations on the sand anywhere (gone).
 - [ ] **The Gate column** at high: its clouds look about as before (a little less of the finest detail); the binary rain a little thinner.
 
-**The 7 sector gates and their wedge fences** (Run 22: the posts, strands, arch and doors are gone: see the Run 22 group's walls of light):
-- [ ] **7 gates**: Honeycomb, First Words, The Abacus, Doors, One Crystal, Light Jars, Loops. The Vault has no fence, machine or jester now (the Wing Stone is free).
-- [ ] **Each fence runs round its whole sector**: along both slice lines and its ring edges (its inner and outer arcs), just inside the sector's seam; a Ring 1 sector (Honeycomb, First Words) has no fence along the disc's wall. One Crystal's and Loops' fences run side by side along their shared edge.
-- [ ] **It rises** out of the sand when its sector opens; standing inside the sector then, you are set outside its arch, facing it.
-- [ ] **Its height**: posts about 1.6 m, strands up to 1.5 m following the sand; the held loop's red beam (Light Jars' outer edge, beside Loops' slice line) and the branch (everywhere) pass over the strands, never through a post or the arch; Addresses' glass rods pass under Light Jars' lowest strand.
-- [ ] **From afar** a shut fence's strands read as soft lines of light in its act's color; near, each post has its brass rings and finial (far off they are plain posts).
-- [ ] **Its arch** on the sector's edge where the branch comes in (Honeycomb's faces west north west, First Words' north north east, The Abacus' south, Doors' south south west, One Crystal's east south east, Light Jars' west north west, Loops' east south east), the gate machine outside on its right as you face it, the little jester on its left.
-- [ ] **You can't get in** while it is shut: walking, jogging, running and flying along and at it; the rabbit and the big jester never inside; a map jump or flight into the sector lands you outside its arch; "next step" stands you at its gate machine.
-- [ ] **Solved**: the strands fade out from the arch round both ways, the doors swing open into the sector; you walk in through the arch.
-- [ ] (Run 21; Run 23: no longer: they hang out on their own spots) **The little jesters sit on the sand**: solved, he bows, steps aside and sits down on the sand by the arch, legs out, leaning back on his hands (no stool anywhere); after a reload he is found sitting there.
-- [ ] **The maps**: each fence a thin line round its sector in its act's color, its arch marked, dashed once open; a fence not risen yet is not drawn.
+**The 7 sector gates** (Run 22: the posts, strands, arch and doors are gone; Run 24: the walls and keep outs too):
+- [ ] **7 gates**: Honeycomb, First Words, The Abacus, Doors, One Crystal, Light Jars, Loops. The Vault has no gate machine now (the Wing Stone is free).
+- (Removed in Run 24: the wedge fences' lines: their outline, rising, height, look from afar, arch, keep out, opening, the jesters sitting by them and the maps' fence lines. The gate machine still stands where the arch stood, where the branch comes in: Honeycomb's faces west north west, First Words' north north east, The Abacus' south, Doors' south south west, One Crystal's east south east, Light Jars' west north west, Loops' east south east.)
 - [ ] **Saves**: a Run 20 save (version 11) loads with The Vault's gate gone and everything else as it was; a Run 19 save (version 10) as in Run 20.
 
 **The light installations, rebuilt** (one by every sector's pad, 3 round the Gate):
@@ -850,57 +810,47 @@ Tick each line, or note what is wrong (section 9). Grouped by place.
 - [ ] The rabbit is beside you; the first hint says to head north to the Switchboard.
 - [ ] **The Gate spot is unchanged**: at 10 m south of the Gate's middle (the old landing spot) the view north is as before, the Workbench on your left, the processor on your right; the jar later lands beside it.
 
-**The walls of light** (every sector gate; a quick way: "unlock everything"):
-- [ ] **A shut sector is closed by a curtain of light standing exactly on its seams** (its slice lines and ring edges; none along the disc's wall): thin soft vertical rays in its act's lamp color, brightest at the sand, fading softly to nothing at their tops (about 1.5 m) and edges, a slow shimmer running along the wall, small flush brass studs in the sand along it glowing softly. No posts, no wire, no arch, no doors.
-- [ ] **Never a slab**: walk right up to it and along it, crouch your view down: the rays near you thin away (gone within about a meter of you), you see the dark between them, never a solid sheet of color. From far off a wall reads as **a soft band of light** in the fog.
-- [ ] **One wall where two meet**: One Crystal's and Loops' shared ring edge is one wall (not two side by side). Try to slip through where seams meet (Doors' and Light Jars' corners touch at one point; every corner of every wall): you can't.
-- [ ] **The beams pass over**: the held loop (Light Jars' outer edge) and the branch cross the walls well above the rays.
-- [ ] **The gate machine and its little jester** stand just outside the wall where the branch comes in.
-- [ ] **Solved**: the light drains down into the sand in a ripple running both ways from the gate machine along the whole wall (about 4 s), the studs sink into the sand, only the glowing seam on the sand is left; walk in anywhere. Reload: no wall at all. The maps no longer draw it.
-- [ ] **Their cost** (?perf): the fps standing beside a shut wall facing it, and at a gate machine (Run 21's fences there: 3 draws, 93k vertices; now 2 draws, 29k vertices, a cheap light).
-
-**The dwarf parade:**
-- [ ] After solving a gate, the little jester bows and sits on the sand; the ring forms round the dot on him within 4.5 m; E or a click: **he hops up, waves and follows you**.
-- [ ] **The parade trails behind you** and to the sides, each in his own place (collect a few), never under the center dot, never in a close view, never through a machine or a wall; when you stop they sit down on the sand; when you walk on they get up and follow; they keep up with your jog and run.
-- [ ] After a map jump or a flight they pop in behind you (out of view). Hidden in the final shot. After a reload the collected ones are with you from the start.
-- [ ] **The rabbit's new hint**: near an uncollected jester by his open gate, a click on the rabbit says "The little jester looks lonely. Click him!" (once a visit).
+- (Removed in Run 24: **the walls of light**' 7 checks (the curtain on the seams, never a slab, one wall where two meet, the beams over them, the gate machine and its jester outside, the drain, their cost), **the dwarf parade**'s 4 and **your 3 lives**' 3. See the "Run 24" group.)
 
 **The spider robot:**
-- [ ] **Its look**: dark gunmetal plates with fine panel lines and worn bright edges, 8 jointed legs with hip and knee drums and a piston on each upper leg, a cluster of camera lenses with a cold blue glint in each, a thin red laser from a small emitter on top pointing where it heads, a small scanning red dot on the sand. About 1.2 m tall, 2.4 m across. Modern, clearly not part of the steampunk machines.
+- [ ] **Its look**: dark gunmetal plates with fine panel lines and worn bright edges, 8 jointed legs with hip and knee drums and a piston on each upper leg, a cluster of camera lenses with a cold blue glint in each (Run 24: no laser, no emitter, no red dot). About 1.2 m tall, 2.4 m across. Modern, clearly not part of the steampunk machines.
 - [ ] **Its gait**: legs in two alternating sets, standing feet planted (no sliding), swinging feet lifted and set down ahead, the body bobbing a little; turning in place it steps round; a soft servo whir near you.
-- [ ] **It starts far away** (north side): the first minutes are calm. It roams; seeing you (not through machines) it hunts you; it never comes into the Gate's area (stand there: it waits at the edge); it never walks through a machine, a shut wall or an installation.
-- [ ] (Run 23: replaced by its sensors, below) **Its strength**: with no jester collected, walking it catches you, holding Shift (jog) outruns it, Run outruns it easily. With each jester collected it is slower and sees less far (?perf's "spider:" line shows its speed and sight). With all 7 it powers down: its lenses go dark, its legs fold, it sinks into the sand, gone for good (also after a reload).
-- [ ] (Run 23: now only the big map and the Codex) **It freezes** (laser and all) while you are in any close view (a machine, a gate machine), the map, the Codex or the rabbit's card, and goes on when you come out.
+- (Removed in Run 24: its hunting, its strength by jesters, powering down and freezing in close views. It spies on you now: the "Run 24" group.)
 - [ ] Dev panel: "spider off" hides it, "spider on" brings it back.
-
-**Your 3 lives:**
-- [ ] Three small brass bulbs beside the corner map, lit warm (no words).
-- [ ] The spider reaching you: a short red flash at the screen's edges, a zap, one bulb goes dark, and the spider disappears and comes back far away (out of your view).
-- [ ] All 3 lost: the screen dims, you are back at the start facing north, all bulbs lit again, your progress kept, the spider far away. Lives are kept over a reload.
 
 ### Run 23: the spider's sensors, the hangouts, the full walkthrough
 
-**The spider:**
-- [ ] **On the maps**: a small red marker with its heading on the corner map and on the big map whenever it is on (grey once tame, gone when switched off). It matches where it really is.
-- [ ] **With no jester collected it finds you from anywhere**: wherever you are (behind a machine too) it heads straight for you, at 4.1 m/s, round the walls of light (it should not stall behind a long wall: dev panel's "spider to me" helps start it 40 m off). Walking it catches up; Shift outruns it.
-- [ ] **The lock**: within about 18 m with a clear line it stops about 8 m away and aims; its red dot climbs up onto you. Only while the dot is on you a **red glow builds at the screen's edges** with a **rising tone**; after 3 s of it: the zap, a bulb goes dark, it reappears far away and leaves you alone 5 s. Step behind a machine, run out of range or into the Gate's area: the glow drains in about a second.
-- [ ] **It hunts you in a close view**: open any puzzle with the spider near: it keeps coming and aims; the red glow and the tone show over the close view, so you can back out and run. The big map and the Codex still pause it.
-- [ ] **Weaker sensors by jesters** (?perf's spider line: its mode, "finds you within …", the lock time): with 1 it finds you only within 140 m (with a clear line), then 100, 70, 50, 35, 22 m; it heads for its guess of your spot (a little off), searches round there, and its dot wobbles more (with 4 or more the lock rarely builds while you stand 8 m off). Its speed never changes.
-- [ ] **Tame at 7**: its lenses calm white, it roams aimlessly, its laser only scans the sand, it ignores you; the bulbs hide.
-- [ ] **Riding**: the dot on it within 4.5 m, E or a click: you are up on its back (eyes 2.3 m up); W A S D: it turns and walks the way you look, fast (15 m/s, Shift 22); the mouse looks round; its legs keep planting (no sliding); it keeps out of the column and machines (it may enter the Gate's area). E gets you off beside it. No Fly, no close views, no map flights while riding; a map jump gets you off first. The rabbit, the parade and the big jester pop in behind you once it stops. A reload puts you on foot.
-- [ ] After each life lost the rabbit pops up with "psst…": "The spider's eyes get muddled by company. The big jester knows where the little ones hide."
-
-**The little jesters and the big jester:**
-- [ ] **The hangouts** (section 3's table): each little jester on his own spot of open sand, far from the gates, playing his idle (drum, lute, bell, keys, juggling, a nap that ends as you come near, a book), tapping a foot, waving as you come near. Collectable any time (his gate open or not).
-- [ ] Solving a gate only drains its wall (no jester bows or sits there any more).
-- [ ] **The big jester leads**: chase him while any little one is left: he skips toward the nearest one, 9 to 16 m ahead, glancing back, waiting if you stop; by him he steps aside, points at him and juggles; you never get within 8 m of him.
-- [ ] **At 7 he joins the parade** beside the rabbit: no fleeing, keeping up, never under the center dot, never in a close view.
-- [ ] The rabbit's "The little jester looks lonely. Click him!" near an uncollected one at his hangout.
+- (Removed in Run 24: the spider's 8 checks (its map markers, finding you from anywhere, the lock, hunting in a close view, the sensors by jesters, tame, riding, the life hint) and the little jesters' and the big jester's leading 5. See the "Run 24" group.)
 
 **The dev tools:**
 - [ ] **The cheat button**: in every close view (each puzzle, each gate machine, the cradle, the processor, both stones, the jar's note) a small brass "cheat" button bottom right; it enters the answer one click every 0.45 s from where the machine is now, every part moving as if clicked (try it after clicking a few things wrong first).
-- [ ] **Play the whole game** (dev panel): from a fresh game it glides to each step (a rising arc, never a jump), opens the close view, holds, cheats, holds on the solve, backs out and follows the light (the surge, the branch, a wall draining, a Ring Lock's bands); the loop's 9 s hold, the finale at real speed and the ride at the end; pause / resume (any key pauses), next, 1x 2x 4x, stop. The spider stays off until the ride. About 14 min at 1x.
-- [ ] "Next step": 55 steps (the 7 little jesters after their gates, the ride last).
+- [ ] **Play the whole game** (dev panel): from a fresh game it glides to each step (a rising arc, never a jump), opens the close view, holds, cheats, holds on the solve, backs out and follows the light (the surge, the branch, (Run 24) a gate's surge to its lesson's hologram, a Ring Lock's bands); the loop's 9 s hold and the finale at real speed; pause / resume (any key pauses), next, 1x 2x 4x, stop. (Run 24: no ride; the spider stays as it is.) About 12.5 min at 1x.
+- [ ] "Next step": (Run 24) 47 steps (the little jesters and the ride gone).
+
+### Run 24: simpler creatures, no walls
+
+**The spider, a spy** (harmless: nothing can hurt you; ?perf's "spider:" line shows its mode and how far it is):
+- [ ] It keeps **25 to 50 m** from you, roaming near you so you can find it, often at the edge of your view.
+- [ ] **It peeks from cover**: it creeps to a spot beside or behind a machine, a lantern, an installation or a hill on your side of it and **watches you**, its head and lenses turning to track you (their cold blue glint a little brighter while it watches).
+- [ ] **It freezes when you look at it**: in the middle of your view (within about 20° of where you look) it stands still; look away and it creeps on; now and then it scuttles to a new hiding spot.
+- [ ] **Walk at it**: as you reach about 18 m it scuttles away fast, so you never get within about 15 m.
+- [ ] Never in a beam's way (it never crosses the red loop or the branch: it pops past out of view), never in the Gate's area, never in your view north from the start or the Gate spot. After a map jump or a flight it pops in 35 to 50 m away, out of view. Gone in the final shot.
+- [ ] **No bulbs, no laser, no red glow, no zap, no riding, no marker on the maps.** The dev panel has "spider off / spider on" only (no "spider to me").
+
+**The rabbit and the jester:**
+- [ ] **The rabbit plays**: while you walk it stays anywhere 3 to 15 m from you, mostly behind or beside you (never straight ahead in your path), on spots of its own; every few seconds a little play (1 to 4 s, never the same twice in a row): it sniffs at a crystal cluster or a lantern's foot, chases a drifting bubble a few hops, digs (a puff of sand), hops a quick loop round you or a prop, rolls on its back, sits up and grooms, or does a binky (a twisting jump).
+- [ ] Leave it 15 m behind: it bounds back with long hops; after a jump or a flight it pops in nearby, out of view. When you stop it plays on near you or hops to about 3 m and sits facing you. Never under the center dot while you aim at a machine; clicked (within 6 m) it stops playing, sits up and gives its hint.
+- [ ] **The jester as in Run 19**: 12 to 35 m from you, crossing ahead, fiddling at machines, juggling, peeking, skipping away at 9 m (never within 8 m). No leading, no parade, no little jesters anywhere.
+
+**No walls; the gate machines wake their lessons** (a quick way: "unlock everything", then any gated sector: Honeycomb, First Words, The Abacus, Doors, One Crystal, Light Jars, Loops):
+- [ ] **No walls anywhere**: no rays on the seams, no studs, no crackle, no lines on the maps; you walk, jump and fly into every sector.
+- [ ] **A gated lesson is veiled**: its hologram is faint and cold grey; walking into it does nothing (it never turns solid, its machine can't be used). Its gate machine stands just outside the seam where the branch comes in, exactly where it stood.
+- [ ] **Solve the gate machine**: its chime, then a soft surge of light in the act's lamp color runs along the sand from the gate machine to the lesson's hologram (about 2 s), a soft chime as it lands, and the hologram brightens to its full glow; now walk in: it turns solid and works as every other.
+- [ ] Reload after solving a gate: no surge, the hologram already awake.
+- [ ] **The rabbit inside a gated sector** (its gate shut): its card says "This one sleeps until its gate machine, just outside where the beam comes in, wakes it. Head …" (the way to the gate machine); at the gate machine its own two hints.
+- [ ] **"Solve this sector"** inside a gated sector solves its gate first (the surge runs), then the lesson on the next press.
+- [ ] **47 steps** for "next step" and "play the whole game"; a gate step's "follow the light" watches the surge reach the lesson's hologram.
+- [ ] **A Run 23 save** (version 14), and older ones back to version 10, load with your progress (no little jesters, no lives, the spider just spying).
 
 ### The power ups, the Codex, the sheet
 
