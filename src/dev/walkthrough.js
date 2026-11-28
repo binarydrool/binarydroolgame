@@ -11,15 +11,15 @@ import { runStoneLayout, wingStoneLayout } from '../levels/powerLayout.js'
 import { AFTER_PUZZLES, AIMED, CODEX_IDS } from '../levels/act1.js'
 import { solveLevel } from '../levels/act2.js'
 import { addCodex, fillCradle, finishLayer, fireLaser, lockLoop, makeSolid, openFence, setAct1, setGate, solveProcessor, unlockFly, unlockRun, winGate } from '../progress/progress.js'
-import { FENCED, fenceAt, fenceOpen } from '../levels/gates/fences.js'
+import { FENCED, fenceAt, fenceBlockers, fenceOpen } from '../levels/gates/fences.js'
 
 // THE WALKTHROUGH (Run 17, ?dev's "next step" button), in plain JavaScript
 // (no React, no three.js): the whole game as 40 steps, in TEST_GUIDE.md
 // section 3's order (steps 1 to 38: the Switchboard through the final
 // shot), then 39 the Run Stone and 40 the Wing Stone (its section 4).
-// (Run 20) 48 steps (Run 21: 47, 7 gates; Run 24: 47 again): each of the sector gates is a step of its own, just
-// before its sector's lesson (it stands you in front of the gate machine,
-// facing it, and solves it: Run 24: its surge wakes the lesson's hologram). Each step keeps
+// (Run 20) 48 steps (Run 21: 47, 7 gates): each of the sector gates is a step of its own, just
+// before its sector's lesson (it stands you outside the arch, facing the
+// gate machine, and solves it: the fence powers down). Each step keeps
 // `base`, its number among the first 40 (the hints' order), or `fence`,
 // its gate's key.
 // Each step says:
@@ -130,7 +130,7 @@ export function bodyOf(lay) {
 // of its front-most part in the way, pushed to the nearest free spot by
 // jump.js's rules (`obstacles`: obstacles.js allObstacles), facing the
 // machine's middle. { x, z, yaw (radians: 0 north, + turned left), pitch (degrees) }.
-export function standFor(step, obstacles) {
+export function standFor(step, obstacles, p = null) {
   const W = config.dev.walk
   const lay = step.machine()
   let front = 0
@@ -141,7 +141,8 @@ export function standFor(step, obstacles) {
   const out = Math.max(W.standOut, front + W.standGap)
   // (straight out from its own middle: the cradle's frame is the Pulley's, so its toWorld starts there)
   const at = { x: lay.center.x + Math.sin(lay.turn) * out, z: lay.center.z + Math.cos(lay.turn) * out }
-  const q = freeSpot(at.x, at.z, obstacles) // (Run 24: no walls to keep out of)
+  // (Run 21) never inside a shut fence's wedge (p: the progress once the step is done)
+  const q = freeSpot(at.x, at.z, p ? [...obstacles, ...fenceBlockers(p)] : obstacles)
   const yaw = Math.atan2(-(lay.center.x - q.x), -(lay.center.z - q.z))
   return { x: q.x, z: q.z, yaw, pitch: W.pitch }
 }
@@ -153,5 +154,5 @@ export function runNextStep(p, obstacles) {
   const step = nextStep(p)
   if (!step) return { step: null, p, stand: null }
   const after = step.solve(p)
-  return { step, p: after, stand: standFor(step, obstacles) }
+  return { step, p: after, stand: standFor(step, obstacles, after) }
 }

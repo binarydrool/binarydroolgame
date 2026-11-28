@@ -9,6 +9,7 @@ import { runStoneLayout, wingStoneLayout, workbenchLayout } from '../levels/powe
 import { live } from '../engine/live.js'
 import { machine } from '../levels/act1.js'
 import { branchMachine } from '../levels/act2.js'
+import { FENCED, fenceAt, fenceOpen, fenceUp } from '../levels/gates/fences.js'
 import { installPlan } from '../world/installs.js'
 
 // THE BIG MAP (Run 17): the full map (M, or a click on the corner map) as
@@ -205,6 +206,7 @@ export function createMapState(size = 600) {
     fontZoom: -1,
     sea: null,
     seaVer: -1,
+    fenceOpen: new Uint8Array(FENCED.length), // (Run 20) each sector gate's fence open (dashed on the map)
     p: { x: 0.5, y: 0.5 }, // scratch
     w: { x: 0.5, z: 0.5 },
   }
@@ -416,6 +418,32 @@ function drawPlan(ctx, st) {
   ctx.arc(0, 0, config.world.gate.radius, 0, TAU)
   ctx.fill()
 }
+// (Run 20) the sector gates' walls: (Run 21) a thin line round its sector in the act's lamp color, its gate spot marked; (Run 22) gone once open; not drawn before it rises
+function drawFences(ctx, st) {
+  const C = B()
+  const px = 1 / st.view.k
+  const list = FENCE_MARKS()
+  for (let i = 0; i < list.length; i++) {
+    const f = list[i]
+    if (st.fenceOpen[i] !== 0) continue // (2: not risen yet; 1: open, Run 22: gone)
+    const P = f.pts
+    const n = P.length / 2
+    ctx.strokeStyle = f.color
+    ctx.lineWidth = C.fenceWidth * px
+    ctx.beginPath()
+    for (let k = 0; k + 1 < n + f.closed; k++) {
+      const j = (k + 1) % n
+      ctx.moveTo(P[k * 2], P[k * 2 + 1])
+      ctx.lineTo(P[j * 2], P[j * 2 + 1])
+    }
+    ctx.stroke()
+    ctx.lineWidth = C.archWidth * px
+    ctx.beginPath()
+    ctx.moveTo(f.ax0, f.az0)
+    ctx.lineTo(f.ax1, f.az1)
+    ctx.stroke()
+  }
+}
 // (Run 20) the light installations: small warm dots
 function drawInstalls(ctx, st) {
   const C = B()
@@ -431,6 +459,26 @@ function drawInstalls(ctx, st) {
 }
 let DOTS = null
 const INSTALL_DOTS = () => DOTS ?? (DOTS = installPlan().list.map((q) => ({ x: q.x, z: q.z, color: config.installs.tints[q.tint] })))
+let MARKS = null
+const FENCE_MARKS = () =>
+  MARKS ??
+  (MARKS = FENCED.map((key) => {
+    const fc = fenceAt(key)
+    const k = config.map.fence.arch * 2
+    // (Run 22) its wall's line on the seams, every 2 m (x, z pairs, a plain typed array: no garbage in a redraw), its gate spot's mark out of it
+    const line = fc.line.path.filter((_, i, all) => i % 8 === 0 || i === all.length - 1)
+    const pts = new Float64Array(line.length * 2)
+    line.forEach((p, i) => {
+      pts[i * 2] = p.x
+      pts[i * 2 + 1] = p.z
+    })
+    return { key, pts, closed: fc.line.closed ? 1 : 0, color: fc.lamp, ax0: fc.arch.x, az0: fc.arch.z, ax1: fc.arch.x + fc.arch.nx * k, az1: fc.arch.z + fc.arch.nz * k }
+  }))
+// (Run 20) the fences as the progress has them (Run 22: open ones are gone)
+export function setFences(st, p) {
+  for (let i = 0; i < FENCED.length; i++) st.fenceOpen[i] = !fenceUp(p, FENCED[i]) ? 2 : fenceOpen(p, FENCED[i]) ? 1 : 0 // (Run 21: 2 = not risen yet: not drawn)
+  st.dirty = true
+}
 function drawTrace(ctx, tr, st) {
   let left = st.left
   ctx.beginPath()
@@ -577,6 +625,7 @@ export function drawMap(ctx, st) {
   if (RUN18_LAYERS.elements) RUN18_LAYERS.elements(ctx, st)
   drawLines(ctx, st)
   drawPlan(ctx, st)
+  drawFences(ctx, st)
   drawInstalls(ctx, st)
   drawBeams(ctx, st)
   screenSpace(ctx, st)

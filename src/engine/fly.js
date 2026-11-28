@@ -4,6 +4,7 @@ import { freeSpot } from '../sectors/jump.js'
 import { middleOfSector } from '../beam/branch.js'
 import { GROUND_MAX } from '../world/ground.js'
 import { START } from '../sectors/start.js'
+import { closedFenceAt, fenceAt, fenceBlockers, fenceOfSector, inWedge } from '../levels/gates/fences.js'
 
 // HOW YOU MOVE (Run 16), in plain JavaScript (no three.js, no React):
 // Player.jsx runs it every frame, the Node tests run it 10,000 times (no
@@ -39,6 +40,10 @@ export function createWalker(x = START.x, z = START.z) {
 
 // round things you can't walk (or fly) into: slide round them (b: { x, z, r }; numbers never cross a call: V8 would box them)
 function pushOut(m, b) {
+  if (b.wedge === 1) {
+    pushWedge(m, b) // (Run 21) a shut fence: its whole wedge (its velocity into it goes too)
+    return
+  }
   const min = b.r
   const ddx = m.x - b.x
   const ddz = m.z - b.z
@@ -48,6 +53,50 @@ function pushOut(m, b) {
   const nz = d > 1e-4 ? ddz / d : 1
   m.x = b.x + nx * min
   m.z = b.z + nz * min
+  const inward = m.vx * nx + m.vz * nz
+  if (inward < 0) {
+    m.vx -= nx * inward
+    m.vz -= nz * inward
+  }
+}
+
+// (Run 21) out of a shut fence's wedge (fences.js wedgeZone) the shortest way, your velocity into it gone.
+// The walker's own copy of fences.js wedgeOut: one shape of walker only (a shared one turns
+// megamorphic once the rabbit and the jester use it too, and then boxes its numbers every frame).
+function pushWedge(m, b) {
+  const x = m.x
+  const z = m.z
+  const dx = x - b.x
+  const dz = z - b.z
+  if (dx * dx + dz * dz > b.r * b.r) return
+  const p0 = x * b.c0 + z * b.s0 - b.lo
+  if (p0 <= 0) return
+  const p1 = -(x * b.c1 + z * b.s1) - b.lo
+  if (p1 <= 0) return
+  const rr = Math.sqrt(x * x + z * z)
+  const pi = rr - b.rIn
+  if (pi <= 0) return
+  const po = b.rOut - rr
+  if (po <= 0) return
+  let nx = 0
+  let nz = 0
+  let d = 0
+  if (p0 <= p1 && p0 <= pi && p0 <= po) {
+    nx = -b.c0
+    nz = -b.s0
+    d = p0
+  } else if (p1 <= pi && p1 <= po) {
+    nx = b.c1
+    nz = b.s1
+    d = p1
+  } else {
+    const k = rr > 1e-6 ? 1 / rr : 0
+    nx = pi <= po ? -x * k : x * k
+    nz = pi <= po ? -z * k : z * k
+    d = pi <= po ? pi : po
+  }
+  m.x = x + nx * (d + 1e-4)
+  m.z = z + nz * (d + 1e-4)
   const inward = m.vx * nx + m.vz * nz
   if (inward < 0) {
     m.vx -= nx * inward
@@ -147,23 +196,60 @@ export function stepWalker(m, k, blockers) {
 // From (x, z, alt) to a free spot by `sector`'s machine (its middle; Take
 // Away, The Broken Program and the shifted Ring Locks: the machine's own),
 // or null if it can't (a locked sector is never flown to: App.jsx).
-// (Run 24: no walls: a gated sector is flown to like any other.)
-export function flightTo(x, z, alt, sector, obstacles) {
+// (Run 20) Given the progress `p`, a sector behind a shut fence is flown to
+// outside its arch (and no flight ends inside a shut fence). (Run 25) Nor
+// does one pass through a shut wall of light on its way (at any height):
+// the short way round, else the long way round, else it lands just short of
+// the first wall in its way, outside it.
+export function flightTo(x, z, alt, sector, obstacles, p = null) {
   if (!sector || sector.state === 'locked') return null
   const L = config.player.flight
   const mid = (sector.ring > 0 && middleOfSector(sector.id)) || sector.center
   // (the Gate's own area: land just south of the column, by the landing spot)
-  const aim = sector.ring === 0 ? { x: 0, z: config.player.startDistance } : mid
-  const to = freeSpot(aim.x, aim.z, obstacles, L.landClear)
-  return createFlight(x, z, alt, to.x, to.z)
+  let aim = sector.ring === 0 ? { x: 0, z: config.player.startDistance } : mid
+  let obs = obstacles
+  const walls = p ? fenceBlockers(p) : []
+  if (p) {
+    const fk = fenceOfSector(sector.id)
+    if (fk && closedFenceAt(p, aim.x, aim.z, L.landClear)) aim = fenceAt(fk).stand
+    obs = [...obstacles, ...walls]
+  }
+  const to = freeSpot(aim.x, aim.z, obs, L.landClear)
+  if (!walls.length) return createFlight(x, z, alt, to.x, to.z)
+  for (const way of [0, 1]) {
+    const f = createFlight(x, z, alt, to.x, to.z, way)
+    if (flightCrosses(f, walls) < 0) return f
+  }
+  // through a wall either way round: as far as just short of the first wall (the short way), outside it
+  const f = createFlight(x, z, alt, to.x, to.z, 0)
+  const s = Math.max(0, flightCrosses(f, walls) - L.wallBack / Math.max(1, f.length))
+  const q = freeSpot(Math.sin(f.a0 + f.da * s) * (f.r0 + f.dr * s), Math.cos(f.a0 + f.da * s) * (f.r0 + f.dr * s), obs, L.landClear)
+  return createFlight(x, z, alt, q.x, q.z, 0)
 }
-export function createFlight(x0, z0, alt0, x1, z1) {
+// (Run 25) where along flight f (a share of its way on the ground, 0..1) it first comes within the walker's reach of a shut
+// wall's wedge (walls: fences.js fenceBlockers), or −1 if never (sampled about every half meter; rare: a map flight)
+export function flightCrosses(f, walls) {
+  const n = Math.max(8, Math.ceil(f.length / 0.5))
+  const pad = config.player.flight.wallPad
+  for (let k = 1; k <= n; k++) {
+    const s = k / n
+    const a = f.a0 + f.da * s
+    const r = f.r0 + f.dr * s
+    const x = Math.sin(a) * r
+    const z = Math.cos(a) * r
+    for (const b of walls) if (inWedge(b, x, z, pad)) return s
+  }
+  return -1
+}
+// `way` 0: the short way round the column; 1: the long way
+export function createFlight(x0, z0, alt0, x1, z1, way = 0) {
   const L = config.player.flight
   const r0 = Math.hypot(x0, z0)
   const r1 = Math.hypot(x1, z1)
   const a0 = Math.atan2(x0, z0)
   let da = Math.atan2(x1, z1) - a0
   da = Math.atan2(Math.sin(da), Math.cos(da)) // the short way round
+  if (way === 1) da = da > 0 ? da - TAU : da + TAU // (Run 25) the long way round
   const length = Math.abs(da) * (r0 + r1) * 0.5 + Math.abs(r1 - r0)
   const peak = Math.min(L.peak[1], Math.max(L.peak[0], length * L.peakShare))
   const f = { a0, da, r0, dr: r1 - r0, alt0, peak, seconds: Math.max(L.minSeconds, length / L.speed), t: 0.5, x: x0, z: z0, alt: alt0, done: 0, tx: x1, tz: z1, length, dt: 0.5 }

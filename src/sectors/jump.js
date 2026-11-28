@@ -6,7 +6,7 @@ import { pulleyLayout, switchboardLayout, turntableLayout } from '../levels/layo
 import { branchLayouts } from '../beam/branch.js'
 import { runStoneLayout, wingStoneLayout, workbenchLayout } from '../levels/powerLayout.js'
 import { cradleLayout, jarSpot, processorLayout } from '../levels/gateLayout.js'
-import { FENCED, fenceAt } from '../levels/gates/fences.js'
+import { FENCED, fenceAt, insideBlocker, outOfWedge } from '../levels/gates/fences.js'
 import { START } from './start.js'
 
 // EXACT MAP JUMPS (Run 9, dev tools): a click on the corner map or the
@@ -40,8 +40,8 @@ export function jumpObstacles(sectors = makeSectors(), extra = []) {
   const run16 = [...runStoneLayout(br).blockers, ...wingStoneLayout(br).blockers, ...workbenchLayout().blockers] // (Run 16: the power ups' stones, the Workbench)
   const j = jarSpot()
   const run15 = [...processorLayout().blockers, ...cradleLayout().blockers, { x: j.x, z: j.z, r: config.finale.jar.block }] // (Run 17: the Gate's machines too)
-  // (Run 20) the sector gates: each gate machine, its little jester and where he sat
-  // (Run 24: the little jesters and the walls are gone; their old spots by the gate machines stay small keep outs, so the installations' seeded plan, which reads this list, is unchanged)
+  // (Run 20) the sector gates: each gate machine, its little jester and where he sits (Run 22: no posts; a shut wall's whole wedge is added by its state: fences.js fenceBlockers)
+  // (Run 24: the little jesters are gone; their old spots by the gate machines stay small keep outs, so the installations' seeded plan, which reads this list, is unchanged)
   const run20 = FENCED.flatMap((k) => {
     const f = fenceAt(k)
     const D = config.fences
@@ -57,7 +57,7 @@ export function jumpObstacles(sectors = makeSectors(), extra = []) {
 export function freeSpot(x, z, obstacles, clear = config.dev.jumpClearance) {
   const wall = DISC.edge - config.world.wallInset - clear
   const inside = (px, pz) => {
-    for (const o of obstacles) if (Math.hypot(px - o.x, pz - o.z) < o.r + clear - 1e-9) return o // (Run 24: circles only again: no walls)
+    for (const o of obstacles) if (insideBlocker(o, px, pz, clear)) return o // (Run 21: a shut fence's wedge, or a circle)
     return null
   }
   let px = x
@@ -70,6 +70,13 @@ export function freeSpot(x, z, obstacles, clear = config.dev.jumpClearance) {
     }
     const o = inside(px, pz)
     if (!o) return { x: px, z: pz }
+    if (o.wedge === 1) {
+      // (Run 21) out of a shut fence's wedge the shortest way
+      const q = outOfWedge(o, px, pz, clear + 1e-3)
+      px = q.x
+      pz = q.z
+      continue
+    }
     let dx = px - o.x
     let dz = pz - o.z
     let d = Math.hypot(dx, dz)

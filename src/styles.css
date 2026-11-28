@@ -956,6 +956,13 @@ body,
   }
 }
 
+/* (Run 20) the sector gates' fences on the corner map: a thin ring in the act's lamp color, its arch marked (dashed once open) */
+.fence-mark circle,
+.fence-mark line {
+  fill: none;
+  stroke-width: 0.7;
+  opacity: 0.85;
+}
 /* (Run 20) a sector gate's circuit drawing in the Codex, in ink */
 .fig-circuit {
   display: block;

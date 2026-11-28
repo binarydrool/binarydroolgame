@@ -16,8 +16,8 @@ import { FENCED, FENCE_SECTORS, PUZZLES, fenceKeyOf, settingsCount } from '../le
 const FENCE_ID = (key) => FENCE_SECTORS[key]
 // (Run 21) Codex lines a save may hold that the game no longer has: The Vault's gate (The Divider)
 const DROPPED_CODEX = ['gate-divider']
-// (Run 24) the older save versions still loaded (their progress carried over)
-const CARRIED = [10, 11, 12, 13, 14]
+// (Run 24) the older save versions still loaded (their progress carried over; Run 25: 15 too)
+const CARRIED = [10, 11, 12, 13, 14, 15]
 
 // PROGRESS: the unlock graph, each sector's state, gems, finished layers and
 // codex entries, and saving them in the browser. Plain JavaScript (no React,
@@ -288,19 +288,9 @@ export function visit(p, id) {
   return withSector(p, id, { state: 'open' })
 }
 
-// (Run 24) THE GATED LESSONS: a gated sector (levels/gates/: Honeycomb, First
-// Words, The Abacus, Doors, One Crystal, Light Jars, Loops) opens as any
-// other, its gate machine standing where the branch comes in, but its lesson
-// waits for that machine: until the gate is solved its hologram stays veiled
-// (it looks locked, can't turn solid, so its machine can't be used).
-export function gateShut(p, id) {
-  const k = fenceKeyOf(id)
-  return k !== null && !p.fences[k].open
-}
-
-// You walked into its hologram: it turns solid (and you have visited it). (Run 24: never while its gate is shut.)
+// You walked into its hologram: it turns solid (and you have visited it).
 export function makeSolid(p, id) {
-  if (!has(p, id) || p.sectors[id].solid || p.sectors[id].state === 'locked' || gateShut(p, id)) return p
+  if (!has(p, id) || p.sectors[id].solid || p.sectors[id].state === 'locked') return p
   return withSector(visit(p, id), id, { solid: true })
 }
 
@@ -414,7 +404,8 @@ export function parseSave(text) {
   // (Run 20) a version 10 save is carried over: its gates open for every fenced sector already solved;
   // (Run 21) a version 11 save too: The Vault's gate (its fence and its Codex line) is dropped, the rest kept;
   // (Run 24) versions 12, 13 and 14 too: their progress kept; what Runs 22 and 23 added and Run 24 removed (their
-  // crew, lives and the creature's fields) is ignored
+  // crew, lives and the creature's fields) is ignored; (Run 25) version 15 too: its gates as they were (a wall stands
+  // until its gate is solved, so a shut gate's wall now stands round its sector)
   if (!d || typeof d !== 'object' || (d.v !== config.save.version && !CARRIED.includes(d.v))) return null
   const v10 = d.v === 10
   if (!d.sectors || typeof d.sectors !== 'object') return null

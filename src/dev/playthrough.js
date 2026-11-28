@@ -2,6 +2,7 @@ import config from '../game.config.js'
 import { STEPS, nextStep } from './walkthrough.js'
 import { createCheatRun, stepCheatRun } from './cheats.js'
 import { STOPS, branchLayouts } from '../beam/branch.js'
+import { fenceAt } from '../levels/gates/fences.js'
 import { jarSpot } from '../levels/gateLayout.js'
 import { SPINE_IDS } from '../beam/spine.js'
 import { makeSectors } from '../sectors/sectors.js'
@@ -18,14 +19,14 @@ import { makeSectors } from '../sectors/sectors.js'
 //  until   its completion (the chime, the solved state), at most play.maxSolve
 //  close   back out of the close view
 //  follow  the light for a few seconds: the surge, the branch growing to its
-//          next receiver, a gate's surge waking its lesson's hologram, a Ring
+//          next receiver, a gate's wall draining into the sand, a Ring
 //          Lock's new bands on the column
 // The loop's 9 s hold, the finale at real speed and both stones are shown.
 // (Run 24: no little jesters, no ride; the spider, harmless now, stays as it
 // is.) A beat that never completes falls back to the step's own solve
 // (walkthrough.js: "next step"'s) and counts a miss.
 // `env` is the world it plays in (the 3D side's, dev/playEnv.js, or the
-// Node test's): progress(), stand(step), glide(stand, seconds), gliding(),
+// Node test's): progress(), stand(step, p), glide(stand, seconds), gliding(),
 // ready(owner), open(owner), close(), cheat(owner), lookAt(x, y, z), turn(rad),
 // awake(), jarLanded(), openNote(), solve(step).
 
@@ -70,8 +71,8 @@ function beatsOf(step, P) {
   } else if (step.fence) {
     glide()
     view(`gate ${step.fence}`, done)
-    const c = branchLayouts().stops[step.fence].center
-    follow(c.x, 1.5, c.z, config.fences.surge.seconds + 1.5) // (Run 24: its surge running to the lesson's hologram, waking it)
+    const c = fenceAt(step.fence).center
+    follow(c.x, 1, c.z) // (its wall draining into the sand)
   } else if (step.key) {
     glide()
     view(`act2 ${step.key}`, done)
@@ -168,7 +169,7 @@ export function stepPlay(P, dt) {
   switch (beat.k) {
     case 'glide': {
       if (P.t === d) {
-        const s = e.stand(beat.step)
+        const s = e.stand(beat.step, e.progress())
         e.glide(s, P.speed)
       } else if (!e.gliding()) next()
       return

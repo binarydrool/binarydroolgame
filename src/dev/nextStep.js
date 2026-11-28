@@ -31,7 +31,7 @@ export function doNextStep() {
   unveil()
   const step = nextStep(getProgress())
   if (!step) return null
-  const stand = standFor(step, allObstacles())
+  const stand = standFor(step, allObstacles(), step.solve(getProgress())) // (Run 21: never inside a shut fence's wedge)
   const eyeY = sandAt(stand.x, stand.z) + config.player.eyeHeight
   // 2. the final shot: closing the jar's note's close view starts it from the camera (world/Finale.jsx)
   if (step.view === 'shot') {

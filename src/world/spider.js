@@ -177,6 +177,56 @@ function lineHit(s, b, extra) {
   const r = b.r + extra
   s.cover = dx * dx + dz * dz < r * r ? 1 : 0
 }
+// (Run 25) A SHUT WALL OF LIGHT (levels/gates/fences.js wedgeZone: its whole wedge): the spider's own copies of the
+// zone's rules (one shape a function). Is (s.qx, s.qz) inside zone b, grown by its pad and extra?
+function wedgeHit(s, b, extra) {
+  const pad = s.pad + extra
+  const x = s.qx
+  const z = s.qz
+  const dx = x - b.x
+  const dz = z - b.z
+  const R = b.r + pad
+  if (dx * dx + dz * dz > R * R) return false
+  const lo = b.lo - pad
+  if (x * b.c0 + z * b.s0 <= lo) return false
+  if (-(x * b.c1 + z * b.s1) <= lo) return false
+  const rr = Math.sqrt(x * x + z * z)
+  return rr > b.rIn - pad && rr < b.rOut + pad
+}
+// slides (s.x, s.z) out of zone b (grown by its pad) the shortest way: 1 if it moved
+function wedgePush(s, b) {
+  const pad = s.pad
+  const x = s.x
+  const z = s.z
+  const dx = x - b.x
+  const dz = z - b.z
+  const R = b.r + pad
+  if (dx * dx + dz * dz > R * R) return 0
+  const lo = b.lo - pad
+  const p0 = x * b.c0 + z * b.s0 - lo
+  if (p0 <= 0) return 0
+  const p1 = -(x * b.c1 + z * b.s1) - lo
+  if (p1 <= 0) return 0
+  const rr = Math.sqrt(x * x + z * z)
+  const pi = rr - (b.rIn - pad)
+  if (pi <= 0) return 0
+  const po = b.rOut + pad - rr
+  if (po <= 0) return 0
+  const e = 1e-4
+  if (p0 <= p1 && p0 <= pi && p0 <= po) {
+    s.x = x - b.c0 * (p0 + e)
+    s.z = z - b.s0 * (p0 + e)
+  } else if (p1 <= pi && p1 <= po) {
+    s.x = x + b.c1 * (p1 + e)
+    s.z = z + b.s1 * (p1 + e)
+  } else {
+    const k = rr > 1e-6 ? 1 / rr : 0
+    const d = pi <= po ? -(pi + e) : po + e
+    s.x = x + x * k * d
+    s.z = z + z * k * d
+  }
+  return 1
+}
 // OUT OF EVERYTHING: the column and the Gate's area, every keep out circle, every beam leg and the start's view (capsules),
 // you (spy.never round you), the disc's wall; a few rounds (out of one can be into the next). Still inside after them: s.squeezed 1
 function spiderKeep(s, blockers) {
@@ -195,6 +245,10 @@ function spiderKeep(s, blockers) {
     }
     for (let i = 0; i < blockers.length; i++) {
       const b = blockers[i]
+      if (b.wedge === 1) {
+        moved += wedgePush(s, b) // (Run 25) a shut wall of light: its whole wedge
+        continue
+      }
       const R = b.r + pad
       const dx = s.x - b.x
       const dz = s.z - b.z
@@ -263,6 +317,10 @@ function inAny(s, blockers, extra) {
   if (r < s.gk + extra) return true
   for (let i = 0; i < blockers.length; i++) {
     const b = blockers[i]
+    if (b.wedge === 1) {
+      if (wedgeHit(s, b, extra)) return true
+      continue
+    }
     const R = b.r + s.pad + extra
     const dx = s.qx - b.x
     const dz = s.qz - b.z
@@ -296,6 +354,10 @@ function spotOk(s, blockers, d0, d1, route) {
   if (r < s.gk + 2 || r > DISC.edge - config.world.wallInset - s.pad - 2) return false
   for (let i = 0; i < blockers.length; i++) {
     const b = blockers[i]
+    if (b.wedge === 1) {
+      if (wedgeHit(s, b, Y.spotRoom)) return false
+      continue
+    }
     const R = b.r + s.pad + Y.spotRoom
     const dx = x - b.x
     const dz = z - b.z
@@ -327,6 +389,15 @@ function spotOk(s, blockers, d0, d1, route) {
       for (let i = 0; i < L.length; i++) {
         lineHit(s, L[i], 0.2)
         if (s.cover === 1) {
+          s.qx = x
+          s.qz = z
+          return false
+        }
+      }
+      // (Run 25) nor through a shut wall of light
+      for (let i = 0; i < blockers.length; i++) {
+        const b = blockers[i]
+        if (b.wedge === 1 && wedgeHit(s, b, 0)) {
           s.qx = x
           s.qz = z
           return false
@@ -375,7 +446,7 @@ function pickSpotNear(s, blockers, away) {
   // cover: the keep out circles near its keep from you
   for (let i = 0; i < blockers.length; i++) {
     const b = blockers[i]
-    if (b.r < Y.coverMin) continue
+    if (b.r < Y.coverMin || b.wedge === 1) continue // (Run 25: a wall of light hides nothing)
     const yx = b.x - s.px
     const yz = b.z - s.pz
     const yd = Math.sqrt(yx * yx + yz * yz)
@@ -686,7 +757,7 @@ export function warmSpider(blockers) {
   const s = createSpider()
   const out = new Float32Array(SPOSE.length)
   WARM_KEEP.push(s, out)
-  const b = blockers.length ? blockers[0] : { x: 80, z: 80, r: 1 }
+  const b = blockers.find((o) => o.wedge !== 1) ?? { x: 80, z: 80, r: 1 } // (Run 25: a machine, never a wall's wedge)
   let px = b.x + 30
   let pz = b.z
   for (let i = 0; i < 3600; i++) {

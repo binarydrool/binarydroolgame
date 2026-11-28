@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef } from 'react'
 import config from '../game.config.js'
 import { onFrame } from '../engine/loop.js'
 import { note } from '../engine/busy.js'
-import { createMapState, drawMap, panBy, setMouse, setSectors, setSize, tickMap, toWorld, zoomAt } from './bigMap.js'
+import { createMapState, drawMap, panBy, setFences, setMouse, setSectors, setSize, tickMap, toWorld, zoomAt } from './bigMap.js'
+import { getProgress } from '../progress/store.js'
 import './mapLayers.js' // (Run 18) the hills and the elements layers
 
 // THE BIG MAP's canvas (Run 17; its math and drawing: bigMap.js). ONE
@@ -21,6 +22,7 @@ export default function BigMap({ sectors, dev = false, onPick = null }) {
   pick.current = onPick
   useEffect(() => {
     setSectors(st, sectors)
+    setFences(st, getProgress()) // (Run 20: the sectors change with the progress: so do the fences)
   }, [st, sectors])
 
   // its size: the box it sits in (CSS pixels), drawn at the screen's own pixels (at most 2 a CSS pixel)

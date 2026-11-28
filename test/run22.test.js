@@ -157,5 +157,6 @@ test('the warm up covers the spider (Run 24: no laser, no walls): its program bu
   assert.equal(r.info.programs.length, before, 'nothing compiles later')
   assert.equal(r.info.memory.textures, tex, 'nothing uploads later')
   assert.ok(before >= 1, `${before} programs`)
-  assert.ok(!fs.existsSync(path.join(ROOT, 'src/world/wallParts.js')) && !fs.existsSync(path.join(ROOT, 'src/levels/gates/walls.js')) && !read('src/world/shaderNames.js').includes('wall'), 'no walls left in the warm up or the shader names')
+  // (Run 25: the walls are back; their warm up is checked in test/run25.test.js)
+  assert.ok(read('src/world/shaderNames.js').includes('wallParts.js'), 'the walls in the shader names (Run 25)')
 })

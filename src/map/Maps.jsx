@@ -6,6 +6,7 @@ import { DISC, MAP_R, mapArrowDegrees, mapPoint, mapScale, wedgePath, worldToMap
 import BigMap from './BigMap.jsx'
 import { getProgress } from '../progress/store.js'
 import { finaleCue, finaleMachine } from '../levels/finale.js'
+import { FENCED, fenceAt, fenceOpen, fenceUp } from '../levels/gates/fences.js'
 
 // THE MAPS: a round UN-emblem style map of the disc, north up (north is
 // straight ahead of where you land). The 33 sectors, the Gate in the middle,
@@ -57,6 +58,20 @@ function usePlayerMarker(svgRef, markerRef) {
   }, [svgRef, markerRef])
 }
 
+// (Run 20) each fence on the map (Run 22: its wall's line on the seams, every 2 m of it; a short mark out of its gate spot)
+function fenceMarks() {
+  const M = config.map.fence
+  return FENCED.map((key) => {
+    const fc = fenceAt(key)
+    const pts = fc.line.path.filter((_, i, all) => i % 8 === 0 || i === all.length - 1).map((p) => worldToMap(p.x, p.z))
+    const d = `M ${pts.map((q) => `${q.x.toFixed(2)} ${q.y.toFixed(2)}`).join(' L ')}${fc.line.closed ? ' Z' : ''}`
+    const a = fc.arch
+    const a0 = worldToMap(a.x, a.z)
+    const a1 = worldToMap(a.x + a.nx * M.arch * 2, a.z + a.nz * M.arch * 2)
+    return { key, d, ax0: a0.x, ay0: a0.y, ax1: a1.x, ay1: a1.y, color: fc.lamp }
+  })
+}
+
 function Disc({ sectors }) {
   const svg = useRef(null)
   const marker = useRef(null)
@@ -75,6 +90,9 @@ function Disc({ sectors }) {
     return out
   }, [])
   const north = mapPoint(0, MAP_R + 4.2)
+  // (Run 20) the sector gates' walls: a thin line in the act's lamp color round its sector (Run 21), its gate spot marked; (Run 22) gone once open; shown once it has risen
+  const fences = useMemo(() => fenceMarks(), [])
+  const progress = getProgress()
   const jar = worldToMap(config.finale.jar.at[0], config.finale.jar.at[1])
   const js = config.finale.cue.mapJar
 
@@ -107,6 +125,12 @@ function Disc({ sectors }) {
       ))}
       {spokes.map(([a, b], i) => (
         <line key={i} className="disc-line" x1={a.x} y1={a.y} x2={b.x} y2={b.y} />
+      ))}
+      {fences.map((f) => fenceUp(progress, f.key) && !fenceOpen(progress, f.key) && (
+        <g key={f.key} className="fence-mark">
+          <path d={f.d} fill="none" stroke={f.color} />
+          <line x1={f.ax0} y1={f.ay0} x2={f.ax1} y2={f.ay1} stroke={f.color} />
+        </g>
       ))}
       <circle className="gate-cue" r={DISC.gateR * mapScale + 1.2} />
       <g className="jar-mark" transform={`translate(${jar.x.toFixed(2)} ${jar.y.toFixed(2)})`}>

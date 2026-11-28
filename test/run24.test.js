@@ -478,239 +478,10 @@ test('the little jesters are gone: their files, figures, hangouts, parade, idles
   }
 })
 
-// ── PART B: NO WALLS; THE GATE MACHINES UNLOCK THEIR LESSONS ────────────
-const atGate = async (k) => {
-  // the progress just before gate k's step (its sector open, its gate shut), from a fresh game by the walkthrough
-  const { runNextStep, nextStep } = await import('../src/dev/walkthrough.js')
-  const { freshProgress } = await import('../src/progress/progress.js')
-  const { allObstacles } = await import('../src/sectors/obstacles.js')
-  const obs = allObstacles()
-  let p = freshProgress()
-  while (nextStep(p).fence !== k) p = runNextStep(p, obs).p
-  return p
-}
-
-test('the walls are gone: their plan, draws, shaders, studs, draining, keep outs, crackle, map lines, warm up entries and tools/wall-cost.mjs; the sand keeps its seams; the gate machines stand where they stood', async () => {
-  for (const f of ['src/levels/gates/walls.js', 'src/world/wallParts.js', 'tools/wall-cost.mjs']) assert.ok(!exists(f), `${f} gone`)
-  const F = await import('../src/levels/gates/fences.js')
-  for (const k of ['fenceBlockers', 'closedFenceAt', 'outsideFences', 'riseCheck', 'fenceShut', 'fenceUp', 'wedgeOut', 'wedgeHas', 'outOfWedge', 'insideBlocker']) assert.equal(F[k], undefined, `fences.js ${k} gone`)
-  for (const k of ['wall', 'studs', 'crackle', 'top', 'stand', 'riseSeconds', 'shimmer', 'fogLeft']) assert.equal(config.fences[k], undefined, `config.fences.${k} gone`)
-  assert.equal(config.map.fence, undefined)
-  assert.equal(config.map.big.fenceWidth, undefined)
-  const strip = (s) => s.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')
-  for (const f of ['src/world/Fences.jsx', 'src/engine/fly.js', 'src/sectors/jump.js', 'src/App.jsx', 'src/map/Maps.jsx', 'src/map/bigMap.js', 'src/map/BigMap.jsx', 'src/world/shaderNames.js', 'src/dev/walkthrough.js', 'src/dev/nextStep.js']) {
-    assert.ok(!/blockers\.push|\bwedge\b|wallPlan|fenceBlockers|setFences|crackle/.test(strip(read(f))), `${f}: no wall or keep out left`)
-  }
-  assert.ok(!read('src/world/switchboardMaterials.js').includes('uStrand') && !read('src/world/switchboardMaterials.js').includes('part == 32.0'), "the fences' strand look gone from the machine family's shader")
-  assert.ok(!read('src/styles.css').includes('fence-mark'), 'no wall marks on the corner map')
-  // the gate machines exactly where Runs 22 and 23 had them (their plan is worked out as before: Part A's fences.js and
-  // this one compared at the restart, no difference at all), facing the same way
-  const at = { H: [67.478, -166.983, -1.9635], W: [165.321, 66.789, 2.7489], A: [4.987, 176.509, 0.0136], G: [111.705, 47.958, -0.3927], N: [-34.711, 87.877, 1.1781], J: [18.62, -49.03, -1.9635], Lp: [-22.183, 57.631, 1.1781] }
-  for (const [k, [x, z, turn]] of Object.entries(at)) {
-    const m = F.fenceAt(k).machine
-    assert.ok(Math.abs(m.center.x - x) < 0.002 && Math.abs(m.center.z - z) < 0.002 && Math.abs(m.turn - turn) < 1e-3, `${k}'s gate machine at ${m.center.x.toFixed(3)}, ${m.center.z.toFixed(3)}`)
-  }
-})
-
-test('a gated sector: it opens with its gate machine there, but its lesson stays a veiled hologram (it cannot turn solid, be used or be solved by walking in) until its gate is solved; then it works as any other; solve this sector does the gate first', async () => {
-  const { FENCED } = await import('../src/levels/gates/fences.js')
-  const { BRANCH_IDS, middleOfSector } = await import('../src/beam/branch.js')
-  const { makeSolid, gateShut, openFence } = await import('../src/progress/progress.js')
-  const { solveLevel } = await import('../src/levels/act2.js')
-  for (const k of FENCED) {
-    const p = await atGate(k)
-    const id = BRANCH_IDS[k]
-    assert.notEqual(p.sectors[id].state, 'locked', `${k}: its sector open`)
-    assert.ok(gateShut(p, id), `${k}: its gate shut`)
-    assert.equal(makeSolid(p, id), p, `${k}: walking in does nothing while its gate is shut`)
-    assert.equal(p.sectors[id].solid, false)
-    const q = openFence(p, k)
-    assert.ok(!gateShut(q, id))
-    const s = makeSolid(q, id)
-    assert.ok(s.sectors[id].solid, `${k}: once its gate is solved, walking in turns it solid`)
-    assert.equal(solveLevel(s, k).sectors[id].state, 'solved', `${k}: and its lesson solves`)
-    assert.ok(middleOfSector(id), `${k}: its hologram's spot`)
-  }
-  // the 3D side: a machine is usable only once solid (BranchScene), walking in waits for the gate's surge (World.jsx), the hologram veiled (Holograms.jsx)
-  assert.match(read('src/world/BranchScene.jsx'), /enabled: \(\) => solidRef\.current && f\.dissolve >= 1/)
-  assert.match(read('src/world/World.jsx'), /!st\.solid && s\.ring > 0 && !waking\(id\)/)
-  const H = read('src/world/Holograms.jsx')
-  assert.ok(H.includes('gated={gateShut(progress, s.id)}') && H.includes('gated || waking(sector.id)'), 'veiled until its gate is solved and its surge lands')
-  assert.ok(config.hologram.veiled > 0 && config.hologram.veiled < 0.5, 'faint')
-  // "solve this sector" inside a gated sector: its gate first
-  assert.match(read('src/DevPanel.jsx'), /if \(fk && fenceClosed\(p0, fk\) && p0\.sectors\[id\]\.state !== 'locked'\) return updateProgress\(\(p\) => openFence\(p, fk\)\)/)
-})
-
-test("the gate's surge: solved, a chime and a soft surge in the act's lamp color run along the sand from the gate machine to the lesson's hologram (about 2 s), then the hologram wakes; one ribbon a gate built at load on Act 1's surge program; none for a gate already open at load", async () => {
-  const W = await import('../src/levels/gates/wake.js')
-  const { FENCED, fenceAt } = await import('../src/levels/gates/fences.js')
-  const { BRANCH_IDS, middleOfSector } = await import('../src/beam/branch.js')
-  const { surgePath } = await import('../src/sectors/surge.js')
-  const S = config.fences.surge
-  assert.equal(S.seconds, 2)
-  for (const k of FENCED) {
-    const fc = fenceAt(k)
-    const id = BRANCH_IDS[k]
-    const path = surgePath(fc.machine.center, { center: middleOfSector(id) })
-    const a = path.points[0]
-    const b = path.points[path.points.length - 1]
-    assert.ok(Math.hypot(a.x - fc.machine.center.x, a.z - fc.machine.center.z) < 1e-9 && Math.hypot(b.x - middleOfSector(id).x, b.z - middleOfSector(id).z) < 1e-9, `${k}: from its gate machine to its lesson's hologram`)
-    assert.ok(path.length > 3 && path.length < 80, `${k}: ${path.length.toFixed(1)} m`)
-    // waking: from the solve until it lands its lesson stays veiled
-    W.wakeAll()
-    assert.ok(!W.waking(id))
-    W.wakeGate(k)
-    assert.ok(W.waking(id), `${k}: waking`)
-    let t = 0
-    while (W.waking(id) && t < 10) {
-      W.stepWake(1 / 60)
-      t += 1 / 60
-    }
-    assert.ok(Math.abs(t - (S.delay + S.seconds)) < 0.05, `${k}: awake as its surge lands (${t.toFixed(2)} s)`)
-  }
-  const J = read('src/world/Fences.jsx')
-  for (const s of ['surgeMaterial(water)', 'buildSurge(path)', 'fc.lamp', 'chime(S.chime)', 'wakeGate(FENCED[i])', 'if (was.current)', 'stepWake(dt)', "note('world: gate surges'"]) assert.ok(J.includes(s), `Fences.jsx: ${s}`)
-  assert.ok(!/new (Vector3|Color)\(/.test(J.slice(J.lastIndexOf('useFrame(')))) // (nothing made per frame)
-  assert.match(read('src/dev/playthrough.js'), /follow\(c\.x, 1\.5, c\.z, config\.fences\.surge\.seconds \+ 1\.5\)/, "play the whole game follows the gate's surge to the lesson's hologram")
-})
-
-test('no keep out from any gate: from outside you walk straight into every gated sector (its gate shut) to its lesson\'s hologram; jumps and flights land there too; every step reachable on foot from the start', async () => {
-  const { FENCED, fenceAt } = await import('../src/levels/gates/fences.js')
-  const { BRANCH_IDS, middleOfSector } = await import('../src/beam/branch.js')
-  const { createWalker, stepWalker, flightTo } = await import('../src/engine/fly.js')
-  const { freeSpot } = await import('../src/sectors/jump.js')
-  const { allObstacles } = await import('../src/sectors/obstacles.js')
-  const { makeSectors } = await import('../src/sectors/sectors.js')
-  const { STEPS, runNextStep } = await import('../src/dev/walkthrough.js')
-  const { freshProgress } = await import('../src/progress/progress.js')
-  const { START } = await import('../src/sectors/start.js')
-  const { DISC } = await import('../src/sectors/geometry.js')
-  const obs = allObstacles()
-  const sectors = makeSectors()
-  const { wedgeZone, wedgeOf, inWedge } = await import('../src/levels/gates/fences.js')
-  assert.ok(obs.every((o) => o.wedge === undefined), 'every keep out a plain circle (no wedge)')
-  for (const k of FENCED) {
-    const fc = fenceAt(k)
-    const mid = middleOfSector(BRANCH_IDS[k])
-    const zone = wedgeZone(wedgeOf(BRANCH_IDS[k]), 0, 0)
-    // from in front of its gate machine (outside the seam) through its gate spot into the sector, its gate shut: nothing stops you at the seam
-    const w = createWalker(fc.machine.center.x + fc.arch.nx * 3, fc.machine.center.z + fc.arch.nz * 3)
-    let crossed = false
-    for (let i = 0; i < 60 * 20 && !crossed; i++) {
-      w.dt = 1 / 60
-      const tx = i < 240 ? fc.arch.x - fc.arch.nx * 4 : mid.x
-      const tz = i < 240 ? fc.arch.z - fc.arch.nz * 4 : mid.z
-      w.yaw = Math.atan2(-(tx - w.x), -(tz - w.z))
-      stepWalker(w, { f: true, jog: true }, obs)
-      crossed = inWedge(zone, w.x, w.z, -1.5)
-    }
-    assert.ok(crossed, `${k}: walked in across its seam, its gate shut`)
-    const j = freeSpot(mid.x, mid.z + 4, obs)
-    assert.ok(Math.hypot(j.x - mid.x, j.z - mid.z - 4) < 3, `${k}: a jump lands inside`)
-    const fl = flightTo(0, 10, 0, { ...sectors.find((s) => s.id === BRANCH_IDS[k]), state: 'new' }, obs)
-    assert.ok(fl && Math.hypot(fl.tx - mid.x, fl.tz - mid.z) < 8, `${k}: a flight lands by its machine`)
-  }
-  // a grid path search on foot (no Fly) from the start round the column and every blocker (Run 22's, with no walls)
-  const C = 0.5
-  const N = Math.ceil((DISC.edge * 2) / C)
-  const at = (i) => -DISC.edge + (i + 0.5) * C
-  const cell = (x, z) => Math.floor((x + DISC.edge) / C) + Math.floor((z + DISC.edge) / C) * N
-  const mask = new Uint8Array(N * N)
-  const wall = DISC.edge - config.world.wallInset
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-    const r = Math.hypot(at(i), at(j))
-    if (r > wall || r < config.world.gate.radius + config.player.gateClearance) mask[i + j * N] = 1
-  }
-  for (const o of obs) {
-    const i0 = Math.max(0, Math.floor((o.x - o.r + DISC.edge) / C))
-    const i1 = Math.min(N - 1, Math.ceil((o.x + o.r + DISC.edge) / C))
-    const j0 = Math.max(0, Math.floor((o.z - o.r + DISC.edge) / C))
-    const j1 = Math.min(N - 1, Math.ceil((o.z + o.r + DISC.edge) / C))
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (Math.hypot(at(i) - o.x, at(j) - o.z) < o.r) mask[i + j * N] = 1
-  }
-  const free = (x, z) => {
-    for (let r = 0; r <= 2; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
-      const c = cell(x + di * C, z + dj * C)
-      if (mask[c] === 0) return c
-    }
-    return -1
-  }
-  const seen = new Uint8Array(N * N)
-  const queue = new Int32Array(N * N)
-  let h = 0
-  let t = 0
-  const s0 = free(START.x, START.z)
-  queue[t++] = s0
-  seen[s0] = 1
-  while (h < t) {
-    const c = queue[h++]
-    const i = c % N
-    for (const n of [i + 1 < N ? c + 1 : -1, i > 0 ? c - 1 : -1, c + N < N * N ? c + N : -1, c - N >= 0 ? c - N : -1]) {
-      if (n < 0 || seen[n] === 1 || mask[n] === 1) continue
-      seen[n] = 1
-      queue[t++] = n
-    }
-  }
-  let p = freshProgress()
-  for (let i = 0; i < STEPS.length; i++) {
-    const r = runNextStep(p, obs)
-    const c = free(r.stand.x, r.stand.z)
-    assert.ok(c >= 0 && seen[c] === 1, `step ${i + 1} (${r.step.name}): reachable on foot from the start`)
-    p = r.p
-  }
-})
-
-test("the gates' hints: at a gate machine its own; inside a gated sector whose gate is not solved, the way to its gate machine; the \"this way\" hint for a gate step points at the gate machine (no wall in any of them)", async () => {
-  const { FENCED, fenceAt } = await import('../src/levels/gates/fences.js')
-  const { BRANCH_IDS, middleOfSector } = await import('../src/beam/branch.js')
-  const { hintFor, GATE_HINTS, GATE_SLEEPS, compass, TITLES } = await import('../src/progress/hints.js')
-  for (const k of FENCED) {
-    const p = await atGate(k)
-    const mid = middleOfSector(BRANCH_IDS[k])
-    const c = fenceAt(k).machine.center
-    const inside = hintFor(p, mid.x, mid.z, new Map())
-    assert.equal(inside.level, 'go', `${k}: inside its sector, a way to go`)
-    assert.equal(inside.text, `${GATE_SLEEPS} Head ${compass(mid.x, mid.z, c)}.`)
-    // far off: this way, to its gate machine
-    const far = hintFor(p, 0, 190, new Map())
-    if (far.level === 'go') assert.equal(far.text, `Head ${compass(0, 190, c)}. Look for ${GATE_HINTS[k].look}.`)
-    assert.ok(!/wall/i.test(GATE_HINTS[k].look + GATE_HINTS[k].nudge + GATE_HINTS[k].strong), `${k}: no wall in its hints`)
-  }
-  assert.ok(GATE_SLEEPS.split(/\s+/).length < 20 && TITLES.go === 'this way')
-  assert.ok(read('TEST_GUIDE.md').includes(GATE_SLEEPS), 'listed in TEST_GUIDE.md 7b')
-})
-
-test('the heap check (Part B): the gates\' waking (its count down, the holograms\' and the walk in\'s check)', async (t) => {
-  const v8 = await import('node:v8')
-  const vm = await import('node:vm')
-  v8.setFlagsFromString('--expose-gc')
-  const gc = vm.runInNewContext('gc')
-  const W = await import('../src/levels/gates/wake.js')
-  const { FENCED, FENCE_SECTORS } = await import('../src/levels/gates/index.js')
-  const ids = new Int32Array(FENCED.map((k) => FENCE_SECTORS[k]))
-  const sum = { n: 0 }
-  const frame = (i) => {
-    if (i % 300 === 0) W.wakeGate(FENCED[(i / 300) % FENCED.length | 0])
-    W.stepWake(1 / 60)
-    for (let k = 0; k < ids.length; k++) if (W.waking(ids[k])) sum.n++
-  }
-  for (let i = 0; i < 100000; i++) frame(i)
-  let best = Infinity
-  for (let r = 0; r < 3; r++) {
-    gc()
-    let alloc = 0
-    for (let c = 0; c < 10000; c += 1000) {
-      gc()
-      const a = process.memoryUsage().heapUsed
-      for (let i = c; i < c + 1000; i++) frame(100000 + r * 10000 + i)
-      alloc += process.memoryUsage().heapUsed - a
-    }
-    best = Math.min(best, alloc)
-  }
-  assert.ok(sum.n > 0)
-  assert.ok(best < 12 * 1024, `allocated ${(best / 1024).toFixed(1)} kB over 10,000 frames`)
-  t.diagnostic(`run 24 part B frame code: ${(best / 1024).toFixed(1)} kB allocated in 10,000 frames`)
-})
+// ── PART B (Run 24: no walls; the gate machines unlocked their lessons by a veil and a surge) ──
+// (Run 25: the walls of light are back, standing from the start, and the veil and the surge are gone: Part B's tests
+// (the walls gone, the veiled lesson, the gate's surge, no keep out, the gates' hints, its heap check) are replaced by
+// test/run25.test.js, which also checks the gate machines still stand where they stood.)
 
 // ── PART C: THE WALKTHROUGH AND THE SAVE ────────────────────────────────
 test('the walkthrough: 47 steps (the gates at 7, 10, 13, 22, 26, 33 and 37, the finale at 44 and 45, the stones at 46 and 47); next step, play the whole game and the cheats use the same 47; the walkthrough leaves the spider as it is', async () => {
@@ -727,11 +498,11 @@ test('the walkthrough: 47 steps (the gates at 7, 10, 13, 22, 26, 33 and 37, the 
   for (const f of ['src/dev/walkthrough.js', 'src/dev/nextStep.js', 'src/dev/playthrough.js']) assert.ok(!/spiderOn/.test(read(f)), `${f}: the spider left as it is`)
 })
 
-test('the save: version 15 (no crew, lives, spider or rode); versions 10 to 14 carry over with their progress kept and the removed fields ignored', async () => {
+test('the save: version 15 (no crew, lives, spider or rode; Run 25: 16); versions 10 to 14 carry over with their progress kept and the removed fields ignored', async () => {
   const { freshProgress, serialize, parseSave } = await import('../src/progress/progress.js')
   const { runNextStep, nextStep } = await import('../src/dev/walkthrough.js')
   const { allObstacles } = await import('../src/sectors/obstacles.js')
-  assert.equal(config.save.version, 15)
+  assert.equal(config.save.version, 16) // (Run 25: 16)
   const obs = allObstacles()
   let q = freshProgress()
   for (let i = 0; i < 24; i++) q = runNextStep(q, obs).p
@@ -744,7 +515,7 @@ test('the save: version 15 (no crew, lives, spider or rode); versions 10 to 14 c
     old.lives = 2
     old.spider = { tame: v === 14, rode: v === 14, gone: v === 13 }
     const back = parseSave(JSON.stringify(old))
-    assert.ok(back && back.v === 15, `a version ${v} save loads`)
+    assert.ok(back && back.v === 16, `a version ${v} save loads`) // (Run 25: into 16)
     assert.ok(!('crew' in back) && !('lives' in back) && !('spider' in back), `version ${v}: the removed fields dropped`)
     assert.deepEqual(back.sectors, q.sectors, `version ${v}: its sectors kept`)
     assert.deepEqual(back.fences, q.fences, `version ${v}: its gates kept`)

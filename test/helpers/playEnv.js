@@ -164,7 +164,7 @@ export function createPlayEnv(start = null) {
     W,
     tick,
     progress: () => getProgress(),
-    stand: (step) => standFor(step, obs),
+    stand: (step, p) => standFor(step, obs, p),
     glide: (s, speed) => {
       const C = config.dev.play
       const len = Math.hypot(s.x - live.x, s.z - live.z)

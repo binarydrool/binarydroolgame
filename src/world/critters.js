@@ -45,6 +45,7 @@ for (let z = -38; z <= 9; z += 3.5) VIEW_KEEP.push({ x: 0, z, r: config.furnitur
 
 // slide w out of circle b (grown by w.pad): the walker's rule; 1 if it moved
 function pushOut(w, b) {
+  if (b.wedge === 1) return pushWedge(w, b) // (Run 25) a shut wall of light: its whole wedge (grown by w.pad)
   const r = b.r + w.pad
   const dx = w.x - b.x
   const dz = w.z - b.z
@@ -105,10 +106,62 @@ function insideMachines(w, blockers) {
   return false
 }
 function isIn(w, b) {
+  if (b.wedge === 1) return hasWedge(b, w)
   const r = b.r + w.pad - 1e-9
   const dx = w.x - b.x
   const dz = w.z - b.z
   return dx * dx + dz * dz < r * r
+}
+// (Run 25) A SHUT WALL OF LIGHT (levels/gates/fences.js wedgeZone: its whole wedge, a polar shape): the critters' own
+// copies of the zone's rules (the walker has its own in engine/fly.js), numbers never handed over.
+// Is walker w (its x, z) inside zone b, grown by its pad?
+function hasWedge(b, w) {
+  const pad = w.pad
+  const x = w.x
+  const z = w.z
+  const dx = x - b.x
+  const dz = z - b.z
+  const R = b.r + pad
+  if (dx * dx + dz * dz > R * R) return false
+  const lo = b.lo - pad
+  if (x * b.c0 + z * b.s0 <= lo) return false
+  if (-(x * b.c1 + z * b.s1) <= lo) return false
+  const rr = Math.sqrt(x * x + z * z)
+  return rr > b.rIn - pad && rr < b.rOut + pad
+}
+// Slides walker w out of zone b (grown by its pad) by the shortest way: 1 if it moved.
+function pushWedge(w, b) {
+  const pad = w.pad
+  const x = w.x
+  const z = w.z
+  const dx = x - b.x
+  const dz = z - b.z
+  const R = b.r + pad
+  if (dx * dx + dz * dz > R * R) return 0
+  const lo = b.lo - pad
+  const p0 = x * b.c0 + z * b.s0 - lo
+  if (p0 <= 0) return 0
+  const p1 = -(x * b.c1 + z * b.s1) - lo
+  if (p1 <= 0) return 0
+  const rr = Math.sqrt(x * x + z * z)
+  const pi = rr - (b.rIn - pad)
+  if (pi <= 0) return 0
+  const po = b.rOut + pad - rr
+  if (po <= 0) return 0
+  const e = 1e-4
+  if (p0 <= p1 && p0 <= pi && p0 <= po) {
+    w.x = x - b.c0 * (p0 + e)
+    w.z = z - b.s0 * (p0 + e)
+  } else if (p1 <= pi && p1 <= po) {
+    w.x = x + b.c1 * (p1 + e)
+    w.z = z + b.s1 * (p1 + e)
+  } else {
+    const k = rr > 1e-6 ? 1 / rr : 0
+    const d = pi <= po ? -(pi + e) : po + e
+    w.x = x + x * k * d
+    w.z = z + z * k * d
+  }
+  return 1
 }
 // (Run 24) the sand's height for the rabbit and the jester: a scratch of the player's foot's own shape ({ x, z, y }), so sandInto stays monomorphic
 const FOOT = { x: 0.5, z: 0.5, y: 0.5 }
@@ -264,6 +317,7 @@ function aiming(r, blockers) {
   r.aim = 0
   for (let i = 0; i < blockers.length; i++) {
     const b = blockers[i]
+    if (b.wedge === 1) continue // (Run 25: a wall of light is no machine to aim at)
     const dx = b.x - r.eyeX
     const dz = b.z - r.eyeZ
     const reach = R.aimRange + b.r
@@ -1270,7 +1324,7 @@ export function warmCritters(blockers) {
   const r = createRabbit(40, 40)
   const j = createJester()
   WARM_KEEP.push(r, j)
-  const b = blockers.length ? blockers[0] : { x: 30, z: 30, r: 1 }
+  const b = blockers.find((o) => o.wedge !== 1) ?? { x: 30, z: 30, r: 1 } // (Run 25: a machine, never a wall's wedge)
   for (let i = 0; i < config.jester.walker.warmFrames; i++) {
     const phase = Math.floor(i / 300) % 6 // walk, stop, aim at a machine, a jump, a flight, walk on
     const t = i / 30
@@ -1304,6 +1358,7 @@ export function warmCritters(blockers) {
   const step = Math.max(1, Math.floor(blockers.length / W.warmMachines))
   for (let m = 0, n = 0; m < blockers.length && n < W.warmMachines; m += step, n++) {
     const b = blockers[m]
+    if (b.wedge === 1) continue // (Run 25: a wall's wedge is no machine)
     for (let k = 0; k < 2; k++) {
       const s0 = k === 0 ? 1 : -1
       const px = b.x + (b.r + 2.6) * s0
