@@ -31,8 +31,6 @@ export { ruinsGeometry, rocksGeometry, grassGeometry } from '${ROOT}/src/world/F
 export { obelisk } from '${ROOT}/src/world/Crystals.jsx'
 export { PROP_SHAPES } from '${ROOT}/src/world/Props.jsx'
 export { FENCED, fenceAt } from '${ROOT}/src/levels/gates/fences.js'
-export { installPlan, haloList, shaftList } from '${ROOT}/src/world/installs.js'
-export { installGeometry } from '${ROOT}/src/world/installParts.js'
 export { splitByPart, FINE_PARTS } from '${ROOT}/src/world/splitGeo.js'
 export { buildRabbit, buildJester } from '${ROOT}/src/world/critterParts.js'
 export { crystalPlan } from '${ROOT}/src/world/crystals.js'
@@ -113,9 +111,6 @@ const props = M.propPlan ? M.propPlan(plan.clusters) : null // (Run 21: with the
 // the draws at the Gate (late game): { name, v (vertices handed over), t (triangles), sphere (null: never culled), near (drawn within m of `at`), at, fine }
 const split = Object.fromEntries(['processor', 'workbench'].map((k) => [k, M.splitByPart(kits[k].geo, (p) => M.FINE_PARTS.has(p))]))
 const fences = M.FENCED.map((k) => ({ k, fc: M.fenceAt(k) })) // (Run 22: an open wall is gone: the late game draws none; tools/wall-cost.mjs measures a shut one)
-const inst = M.installPlan().list
-const halos = M.haloList()
-const shafts = M.shaftList()
 function draws(after, cam) {
   const L = config.gateLod
   const list = []
@@ -140,17 +135,7 @@ function draws(after, cam) {
   if (!after) {
     // Run 20's ring fences: 22,176 vertices each, drawn within 70 m of the machine's middle (Light Jars and Loops at the Gate)
     for (const f of fences) if (['J', 'Lp'].includes(f.k)) add(`the ${f.k} ring fence (Run 20)`, 22176, 22176 * 1.6, new Sphere(new Vector3(lays.stops[f.k].center.x, 1, lays.stops[f.k].center.z), 8), { near: 70, at: lays.stops[f.k].center })
-  } else {
-    const R2 = config.installs.range ** 2
-    const byKind = {}
-    for (const q of inst) if ((q.x - cam.position.x) ** 2 + (q.z - cam.position.z) ** 2 < R2) byKind[q.kind] = (byKind[q.kind] ?? 0) + 1
-    for (const [k, n] of Object.entries(byKind)) {
-      const g = M.installGeometry(k)
-      add(`installations: ${k} × ${n}`, verts(g) * n, tris(g) * n, null)
-    }
-    add(`installations' halos (${halos.n})`, 4 * halos.n, 2 * halos.n, null)
-    add(`installations' shafts (${shafts.n})`, 19 * 7 * shafts.n, 18 * 6 * 2 * shafts.n, null)
-  }
+  } // (Run 25: no light installations any more)
   return list
 }
 

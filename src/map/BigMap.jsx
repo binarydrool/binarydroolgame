@@ -2,7 +2,10 @@ import { useEffect, useMemo, useRef } from 'react'
 import config from '../game.config.js'
 import { onFrame } from '../engine/loop.js'
 import { note } from '../engine/busy.js'
-import { createMapState, drawMap, panBy, setFences, setMouse, setSectors, setSize, tickMap, toWorld, zoomAt } from './bigMap.js'
+import { createMapState, drawMap, panBy, setFences, setMouse, setSectors, setSize, tickMap, toScreen, toWorld, zoomAt } from './bigMap.js'
+import { live } from '../engine/live.js'
+import { mapArrowDegrees } from '../sectors/geometry.js'
+import { YouMark } from './Maps.jsx'
 import { getProgress } from '../progress/store.js'
 import './mapLayers.js' // (Run 18) the hills and the elements layers
 
@@ -16,6 +19,7 @@ import './mapLayers.js' // (Run 18) the hills and the elements layers
 export default function BigMap({ sectors, dev = false, onPick = null }) {
   const wrap = useRef(null)
   const canvas = useRef(null)
+  const you = useRef(null)
   const st = useMemo(() => createMapState(), [])
   st.dev = dev
   const pick = useRef(onPick)
@@ -37,6 +41,14 @@ export default function BigMap({ sectors, dev = false, onPick = null }) {
       c.height = Math.round(size * st.dpr)
       c.style.width = `${size}px`
       c.style.height = `${size}px`
+      // (Run 25) your mark's layer: exactly over the canvas
+      const y = you.current?.ownerSVGElement
+      if (y) {
+        y.style.left = `${c.offsetLeft}px`
+        y.style.top = `${c.offsetTop}px`
+        y.style.width = `${size}px`
+        y.style.height = `${size}px`
+      }
       st.dirty = true
     }
     fit()
@@ -46,10 +58,16 @@ export default function BigMap({ sectors, dev = false, onPick = null }) {
   }, [st])
 
   // drawn on the loop's beat, only when it changed (tickMap)
+  // (Run 25) you: an SVG mark over the canvas (on top of everything), moved on the beat (its pulse is CSS: no redraw)
   useEffect(() => {
     const ctx = canvas.current.getContext('2d')
+    const p = { x: 0.5, y: 0.5 }
     return onFrame((now) => {
       st.now = now
+      if (you.current) {
+        toScreen(st.view, live.x, live.z, p)
+        you.current.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${mapArrowDegrees(live.yaw).toFixed(1)})`)
+      }
       if (!tickMap(st)) return
       const t0 = performance.now()
       drawMap(ctx, st)
@@ -132,6 +150,11 @@ export default function BigMap({ sectors, dev = false, onPick = null }) {
   return (
     <div ref={wrap} className="big-map-wrap">
       <canvas ref={canvas} className={`big-map ${dev ? 'is-dev' : ''} ${onPick ? 'can-pick' : ''}`} aria-hidden="true" />
+      <svg className="big-map-you" aria-hidden="true">
+        <g ref={you} className="you">
+          <YouMark k={config.map.you.bigScale} />
+        </g>
+      </svg>
     </div>
   )
 }

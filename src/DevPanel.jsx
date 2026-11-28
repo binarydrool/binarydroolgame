@@ -61,7 +61,7 @@ import { START } from './sectors/start.js'
 //  play the whole game (Run 23): the whole game as a slide show from the first
 //    step not done (dev/playthrough.js): a glide to each machine, its close
 //    view, its own cheat, its completion, the light followed; pause / resume
-//    (any key or Esc pauses), next, 1x 2x 4x, stop. The close views' "cheat"
+//    (Run 25: only Esc or the button pauses), next, 1x 2x 4x, stop. The close views' "cheat"
 //    button (App.jsx) runs one machine's cheat.
 //  next step (Run 17): the whole game one click at a time (dev/walkthrough.js:
 //    TEST_GUIDE.md section 3's 38 steps, then the Run Stone and the Wing
@@ -78,7 +78,7 @@ export default function DevPanel({ sectors }) {
   const [aim, setAim] = useState(false)
   const [spider, setSpider] = useState(live.spiderOn) // (Run 22) the spider on or off (on by default everywhere)
   const progress = useProgress() // (Run 17: the next step's label follows the real progress: a reset, a skip, a solve)
-  // (Run 23) "play the whole game": its label follows it (a few times a second); any key or Esc pauses it
+  // (Run 23) "play the whole game": its label follows it (a few times a second); (Run 25) only Esc (or the pause button) pauses it: no other key
   const [play, setPlay] = useState('')
   useEffect(() => {
     let last = 0
@@ -89,7 +89,7 @@ export default function DevPanel({ sectors }) {
       setPlay((v) => (v === t ? v : t))
     })
     const key = (e) => {
-      if (playing() && !e.metaKey && !e.ctrlKey && !e.altKey) pausePlay(true)
+      if (playing() && e.key === 'Escape') pausePlay(true)
     }
     window.addEventListener('keydown', key)
     return () => {

@@ -95,6 +95,7 @@ function beatsOf(step, P) {
   } else if (step.name === 'The final shot') {
     glide()
     const j = jarSpot()
+    // (Run 25) the note opens, is held noteHold seconds (real time), then closes by itself and the final shot plays: never waiting for a key
     out.push({ k: 'follow', x: j.x, y: 0.5, z: j.z, s: 1.5 }, { k: 'until', fn: () => P.env.jarLanded(), max: 60, real: 1 }, { k: 'do', fn: () => P.env.openNote() }, { k: 'hold', s: C.noteHold, real: 1 }, { k: 'close' }, { k: 'until', fn: done, max: 60, real: 1 })
   } else if (step.name === 'The Run Stone') {
     glide()

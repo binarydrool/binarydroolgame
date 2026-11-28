@@ -46,9 +46,9 @@ export const LIGHT_UNIFORMS = {
 // ── LANTERNS ────────────────────────────────────────────────────────────
 // The lights: { x, y, z, r, g, b (color × strength), reach, phase, on, d2 }.
 // Every number field starts as a fraction (kept as a double in place).
-export const lanterns = { list: [], taken: new Uint8Array(256), now: 0.5, camX: 0.5, camZ: 0.5 }
+export const lanterns = { list: [], taken: new Uint8Array(1024), now: 0.5, camX: 0.5, camZ: 0.5 } // (Run 25: room for every crystal cluster's light too)
 
-// (Run 21) breath: { rate (radians a second), amp (share) }: it breathes slowly instead of flickering (the light installations)
+// (Run 21) breath: { rate (radians a second), amp (share) }: it breathes slowly instead of flickering (Run 25: the crystal clusters' lights)
 export function makeLight({ x = 0, y = 0, z = 0, color = config.lantern.color, strength = config.lantern.strength, reach = config.lantern.reach, phase = 0, on = false, breath = null }) {
   const c = hex(color)
   const l = { x: 0.5, y: 0.5, z: 0.5, r: 0.5, g: 0.5, b: 0.5, reach: 0.5, phase: 0.5, on, d2: 0.5, rate: 0.5, amp: 0.5 }

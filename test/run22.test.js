@@ -69,7 +69,6 @@ test('the start: on open sand near the far south wall (200 to 210 m out), at lea
   const { keepOffLegs, propPlan } = await import('../src/world/props.js')
   const { legDistance } = await import('../src/beam/legs.js')
   const { padCenter, groundAt } = await import('../src/world/ground.js')
-  const { installPlan } = await import('../src/world/installs.js')
   const { FOOTPRINTS } = await import('../src/world/drifts.js')
   const { fenceLineDistance } = await import('../src/levels/gates/fences.js')
   const { inLandingView } = await import('../src/world/crystals.js')
@@ -88,7 +87,7 @@ test('the start: on open sand near the far south wall (200 to 210 m out), at lea
     assert.ok(Math.hypot(c.x - START.x, c.z - START.z) - PR >= 20, `20 m off the pad of ring ${ring} slice ${s}`)
   }
   assert.ok(legDistance(keepOffLegs(), START.x, START.z) >= 20, 'off every beam leg and surge path')
-  for (const q of installPlan().list) assert.ok(Math.hypot(q.x - START.x, q.z - START.z) >= 20, 'off every installation')
+  // (Run 25: no light installations any more)
   for (const f of FOOTPRINTS) assert.ok(Math.hypot(f.x - START.x, f.z - START.z) >= 20, 'off every machine')
   assert.ok(fenceLineDistance(START.x, START.z) > 20, "far from every gated sector's seams") // (Run 24: was outside every fence)
   assert.ok(Math.abs(groundAt(START.x, START.z)) < 0.6, 'open sand')
@@ -99,7 +98,6 @@ test('the start: on open sand near the far south wall (200 to 210 m out), at lea
   // its own view: no prop and no installation in it
   const props = Object.values(propPlan().kinds).flatMap((k) => k.list)
   assert.ok(!props.some((p) => inStartView(p.x, p.z)), 'no prop in its view')
-  assert.ok(!installPlan().list.some((q) => inStartView(q.x, q.z)), 'no installation in its view')
   // you, the rabbit and the world start there
   const w = createWalker()
   assert.ok(w.x === START.x && w.z === START.z)

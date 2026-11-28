@@ -88,6 +88,51 @@ float fogAmount(float dist) {
   float d = uFogDensity * dist;
   return 1.0 - exp(-d * d);
 }
+// (Run 25) THE FOG BANKS: slow drifting banks across the whole disc, a 3D
+// noise density field (world/fog.js moves it: uFogDrift), thick low by the
+// sand, thinning above uFogBank2.y meters, thinner near the Gate's area.
+// fogBankAt(p): the banks' density at p (0 clear .. 1 a thick bank);
+// fogB(p): its average along the line from your eyes to p (uFogDrift.w
+// samples: 3 at high quality, 2 at medium, 1 at low; a uniform, never a
+// recompile); fogTau(dist, B, left): the fog's depth to a point that far
+// (left: the share of the fog it sees). With uFogBank.x 0 it is exactly the
+// old fog.
+uniform vec4 uFogBank;   // strength (0: no banks), scale (lattice units a meter), gaps' clearing (share), a bank's depth (a meter)
+uniform vec4 uFogBank2;  // full below (m), gone above (m), the Gate's thinning radius (m), the Gate's share left
+uniform vec4 uFogDrift;  // the drift (x, z: meters, wrapped), its slow change (lattice units), samples (1..3)
+float fogHash(vec3 i) {
+  i = mod(i, 289.0);
+  return fract(sin(dot(i, vec3(127.1, 311.7, 74.7))) * 43758.5453);
+}
+float fogNoise(vec3 p) {
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float a = mix(mix(fogHash(i), fogHash(i + vec3(1.0, 0.0, 0.0)), f.x), mix(fogHash(i + vec3(0.0, 1.0, 0.0)), fogHash(i + vec3(1.0, 1.0, 0.0)), f.x), f.y);
+  float b = mix(mix(fogHash(i + vec3(0.0, 0.0, 1.0)), fogHash(i + vec3(1.0, 0.0, 1.0)), f.x), mix(fogHash(i + vec3(0.0, 1.0, 1.0)), fogHash(i + vec3(1.0, 1.0, 1.0)), f.x), f.y);
+  return mix(a, b, f.z);
+}
+float fogBankAt(vec3 p) {
+  vec3 q = vec3((p.x + uFogDrift.x) * uFogBank.y, p.y * uFogBank.y * 1.5 + uFogDrift.z, (p.z + uFogDrift.y) * uFogBank.y);
+  float b = smoothstep(0.42, 0.78, fogNoise(q));
+  float h = 1.0 - smoothstep(uFogBank2.x, uFogBank2.y, p.y);
+  float g = mix(uFogBank2.w, 1.0, smoothstep(uFogBank2.z * 0.6, uFogBank2.z, length(p.xz)));
+  return b * h * g;
+}
+float fogB(vec3 p) {
+  if (uFogBank.x <= 0.0) return 0.0;
+  int n = int(uFogDrift.w + 0.5);
+  float s = 0.0;
+  for (int i = 0; i < 3; i++) {
+    if (i >= n) break;
+    s += fogBankAt(mix(cameraPosition, p, (float(i) + 0.5) / float(n)));
+  }
+  return n > 0 ? s / float(n) : 0.0;
+}
+float fogTau(float dist, float B, float left) {
+  float d = uFogDensity * left * dist;
+  return d * d * (1.0 - uFogBank.x * uFogBank.z * (1.0 - B)) + uFogBank.x * uFogBank.w * B * dist * left;
+}
 vec3 applyFog(vec3 col, vec3 worldPos) {
   vec3 toP = worldPos - cameraPosition;
   float dist = length(toP);
@@ -96,7 +141,7 @@ vec3 applyFog(vec3 col, vec3 worldPos) {
   vec3 closest = cameraPosition + dir * clamp(dot(-cameraPosition, dir), 0.0, dist);
   float nearGate = exp(-length(closest.xz) * 0.12) * smoothstep(-2.0, 6.0, closest.y) * (1.0 - smoothstep(10.0, 40.0, closest.y));
   vec3 fogC = waterColor(dir) + uFogGold * uFogGate * nearGate * 0.18 * uPulse;
-  return mix(col, fogC, fogAmount(dist));
+  return mix(col, fogC, 1.0 - exp(-fogTau(dist, fogB(worldPos), 1.0)));
 }
 `
 
@@ -119,6 +164,10 @@ export function makeWaterUniforms() {
     uLampPos: { value: new Vector3(0, -100, 0) },
     uLampColor: { value: new Color(0, 0, 0) },
     uLampReach: { value: config.switchboard.glowReach },
+    // (Run 25) the fog banks (world/fog.js moves them every frame; the quality ladder sets their samples)
+    uFogBank: { value: new Float32Array([w.fog.banks.strength, 1 / w.fog.banks.size, w.fog.banks.gaps, w.fog.banks.depth]) },
+    uFogBank2: { value: new Float32Array([w.fog.banks.low, w.fog.banks.top, w.fog.banks.gateRadius, w.fog.banks.gateLeft]) },
+    uFogDrift: { value: new Float32Array([0, 0, 0, 3]) },
   }
 }
 

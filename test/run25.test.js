@@ -749,3 +749,285 @@ test('the warm up covers the walls and the studs: their programs built under the
   assert.equal(r.info.memory.textures, tex, 'nothing uploads later')
   assert.ok(before >= 2, `${before} programs`)
 })
+
+// ── PART B: THE LOOK ────────────────────────────────────────────────────
+test('the heap check (Part B): the fog banks\' drift and the lights with every crystal cluster\'s breathing light in the list (the nearest win the fixed slots)', async (t) => {
+  const v8 = await import('node:v8')
+  const vm = await import('node:vm')
+  v8.setFlagsFromString('--expose-gc')
+  const gc = vm.runInNewContext('gc')
+  const { createFog, stepFog } = await import('../src/world/fog.js')
+  const { gardenPlan, clusterLights } = await import('../src/world/crystalGarden.js')
+  const { stepLights, addLights, makeLight } = await import('../src/world/lights.js')
+  const L = { list: [], taken: new Uint8Array(1024), now: 0.5, camX: 0.5, camZ: 0.5 }
+  addLights(clusterLights(gardenPlan()), L)
+  // and the lanterns (about as many as the machines have)
+  addLights(Array.from({ length: 90 }, (_, i) => makeLight({ x: Math.sin(i) * 150, y: 2, z: Math.cos(i * 1.3) * 150, on: true, phase: i })), L)
+  const u = { uLightPos: { value: new Float32Array(16) }, uLightCol: { value: new Float32Array(16) } }
+  const f = createFog()
+  const d = new Float32Array(4)
+  const frame = (i) => {
+    f.dt = 1 / 60
+    stepFog(f, d)
+    L.now = i / 60
+    L.camX = Math.sin(i * 0.0007) * 160
+    L.camZ = Math.cos(i * 0.0009) * 160
+    stepLights(L, u)
+  }
+  for (let i = 0; i < 60000; i++) frame(i)
+  let best = Infinity
+  for (let r = 0; r < 3; r++) {
+    gc()
+    let alloc = 0
+    for (let c = 0; c < 10000; c += 1000) {
+      gc()
+      const a = process.memoryUsage().heapUsed
+      for (let i = c; i < c + 1000; i++) frame(60000 + r * 10000 + i)
+      alloc += process.memoryUsage().heapUsed - a
+    }
+    best = Math.min(best, alloc)
+  }
+  assert.ok(best < 16 * 1024, `allocated ${(best / 1024).toFixed(1)} kB over 10,000 frames`)
+  t.diagnostic(`run 25 part B frame code: ${(best / 1024).toFixed(1)} kB allocated in 10,000 frames (${L.list.length} lights in the list)`)
+})
+
+test('the light installations are gone (their plan, shapes, lamps, draws, halos, shafts, config, keep outs, map dots, warm up, shader entries and the machine family\'s glass part)', async () => {
+  for (const f of ['src/world/installs.js', 'src/world/installParts.js', 'src/world/Installs.jsx', 'src/world/installLamps.js']) assert.ok(!exists(f), `${f} gone`)
+  assert.equal(config.installs, undefined)
+  for (const q of Object.values(config.qualityLevels)) assert.equal(q.installs, undefined)
+  assert.equal(config.map.big.installDot, undefined)
+  const { allObstacles } = await import('../src/sectors/obstacles.js')
+  assert.ok(allObstacles().every((o) => o.soft !== 1), 'no soft keep outs (the installations\') left')
+  const strip = (s) => s.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')
+  for (const f of ['src/world/World.jsx', 'src/sectors/obstacles.js', 'src/map/bigMap.js', 'src/world/shaderNames.js', 'src/world/switchboardMaterials.js', 'tools/gate-counts.mjs']) assert.ok(!/installs|Installs|installPlan|installBlockers|INSTALL/.test(strip(read(f))), `${f}: no installation left`)
+  assert.ok(!read('src/world/switchboardMaterials.js').includes('part == 33.0'), "the installations' glass part gone from the machine family's shader")
+})
+
+test('the crystal garden: the base clusters where they were (the gate machines, the props and the rabbit read only those), and 2 or 3 more in every sector, placed by the rules (inside their sector, off pads, beams and surge paths, the start\'s and the Gate spot\'s views north, machines, props, walls; apart), on the sand', async () => {
+  const { gardenPlan } = await import('../src/world/crystalGarden.js')
+  const { crystalPlan, inLandingView } = await import('../src/world/crystals.js')
+  const { makeSectors } = await import('../src/sectors/sectors.js')
+  const { allBeamLegs, legDistance } = await import('../src/beam/legs.js')
+  const { sectorIdAt } = await import('../src/sectors/geometry.js')
+  const { padDist, groundAt } = await import('../src/world/ground.js')
+  const { inStartView } = await import('../src/sectors/start.js')
+  const { keepOffLegs, propPlan } = await import('../src/world/props.js')
+  const { fenceLineDistance } = await import('../src/levels/gates/fences.js')
+  const { allObstacles } = await import('../src/sectors/obstacles.js')
+  const sectors = makeSectors()
+  const base = crystalPlan(sectors, allBeamLegs())
+  const g = gardenPlan(sectors, allBeamLegs())
+  const C = config.crystals
+  const X = C.extra
+  assert.equal(g.base, base.clusters.length)
+  assert.deepEqual(g.clusters.slice(0, g.base), base.clusters, 'the base clusters unchanged')
+  const baseKeys = new Set(base.crystals.map((c) => `${c.x.toFixed(6)} ${c.z.toFixed(6)} ${c.h.toFixed(6)}`))
+  assert.ok(g.crystals.filter((c) => baseKeys.has(`${c.x.toFixed(6)} ${c.z.toFixed(6)} ${c.h.toFixed(6)}`)).length === base.crystals.length, "the base clusters' crystals the same ones")
+  const extra = g.clusters.slice(g.base)
+  const per = new Map()
+  for (const s of g.spots) per.set(s.id, (per.get(s.id) ?? 0) + 1)
+  for (const s of sectors) if (s.ring > 0) assert.ok((per.get(s.id) ?? 0) >= X.perSector[0] && (per.get(s.id) ?? 0) <= X.perSector[1], `sector ${s.id}: ${per.get(s.id) ?? 0} more clusters`)
+  const props = Object.values(propPlan(base.clusters).kinds).flatMap((k) => k.list)
+  const obs = allObstacles()
+  const keep = keepOffLegs()
+  g.spots.forEach((s, i) => {
+    const c = extra[i]
+    assert.ok(Math.abs(c.x - s.x) < 1e-9 && Math.abs(c.y - groundAt(c.x, c.z)) < 1e-9, 'on the sand')
+    assert.equal(sectorIdAt(s.x, s.z), s.id, 'inside its own sector')
+    assert.ok(padDist(s.x, s.z) >= config.world.sand.padRadius + X.padClear + C.spread - 1e-6, 'off its pad')
+    assert.ok(legDistance(allBeamLegs(), s.x, s.z) >= X.legClear + C.spread - 1e-6 && legDistance(keep, s.x, s.z) >= X.legClear + C.spread - 1e-6, 'off every beam leg and surge path')
+    assert.ok(!inStartView(s.x, s.z) && !inLandingView(s.x, s.z), "off the start's view and the Gate spot's view north")
+    assert.ok(fenceLineDistance(s.x, s.z) >= X.wallClear + C.spread - 0.15, 'off every wall of light')
+    for (const o of obs) assert.ok(Math.hypot(s.x - o.x, s.z - o.z) >= o.r + X.clear + C.spread - 1e-6, 'clear of every machine')
+    for (const p of props) assert.ok(Math.hypot(s.x - p.x, s.z - p.z) >= p.s * 0.6 + X.clear + C.spread - 1e-6, 'clear of every prop')
+    for (const o of g.clusters) if (o !== c) assert.ok(Math.hypot(o.x - c.x, o.z - c.z) >= X.apart - 1e-6, 'apart from every other cluster')
+  })
+  for (const c of g.crystals) assert.ok(Math.abs(c.y - (groundAt(c.x, c.z) - C.sink)) < 1e-9 && legDistance(allBeamLegs(), c.x, c.z) >= C.beamClear + c.r - 1e-6, 'every crystal on the sand, out of the beams')
+  // World.jsx draws the garden; the props and the rabbit keep the base clusters
+  const W = read('src/world/World.jsx')
+  assert.match(W, /gardenPlan\(sectors, allBeamLegs\(\)\)/)
+  assert.match(W, /clusters=\{plan\.clusters\.slice\(0, plan\.base\)\}/)
+  assert.match(read('src/world/critters.js'), /crystalPlan\(makeSectors\(\), allBeamLegs\(\)\)\.clusters/)
+})
+
+test("the crystals' light: the installations' slots go to the crystal clusters (the light slot count unchanged); each cluster one light in the lanterns' list in its act's color, breathing slowly (never a flicker or a flash), a little brighter glow; the darkness stays", async () => {
+  const { LIGHT_SLOTS, lanterns } = await import('../src/world/lights.js')
+  const { gardenPlan, clusterLights, breathOf } = await import('../src/world/crystalGarden.js')
+  assert.equal(LIGHT_SLOTS, 4)
+  assert.equal(config.lantern.slots, 4, 'the light slot count unchanged')
+  assert.ok(lanterns.taken.length >= 1024, 'room in the list for every cluster')
+  const plan = gardenPlan()
+  const L = clusterLights(plan)
+  assert.equal(L.length, plan.clusters.length, 'one light a cluster')
+  const B = config.crystals.light.breath
+  L.forEach((l, i) => {
+    assert.ok(l.on && l.rate > 0 && l.amp <= 0.1, 'it breathes (never the lanterns\' flicker), at most ±10%')
+    const per = 300 / ((2 * Math.PI) / l.rate)
+    assert.ok(Math.abs(per - Math.round(per)) < 1e-6, 'a whole number of breaths per 300 s (the clock\'s wrap never shows)')
+    assert.ok((2 * Math.PI) / l.rate >= B.seconds[0] - 0.6, 'slow')
+    const c = plan.clusters[i].color
+    const k = config.crystals.light.strength
+    assert.ok(Math.abs(l.r - c[0] * k) < 0.01 && Math.abs(l.g - c[1] * k) < 0.01 && Math.abs(l.b - c[2] * k) < 0.01, "its act's color")
+    void breathOf
+  })
+  // the darkness stays: each throws less light than an installation did (strength 1.7, reach 6)
+  assert.ok(config.crystals.light.strength < 1.7 && config.crystals.light.reach < 6)
+  assert.ok(config.crystals.glow > 0.62 && config.crystals.glow < 1, 'a little brighter than Run 24 (0.62)')
+  assert.ok(config.crystals.pulse <= 0.15 && config.crystals.pulseSeconds >= 8, 'their inner pulse a slow breath')
+  assert.match(read('src/world/World.jsx'), /addLights\(clusterLights\(plan\)\)/)
+  assert.match(read('src/world/Crystals.jsx'), /exp\(-fogTau\(dist, fogB\(vWorld\), uFogLeft\)\)/, 'its glow sees the fog banks')
+})
+
+test('the fog banks: a slow drifting 3D noise density field across the whole disc, part of the world\'s one fog (applyFog), thicker low by the sand, thinning above 6 m, thinner near the Gate; a few samples (3, 2, 1 by quality: a uniform); with no banks exactly the old fog; the drift wraps with no jump', async () => {
+  const { bankAt, createFog, stepFog, setFogSteps } = await import('../src/world/fog.js')
+  const { makeWaterUniforms } = await import('../src/world/shaders.js')
+  const B = config.world.fog.banks
+  const S = read('src/world/shaders.js')
+  for (const s of ['float fogBankAt(vec3 p)', 'float fogB(vec3 p)', 'float fogTau(float dist, float B, float left)', 'return mix(col, fogC, 1.0 - exp(-fogTau(dist, fogB(worldPos), 1.0)));', 'for (int i = 0; i < 3; i++)', 'if (i >= n) break;']) assert.ok(S.includes(s), `shaders.js: ${s}`)
+  // no banks (strength 0): fogTau is the old (density × distance)²
+  assert.match(S, /return d \* d \* \(1\.0 - uFogBank\.x \* uFogBank\.z \* \(1\.0 - B\)\) \+ uFogBank\.x \* uFogBank\.w \* B \* dist \* left;/)
+  const w = makeWaterUniforms()
+  assert.ok(w.uFogBank && w.uFogBank2 && w.uFogDrift, 'shared by every material that spreads the water uniforms')
+  assert.deepEqual([config.qualityLevels.high.fogSteps, config.qualityLevels.medium.fogSteps, config.qualityLevels.low.fogSteps], [3, 2, 1])
+  const u = new Float32Array(4)
+  setFogSteps(u, 2)
+  assert.equal(u[3], 2)
+  // banks and gaps across the disc, low by the sand
+  let lo = 0
+  let hi = 0
+  let n = 0
+  let gate = 0
+  let gaten = 0
+  for (let i = 0; i < 4000; i++) {
+    const x = Math.sin(i * 1.7) * 190
+    const z = Math.cos(i * 2.3) * 190
+    if (Math.hypot(x, z) < 70) continue
+    const v = bankAt(x, 0.8, z)
+    lo += v
+    hi += bankAt(x, 7, z)
+    n++
+    if (v > 0.6) gate++
+    gaten += v < 0.05 ? 1 : 0
+  }
+  assert.ok(lo / n > 0.12 && lo / n < 0.6, `banks cover part of the disc (${((lo / n) * 100).toFixed(0)}% on average by the sand)`)
+  assert.ok(gate > n * 0.05 && gaten > n * 0.1, 'thick banks and clear gaps between')
+  assert.equal(hi, 0, 'gone above 6 m')
+  let near = 0
+  let far = 0
+  for (let i = 0; i < 600; i++) {
+    const a = i * 0.37
+    near += bankAt(Math.sin(a) * 15, 0.8, Math.cos(a) * 15)
+    far += bankAt(Math.sin(a) * 120, 0.8, Math.cos(a) * 120)
+  }
+  assert.ok(near < far * 0.6, 'thinner near the Gate')
+  // it drifts slowly, and wraps where the noise repeats (the same field: no jump)
+  const f = createFog()
+  const d = new Float32Array(4)
+  f.dt = 10
+  stepFog(f, d)
+  assert.ok(Math.abs(d[0] - B.drift[0] * 10) < 1e-6 && Math.abs(d[1] - (B.wrap * B.size + B.drift[1] * 10)) < 1e-3, 'drifting with the current (wrapped)')
+  const per = B.wrap * B.size
+  for (const [x, z] of [[30, 40], [-120, 77], [5, -160]]) assert.ok(Math.abs(bankAt(x, 0.5, z, [0, 0, 0]) - bankAt(x, 0.5, z, [per, per, 0])) < 1e-6, 'the field repeats at the wrap')
+  assert.ok(Math.hypot(...B.drift) < 0.6 && B.change < 0.02, 'slow')
+  assert.match(read('src/world/World.jsx'), /stepFog\(fog, water\.uFogDrift\.value\)/)
+  assert.match(read('src/world/World.jsx'), /setFogSteps\(water\.uFogDrift\.value, quality\.fogSteps\)/)
+})
+
+test('the laser in the fog: the held loop\'s and the branch\'s red light shows as a soft shaft only where a fog bank lies along it (its density there, soft edges, fading with distance, a little brighter looking along it); in clear water only the thin core and glow, as before; the finale beam\'s is warm', async () => {
+  const L = read('src/world/Laser.jsx')
+  for (const s of ['uniform vec4 uShaft;', 'float bank = fogBankAt(vAxis);', 'if (bank > 0.001) {', 'float across = exp(-a * a * 2.6)', 'float far = 1.0 - smoothstep(uShaft.z, uShaft.w, dist);', 'col += uColor * uShaft.x * bank * across * phase * far * exp(-fogTau(dist, bank * 0.5, 1.0));', 'if (uShaft.x > 0.0) hw = max(hw, 0.5 * uShaft.y);']) assert.ok(L.includes(s), `Laser.jsx: ${s}`)
+  const S = config.beam.shaft
+  assert.ok(S.strength > 0 && S.strength < 0.6 && S.width > 0.6 && S.width < 2.5 && S.fade[0] < S.fade[1], 'soft, never a solid tube')
+  assert.ok(L.includes('uShaft: { value: new Float32Array([Bm.shaft.strength, Bm.shaft.width, Bm.shaft.fade[0], Bm.shaft.fade[1]]) }'), 'its uniform from config.beam.shaft')
+  // the finale beam: the same material (warm: its own uColor), so its shaft is warm
+  const F = read('src/world/Finale.jsx')
+  assert.match(F, /const mat = laserMaterial\(water\)\n    mat\.uniforms\.uColor\.value\.set\(F\.beamColor\)/)
+})
+
+test("the cube's border iridescent (a thin film: the hue turning with the view angle and slowly along the edge, oil slick colors, soft), not yellow", async () => {
+  const P = read('src/world/switchboardMaterials.js')
+  for (const s of ['uniform vec4 uIris;', 'float hue = uIris.y * (1.0 - facing) + dot(vWorld, vec3(0.37, 0.21, 0.29)) * uIris.z + uWorldTime * uIris.w;', 'vec3 film = 0.5 + 0.5 * cos(6.2832 * (hue + vec3(0.0, 0.33, 0.67)));']) assert.ok(P.includes(s), s)
+  const I = config.finale.cube.iris
+  assert.ok(I.strength === 1 && I.view > 0.5 && I.along > 0 && I.drift > 0 && I.drift < 0.1, 'by the view angle, along the edge, slowly over time')
+  assert.ok(Math.abs(I.drift * 300 - Math.round(I.drift * 300)) < 1e-9, 'whole turns per 300 s (the clock\'s wrap never shows)')
+  assert.match(read('src/world/Finale.jsx'), /mat\.uniforms\.uIris = \{ value: new Float32Array\(\[I\.strength, I\.view, I\.along, I\.drift\]\) \}/)
+})
+
+test('the hint card in the game\'s style: dark smoked glass in a riveted brass frame, small filigree corners, a thin warm inner glow, the title in brass small caps, the text a warm gold serif (the Codex\'s), no paper; the same size, place and timing', async () => {
+  const css = read('src/styles.css')
+  const card = css.slice(css.indexOf('.hint-card {'), css.indexOf('@keyframes hint-card-in'))
+  assert.ok(/rgba\(8, 16, 20, 0\.78\)/.test(card) && /backdrop-filter: blur/.test(card), 'smoked glass')
+  assert.ok(/border: 3px solid #b98a3e/.test(card) && /radial-gradient\(circle at 10px 50%, #f0cf86/.test(card), 'a riveted brass frame')
+  assert.ok(/inset 0 0 18px rgba\(255, 176, 80/.test(card), 'a thin warm inner glow')
+  assert.ok(/font-variant: small-caps/.test(card) && /var\(--serif/.test(card) && /color: #f3d79a/.test(card), 'brass small caps, a warm gold serif')
+  assert.ok(!/#e9d9b0|Caveat/.test(card), 'no paper, no handwriting')
+  assert.ok(/width: min\(440px, 80vw\)/.test(card) && /bottom: 74px/.test(card), 'the same size and place')
+  assert.ok((read('src/codex/HintCard.jsx').match(/hint-corner/g) ?? []).length >= 1 && /\.hint-corner\.is-br/.test(css), 'its filigree corners')
+  // the same timing: the rabbit's card seconds and move unchanged
+  assert.ok(config.jester.rabbit.cardSeconds > 0)
+})
+
+test('the map marker: on the corner map and the big map you are a bright pulsing gold dot with a ring pulsing out from it and your heading arrow, drawn on top of everything', async () => {
+  const M = read('src/map/Maps.jsx')
+  assert.match(M, /export function YouMark/)
+  for (const c of ['you-ring', 'you-halo', 'you-arrow', 'you-dot']) assert.ok(M.includes(`className="${c}"`), c)
+  // the corner map: the marker the svg's last child (on top)
+  const disc = M.slice(M.indexOf('function Disc('))
+  assert.ok(disc.indexOf('<g ref={marker} className="you">') > disc.lastIndexOf('jar-mark') && /<YouMark k=\{1\} \/>\n      <\/g>\n    <\/svg>/.test(disc), 'drawn last: on top of everything')
+  const B = read('src/map/BigMap.jsx')
+  assert.match(B, /<svg className="big-map-you" aria-hidden="true">/)
+  assert.match(B, /toScreen\(st\.view, live\.x, live\.z, p\)/)
+  assert.ok(B.indexOf('<svg className="big-map-you"') > B.indexOf('<canvas'), 'over the canvas')
+  assert.ok(!read('src/map/bigMap.js').includes('function drawYou'), 'not under the canvas\' own layers any more')
+  const css = read('src/styles.css')
+  assert.match(css, /@keyframes you-pulse/)
+  assert.match(css, /@keyframes you-ring/)
+  assert.match(css, /animation: you-ring var\(--you-ring/)
+  const Y = config.map.you
+  assert.ok(Y.dot >= 2 && Y.ringGrow > 2 && Y.pulseSeconds > 0.5 && Y.pulseSeconds < 3)
+})
+
+test('the jar\'s note reads only "♥" (a heart drawn by hand, no words)', async () => {
+  const N = read('src/world/note.js')
+  const strip = N.replace(/\/\/.*$/gm, '')
+  assert.ok(!/fillText|you won|Caveat/.test(strip), 'no words')
+  assert.match(N, /g\.bezierCurveTo\(-hs \* 1\.25/)
+  assert.ok(config.finale.note.heart.size > 0.15 && config.finale.note.heart.size < 0.45)
+})
+
+test('play the whole game: the jar\'s note opens, is held 4 s, then closes by itself and it goes on to the final shot; only the pause button or Esc pause it (no other key)', async () => {
+  assert.equal(config.dev.play.noteHold, 4)
+  const P = read('src/dev/playthrough.js')
+  assert.match(P, /\{ k: 'do', fn: \(\) => P\.env\.openNote\(\) \}, \{ k: 'hold', s: C\.noteHold, real: 1 \}, \{ k: 'close' \}/)
+  const D = read('src/DevPanel.jsx')
+  assert.match(D, /if \(playing\(\) && e\.key === 'Escape'\) pausePlay\(true\)/)
+  assert.ok(!/!e\.metaKey && !e\.ctrlKey && !e\.altKey\) pausePlay/.test(D), 'no other key pauses it')
+  // in Node: from the state just before the final shot, it plays on past the note with no fallback
+  const { createPlayEnv } = await import('./helpers/playEnv.js')
+  const { createPlay, startPlay, stepPlay } = await import('../src/dev/playthrough.js')
+  const { STEPS, runNextStep } = await import('../src/dev/walkthrough.js')
+  const { freshProgress } = await import('../src/progress/progress.js')
+  const { allObstacles } = await import('../src/sectors/obstacles.js')
+  const { live } = await import('../src/engine/live.js')
+  const { JAR_OWNER } = await import('../src/levels/finale.js')
+  let q = freshProgress()
+  const obs = allObstacles()
+  while (STEPS.findIndex((s) => !s.done(q)) < 44) q = runNextStep(q, obs).p
+  const env = createPlayEnv(q)
+  const play = createPlay(env)
+  startPlay(play)
+  assert.equal(play.step.name, 'The final shot')
+  let t = 0
+  let opened = -1
+  let closed = -1
+  while (play.step && play.step.name === 'The final shot' && t < 200) {
+    env.tick(1 / 30)
+    stepPlay(play, 1 / 30)
+    t += 1 / 30
+    if (opened < 0 && live.reading?.owner === JAR_OWNER) opened = t
+    if (opened >= 0 && closed < 0 && live.reading?.owner !== JAR_OWNER) closed = t
+  }
+  assert.equal(play.misses, 0, 'no fallback')
+  assert.ok(play.step?.name !== 'The final shot', 'it went on')
+  assert.ok(opened >= 0 && closed >= 0 && Math.abs(closed - opened - 4) < 0.2, `the note opened, held ${(closed - opened).toFixed(2)} s and closed by itself`)
+})

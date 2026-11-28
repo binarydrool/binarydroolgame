@@ -237,12 +237,11 @@ void main() {
 }
 `
 
-// (Run 20) the light installations' tints (installs.tints: Act 1 to 5, the Gate), × their glow
+// a color as GLSL (× k)
 const vec3s = (h, k) => {
   const n = parseInt(h.slice(1), 16)
   return `vec3(${[((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255].map((c) => (c * k).toFixed(4)).join(', ')})`
 }
-const INSTALL_TINTS = config.installs.tints.map((h, i) => `const vec3 T${i} = ${vec3s(h, 1)};`).join('\n')
 
 // THE MACHINE FAMILY'S LOOK (Run 9): one fragment shader for every
 // machine piece (the Switchboard, the Pulley, B and C, the Gate's sunken
@@ -271,7 +270,7 @@ const INSTALL_TINTS = config.installs.tints.map((h, i) => `const vec3 T${i} = ${
 // velvet, 25 black velvet, 26 porcelain, 27 fur; (Run 19) 28 a window's
 // glass (only its shine is drawn: the drums' odometer windows), 29 pink skin;
 // (Run 20) 30 copper, 31 a live copper wire (current runs along it as light),
-// 32 (Run 20 to 23: a fence's strand of light; removed in Run 24), 33 a light installation's glass
+// 32 (Run 20 to 23: a fence's strand of light; removed in Run 24), 33 (Run 20 to 24: a light installation's glass; removed in Run 25)
 // (the rabbit's inner ears and nose).
 export const PART_FRAG = /* glsl */ `
 uniform highp sampler2DArray uMatColor;
@@ -311,6 +310,7 @@ uniform float uRed;       // the loop: how red the machine has turned (0..1)
 uniform vec3 uRedColor;
 uniform float uRedShare;
 uniform vec3 uLit;        // Run 10: a lit lamp's or stone's light (PART.lit, times the piece's glow)
+uniform vec4 uIris;       // (Run 25) a lit glass as a thin film (the finale cube's edges): strength (0: off), its hue's turn with the view, along the edge (a meter), over time (a second)
 uniform vec4 uContact;    // (Run 18) the sand under the machine (world y), how high its contact shade reaches (m), how dark (0 = off), its jester band (1 = on)
 uniform vec4 uInlay;      // (Run 18) the harlequin band: its foot and top over the sand (m), a diamond's width (m), its brass lines (m)
 uniform vec3 uInlayCol;   // (Run 18) ...its colored diamonds (the others black lacquer)
@@ -321,7 +321,6 @@ uniform vec3 uCopper;     // (Run 20) copper's tint
 uniform vec3 uEye;        // (Run 22) the spider's lenses' cold glint (Run 24: a little brighter while it watches you)
 uniform vec3 uHot;        // (Run 20) a shorted wire's hot glow
 uniform mat4 modelMatrix;
-${INSTALL_TINTS}
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec3 vLocal;
@@ -522,6 +521,13 @@ void main() {
     metal = 0.0;
     rough = 0.12;
     glow = uGlass * pow(1.0 - facing, 2.0) * 0.12 + uLit * vGlow * (0.6 + 0.4 * facing);
+    if (uIris.x > 0.0) {
+      // (Run 25) IRIDESCENT: a thin film's colors (an oil slick's), the hue turning with the view angle and slowly along the edge, soft
+      float hue = uIris.y * (1.0 - facing) + dot(vWorld, vec3(0.37, 0.21, 0.29)) * uIris.z + uWorldTime * uIris.w;
+      vec3 film = 0.5 + 0.5 * cos(6.2832 * (hue + vec3(0.0, 0.33, 0.67)));
+      film = mix(vec3(0.62, 0.66, 0.7), film, 0.8);
+      glow = mix(glow, film * length(uLit) * 0.58 * vGlow * (0.5 + 0.5 * facing), uIris.x);
+    }
   } else if (part == 21.0) {
     // (Run 18) a shell: cream nacre in growth bands, a faint shimmer at grazing angles
     float band = 0.86 + 0.14 * sin(length(vLocal.xz) * 95.0);
@@ -595,16 +601,6 @@ void main() {
     metal = 0.0;
     rough = 0.05;
     glow = uEye * (0.25 + 0.75 * pow(facing, 6.0)) + uEye * pow(1.0 - facing, 3.0) * 0.3;
-  } else if (part == 33.0) {
-    // (Run 20) a light installation's glass: glowing in its installation's
-    // tint (vLever − 100: installs.tints), flickering or breathing by its seed (vGlow)
-    glass = true;
-    albedo = vec3(0.025, 0.02, 0.015);
-    metal = 0.0;
-    rough = 0.08;
-    float ti = vLever - 100.0;
-    vec3 tc = ${'ti < 0.5 ? T0 : ti < 1.5 ? T1 : ti < 2.5 ? T2 : ti < 3.5 ? T3 : ti < 4.5 ? T4 : T5'};
-    glow = tc * vGlow * (0.55 + 0.45 * facing) + tc * vGlow * pow(1.0 - facing, 2.0) * 0.35;
   } else if (part == 20.0) {
     // Run 10: paper (the telegraph's tapes, the typewriter's sheet): cream, matte
     albedo = vec3(0.74, 0.68, 0.53) * (0.9 + 0.1 * vnoise(vLocal.xy * 40.0));
@@ -646,9 +642,7 @@ void main() {
     float lum = dot(col, vec3(0.3, 0.59, 0.11));
     col = mix(col, uRedColor * (lum * 2.4 + 0.035), uRed * uRedShare);
   }
-  // (Run 20) a light installation's glass sees the fog a little thinner (it reads farther in the dark; Run 24: the fences' strands gone)
-  vec3 fogAt = part == 33.0 ? cameraPosition + (vWorld - cameraPosition) * ${config.installs.fogLeft.toFixed(3)} : vWorld;
-  gl_FragColor = vec4(applyFog(col, fogAt), 1.0);
+  gl_FragColor = vec4(applyFog(col, vWorld), 1.0); // (Run 25: the light installations' glass, part 33, and its thinner fog are gone)
 }
 `
 

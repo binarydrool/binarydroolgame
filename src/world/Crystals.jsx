@@ -6,6 +6,8 @@ import { shared } from './materials.js'
 import { LIGHTS, LIGHT_UNIFORMS } from './lights.js'
 import { WATER, fogClear } from './shaders.js'
 
+// (Run 25) The garden (crystalGarden.js) adds 2 or 3 clusters a sector, and every cluster lights the
+// machines and sand near it through the fixed light slots, breathing slowly (World.jsx adds their lights).
 // THE CRYSTALS (Run 9): thin obelisk crystals (tall, narrow, six faceted,
 // glowing softly inside) in same colored clusters round every sector's pad
 // in its act's color, and the Gate's pale gold and white ones (placed in
@@ -52,6 +54,7 @@ const FRAG = /* glsl */ `
 uniform float uTime;
 uniform float uGlow;
 uniform float uPulseRuns; // pulses per 300 s (whole: the clock's wrap never shows)
+uniform float uPulseAmp;  // (Run 25) its breath: at most this share either way
 uniform float uFogLeft;
 uniform vec4 uGlassK;     // (Run 18) how much water shows through, the edge light, the facets' play, the reflection
 varying vec3 vWorld;
@@ -66,7 +69,7 @@ void main() {
   if (!gl_FrontFacing) N = -N;
   vec3 V = normalize(cameraPosition - vWorld);
   float facing = abs(dot(N, V));
-  float pulse = 0.78 + 0.22 * sin(uTime * 6.2832 * uPulseRuns / 300.0 + vPhase);
+  float pulse = 1.0 - uPulseAmp + uPulseAmp * sin(uTime * 6.2832 * uPulseRuns / 300.0 + vPhase);
   // (Run 18) GLASS: the water seen through it (bent by the facet), the
   // water and a highlight reflected off it (more at grazing angles), each
   // facet a little different, a soft glow deep inside and light along its edges
@@ -82,8 +85,8 @@ void main() {
   vec3 glow = vColor * uGlow * pulse * pow(facing, 1.6) * (0.2 + 0.7 * vH) * facet
             + vColor * pow(1.0 - facing, 3.0) * uGlassK.y * pulse;
   float dist = length(vWorld - cameraPosition);
-  float d = uFogDensity * uFogLeft * dist;
-  gl_FragColor = vec4(applyFog(body, vWorld) + glow * exp(-d * d), 1.0);
+  // (Run 25) its glow sees the same fog banks (fogTau), thinner (uFogLeft)
+  gl_FragColor = vec4(applyFog(body, vWorld) + glow * exp(-fogTau(dist, fogB(vWorld), uFogLeft)), 1.0);
 }
 `
 
@@ -108,6 +111,7 @@ export function crystalMaterial(water) {
       uTime: shared.uTime,
       uGlow: { value: C.glow },
       uPulseRuns: { value: Math.max(1, Math.round(300 / C.pulseSeconds)) },
+      uPulseAmp: { value: C.pulse },
       uFogLeft: { value: C.fogLeft },
       uGlassK: { value: [C.glass.see, C.glass.edge, C.glass.facets, C.glass.reflect] },
       uCull: { value: fogClear() / Math.max(0.2, C.fogLeft) }, // past this even their glow is lost in the fog

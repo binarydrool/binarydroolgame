@@ -149,8 +149,8 @@ void main() {
     float x = 1.0 - abs(vUV.x);
     a = uNearK.w * x * x; // the glowing line on the sand at its foot
   }
-  float f = uFogDensity * uFogLeft * d;
-  gl_FragColor = vec4(vColor * uStrength * vK * a * exp(-f * f), 1.0);
+  // (Run 25) the same fog everything sees (the banks too), thinner (uFogLeft)
+  gl_FragColor = vec4(vColor * uStrength * vK * a * exp(-fogTau(d, fogB(vWorld), uFogLeft)), 1.0);
 }
 `
 

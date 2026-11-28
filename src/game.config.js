@@ -133,6 +133,23 @@ const config = {
       color: SEA_FOG, // what distance fades into
       density: 0.036, // thicker = things fade sooner (0.03 = clear water, 0.07 = murky). Run 3: 20% thinner than 0.045
       gateGlow: 0.55, // how much the gate's gold tints the fog around it
+      // (Run 25) SLOW DRIFTING FOG BANKS across the whole disc (world/shaders.js fogBankAt, world/fog.js): a 3D noise
+      // density field, part of the world's fog (everything sees it), thick low by the sand, thinning above `top`,
+      // thinner near the Gate's area so the way stays readable; the lasers' red shafts show only where it lies along them
+      banks: {
+        strength: 1, // how much the banks count (0: the old even fog)
+        size: 46, // a bank's size (meters: the noise's lattice)
+        gaps: 0.15, // between the banks the water is this much clearer (share of the even fog; small: what the fog culls stays hidden)
+        depth: 0.022, // a thick bank's own fog (per meter of it on the way: 30 m of bank veils about half)
+        low: 1.5, // the banks are full below this height (meters over the sea floor)...
+        top: 6, // ...and gone above this one (meters)
+        gateRadius: 55, // within this far of the Gate's middle (meters) they thin...
+        gateLeft: 0.25, // ...to this share at its middle
+        drift: [0.32, -0.18], // they drift this fast (meters a second, x and z)...
+        change: 0.004, // ...and slowly change shape (lattice units a second)
+        wrap: 289, // (the noise repeats every this many lattice cells: the drift wraps there, never a jump)
+        // (the noise samples along each sight line: qualityLevels.*.fogSteps, a uniform: no recompile)
+      },
     },
 
     // A faint glow over the horizon in the Gate's direction, seen from
@@ -378,9 +395,9 @@ const config = {
   //  ember cracks are worked out, 0 = they drop out (a uniform branch).
   //  binary (Run 21): the Gate's binary rain, cut (was 1, 0.5, 0.3).
   qualityLevels: {
-    high: { bloom: true, bloomLevels: 5, detail: 2, binary: 0.65, bits: 1, sand: 200, particles: 1, columns: 1, edges: 1, crystals: 1, grass: 1, scatter: 1, texBias: 0, props: 1, installs: 1, footSlots: 16, spotSlots: 8, sandDetail: 1 },
-    medium: { bloom: true, bloomLevels: 4, detail: 1, binary: 0.4, bits: 0.55, sand: 140, particles: 0.5, columns: 0.65, edges: 0.6, crystals: 0.75, grass: 0.6, scatter: 0.6, texBias: 0.6, props: 0.6, installs: 0.7, footSlots: 8, spotSlots: 4, sandDetail: 0 },
-    low: { bloom: false, bloomLevels: 3, detail: 0, binary: 0.25, bits: 0.3, sand: 90, particles: 0.25, columns: 0.4, edges: 0.35, crystals: 0.5, grass: 0.3, scatter: 0.35, texBias: 1.4, props: 0.35, installs: 0.45, footSlots: 4, spotSlots: 2, sandDetail: 0 },
+    high: { bloom: true, bloomLevels: 5, detail: 2, binary: 0.65, bits: 1, sand: 200, particles: 1, columns: 1, edges: 1, crystals: 1, grass: 1, scatter: 1, texBias: 0, props: 1, footSlots: 16, spotSlots: 8, sandDetail: 1, fogSteps: 3 },
+    medium: { bloom: true, bloomLevels: 4, detail: 1, binary: 0.4, bits: 0.55, sand: 140, particles: 0.5, columns: 0.65, edges: 0.6, crystals: 0.75, grass: 0.6, scatter: 0.6, texBias: 0.6, props: 0.6, footSlots: 8, spotSlots: 4, sandDetail: 0, fogSteps: 2 },
+    low: { bloom: false, bloomLevels: 3, detail: 0, binary: 0.25, bits: 0.3, sand: 90, particles: 0.25, columns: 0.4, edges: 0.35, crystals: 0.5, grass: 0.3, scatter: 0.35, texBias: 1.4, props: 0.35, footSlots: 4, spotSlots: 2, sandDetail: 0, fogSteps: 1 },
   },
 
   // ── FINDING YOUR WAY: the lantern lighthouse ─────────────────────────
@@ -572,6 +589,9 @@ const config = {
     strength: 2.2, // the core's brightness (over 1 blooms)
     glowStrength: 0.6, // the glow's brightness
     fogLeft: 0.05, // it sees the fog this much thinner (share of its density): visible from anywhere along it
+    // (Run 25) ITS SHAFT IN THE FOG: where a fog bank lies along the beam (world.fog.banks), its red light scatters into a
+    // soft shaft (the bank's density along it; soft edges; fading with distance); in clear water only its core and glow
+    shaft: { strength: 0.32, width: 1.3, fade: [45, 120] }, // how bright in a thick bank (additive), how wide (meters), fading from the first distance to nothing at the second (meters)
     // its red light on what is near it (the sand under it, the machines, the posts it passes)
     lightReach: 1.3, // how far its red light reaches from the beam (meters)
     lightStrength: 1.6, // how strong that light is on the machines
@@ -1233,7 +1253,7 @@ const config = {
   // each run sends the word as a beam of light (1 beat a bit) from the
   // column to the Pulley, onto the crown mirror and up into the cube at the
   // top of the dome. The cube opens; a jar sinks to the sand; the note in
-  // it reads "you won ♥"; then the final shot.
+  // it reads "♥" (Run 25: only the heart; it read "you won ♥"); then the final shot.
   cradle: {
     at: [-2.6, -0.35], // the cradle's carved stone pedestal (the Pulley's local x, z: beside it, left as you face it)
     top: 1.02, // the pedestal's top above the sand (its brass ring of sockets sits on it)
@@ -1290,7 +1310,11 @@ const config = {
     gapBeats: 4, // ...and after the word's 32 bits it is dark this many beats
     spot: '#ff4a2a', // the red spot it burns on the top beam
     spotSize: 0.55, // ...its glow (meters across)
-    cube: { y: 236, size: 16, glow: '#ffe2a0', edgeGlow: 1.4, spinSeconds: 40, fogLeft: 0.06 }, // the black cube at the top of the dome: its middle's height, its size, its glowing edges, one turn, how thin the fog looks to it
+    cube: {
+      y: 236, size: 16, glow: '#ffe2a0', edgeGlow: 1.4, spinSeconds: 40, fogLeft: 0.06, // the black cube at the top of the dome: its middle's height, its size, its glowing edges, one turn, how thin the fog looks to it
+      // (Run 25) its edges IRIDESCENT (a thin film, oil slick colors), not yellow: soft, never bright
+      iris: { strength: 1, view: 1.6, along: 0.045, drift: 0.02 }, // how much (0: the old yellow), how far the hue turns from facing you to grazing, along the edge (a meter), over time (a second)
+    },
     chordSeconds: 7, // the deep chord when the cube takes the whole word
     stopSeconds: 3.5, // the cube's spin slows to a stop in this long...
     openAt: 3.0, // ...its faces start to open like petals this long after...
@@ -1305,7 +1329,7 @@ const config = {
     lidLift: 0.16, // its lid lifts this far in its close view...
     lidSeconds: 0.8, // ...in this long
     unrollSeconds: 1.4, // then the note rises and unrolls in this long
-    note: { width: 0.5, height: 0.3, rise: 0.36, paper: '#e9d9b0', ink: '#4a2412', px: 1024 }, // the note (meters), how far over the jar it floats, its old paper and warm ink, its texture's width (pixels)
+    note: { width: 0.5, height: 0.3, rise: 0.36, paper: '#e9d9b0', ink: '#4a2412', px: 1024, heart: { size: 0.3, tilt: -0.06 } }, // the note (meters), how far over the jar it floats, its old paper and warm ink, its texture's width (pixels); (Run 25) it reads only "♥": the heart's size (share of the note's height) and tilt (radians)
     view: { x: 0, distance: 1.25, height: 1.15, lookHeight: 0.62, seconds: 0.9 }, // the jar's close view
     // (Run 19) THE PLAYER'S CUES, no words: once the processor is solved a soft gold chime, and the corner map's Gate pulses until the cube has opened; once the jar lands its glow pulses and the corner map shows a small jar mark until the note is read
     cue: { chime: 0.22, chimeDelay: 1.2, jarPulse: 0.9, jarPulseSeconds: 1.8, mapJar: 3.2 }, // the chime's loudness and how long after the solve (seconds), the jar's glow pulse (extra share) and its period (seconds), the map's jar mark's size (map units)
@@ -1404,10 +1428,30 @@ const config = {
     sink: 0.07, // their feet sink this far into the sand (so no edge floats)
     gateClusters: 9, // the Gate's own clusters (pale gold and white)...
     gateRing: [11, 32], // ...this far from its middle (meters)
-    glow: 0.62, // how brightly they glow inside (Run 18: dimmer, was 1.15: a soft glow deep in the glass)
+    glow: 0.78, // how brightly they glow inside (Run 18: dimmer, was 1.15: a soft glow deep in the glass; Run 25: a little brighter, was 0.62: they light the dark now)
     glass: { see: 0.55, edge: 0.55, facets: 0.35, reflect: 0.6 }, // (Run 18) their glass: how much water shows through them, the light along their edges, how much the facets differ, how much water they reflect
-    pulseSeconds: 6, // their slow inner pulse (seconds; rounded to whole loops per 300 s)
+    pulseSeconds: 9, // their slow inner breath (seconds; rounded to whole loops per 300 s; Run 25: slower, was 6)...
+    pulse: 0.12, // ...at most this share either way (Run 25: was 0.22; a breath, never a flash)
     fogLeft: 0.55, // they see the fog this much thinner (their glow shows a little further)
+    // (Run 25) THE CRYSTAL GARDEN (world/crystalGarden.js): 2 or 3 more clusters in every sector, spread across it
+    extra: {
+      perSector: [2, 3], // more clusters a sector (seeded)...
+      ring: [15, 36], // ...this far from its pad's middle (meters)
+      tries: 80, // (how many spots it tries a sector)
+      padClear: 2, // ...this far off every pad's edge (meters, past their spread)
+      legClear: 2.5, // ...off every beam leg and Act 1's surge paths (meters, past their spread)
+      wallClear: 2, // ...off every wall of light's seam, inside or out (meters, past their spread)
+      clear: 1.2, // ...off every machine, lantern, stone, relay, gate machine and prop (meters, past both sizes)
+      apart: 7, // ...and at least this far from any other cluster (meters)
+    },
+    // (Run 25) THEIR LIGHT: the light installations' (removed): every cluster is one light in the lanterns' list (the
+    // nearest win the fixed light slots: lantern.slots), in its act's color, breathing slowly (never a flicker or a flash)
+    light: {
+      strength: 1.25, // how much light it throws on the machines, props and sand near it (the installations' was 1.7: the darkness stays)...
+      reach: 5.5, // ...this far (meters)
+      height: 0.9, // ...from this high over the cluster's foot (meters)
+      breath: { seconds: [6, 10], amp: 0.08 }, // one breath in its own seeded time (seconds) and at most ± this share (a 16% change at most)
+    },
   },
 
   // ── THE GATE'S FURNITURE AND THE SCATTER (Run 9, world/furniture.js) ──
@@ -1919,50 +1963,7 @@ const config = {
     },
   },
 
-  // ── (Run 20) THE LIGHT INSTALLATIONS (world/installs.js the plan, installParts.js the shapes, Installs.jsx the draws) ─
-  // (Run 21) REBUILT in each act's own machine language (its brass, iron, carved stone, its lamps and crystal glass in its
-  // lamp color), so they read as part of the world's machinery; purely visual, no use. Their light is real light: soft
-  // additive halos and soft shafts (never solid geometry), breathing slowly (never a flicker).
-  installs: {
-    perSector: [1, 1], // installations by each sector's pad (Run 21: one each)
-    gate: [3, 3], // ...and round the Gate's area (pale gold crystal braziers)
-    ring: [11.5, 18], // they stand this far from a pad's middle (meters: off the pad, 8.5)...
-    gateRing: [18, 32], // ...or the Gate's middle
-    legClear: 3, // ...this far off every beam leg (the held loop, the branch, the finale beam) and Act 1's surge paths, past their size (meters)
-    fenceClear: 2, // ...this far off every sector gate's fence line, inside or outside it (meters)
-    clear: 1.2, // ...this far off every machine, lantern, stone, relay, crystal cluster and prop, past both sizes (meters)
-    neighbor: 30, // no two of a kind within this far of each other (meters)
-    sink: 0.03, // their feet sink this far into the sand (meters)
-    range: 70, // only those within this far of you are drawn (meters)...
-    repack: 6, // ...chosen again after you walk this far (meters)
-    // (each quality's share of them, an instance count: qualityLevels.*.installs)
-    glow: 2.1, // their glass glows this bright in its act's lamp color (over 1 blooms)...
-    fogLeft: 0.55, // ...seeing the fog this much (share of the distance: their halos read farther in the dark)
-    breath: { seconds: [4, 8], amp: 0.07 }, // each lamp breathes slowly: one breath in its own seeded time (seconds) and at most ± this share (0.07: a 14% change at most; never a flicker or a flash)
-    light: { strength: 1.7, reach: 6 }, // each throws this much light on the machines and props near it (the nearest light slots, shared with the lanterns), breathing with it
-    // their light's color by act (warm, tinted by the act's lamp color): Act 1 to 5, the Gate
-    tints: ['#ffb48a', '#ffc070', '#e6eda0', '#f0c0e6', '#cfe4ee', '#ffe2a0'],
-    ember: '#ff6a24', // the Fire ring's braziers' embers
-    // every lamp's soft halo (one draw of soft additive glows, far or near, seen through the fog: it fades smoothly to nothing at its edge)
-    sprite: { size: 1, strength: 0.6, grow: 0.01, shotKeep: 0.4 }, // its size (× the lamp's halo size, × the installation), brightness, how much bigger far off (per meter: it reads as a warm point), how much of it stays in the final shot
-    // a beam of light (the observatory lamp's, the insulator post's spill): a soft additive volume, one draw for all
-    shaft: { strength: 0.16, edge: 1.6, motes: 0.5, moteSpeed: 0.12, fogLeft: 0.75 }, // never brighter than a soft haze; how sharply it fades toward its silhouette (by the view angle); its slow drifting motes (how bright, how fast: meters a second); the fog it sees
-    // the kinds, by act (sizes: × each one's shape; foot: its keep out radius, × size; lean: radians)
-    kinds: {
-      insulatorPost: { act: 1, size: [0.95, 1.1], foot: 0.35, lean: 0.04 }, // a sunken power station's insulator post: three glowing ribbed glass insulators, a soft spill of light below
-      cableDrum: { act: 1, size: [0.9, 1.1], foot: 0.6, lean: 0.05 }, // a cable drum in an iron cradle, a glowing glass core in its hub
-      telegraphPole: { act: 2, size: [0.95, 1.1], foot: 0.3, lean: 0.08 }, // a telegraph pole with glowing glass insulators
-      honeycombLantern: { act: 2, size: [0.9, 1.1], foot: 0.35, lean: 0.03 }, // a hexagonal brass lantern of glowing honeycomb cells
-      gearLamp: { act: 3, size: [0.9, 1.1], foot: 0.45, lean: 0.02 }, // a clockwork gear lamp: a brass gear turning slowly round a glass globe
-      abacusLamp: { act: 3, size: [0.9, 1.1], foot: 0.55, lean: 0.03 }, // a brass counting frame lamp: rods of glowing glass beads
-      tripodLamp: { act: 4, size: [0.95, 1.1], foot: 0.55, lean: 0.02 }, // a brass observatory lamp on a tripod, a soft beam from its lens
-      armillary: { act: 4, size: [0.9, 1.1], foot: 0.45, lean: 0.02 }, // an armillary of slowly turning brass rings round a glowing crystal heart
-      organPipes: { act: 5, size: [0.9, 1.1], foot: 0.45, lean: 0.02 }, // an organ pipe lamp cluster, each pipe's mouth a glowing glass band
-      steamLantern: { act: 5, size: [0.9, 1.1], foot: 0.4, lean: 0.03 }, // a steam lantern on a small flywheel stand (the flywheel turning slowly)
-      crystalBrazier: { act: 0, size: [1.0, 1.15], foot: 0.5, lean: 0 }, // the Gate's: a carved stone brazier of pale gold crystals
-    },
-    motion: { turn: 0.18 }, // the slow turning parts (the gear, the armillary's rings, the flywheel: radians a second)
-  },
+  // (Run 20 to 24: THE LIGHT INSTALLATIONS, installs: removed in Run 25; their light slots went to the crystal clusters: crystals.light)
 
   // ── (Run 18) THE GATE'S LEVEL OF DETAIL (world/gateLod.js): the speed pass ─
   gateLod: {
@@ -2005,6 +2006,9 @@ const config = {
     fullMaxSize: 760, // ...but never more than this (pixels)
     key: 'm', // opens and closes the full map (Esc closes it too)
     gems: 7, // gems needed to lift the pulley (shown as 0 / 7 for now)
+    // (Run 25) YOU on the corner map and the big map (Maps.jsx YouMark), on top of everything: a bright pulsing gold dot,
+    // a ring pulsing out from it, your heading arrow (sizes in the corner map's units; the big map's × bigScale, CSS pixels)
+    you: { dot: 2.3, halo: 6.5, arrow: 9, pulseSeconds: 1.3, ringSeconds: 1.8, ringGrow: 3.4, bigScale: 1.25 },
     fence: { arch: 1.6 }, // (Run 20) a wall on the maps: its gate spot's mark's half length (meters; Run 22: an open wall is gone from the maps)
     // (Run 17) THE BIG MAP (the full map, one canvas): zoom, pan, the dev crosshair, its look
     big: {
@@ -2040,17 +2044,12 @@ const config = {
       machineFront: '#fff1c4', // the short tick on its front side (the way you face it)
       fenceWidth: 1.6, // (Run 20) a sector gate's wall: its line (CSS pixels), in its act's lamp color...
       archWidth: 3, // ...its gate spot's mark, a short thicker line (CSS pixels)
-      installDot: 1.8, // (Run 20) a light installation: a small warm dot this big (CSS pixels)
       extraFill: 'rgba(159, 230, 255, 0.4)', // the Gate's own pieces, both relay masts, both stones and the prism: sea-glass
       extraEdge: '#9fe6ff',
       columnFill: '#fff1c4', // the Gate column
       loopColor: 'rgba(255, 70, 50, 0.95)', // the held loop's legs (as they are live)
       branchColor: 'rgba(255, 150, 90, 0.95)', // the branch's legs (as far as it has grown)
       beamWidth: 2, // their line (CSS pixels)
-      youSize: 9, // your arrow's length (CSS pixels)
-      youHalo: 'rgba(255, 241, 207, 0.18)', // the soft disc round you
-      youArrow: '#fffaf0', // your arrow
-      youDot: '#ffd27a', // your dot
       crosshair: 'rgba(255, 241, 207, 0.55)', // the dev crosshair's thin lines
       readoutFont: '12px ui-monospace, Menlo, monospace', // its world x and z readout
       readout: '#ffd27a', // ...its color

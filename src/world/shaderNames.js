@@ -8,7 +8,6 @@ import { SHADERS as bits } from './Bits.jsx'
 import { SHADERS as crystals } from './Crystals.jsx'
 import { SHADERS as furniture } from './Furniture.jsx'
 import { SHADERS as column } from './GateColumn.jsx'
-import { SHADERS as installs } from './Installs.jsx'
 import { SHADERS as laser } from './Laser.jsx'
 import { SHADERS as materials } from './materials.js'
 import { SHADERS as mirror } from './mirrorMaterial.js'
@@ -22,7 +21,7 @@ import { SHADERS as machines } from './switchboardMaterials.js'
 import { SHADERS as walls } from './wallParts.js'
 
 const NAMES = new Map()
-for (const list of [backdrop, binary, bits, crystals, furniture, column, installs, laser, materials, mirror, note, orb, particles, props, rays, sand, machines, walls]) {
+for (const list of [backdrop, binary, bits, crystals, furniture, column, laser, materials, mirror, note, orb, particles, props, rays, sand, machines, walls]) {
   for (const s of list) if (!NAMES.has(s.vertexShader + '\0' + s.fragmentShader)) NAMES.set(s.vertexShader + '\0' + s.fragmentShader, s.name)
 }
 const SIDES = ['', ' (back faces)', ' (both sides)']

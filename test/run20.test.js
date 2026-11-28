@@ -145,77 +145,9 @@ function measure(frame, n = 10000, warm = 3 * n) {
   return best
 }
 
-test('every installation: 3 m off every beam leg and surge path, 2 m outside every fence, clear of the machines, lanterns, relays, stones, crystals, props, the Workbench, the processor and the jar; never in the landing view; on the sand', async () => {
-  const { installPlan } = await import('../src/world/installs.js')
-  const { keepOffLegs, propPlan } = await import('../src/world/props.js')
-  const { legDistance, allBeamLegs } = await import('../src/beam/legs.js')
-  const { FENCED, nearFenceLine } = await import('../src/levels/gates/fences.js')
-  const { jumpObstacles } = await import('../src/sectors/jump.js')
-  const { FURNITURE_BLOCKERS } = await import('../src/world/furniture.js')
-  const { crystalPlan, inLandingView } = await import('../src/world/crystals.js')
-  const { makeSectors } = await import('../src/sectors/sectors.js')
-  const { groundAt, padDist } = await import('../src/world/ground.js')
-  const { inGateKeep } = await import('../src/levels/gateLayout.js')
-  const { DRIFT_MAX } = await import('../src/world/drifts.js')
-  const C = config.installs
-  const legs = keepOffLegs()
-  const obs = jumpObstacles(makeSectors(), FURNITURE_BLOCKERS)
-  const clusters = crystalPlan(makeSectors(), allBeamLegs()).clusters
-  const props = Object.values(propPlan(clusters).kinds).flatMap((k) => k.list)
-  for (const q of installPlan().list) {
-    const at = `${q.kind} at ${q.x.toFixed(1)}, ${q.z.toFixed(1)}`
-    assert.ok(legDistance(legs, q.x, q.z) >= C.legClear + q.foot, `${at}: off the beams and surges`)
-    for (const k of FENCED) {
-      assert.ok(!nearFenceLine(q.x, q.z, C.fenceClear + q.foot - 0.01), `${at}: 2 m off ${k}'s fence line (Run 21: the wedge fences)`)
-    }
-    for (const o of obs) assert.ok(Math.hypot(q.x - o.x, q.z - o.z) >= o.r + q.foot + C.clear - 1e-6, `${at}: clear of every machine, lantern, stone and relay`)
-    for (const c of clusters) assert.ok(Math.hypot(q.x - c.x, q.z - c.z) >= config.crystals.spread + q.foot, `${at}: clear of the crystals`)
-    for (const p of props) assert.ok(Math.hypot(q.x - p.x, q.z - p.z) >= p.s * 0.6 + q.foot, `${at}: clear of the props`)
-    assert.ok(!inLandingView(q.x, q.z) && !inGateKeep(q.x, q.z, q.foot), `${at}: off the landing view, the Gate's machines and the jar`)
-    assert.ok(padDist(q.x, q.z) > config.world.sand.padRadius + q.foot, `${at}: off its pad`)
-    assert.ok(Math.abs(q.y - groundAt(q.x, q.z)) < 1e-6 && C.sink > 0 && C.sink <= DRIFT_MAX, `${at}: on the sand, its foot sunk a little`)
-  }
-})
+// (Run 25: the light installations are gone, and their three tests with them: their place, their keep outs and their
+// one light each. The light slot count and the crystals' lights that took the installations' slots: test/run25.test.js)
 
-test('the installations are keep outs: you, the rabbit, the big jester, map jumps and the walkthrough never stand in one', async () => {
-  const { installBlockers, installPlan } = await import('../src/world/installs.js')
-  const { allObstacles } = await import('../src/sectors/obstacles.js')
-  const { freeSpot } = await import('../src/sectors/jump.js')
-  const { createWalker, stepWalker } = await import('../src/engine/fly.js')
-  const { STEPS, runNextStep } = await import('../src/dev/walkthrough.js')
-  const { freshProgress } = await import('../src/progress/progress.js')
-  const obs = allObstacles()
-  const ib = installBlockers()
-  assert.ok(ib.every((b) => obs.some((o) => o.x === b.x && o.z === b.z && o.r === b.r)), 'in the one obstacle list')
-  for (const q of installPlan().list) {
-    const j = freeSpot(q.x, q.z, obs)
-    assert.ok(Math.hypot(j.x - q.x, j.z - q.z) >= q.foot, `a jump onto a ${q.kind} lands beside it`)
-    const w = createWalker(q.x + 4, q.z)
-    w.yaw = Math.PI / 2 // (facing west, at it)
-    for (let i = 0; i < 300; i++) {
-      w.dt = 1 / 60
-      stepWalker(w, { f: true }, obs)
-      assert.ok(Math.hypot(w.x - q.x, w.z - q.z) >= q.foot - 1e-6, `you walk round a ${q.kind}`)
-    }
-  }
-  let p = freshProgress()
-  for (let i = 0; i < STEPS.length; i++) {
-    const r = runNextStep(p, obs)
-    for (const b of ib) assert.ok(Math.hypot(r.stand.x - b.x, r.stand.z - b.z) >= b.r, `step ${i + 1}: not in an installation`)
-    p = r.p
-  }
-  // (the rabbit and the jester keep to the same list: Critters.jsx steps them with live.blockers, which Installs.jsx fills)
-  assert.ok(src('world/Installs.jsx').includes('live.blockers.push(...bs)'))
-})
-
-// (Run 21) the installations' pools on the sand were dropped (the sand's cost): only the light slots are checked here
-test("(Run 21: no sand pools) the light slots unchanged (the nearest win), each installation one light in the lanterns' list", async () => {
-  const { LIGHT_SLOTS, lanterns } = await import('../src/world/lights.js')
-  assert.equal(LIGHT_SLOTS, config.lantern.slots, 'the light slot count unchanged')
-  assert.ok(src('world/Installs.jsx').includes('addLights(installLights('), 'each installation one light in the lanterns\' list')
-  assert.ok(lanterns.taken.length >= 256)
-  assert.ok(!src('world/Sand.jsx').includes('uPool'))
-})
 test('?perf: Brave\'s hidden renderer string reads as hidden, not as a GPU named "Brave"', async () => {
   const { rendererOf } = await import('../src/engine/gpu.js')
   const fake = (name) => ({ getExtension: () => ({ UNMASKED_RENDERER_WEBGL: 1 }), getParameter: (k) => (k === 1 ? name : 'WebKit WebGL'), RENDERER: 2 })

@@ -72,6 +72,22 @@ function fenceMarks() {
   })
 }
 
+// (Run 25) YOU ON A MAP (the corner map and the big map alike), drawn on top
+// of everything: a bright pulsing gold dot with a dark rim, a ring pulsing
+// out from it and your heading arrow. The pulse and the ring are CSS
+// animations (no redraw, no frame work: map.you); k scales it (map units).
+export function YouMark({ k = 1 }) {
+  const Y = config.map.you
+  return (
+    <g style={{ '--you-pulse': `${Y.pulseSeconds}s`, '--you-ring': `${Y.ringSeconds}s`, '--you-grow': Y.ringGrow }}>
+      <circle className="you-ring" r={Y.dot * k} />
+      <circle className="you-halo" r={Y.halo * k} />
+      <path className="you-arrow" d={`M 0 ${-Y.arrow * k} L ${Y.arrow * 0.54 * k} ${Y.arrow * 0.42 * k} L 0 ${Y.arrow * 0.16 * k} L ${-Y.arrow * 0.54 * k} ${Y.arrow * 0.42 * k} Z`} />
+      <circle className="you-dot" r={Y.dot * k} />
+    </g>
+  )
+}
+
 function Disc({ sectors }) {
   const svg = useRef(null)
   const marker = useRef(null)
@@ -141,11 +157,7 @@ function Disc({ sectors }) {
         N
       </text>
       <g ref={marker} className="you">
-        <g>
-          <circle className="you-halo" r="6" />
-          <path className="you-arrow" d="M 0 -8.5 L 4.6 3.6 L 0 1.4 L -4.6 3.6 Z" />
-          <circle className="you-dot" r="1.6" />
-        </g>
+        <YouMark k={1} />
       </g>
     </svg>
   )

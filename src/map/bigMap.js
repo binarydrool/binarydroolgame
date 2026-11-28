@@ -10,7 +10,6 @@ import { live } from '../engine/live.js'
 import { machine } from '../levels/act1.js'
 import { branchMachine } from '../levels/act2.js'
 import { FENCED, fenceAt, fenceOpen, fenceUp } from '../levels/gates/fences.js'
-import { installPlan } from '../world/installs.js'
 
 // THE BIG MAP (Run 17): the full map (M, or a click on the corner map) as
 // ONE canvas, north up, in plain JavaScript (no React, no three.js: the
@@ -444,21 +443,6 @@ function drawFences(ctx, st) {
     ctx.stroke()
   }
 }
-// (Run 20) the light installations: small warm dots
-function drawInstalls(ctx, st) {
-  const C = B()
-  const px = 1 / st.view.k
-  const list = INSTALL_DOTS()
-  for (let i = 0; i < list.length; i++) {
-    const q = list[i]
-    ctx.fillStyle = q.color
-    ctx.beginPath()
-    ctx.arc(q.x, q.z, C.installDot * px, 0, TAU)
-    ctx.fill()
-  }
-}
-let DOTS = null
-const INSTALL_DOTS = () => DOTS ?? (DOTS = installPlan().list.map((q) => ({ x: q.x, z: q.z, color: config.installs.tints[q.tint] })))
 let MARKS = null
 const FENCE_MARKS = () =>
   MARKS ??
@@ -546,35 +530,6 @@ function drawLabels(ctx, st) {
   ctx.fillStyle = C.label
   ctx.fillText('N', half - v.cx * v.k, half + (-(DISC.edge + B().room * 0.55) - v.cz) * v.k)
 }
-function drawYou(ctx, st) {
-  const C = B()
-  const v = st.view
-  const p = st.p
-  p.x = v.size / 2 + (st.youX - v.cx) * v.k
-  p.y = v.size / 2 + (st.youZ - v.cz) * v.k
-  const s = C.youSize
-  const fx = -Math.sin(st.yaw) // where you face, on the screen (x right, y down: z)
-  const fy = -Math.cos(st.yaw)
-  ctx.fillStyle = C.youHalo
-  ctx.beginPath()
-  ctx.arc(p.x, p.y, s * 0.9, 0, TAU)
-  ctx.fill()
-  ctx.fillStyle = C.youArrow
-  ctx.strokeStyle = C.labelHalo
-  ctx.lineWidth = 1.2
-  ctx.beginPath()
-  ctx.moveTo(p.x + fx * s, p.y + fy * s)
-  ctx.lineTo(p.x - fx * s * 0.45 - fy * s * 0.55, p.y - fy * s * 0.45 + fx * s * 0.55)
-  ctx.lineTo(p.x - fx * s * 0.2, p.y - fy * s * 0.2)
-  ctx.lineTo(p.x - fx * s * 0.45 + fy * s * 0.55, p.y - fy * s * 0.45 - fx * s * 0.55)
-  ctx.closePath()
-  ctx.fill()
-  ctx.stroke()
-  ctx.fillStyle = C.youDot
-  ctx.beginPath()
-  ctx.arc(p.x, p.y, 2, 0, TAU)
-  ctx.fill()
-}
 function drawCrosshair(ctx, st) {
   const C = B()
   const v = st.view
@@ -626,11 +581,10 @@ export function drawMap(ctx, st) {
   drawLines(ctx, st)
   drawPlan(ctx, st)
   drawFences(ctx, st)
-  drawInstalls(ctx, st)
   drawBeams(ctx, st)
   screenSpace(ctx, st)
   drawLabels(ctx, st)
-  drawYou(ctx, st)
+  // (Run 25: you are an SVG mark over the canvas, BigMap.jsx YouMark: on top of everything, pulsing without a redraw)
   if (st.dev && st.mouseOn) drawCrosshair(ctx, st)
 }
 

@@ -29,13 +29,11 @@ export function inLandingView(x, z) {
   return (Math.abs(x) < config.furniture.viewHalfWidth && z > -config.world.disc.gateRadius && z < P.startDistance + 1) || Math.hypot(x, z - P.startDistance) < config.furniture.landingClear
 }
 
-export function crystalPlan(sectors, legs) {
+// a cluster's crystals grown round (cx, cz) into the lists, by the seeded random r (never in a beam leg's way)
+function grower(r, crystals, clusters, legs) {
   const C = config.crystals
-  const r = rand(4242)
-  const crystals = []
-  const clusters = []
   const lerp = (a, b, t) => a + (b - a) * t
-  const grow = (cx, cz, act, n) => {
+  return (cx, cz, act, n) => {
     const color = actColor(act)
     const ci = clusters.length
     clusters.push({ x: cx, z: cz, y: groundAt(cx, cz), color, act })
@@ -51,6 +49,25 @@ export function crystalPlan(sectors, legs) {
       crystals.push({ x, y: groundAt(x, z) - C.sink, z, yaw: r() * Math.PI * 2, h, r: rad, tiltX: (r() - 0.5) * 2 * tilt * (k === 0 ? 0.3 : 1), tiltZ: (r() - 0.5) * 2 * tilt * (k === 0 ? 0.3 : 1), color, phase: r() * Math.PI * 2, cluster: ci, act })
     }
   }
+}
+function shuffle(r, list) {
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(r() * (i + 1))
+    const t = list[i]
+    list[i] = list[j]
+    list[j] = t
+  }
+}
+
+// THE BASE PLAN (Run 9): the clusters round every pad and the Gate's own. (Run 25: the gate machines, the props and the
+// rabbit's sniffing spots read only these, so they stand where they stood; the garden's extra clusters: crystalGarden.js)
+export function crystalPlan(sectors, legs) {
+  const C = config.crystals
+  const r = rand(4242)
+  const crystals = []
+  const clusters = []
+  const lerp = (a, b, t) => a + (b - a) * t
+  const grow = grower(r, crystals, clusters, legs)
   for (const s of sectors) {
     if (s.ring === 0) continue
     const act = actOf(s.level)
@@ -81,11 +98,19 @@ export function crystalPlan(sectors, legs) {
     placed++
   }
   // shuffled (seeded), so a lower quality's shorter instance count thins every cluster evenly
-  for (let i = crystals.length - 1; i > 0; i--) {
-    const j = Math.floor(r() * (i + 1))
-    const t = crystals[i]
-    crystals[i] = crystals[j]
-    crystals[j] = t
-  }
+  shuffle(r, crystals)
   return { crystals, clusters }
+}
+
+// (Run 25) A PLAN WITH MORE CLUSTERS: the base plan's, then each spot of `extra` ({ x, z, act, n }) grown by its own
+// seeded random (so the base clusters' crystals are the same ones), every crystal shuffled again (the quality's share
+// thins every cluster evenly). { crystals, clusters, base (how many of the clusters are the base plan's) }
+export function withClusters(plan, extra, legs) {
+  const r = rand(5151)
+  const crystals = [...plan.crystals]
+  const clusters = [...plan.clusters]
+  const grow = grower(r, crystals, clusters, legs)
+  for (const e of extra) grow(e.x, e.z, e.act, e.n)
+  shuffle(r, crystals)
+  return { crystals, clusters, base: plan.clusters.length }
 }

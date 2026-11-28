@@ -3,15 +3,14 @@ import config from '../game.config.js'
 import { WATER } from './shaders.js'
 import { textures } from './assets.js'
 
-// THE NOTE IN THE JAR (Run 15): "you won ♥", the game's only words, in
-// Caveat (SIL OFL: @fontsource/caveat, public/assets/LICENSES.md), warm ink
-// on old paper. The font is loaded and the note drawn ONCE into a texture
+// THE NOTE IN THE JAR (Run 15): (Run 25) it reads only "♥": a heart drawn
+// by hand in warm ink on old paper (Run 15 to 24: "you won ♥" in Caveat; no
+// words now, so no font to wait for). The note is drawn ONCE into a texture
 // under the black (loadNote: World.jsx's assets wait for it), uploaded in
 // the warm-up with the other textures; its small material is compiled
 // there too. It never changes after.
 
 export const NOTE_UNIFORMS = { uNote: { value: null } }
-const TEXT = 'you won'
 
 let promise = null
 export function loadNote() {
@@ -22,7 +21,6 @@ export function loadNote() {
     const h = Math.round((w * N.height) / N.width)
     let tex
     try {
-      if (document.fonts?.load) await document.fonts.load(`400 ${Math.round(h * 0.42)}px Caveat`, TEXT)
       const c = document.createElement('canvas')
       c.width = w
       c.height = h
@@ -77,21 +75,13 @@ function drawNote(g, w, h, N) {
   g.fillRect(0, 0, w, h)
   g.fillStyle = 'rgba(80, 55, 25, 0.06)'
   g.fillRect(w * 0.49, 0, w * 0.02, h)
-  // the words, a little tilted, in warm ink
+  // (Run 25) only a heart, drawn by hand in the middle, a little tilted, in warm ink
   g.save()
-  g.translate(w * 0.46, h * 0.56)
-  g.rotate(-0.045)
+  g.translate(w * 0.5, h * 0.5)
+  g.rotate(N.heart.tilt)
   g.fillStyle = N.ink
-  g.font = `400 ${Math.round(h * 0.42)}px Caveat, cursive`
-  g.textAlign = 'center'
-  g.textBaseline = 'middle'
   g.globalAlpha = 0.92
-  g.fillText(TEXT, 0, 0)
-  const tw = g.measureText(TEXT).width
-  // the heart, drawn by hand after the words
-  const hs = h * 0.15
-  g.translate(tw / 2 + hs * 1.15, -hs * 0.15)
-  g.rotate(0.12)
+  const hs = h * N.heart.size
   g.beginPath()
   g.moveTo(0, hs * 0.75)
   g.bezierCurveTo(-hs * 1.25, -hs * 0.05, -hs * 0.65, -hs * 1.05, 0, -hs * 0.35)

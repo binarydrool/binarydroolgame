@@ -73,6 +73,9 @@ export default function Finale({ progress, water }) {
     const mat = pieceMaterial(water, F.cube.glow, F.cube.edgeGlow)
     mat.uniforms.uFogDensity = { value: config.world.fog.density * F.cube.fogLeft }
     mat.uniforms.uLamp.value.set(F.cube.glow).multiplyScalar(F.cube.edgeGlow * 1.5)
+    // (Run 25) its edges iridescent (a thin film), not yellow
+    const I = F.cube.iris
+    mat.uniforms.uIris = { value: new Float32Array([I.strength, I.view, I.along, I.drift]) }
     return { geo, mat, piece: mat.uniforms.uPiece.value }
   }, [water, F])
   // the jar and its note

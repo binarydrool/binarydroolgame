@@ -42,16 +42,16 @@ import Particles from './Particles.jsx'
 import Crystals from './Crystals.jsx'
 import Furniture from './Furniture.jsx'
 import Props, { propsWarmUp } from './Props.jsx'
-import Installs, { installsWarmUp } from './Installs.jsx'
 import Critters from './Critters.jsx'
 import Spider from './Spider.jsx'
 import { elementEmitters, propPlan } from './props.js'
-import { crystalPlan } from './crystals.js'
+import { clusterLights, gardenPlan } from './crystalGarden.js'
+import { createFog, setFogSteps, stepFog } from './fog.js'
 import { FURNITURE } from './furniture.js'
 import { ambientEmitters } from './ambient.js'
 import { KIND, addEmitters, makeEmitter } from './particles.js'
 import { allBeamLegs } from '../beam/legs.js'
-import { LIGHT_UNIFORMS, lanterns, stepLights } from './lights.js'
+import { LIGHT_UNIFORMS, addLights, lanterns, stepLights } from './lights.js'
 import { contact, setClusters, stepContact } from './drifts.js'
 import { note } from '../engine/busy.js'
 import { beamMaterial, holoMaterial, shared, solidMaterial } from './materials.js'
@@ -139,8 +139,21 @@ function Scene({ quality, sectors, progress, veiled, compiled, onCompiled, onRea
   })
   const byId = (id) => sectors.find((s) => s.id === id)
   // the crystals' places (and the clusters the motes rise over), once: the sectors never move; out of every beam's legs (Act 1's and the branch's)
+  // (Run 25: the garden, crystalGarden.js: the base clusters and 2 or 3 more a sector)
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const plan = useMemo(() => crystalPlan(sectors, allBeamLegs()), [])
+  const plan = useMemo(() => gardenPlan(sectors, allBeamLegs()), [])
+  // (Run 25) every cluster's soft breathing light, in the lanterns' list (the light installations' slots: their count never changes)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => addLights(clusterLights(plan)), [])
+  // (Run 25) the fog banks: drifting every frame; their samples by quality (a uniform)
+  const fog = useMemo(() => createFog(), [])
+  useEffect(() => setFogSteps(water.uFogDrift.value, quality.fogSteps), [water, quality.fogSteps])
+  useFrame((_, dt) => {
+    const t0 = performance.now()
+    fog.dt = dt
+    stepFog(fog, water.uFogDrift.value)
+    note('world: fog banks', performance.now() - t0)
+  })
   // (Run 18) the crystal clusters' soft dark spots on the sand (drifts.js)
   useState(() => setClusters(plan.clusters))
   // every sector's ambient life (wisps, bubbles, motes), registered once
@@ -148,7 +161,7 @@ function Scene({ quality, sectors, progress, veiled, compiled, onCompiled, onRea
   useEffect(() => addEmitters(ambientEmitters(sectors, plan.clusters, FURNITURE.ruins)), [])
   // (Run 18) the four elements' life (current motes, silt, vent bubbles, heat shimmer and sparks), registered once
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => addEmitters(elementEmitters(propPlan(plan.clusters)).map((e) => makeEmitter({ ...e, kind: KIND[e.kind] }))), [])
+  useEffect(() => addEmitters(elementEmitters(propPlan(plan.clusters.slice(0, plan.base))).map((e) => makeEmitter({ ...e, kind: KIND[e.kind] }))), [])
   // the quality ladder's texture detail (a uniform: no recompile)
   useEffect(() => setTextureDetail(quality.texBias ?? 0), [quality.texBias])
   return (
@@ -163,8 +176,7 @@ function Scene({ quality, sectors, progress, veiled, compiled, onCompiled, onRea
       <Bits quality={quality} water={water} />
       <Crystals quality={quality} water={water} plan={plan} />
       <Furniture quality={quality} water={water} />
-      <Props quality={quality} water={water} clusters={plan.clusters} />
-      <Installs quality={quality} water={water} />
+      <Props quality={quality} water={water} clusters={plan.clusters.slice(0, plan.base)} />
       <Critters water={water} />
       {DEV && <DevDriver />}
       <Spider water={water} />
@@ -245,7 +257,7 @@ function SectorLod({ sectors, onNear }) {
 // (and so the GPU keeps them: these copies never go away). Then (Run 21:
 // engine/warmup.js) EVERYTHING mounted is compiled, hidden or not (three's
 // own compile skips what is hidden: the fences, the gate machines, the
-// props' kinds, the installations...), every texture the
+// props' kinds...), every texture the
 // materials hold and every skeleton's bone texture is uploaded, and it is
 // all drawn once, culling off, before the first frame is drawn: nothing
 // compiles or uploads after the black lifts (?perf's late guard counts it).
@@ -256,7 +268,7 @@ function WarmUp({ water, compiled, onCompiled }) {
   const camera = useThree((s) => s.camera)
   const group = useRef()
   const box = useMemo(() => new BoxGeometry(0.2, 0.2, 0.2), [])
-  const mats = useMemo(() => [holoMaterial(water, '#ffffff'), solidMaterial(water, '#ffffff'), beamMaterial(water, 0, '#ffffff', 1, 1, 1), laserMaterial(water), mirrorMaterial(water), noteMaterial(water), ...propsWarmUp(water), ...installsWarmUp(water), ...switchboardWarmUp(water)], [water])
+  const mats = useMemo(() => [holoMaterial(water, '#ffffff'), solidMaterial(water, '#ffffff'), beamMaterial(water, 0, '#ffffff', 1, 1, 1), laserMaterial(water), mirrorMaterial(water), noteMaterial(water), ...propsWarmUp(water), ...switchboardWarmUp(water)], [water])
   useEffect(() => {
     let gone = false
     let w = null
