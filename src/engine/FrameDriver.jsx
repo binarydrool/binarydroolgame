@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { advance, useStore, useThree } from '@react-three/fiber'
 import { addDriver, pace, wake } from './loop.js'
 import { note } from './busy.js'
-import { landGuard, late, stepGuard } from './warmup.js'
+import { landGuard, lastProgramId, late, programsSince, stepGuard } from './warmup.js'
 
 // Hooks one 3D canvas into the shared frame loop (loop.js), which decides
 // when frames are drawn (evenly paced, 60 or 30 fps, nothing while the tab
@@ -22,12 +22,13 @@ export default function FrameDriver({ running, warmup = 0, name = 'canvas' }) {
     // the labels, made once (a new string every frame would be garbage)
     const label = { drawing: `${name}: drawing`, shaders: [], texture: `${name}: uploading a texture`, geometry: `${name}: new geometry` }
     const shaders = (n) => label.shaders[n] || (label.shaders[n] = `${name}: building ${n} shader${n > 1 ? 's' : ''}`)
+    const seen = { id: -1 } // (Run 26) the newest program id seen before this frame (a number in an object's field)
     return addDriver({
       wants: () => live.current || warm > 0,
       tick: (t, dt) => {
         const s = get()
         const info = s.gl.info
-        const p0 = info.programs ? info.programs.length : 0
+        if (info.programs) seen.id = Math.max(seen.id, lastProgramId(info.programs))
         const t0 = info.memory.textures
         const g0 = info.memory.geometries
         const start = performance.now()
@@ -36,7 +37,7 @@ export default function FrameDriver({ running, warmup = 0, name = 'canvas' }) {
         advance(t, true, s)
         if (!live.current && warm > 0) warm--
         const ms = performance.now() - start
-        const np = (info.programs ? info.programs.length : 0) - p0
+        const np = info.programs ? programsSince(info.programs, seen.id) : 0 // (Run 26: by id; a frame may release one and build another)
         // (Run 21) the late guard: from landing on, the world's programs and textures past the warm up's
         if (guard) {
           if (late.on === 0 && pace.landedAt > 0) landGuard(late, t0)

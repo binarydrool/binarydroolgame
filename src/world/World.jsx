@@ -63,7 +63,7 @@ import { makeSolid, visit } from '../progress/progress.js'
 import { getProgress, updateProgress } from '../progress/store.js'
 import { live } from '../engine/live.js'
 import { loadAssets, setTextureDetail, uploadAssets, useAssets } from './assets.js'
-import { warmScene } from '../engine/warmup.js'
+import { late, warmScene } from '../engine/warmup.js'
 import { shaderName } from './shaderNames.js'
 import { hillsPicture } from '../map/mapLayers.js'
 import { START } from '../sectors/start.js'
@@ -143,6 +143,10 @@ function Scene({ quality, sectors, progress, veiled, compiled, onCompiled, onRea
   // (Run 25: the garden, crystalGarden.js: the base clusters and 2 or 3 more a sector)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const plan = useMemo(() => gardenPlan(sectors, allBeamLegs()), [])
+  // (Run 26) the base clusters (the props, the gate machines and the rabbit read only these), sliced ONCE: Run 25 sliced
+  // them in the render, a new list every render, so every re-render (a new sector near) re-planned every prop and threw
+  // away its materials and buffers: the late compiles and long frames Run 25's browser test saw
+  const baseClusters = useMemo(() => plan.clusters.slice(0, plan.base), [plan])
   // (Run 25) every cluster's soft breathing light, in the lanterns' list (the light installations' slots: their count never changes)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => addLights(clusterLights(plan)), [])
@@ -162,7 +166,7 @@ function Scene({ quality, sectors, progress, veiled, compiled, onCompiled, onRea
   useEffect(() => addEmitters(ambientEmitters(sectors, plan.clusters, FURNITURE.ruins)), [])
   // (Run 18) the four elements' life (current motes, silt, vent bubbles, heat shimmer and sparks), registered once
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => addEmitters(elementEmitters(propPlan(plan.clusters.slice(0, plan.base))).map((e) => makeEmitter({ ...e, kind: KIND[e.kind] }))), [])
+  useEffect(() => addEmitters(elementEmitters(propPlan(baseClusters)).map((e) => makeEmitter({ ...e, kind: KIND[e.kind] }))), [])
   // the quality ladder's texture detail (a uniform: no recompile)
   useEffect(() => setTextureDetail(quality.texBias ?? 0), [quality.texBias])
   return (
@@ -177,7 +181,7 @@ function Scene({ quality, sectors, progress, veiled, compiled, onCompiled, onRea
       <Bits quality={quality} water={water} />
       <Crystals quality={quality} water={water} plan={plan} />
       <Furniture quality={quality} water={water} />
-      <Props quality={quality} water={water} clusters={plan.clusters.slice(0, plan.base)} />
+      <Props quality={quality} water={water} clusters={baseClusters} />
       <Critters water={water} />
       {DEV && <DevDriver />}
       <Spider water={water} />
@@ -289,6 +293,15 @@ function WarmUp({ water, compiled, onCompiled }) {
       uploadAssets(gl) // every texture to the GPU now, before anything is drawn
       w = warmScene(gl, scene, camera, shaderName)
       w.promise.then(finish, finish)
+      // (Run 26) a program ever built late is named by the material drawing with it (rare: only then is the scene walked)
+      late.nameOf = (prog) => {
+        let name = ''
+        scene.traverse((o) => {
+          if (name || !o.material) return
+          for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (!name && gl.properties.get(m).currentProgram === prog) name = shaderName(m)
+        })
+        return name
+      }
     } catch {
       finish()
     }

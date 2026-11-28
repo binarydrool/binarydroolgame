@@ -394,8 +394,11 @@ const config = {
   //  sandDetail: 1 = the sand's ripples, the earth's pebbles and the fire's
   //  ember cracks are worked out, 0 = they drop out (a uniform branch).
   //  binary (Run 21): the Gate's binary rain, cut (was 1, 0.5, 0.3).
+  //  fogSteps (Run 25): the fog banks' samples along each sight line (a
+  //  uniform). Run 26: 2 at high (was 3; within 0.4% of the true fog on 95%
+  //  of sight lines, against 0.13%: no visible change, a third cheaper).
   qualityLevels: {
-    high: { bloom: true, bloomLevels: 5, detail: 2, binary: 0.65, bits: 1, sand: 200, particles: 1, columns: 1, edges: 1, crystals: 1, grass: 1, scatter: 1, texBias: 0, props: 1, footSlots: 16, spotSlots: 8, sandDetail: 1, fogSteps: 3 },
+    high: { bloom: true, bloomLevels: 5, detail: 2, binary: 0.65, bits: 1, sand: 200, particles: 1, columns: 1, edges: 1, crystals: 1, grass: 1, scatter: 1, texBias: 0, props: 1, footSlots: 16, spotSlots: 8, sandDetail: 1, fogSteps: 2 },
     medium: { bloom: true, bloomLevels: 4, detail: 1, binary: 0.4, bits: 0.55, sand: 140, particles: 0.5, columns: 0.65, edges: 0.6, crystals: 0.75, grass: 0.6, scatter: 0.6, texBias: 0.6, props: 0.6, footSlots: 8, spotSlots: 4, sandDetail: 0, fogSteps: 2 },
     low: { bloom: false, bloomLevels: 3, detail: 0, binary: 0.25, bits: 0.3, sand: 90, particles: 0.25, columns: 0.4, edges: 0.35, crystals: 0.5, grass: 0.3, scatter: 0.35, texBias: 1.4, props: 0.35, footSlots: 4, spotSlots: 2, sandDetail: 0, fogSteps: 1 },
   },
@@ -591,7 +594,20 @@ const config = {
     fogLeft: 0.05, // it sees the fog this much thinner (share of its density): visible from anywhere along it
     // (Run 25) ITS SHAFT IN THE FOG: where a fog bank lies along the beam (world.fog.banks), its red light scatters into a
     // soft shaft (the bank's density along it; soft edges; fading with distance); in clear water only its core and glow
-    shaft: { strength: 0.32, width: 1.3, fade: [45, 120] }, // how bright in a thick bank (additive), how wide (meters), fading from the first distance to nothing at the second (meters)
+    // (Run 26) real scattered light: the light a sight line gathers passing r meters from the beam through the bank there
+    // (a soft core and a wider halo, both round falloffs), more looking along the beam (a longer path through its light)
+    shaft: {
+      strength: 1.1, // how bright in a thick bank, at the beam (additive, × the bank's density at the beam's own height)
+      halo: 0.6, // how far its light reaches either side of the beam (meters: the strips are this wide either side)
+      core: 0.13, // the bright inner glow's softness (meters: its light falls to a third this far off the beam)...
+      soft: 0.3, // ...and the halo's (meters)
+      coreShare: 0.6, // the inner glow's share of it (the halo the rest)
+      along: 0.7, // how much stronger looking along the beam (0: the same from every side; the path through it is longer)
+      alongMax: 2.4, // ...at most this many times (looking straight down it)
+      fogLeft: 0.22, // it sees the fog between you and it this much thinner (share), so it reads up to 120 m away
+      near: [1.5, 5], // it fades in between these distances (meters: never a red wash over your eyes under the beam)
+      gone: [115, 150], // ...and out between these (meters)
+    },
     // its red light on what is near it (the sand under it, the machines, the posts it passes)
     lightReach: 1.3, // how far its red light reaches from the beam (meters)
     lightStrength: 1.6, // how strong that light is on the machines

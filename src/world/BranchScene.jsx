@@ -75,7 +75,7 @@ export default function BranchScene({ stop, sector, progress, veiled, water }) {
     // (Run 18) its contact with the sand, and the jester's band round its stone base (Acts 4 and 5: in their lamps' colour)
     groundContact(m, lay.center.y, true, actOf(sector.level) >= 4 ? kit.lit[0] : config.jester.inlay.red)
     return m
-  }, [water, kit, lay, sector])
+  }, [water, kit, lay, sector.level]) // (Run 26: the level, not the sector object: a new one at every progress change remade all 28 machines' materials)
   useEffect(
     () => () => {
       geo.body.dispose()

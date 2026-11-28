@@ -39,9 +39,17 @@ export function setFogSteps(u, steps) {
 // (the tests) the banks' density at (x, y, z) as the shaders work it out (world/shaders.js fogBankAt), for a drift u
 // ([x, z, change]): the same lattice, smoothing and falloffs (the hash's last digits may differ on a GPU: the shape is the same)
 const fract = (v) => v - Math.floor(v)
+// (Run 26: the shaders' arithmetic hash, no sin)
 const hash = (x, y, z) => {
   const m = (v) => v - 289 * Math.floor(v / 289)
-  return fract(Math.sin(m(x) * 127.1 + m(y) * 311.7 + m(z) * 74.7) * 43758.5453)
+  let px = fract(m(x) * 0.1031)
+  let py = fract(m(y) * 0.1031)
+  let pz = fract(m(z) * 0.1031)
+  const d = px * (pz + 31.32) + py * (py + 31.32) + pz * (px + 31.32)
+  px += d
+  py += d
+  pz += d
+  return fract((px + py) * pz)
 }
 function noise(x, y, z) {
   const ix = Math.floor(x)

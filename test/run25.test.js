@@ -846,7 +846,8 @@ test('the crystal garden: the base clusters where they were (the gate machines, 
   // World.jsx draws the garden; the props and the rabbit keep the base clusters
   const W = read('src/world/World.jsx')
   assert.match(W, /gardenPlan\(sectors, allBeamLegs\(\)\)/)
-  assert.match(W, /clusters=\{plan\.clusters\.slice\(0, plan\.base\)\}/)
+  assert.match(W, /const baseClusters = useMemo\(\(\) => plan\.clusters\.slice\(0, plan\.base\), \[plan\]\)/) // (Run 26: sliced once, not in the render)
+  assert.match(W, /clusters=\{baseClusters\}/)
   assert.match(read('src/world/critters.js'), /crystalPlan\(makeSectors\(\), allBeamLegs\(\)\)\.clusters/)
 })
 
@@ -875,7 +876,7 @@ test("the crystals' light: the installations' slots go to the crystal clusters (
   assert.ok(config.crystals.glow > 0.62 && config.crystals.glow < 1, 'a little brighter than Run 24 (0.62)')
   assert.ok(config.crystals.pulse <= 0.15 && config.crystals.pulseSeconds >= 8, 'their inner pulse a slow breath')
   assert.match(read('src/world/World.jsx'), /addLights\(clusterLights\(plan\)\)/)
-  assert.match(read('src/world/Crystals.jsx'), /exp\(-fogTau\(dist, fogB\(vWorld\), uFogLeft\)\)/, 'its glow sees the fog banks')
+  assert.match(read('src/world/Crystals.jsx'), /exp\(-fogTau\(dist, B, uFogLeft\)\)/, 'its glow sees the fog banks (Run 26: B = fogB(vWorld), worked out once)')
 })
 
 test('the fog banks: a slow drifting 3D noise density field across the whole disc, part of the world\'s one fog (applyFog), thicker low by the sand, thinning above 6 m, thinner near the Gate; a few samples (3, 2, 1 by quality: a uniform); with no banks exactly the old fog; the drift wraps with no jump', async () => {
@@ -883,12 +884,12 @@ test('the fog banks: a slow drifting 3D noise density field across the whole dis
   const { makeWaterUniforms } = await import('../src/world/shaders.js')
   const B = config.world.fog.banks
   const S = read('src/world/shaders.js')
-  for (const s of ['float fogBankAt(vec3 p)', 'float fogB(vec3 p)', 'float fogTau(float dist, float B, float left)', 'return mix(col, fogC, 1.0 - exp(-fogTau(dist, fogB(worldPos), 1.0)));', 'for (int i = 0; i < 3; i++)', 'if (i >= n) break;']) assert.ok(S.includes(s), `shaders.js: ${s}`)
+  for (const s of ['float fogBankAt(vec3 p)', 'float fogB(vec3 p)', 'float fogTau(float dist, float B, float left)', 'return mix(col, fogC, 1.0 - exp(-fogTau(dist, B, 1.0)));', 'return applyFogB(col, worldPos, fogB(worldPos));', 'for (int i = 0; i < 3; i++)', 'if (i >= n) break;']) assert.ok(S.includes(s), `shaders.js: ${s}`)
   // no banks (strength 0): fogTau is the old (density × distance)²
   assert.match(S, /return d \* d \* \(1\.0 - uFogBank\.x \* uFogBank\.z \* \(1\.0 - B\)\) \+ uFogBank\.x \* uFogBank\.w \* B \* dist \* left;/)
   const w = makeWaterUniforms()
   assert.ok(w.uFogBank && w.uFogBank2 && w.uFogDrift, 'shared by every material that spreads the water uniforms')
-  assert.deepEqual([config.qualityLevels.high.fogSteps, config.qualityLevels.medium.fogSteps, config.qualityLevels.low.fogSteps], [3, 2, 1])
+  assert.deepEqual([config.qualityLevels.high.fogSteps, config.qualityLevels.medium.fogSteps, config.qualityLevels.low.fogSteps], [2, 2, 1]) // (Run 26: 2 at high, run26.test.js)
   const u = new Float32Array(4)
   setFogSteps(u, 2)
   assert.equal(u[3], 2)
@@ -934,11 +935,11 @@ test('the fog banks: a slow drifting 3D noise density field across the whole dis
 })
 
 test('the laser in the fog: the held loop\'s and the branch\'s red light shows as a soft shaft only where a fog bank lies along it (its density there, soft edges, fading with distance, a little brighter looking along it); in clear water only the thin core and glow, as before; the finale beam\'s is warm', async () => {
+  // (Run 26: the shaft as real scattered light; its shape and numbers are checked in run26.test.js)
   const L = read('src/world/Laser.jsx')
-  for (const s of ['uniform vec4 uShaft;', 'float bank = fogBankAt(vAxis);', 'if (bank > 0.001) {', 'float across = exp(-a * a * 2.6)', 'float far = 1.0 - smoothstep(uShaft.z, uShaft.w, dist);', 'col += uColor * uShaft.x * bank * across * phase * far * exp(-fogTau(dist, bank * 0.5, 1.0));', 'if (uShaft.x > 0.0) hw = max(hw, 0.5 * uShaft.y);']) assert.ok(L.includes(s), `Laser.jsx: ${s}`)
+  for (const s of ['uniform vec4 uShaft;', 'float bank = fogBankAt(vAxis);', 'if (uShaft.x > 0.0) hw = max(hw, uShaft.y);']) assert.ok(L.includes(s), `Laser.jsx: ${s}`)
   const S = config.beam.shaft
-  assert.ok(S.strength > 0 && S.strength < 0.6 && S.width > 0.6 && S.width < 2.5 && S.fade[0] < S.fade[1], 'soft, never a solid tube')
-  assert.ok(L.includes('uShaft: { value: new Float32Array([Bm.shaft.strength, Bm.shaft.width, Bm.shaft.fade[0], Bm.shaft.fade[1]]) }'), 'its uniform from config.beam.shaft')
+  assert.ok(S.strength > 0 && S.halo > 0.3 && S.halo < 1 && S.gone[0] < S.gone[1], 'soft, never a solid tube')
   // the finale beam: the same material (warm: its own uColor), so its shaft is warm
   const F = read('src/world/Finale.jsx')
   assert.match(F, /const mat = laserMaterial\(water\)\n    mat\.uniforms\.uColor\.value\.set\(F\.beamColor\)/)

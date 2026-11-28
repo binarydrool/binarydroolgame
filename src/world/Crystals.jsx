@@ -86,7 +86,8 @@ void main() {
             + vColor * pow(1.0 - facing, 3.0) * uGlassK.y * pulse;
   float dist = length(vWorld - cameraPosition);
   // (Run 25) its glow sees the same fog banks (fogTau), thinner (uFogLeft)
-  gl_FragColor = vec4(applyFog(body, vWorld) + glow * exp(-fogTau(dist, fogB(vWorld), uFogLeft)), 1.0);
+  float B = fogB(vWorld); // (Run 26: once, for both)
+  gl_FragColor = vec4(applyFogB(body, vWorld, B) + glow * exp(-fogTau(dist, B, uFogLeft)), 1.0);
 }
 `
 

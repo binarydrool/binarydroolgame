@@ -45,7 +45,7 @@ attribute vec2 aCorner;   // x: 0 at the start, 1 at the end; y: −1 / 1 across
 uniform float uWidth;     // the glow's width (meters)
 uniform float uPixel;     // one pixel's size 1 m away (meters)
 uniform float uMinPx;     // the glow is never thinner than this many pixels
-uniform vec4 uShaft;      // (Run 25) its shaft in the fog banks: strength (0: none), width (m), fades from, gone by (m)
+uniform vec4 uShaft;      // (Run 26) its shaft in the fog banks: strength (0: none), its halo's reach either side (m), the fog it sees (share), gone by (m)
 varying float vOff;       // meters from the beam's line
 varying vec3 vWorld;
 varying vec3 vAxis;       // (Run 25) the point on the beam's line here
@@ -61,7 +61,7 @@ void main() {
   float sl = length(side);
   side = sl > 1e-4 ? side / sl : vec3(0.0, 1.0, 0.0);
   float hw = 0.5 * max(uWidth, dist * uPixel * uMinPx);
-  if (uShaft.x > 0.0) hw = max(hw, 0.5 * uShaft.y); // (Run 25) wide enough for its soft shaft in the fog
+  if (uShaft.x > 0.0) hw = max(hw, uShaft.y); // (Run 25) wide enough for its soft shaft in the fog (Run 26: its halo's reach either side)
   vOff = aCorner.y * hw;
   vec3 wp = p + side * vOff;
   vWorld = wp;
@@ -84,6 +84,8 @@ uniform float uPixel;
 uniform float uMinPx;
 uniform float uTime;
 uniform vec4 uShaft;
+uniform vec4 uShaft2;     // (Run 26) the inner glow's softness (m), the halo's (m), the inner glow's share, how much more looking along it
+uniform vec4 uShaft3;     // (Run 26) at most this many times more along it, fades in from, fully in by (m), fades out from (m)
 varying float vOff;
 varying vec3 vWorld;
 varying vec3 vAxis;
@@ -104,18 +106,24 @@ void main() {
   float d = uFogDensity * uFogLeft * dist;
   vec3 col = (uColor * glow * uGlowK * kGlow * shimmer + mix(uColor, uCoreColor, 0.75) * core * kCore) * uStrength;
   col *= exp(-d * d);
-  // (Run 25) THE SHAFT: its light scattered by the fog banks, only where a bank lies along it (its density at this
-  // point of the beam: fogBankAt), soft across (never a solid tube), a little brighter looking along it (the light
-  // scatters forward), fading with distance and seen through the fog between (fogTau); in clear water nothing
+  // (Run 25) THE SHAFT: its light scattered by the fog banks, only where a bank lies along it. (Run 26) As real
+  // scattered light: the light a sight line gathers passing r meters from the beam (vOff: the strip faces you, so
+  // this is how near your line of sight comes to it), through the bank's density AT THE BEAM (fogBankAt at the
+  // beam's own point, at its own height: 1.92 m for the held loop, 2.9 m for the branch). Round falloffs across
+  // (a soft inner glow and a wider halo out to uShaft.y), more looking along the beam (the path through its light
+  // is longer: 1 / sin of the angle, capped), no flicker, fading in near you and out far off, seen through the
+  // fog between you and it a little thinner (uShaft.z) so it reads from 5 to 120 m. In clear water: nothing.
   if (uShaft.x > 0.0 && dist < uShaft.w) {
     float bank = fogBankAt(vAxis);
-    if (bank > 0.001) {
-      float a = vOff / (0.5 * uShaft.y);
-      float across = exp(-a * a * 2.6) * (1.0 - smoothstep(0.75, 1.0, abs(a)));
-      float along = abs(dot(normalize(vWorld - cameraPosition), vDir));
-      float phase = 0.55 + 0.45 * along * along;
-      float far = 1.0 - smoothstep(uShaft.z, uShaft.w, dist);
-      col += uColor * uShaft.x * bank * across * phase * far * exp(-fogTau(dist, bank * 0.5, 1.0));
+    if (bank > 0.002) {
+      float r2 = vOff * vOff;
+      float s1 = uShaft2.x * uShaft2.x;
+      float s2 = uShaft2.y * uShaft2.y;
+      float across = mix(exp(-r2 / s2), exp(-r2 / s1), uShaft2.z) * (1.0 - smoothstep(0.8 * uShaft.y, uShaft.y, abs(vOff)));
+      float sinA = length(cross(normalize(vWorld - cameraPosition), vDir));
+      float along = 1.0 + uShaft2.w * (min(1.0 / max(sinA, 1e-3), uShaft3.x) - 1.0);
+      float fade = smoothstep(uShaft3.y, uShaft3.z, dist) * (1.0 - smoothstep(uShaft3.w, uShaft.w, dist));
+      col += uColor * uShaft.x * bank * across * along * fade * exp(-fogTau(dist, bank * 0.5, uShaft.z));
     }
   }
   gl_FragColor = vec4(col, 1.0);
@@ -138,7 +146,10 @@ export function laserMaterial(water) {
       uPixel: { value: 0.001 },
       uMinPx: { value: Bm.minPixels },
       uTime: shared.uTime,
-      uShaft: { value: new Float32Array([Bm.shaft.strength, Bm.shaft.width, Bm.shaft.fade[0], Bm.shaft.fade[1]]) }, // (Run 25) its shaft in the fog banks
+      // (Run 25) its shaft in the fog banks (Run 26: as scattered light)
+      uShaft: { value: new Float32Array([Bm.shaft.strength, Bm.shaft.halo, Bm.shaft.fogLeft, Bm.shaft.gone[1]]) },
+      uShaft2: { value: new Float32Array([Bm.shaft.core, Bm.shaft.soft, Bm.shaft.coreShare, Bm.shaft.along]) },
+      uShaft3: { value: new Float32Array([Bm.shaft.alongMax, Bm.shaft.near[0], Bm.shaft.near[1], Bm.shaft.gone[0]]) },
     },
     vertexShader: LASER_VERT,
     fragmentShader: LASER_FRAG,

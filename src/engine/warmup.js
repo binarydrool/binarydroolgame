@@ -51,7 +51,13 @@ export function warmScene(gl, scene, camera, nameOf = null) {
       o.frustumCulled = false
       culled.push(o)
     }
-    if (!o.material || isHelper(o)) return
+    if (!o.material) return
+    if (isHelper(o)) {
+      // (Run 26) three's compile builds a program for hidden things too: name it ("unnamed" in ?perf was these and
+      // what was built after the warm up)
+      if (nameOf && !o.material.name) o.material.name = 'an aim or hit box (never drawn)'
+      return
+    }
     for (let p = o; p; p = p.parent) {
       if (!p.visible) {
         p.visible = true
@@ -96,17 +102,33 @@ export function warmScene(gl, scene, camera, nameOf = null) {
 // against the warm up's, its textures over the most there have been since
 // landing, so a resize that drops and remakes a render target is not one).
 // It should stay 0. Set by the world's FrameDriver each frame.
-export const late = { on: 0, compiles: 0, uploads: 0, texHigh: 0, names: [] }
+// (Run 26) A program is new when its id is past every id seen before (three
+// numbers them in order): counting by the list's length missed a frame that
+// released one program and built another (Run 25's props did that). A late
+// one is named by nameOf(program) (World.jsx: the material drawing with it,
+// by its SHADERS name), so ?perf never says just "unnamed".
+export const late = { on: 0, compiles: 0, uploads: 0, texHigh: 0, names: [], nameOf: null }
 export function landGuard(L, textures) {
   L.on = 1
   L.texHigh = textures
 }
-// one frame: np programs built in it, `textures` the count after it; programs (info.programs) to name the late ones
+// the newest program's id (−1: none; the list is in the order they were built)
+export const lastProgramId = (programs) => (programs.length > 0 ? programs[programs.length - 1].id : -1)
+// how many programs in the list are newer than id
+export function programsSince(programs, id) {
+  let n = 0
+  for (let i = programs.length - 1; i >= 0; i--) {
+    if (programs[i].id <= id) break
+    n++
+  }
+  return n
+}
+// one frame: np programs built in it (the newest np of programs), `textures` the count after it
 export function stepGuard(L, np, textures, programs) {
   if (L.on !== 1) return
   if (np > 0) {
     L.compiles += np
-    for (let i = Math.max(0, programs.length - np); i < programs.length; i++) if (L.names.length < 8) L.names.push(programs[i].name || 'unnamed')
+    for (let i = Math.max(0, programs.length - np); i < programs.length; i++) if (L.names.length < 8) L.names.push(L.nameOf?.(programs[i]) || programs[i].name || 'unnamed')
   }
   if (textures > L.texHigh) {
     L.uploads += textures - L.texHigh

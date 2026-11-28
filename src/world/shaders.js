@@ -93,16 +93,18 @@ float fogAmount(float dist) {
 // sand, thinning above uFogBank2.y meters, thinner near the Gate's area.
 // fogBankAt(p): the banks' density at p (0 clear .. 1 a thick bank);
 // fogB(p): its average along the line from your eyes to p (uFogDrift.w
-// samples: 3 at high quality, 2 at medium, 1 at low; a uniform, never a
+// samples: 2 at high quality and medium (Run 26; Run 25: 3 at high), 1 at low; a uniform, never a
 // recompile); fogTau(dist, B, left): the fog's depth to a point that far
 // (left: the share of the fog it sees). With uFogBank.x 0 it is exactly the
 // old fog.
 uniform vec4 uFogBank;   // strength (0: no banks), scale (lattice units a meter), gaps' clearing (share), a bank's depth (a meter)
 uniform vec4 uFogBank2;  // full below (m), gone above (m), the Gate's thinning radius (m), the Gate's share left
 uniform vec4 uFogDrift;  // the drift (x, z: meters, wrapped), its slow change (lattice units), samples (1..3)
+// (Run 26) an arithmetic hash (no sin: several times cheaper on a GPU), on the lattice wrapped at 289 cells as before
 float fogHash(vec3 i) {
-  i = mod(i, 289.0);
-  return fract(sin(dot(i, vec3(127.1, 311.7, 74.7))) * 43758.5453);
+  vec3 p = fract(mod(i, 289.0) * 0.1031);
+  p += dot(p, p.zyx + 31.32);
+  return fract((p.x + p.y) * p.z);
 }
 float fogNoise(vec3 p) {
   vec3 i = floor(p);
@@ -133,7 +135,9 @@ float fogTau(float dist, float B, float left) {
   float d = uFogDensity * left * dist;
   return d * d * (1.0 - uFogBank.x * uFogBank.z * (1.0 - B)) + uFogBank.x * uFogBank.w * B * dist * left;
 }
-vec3 applyFog(vec3 col, vec3 worldPos) {
+// (Run 26) applyFogB: the same, with the banks' average along the sight line (fogB) already worked out (a shader
+// that needs it twice, the crystals', works it out once)
+vec3 applyFogB(vec3 col, vec3 worldPos, float B) {
   vec3 toP = worldPos - cameraPosition;
   float dist = length(toP);
   vec3 dir = toP / max(dist, 0.0001);
@@ -141,7 +145,10 @@ vec3 applyFog(vec3 col, vec3 worldPos) {
   vec3 closest = cameraPosition + dir * clamp(dot(-cameraPosition, dir), 0.0, dist);
   float nearGate = exp(-length(closest.xz) * 0.12) * smoothstep(-2.0, 6.0, closest.y) * (1.0 - smoothstep(10.0, 40.0, closest.y));
   vec3 fogC = waterColor(dir) + uFogGold * uFogGate * nearGate * 0.18 * uPulse;
-  return mix(col, fogC, 1.0 - exp(-fogTau(dist, fogB(worldPos), 1.0)));
+  return mix(col, fogC, 1.0 - exp(-fogTau(dist, B, 1.0)));
+}
+vec3 applyFog(vec3 col, vec3 worldPos) {
+  return applyFogB(col, worldPos, fogB(worldPos));
 }
 `
 
