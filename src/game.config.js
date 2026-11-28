@@ -1449,6 +1449,23 @@ const config = {
     pulseSeconds: 9, // their slow inner breath (seconds; rounded to whole loops per 300 s; Run 25: slower, was 6)...
     pulse: 0.12, // ...at most this share either way (Run 25: was 0.22; a breath, never a flash)
     fogLeft: 0.55, // they see the fog this much thinner (their glow shows a little further)
+    // (Run 27) FROSTED PRISM GLASS (Crystals.jsx, uniforms only): a satin surface, the water seen through it blurred and milky, a soft sheen
+    frost: {
+      blur: 0.6, // how blurred the water seen through them (0: clear glass .. 1: only a glow)
+      milk: 0.5, // how milky (0 .. 1: a pale haze over what is seen through)
+      milkColor: [1.45, 1.7, 1.8], // the haze: this times the brightness of what is behind (a pale cool white)
+      sheen: 9, // the satin sheen's sharpness (a power: 70 was a sharp mirror's highlight)...
+      sheenStrength: 0.28, // ...and its strength (0 .. 1)
+    },
+    // (Run 27) the rainbow inside (dispersion, like the finale cube's thin film: finale.cube.iris)
+    prism: {
+      strength: 0.85, // how colorful (0: grey glass .. 1)
+      view: 1.4, // how far its hue turns from facing you to grazing (turns)
+      depth: 3.5, // ...with the depth through the glass (turns a meter)
+      facets: 0.35, // ...from facet to facet (turns at most)
+      tint: 0.25, // how much of its act's color stays (0 .. 1; its light on the world stays the act's color)
+    },
+    edges: { strength: 0.55, width: 0.22 }, // (Run 27) the soft bright edges: how bright, how wide (a share of a face)
     // (Run 25) THE CRYSTAL GARDEN (world/crystalGarden.js): 2 or 3 more clusters in every sector, spread across it
     extra: {
       perSector: [2, 3], // more clusters a sector (seeded)...
@@ -2168,6 +2185,23 @@ const config = {
       hills: { size: 200, slope: 2.2, height: 0.06, lightAlpha: 0.22, darkAlpha: 0.4 }, // how strongly a slope and a height show, how strong the lit and the shaded sides
       // (Run 18) the elements layer: each ring's tint, over the sector colors
       elements: { water: 'rgba(70, 170, 160, 0.14)', earth: 'rgba(120, 82, 46, 0.18)', air: 'rgba(225, 230, 236, 0.1)', fire: 'rgba(255, 104, 44, 0.13)' },
+    },
+  },
+
+  // ── (Run 27) THE MUSIC AND THE MUTE (engine/sound.js, codex/MuteButton.jsx) ──
+  sound: {
+    // one looping file (public/, served next to the page), started by your first click in the world, fading in
+    music: {
+      src: 'audio.m4a', // its path from the page (the page's base, like public/assets/)
+      volume: 0.3, // how loud once faded in (0 .. 1)
+      fadeSeconds: 4, // the fade in (seconds, a Web Audio ramp)
+    },
+    // the mute toggle, bottom left: a round brass button with a glass face (under the dev panel's bottom: 62 px)
+    mute: {
+      size: 28, // its diameter (CSS pixels)
+      left: 18, // from the window's left edge (CSS pixels)
+      bottom: 18, // from its bottom edge (CSS pixels; the corner map is bottom right)
+      key: 'binarydroolgame.muted', // its own browser storage key (localStorage: '1' muted)
     },
   },
 }

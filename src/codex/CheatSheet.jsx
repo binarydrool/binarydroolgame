@@ -18,11 +18,16 @@ export default function CheatSheet({ progress, onClose }) {
   const empty = sheet.columns.every((c) => c.length === 0)
   return (
     <div className="sheet-overlay" role="dialog" aria-label="The cheat sheet">
-      <div className="sheet-bar">
-        <button type="button" onClick={() => window.print()}>
+      {/* (Run 27) its window in the rabbit's hint card's look: smoked glass, a riveted brass frame, filigree corners, brass buttons */}
+      <div className="sheet-bar brass-panel">
+        {['tl', 'tr', 'bl', 'br'].map((c) => (
+          <span key={c} className={`hint-corner is-${c}`} aria-hidden="true" />
+        ))}
+        <h2>Cheat sheet</h2>
+        <button type="button" className="brass-button" onClick={() => window.print()}>
           print or save as PDF
         </button>
-        <button type="button" onClick={onClose}>
+        <button type="button" className="brass-button" onClick={onClose}>
           back to the Codex
         </button>
         <span>the print dialog's "Save as PDF" makes a file · A4 or US Letter</span>

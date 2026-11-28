@@ -18,3 +18,5 @@ tmp/
 # keys
 *.pem
 *.key
+# (Run 27) the music: 203 MB (3.5 hours at 128 kb/s), kept out of git; it lives in public/ and the build copies it to dist/
+public/audio.m4a

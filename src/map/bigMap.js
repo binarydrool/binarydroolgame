@@ -93,6 +93,16 @@ export function panBy(v, dx, dy) {
   v.ver++
 }
 
+// (Run 27) Is the screen point (x, y) (CSS pixels) inside the round window onto the big map, the circle inscribed
+// in its box `r` ({ left, top, width, height }, as getBoundingClientRect gives)? A click outside it (and off the
+// side panel) closes the full map (Maps.jsx FullMap); inside it the map pans, zooms and picks as before.
+export function inDisc(r, x, y) {
+  const R = Math.min(r.width, r.height) / 2
+  const dx = x - (r.left + r.width / 2)
+  const dy = y - (r.top + r.height / 2)
+  return dx * dx + dy * dy <= R * R
+}
+
 // ── THE PLAN: every footprint, worked out once (nothing moves) ──────────
 // Each item: { kind ('machine' a lesson's machine, 'extra' the Gate's own
 // pieces, the relays, the stones, the prism), name, hull (Float64Array of

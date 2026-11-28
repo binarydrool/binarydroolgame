@@ -243,7 +243,7 @@ export default function Codex({ progress, onClose, onSheet, onLook }) {
           <span>
             gems {progress.gems} / {config.map.gems}
           </span>
-          <button type="button" className="codex-sheet-button" onClick={onSheet}>
+          <button type="button" className="codex-sheet-button brass-button" onClick={onSheet}>
             make a cheat sheet
           </button>
           <button type="button" className="codex-turn" disabled={page === pages.length - 1} onClick={() => setPage(page + 1)} aria-label="the next page">

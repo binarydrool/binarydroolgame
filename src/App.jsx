@@ -8,7 +8,7 @@ import { startStepFor } from './engine/ladder.js'
 import { probeGpu } from './engine/gpu.js'
 import { live, onReading, onShot } from './engine/live.js'
 import { createSecret, devState, loadDevTools, onDev, secretPress, setDev } from './engine/env.js'
-import { wakeAudio } from './engine/sound.js'
+import { startMusic, wakeAudio } from './engine/sound.js'
 import { makeSectors } from './sectors/sectors.js'
 import { applyProgress } from './progress/progress.js'
 import { getProgress, useProgress, useVeiled } from './progress/store.js'
@@ -16,6 +16,7 @@ import { FullMap, LegendMap } from './map/Maps.jsx'
 import Codex from './codex/Codex.jsx'
 import HintCard from './codex/HintCard.jsx'
 import CheatSheet from './codex/CheatSheet.jsx'
+import MuteButton from './codex/MuteButton.jsx'
 import { flightTo } from './engine/fly.js'
 import { allObstacles } from './sectors/obstacles.js'
 import { sectorIdAt } from './sectors/geometry.js'
@@ -156,9 +157,11 @@ export default function App() {
   // sound may only start after a click or a key
   useEffect(() => {
     window.addEventListener('pointerdown', wakeAudio)
+    window.addEventListener('pointerdown', startMusic) // (Run 27) the music: after your first click in the world (engine/sound.js)
     window.addEventListener('keydown', wakeAudio)
     return () => {
       window.removeEventListener('pointerdown', wakeAudio)
+      window.removeEventListener('pointerdown', startMusic)
       window.removeEventListener('keydown', wakeAudio)
     }
   }, [])
@@ -324,6 +327,7 @@ export default function App() {
       {inWorld && codexOpen && !sheetOpen && <Codex progress={progress} onClose={() => setCodexOpen(false)} onLook={closeCodexAndLook} onSheet={() => setSheetOpen(true)} />}
       {inWorld && codexOpen && sheetOpen && <CheatSheet progress={progress} onClose={() => setSheetOpen(false)} />}
       {inWorld && <HintCard hidden={mapOpen || codexOpen || shot} />}
+      {inWorld && <MuteButton hidden={shot} />}
       {DEV && inWorld && !shot && !codexOpen && <dev.mod.DevPanel sectors={sectors} />}
       {small && (
         <div className="note">

@@ -9,7 +9,7 @@ import { WATER, fogClear } from './shaders.js'
 // (Run 25) The garden (crystalGarden.js) adds 2 or 3 clusters a sector, and every cluster lights the
 // machines and sand near it through the fixed light slots, breathing slowly (World.jsx adds their lights).
 // THE CRYSTALS (Run 9): thin obelisk crystals (tall, narrow, six faceted,
-// glowing softly inside) in same colored clusters round every sector's pad
+// glowing softly inside; Run 27: frosted prism glass, a rainbow inside, a faint tint of their act) in same colored clusters round every sector's pad
 // in its act's color, and the Gate's pale gold and white ones (placed in
 // plain JS: crystals.js, tested on the sand). ONE instanced mesh, one draw:
 // each instance its own place, turn, lean, size, color and pulse. A slow
@@ -26,14 +26,16 @@ varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec3 vColor;
 varying float vPhase;
-varying float vH;
+varying vec3 vLocal;  // (Run 27) where on the unit obelisk (its edges, where the tip begins)
+varying float vRad;   // (Run 27) its radius (meters: how deep the glass is)
 mat3 rotY(float a) { float c = cos(a); float s = sin(a); return mat3(c, 0.0, -s, 0.0, 1.0, 0.0, s, 0.0, c); }
 mat3 rotX(float a) { float c = cos(a); float s = sin(a); return mat3(1.0, 0.0, 0.0, 0.0, c, s, 0.0, -s, c); }
 mat3 rotZ(float a) { float c = cos(a); float s = sin(a); return mat3(c, s, 0.0, -s, c, 0.0, 0.0, 0.0, 1.0); }
 void main() {
   vColor = aColor.rgb;
   vPhase = aColor.w;
-  vH = position.y;
+  vLocal = position;
+  vRad = aShape.y;
   vWorld = vec3(0.0);
   vNormal = vec3(0.0, 1.0, 0.0);
   if (distance(aPos.xz, cameraPosition.xz) > uCull) {
@@ -56,12 +58,18 @@ uniform float uGlow;
 uniform float uPulseRuns; // pulses per 300 s (whole: the clock's wrap never shows)
 uniform float uPulseAmp;  // (Run 25) its breath: at most this share either way
 uniform float uFogLeft;
-uniform vec4 uGlassK;     // (Run 18) how much water shows through, the edge light, the facets' play, the reflection
+uniform vec4 uGlassK;     // (Run 18) how much water shows through, the light at grazing angles, the facets' play, the reflection
+uniform vec4 uFrost;      // (Run 27) frosted: how blurred the view through it (0 clear .. 1), how milky, the satin sheen's sharpness (a power) and strength
+uniform vec3 uMilk;       // (Run 27) the milky haze's color (times the brightness of what is seen through it)
+uniform vec4 uPrism;      // (Run 27) the rainbow inside: strength (0 .. 1), its hue's turn with the view angle, with the depth through the glass (a meter), from facet to facet
+uniform vec2 uEdge;       // (Run 27) the soft bright edges: strength, width (a share of a face)
+uniform float uTint;      // (Run 27) how much of its act's color (0 .. 1: a faint tint)
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec3 vColor;
 varying float vPhase;
-varying float vH;
+varying vec3 vLocal;
+varying float vRad;
 ${WATER}
 ${LIGHTS}
 void main() {
@@ -70,20 +78,36 @@ void main() {
   vec3 V = normalize(cameraPosition - vWorld);
   float facing = abs(dot(N, V));
   float pulse = 1.0 - uPulseAmp + uPulseAmp * sin(uTime * 6.2832 * uPulseRuns / 300.0 + vPhase);
-  // (Run 18) GLASS: the water seen through it (bent by the facet), the
-  // water and a highlight reflected off it (more at grazing angles), each
-  // facet a little different, a soft glow deep inside and light along its edges
+  // (Run 27) FROSTED PRISM GLASS (the dice): a satin surface, the water seen
+  // through it blurred and milky, a soft sheen (no sharp mirror), a dispersed
+  // rainbow inside turning with the view and the depth through each facet,
+  // soft bright edges and a soft glow deep inside, a faint tint of its act
   vec3 R = reflect(-V, N);
   vec3 T = refract(-V, N, 0.7);
   vec3 spec = vec3(0.0);
   vec3 lit = lanternLight(vWorld, N, V, 0.12, spec);
-  float fres = 0.05 + 0.95 * pow(1.0 - facing, 4.0);
-  float facet = 1.0 + uGlassK.z * (fract(sin(dot(floor(N * 3.0 + 0.5), vec3(12.9898, 78.233, 37.719))) * 43758.5453) - 0.5);
-  vec3 behind = waterColor(T) * uGlassK.x * mix(vec3(1.0), vColor, 0.55) * facet;
-  vec3 refl = waterColor(R) * uGlassK.w + vec3(1.0) * pow(max(dot(R, normalize(vec3(0.3, 1.0, 0.2))), 0.0), 70.0) * 0.45 + spec * 1.2;
-  vec3 body = mix(behind, refl, fres) + vColor * lit * 0.12;
-  vec3 glow = vColor * uGlow * pulse * pow(facing, 1.6) * (0.2 + 0.7 * vH) * facet
-            + vColor * pow(1.0 - facing, 3.0) * uGlassK.y * pulse;
+  float fres = 0.04 + 0.96 * pow(1.0 - facing, 4.0);
+  float fh = fract(sin(dot(floor(N * 3.0 + 0.5), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+  float facet = 1.0 + uGlassK.z * (fh - 0.5);
+  // the frost: the bent ray pulled toward the facet's inward normal (what is behind barely moves: blurred), then a milky haze from its brightness
+  vec3 seen = waterColor(normalize(mix(T, -N, uFrost.x)));
+  seen = mix(seen, uMilk * dot(seen, vec3(0.3, 0.5, 0.2)), uFrost.y);
+  // the prism: each color its own phase (dispersion), by the view angle, the depth through the glass (meters), the facet and the height
+  float depth = 2.0 * vRad * max(-dot(T, N), 0.05);
+  float hue = uPrism.y * (1.0 - facing) + uPrism.z * depth + uPrism.w * fh + 0.35 * vLocal.y;
+  vec3 film = 0.5 + 0.5 * cos(6.2832 * (hue + vec3(0.0, 0.33, 0.67)));
+  vec3 tint = mix(mix(vec3(0.72), film, uPrism.x), vColor, uTint);
+  vec3 behind = seen * uGlassK.x * mix(vec3(1.0), tint, 0.6) * facet;
+  // the satin sheen: the water's reflection seen rough, a broad soft highlight
+  vec3 Rs = normalize(mix(R, N, uFrost.x * 0.5));
+  vec3 refl = waterColor(Rs) * uGlassK.w + vec3(1.0) * pow(max(dot(Rs, normalize(vec3(0.3, 1.0, 0.2))), 0.0), uFrost.z) * uFrost.w + spec * 0.6;
+  vec3 body = mix(behind, refl, fres) + tint * lit * 0.14;
+  // the soft bright edges: the shaft's six (where its faces meet) and the ring where the tip begins
+  float side = abs(fract(atan(vLocal.x, vLocal.z) * 0.9549297) - 0.5) * 2.0;
+  float edge = max(smoothstep(1.0 - uEdge.y, 1.0, side), 1.0 - smoothstep(0.0, uEdge.y * 0.3, abs(vLocal.y - 0.82)));
+  vec3 glow = tint * uGlow * pulse * (0.3 + 0.7 * facing) * (0.2 + 0.7 * vLocal.y) * facet
+            + tint * pow(1.0 - facing, 2.5) * uGlassK.y * pulse
+            + tint * edge * uEdge.x * pulse * (0.4 + 0.6 * facing);
   float dist = length(vWorld - cameraPosition);
   // (Run 25) its glow sees the same fog banks (fogTau), thinner (uFogLeft)
   float B = fogB(vWorld); // (Run 26: once, for both)
@@ -115,6 +139,12 @@ export function crystalMaterial(water) {
       uPulseAmp: { value: C.pulse },
       uFogLeft: { value: C.fogLeft },
       uGlassK: { value: [C.glass.see, C.glass.edge, C.glass.facets, C.glass.reflect] },
+      // (Run 27) frosted prism glass (config crystals.frost, prism, edges)
+      uFrost: { value: [C.frost.blur, C.frost.milk, C.frost.sheen, C.frost.sheenStrength] },
+      uMilk: { value: C.frost.milkColor },
+      uPrism: { value: [C.prism.strength, C.prism.view, C.prism.depth, C.prism.facets] },
+      uEdge: { value: [C.edges.strength, C.edges.width] },
+      uTint: { value: C.prism.tint },
       uCull: { value: fogClear() / Math.max(0.2, C.fogLeft) }, // past this even their glow is lost in the fog
     },
     vertexShader: VERT,

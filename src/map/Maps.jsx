@@ -4,6 +4,7 @@ import { onFrame } from '../engine/loop.js'
 import { live } from '../engine/live.js'
 import { DISC, MAP_R, mapArrowDegrees, mapPoint, mapScale, wedgePath, worldToMap } from '../sectors/geometry.js'
 import BigMap from './BigMap.jsx'
+import { inDisc } from './bigMap.js'
 import { getProgress } from '../progress/store.js'
 import { finaleCue, finaleMachine } from '../levels/finale.js'
 import { FENCED, fenceAt, fenceOpen, fenceUp } from '../levels/gates/fences.js'
@@ -183,14 +184,27 @@ export function FullMap({ sectors, gems = 0, onClose, onLook, onPick, canFly = f
   const M = config.map
   const size = `min(${M.fullSize * 100}vh, ${M.fullMaxSize}px)`
   const solved = sectors.filter((s) => s.ring > 0 && s.state === 'solved').length
+  // (Run 27) a click anywhere outside the disc's circle and the side panel (the backdrop, the gap between them, the
+  // square corners round the round disc) closes the map and locks the mouse to look; it must also have been pressed
+  // there (a pan that starts on the map and ends outside it never closes it). Inside the circle BigMap handles it all.
+  const disc = useRef(null)
+  const downOut = useRef(false)
+  const outside = (e) => {
+    if (e.target?.closest?.('.full-map-side')) return false
+    const r = disc.current?.getBoundingClientRect()
+    return !r || !inDisc(r, e.clientX, e.clientY)
+  }
   return (
-    <div className="full-map" onClick={onLook} role="dialog" aria-label="The map of the disc">
-      <div className="full-map-inner" onClick={(e) => e.stopPropagation()}>
-        <div className="full-map-disc" style={{ width: size, height: size }}>
+    <div className="full-map" onPointerDown={(e) => (downOut.current = outside(e))} onClick={(e) => downOut.current && outside(e) && onLook()} role="dialog" aria-label="The map of the disc">
+      <div className="full-map-inner">
+        <div ref={disc} className="full-map-disc" style={{ width: size, height: size }}>
           <BigMap sectors={sectors} dev={dev} onPick={onPick} />
         </div>
-        <aside className="full-map-side">
-          <h2>The Disc</h2>
+        <aside className="full-map-side brass-panel">
+          {['tl', 'tr', 'bl', 'br'].map((c) => (
+            <span key={c} className={`hint-corner is-${c}`} aria-hidden="true" />
+          ))}
+          <h2>Underboria</h2>
           <dl>
             <div>
               <dt>gems</dt>
@@ -245,11 +259,11 @@ export function FullMap({ sectors, gems = 0, onClose, onLook, onPick, canFly = f
             <br />
             click outside it to look around
           </p>
-          <button type="button" className="full-map-close" onClick={onClose}>
+          <button type="button" className="full-map-close brass-button" onClick={onClose}>
             close
           </button>
           {onCodex && (
-            <button type="button" className="full-map-codex" onClick={onCodex}>
+            <button type="button" className="full-map-codex brass-button" onClick={onCodex}>
               the Codex (C)
             </button>
           )}

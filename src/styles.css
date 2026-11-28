@@ -535,8 +535,7 @@ body,
   position: relative;
   display: flex;
   align-items: center;
-  gap: 34px;
-  cursor: default;
+  gap: 34px; /* (Run 27: a click in the gap, or round the disc, closes the map: the backdrop's pointer cursor) */
 }
 .full-map-disc {
   border-radius: 50%;
@@ -567,42 +566,44 @@ body,
 .big-map.is-dragging {
   cursor: grabbing;
 }
+/* (Run 27) the side panel in the rabbit's hint card's look (.brass-panel: smoked glass, a riveted brass frame,
+   filigree corners, a thin warm glow; brass small caps titles, warm gold serif text, brass buttons) */
 .full-map-side {
-  width: 190px;
-  font-family: var(--sans);
-  color: var(--ink);
+  width: 196px;
+  padding: 18px 22px 18px;
+  font-family: var(--serif);
+  cursor: default;
 }
 .full-map-side h2 {
-  margin: 0 0 14px;
-  font: italic 400 30px/1.1 var(--display);
-  color: var(--gold-pale);
-  text-shadow: 0 0 14px rgba(255, 210, 122, 0.45);
+  margin: 0 0 12px;
 }
 .full-map-side dl {
-  margin: 0 0 18px;
+  margin: 0 0 16px;
 }
 .full-map-side dl div {
   display: flex;
   justify-content: space-between;
-  padding: 6px 0;
-  border-bottom: 1px solid rgba(255, 241, 207, 0.14);
+  padding: 5px 0;
+  border-bottom: 1px solid rgba(240, 207, 134, 0.2);
 }
 .full-map-side dt {
-  color: var(--ink-dim);
-  font-size: 13px;
+  color: rgba(243, 215, 154, 0.75);
+  font-size: 15px;
+  font-variant: small-caps;
   letter-spacing: 0.06em;
 }
 .full-map-side dd {
   margin: 0;
   font-family: var(--mono);
-  color: var(--gold);
+  color: #ffd98a;
+  text-shadow: 0 0 8px rgba(255, 180, 80, 0.3);
 }
 .full-map-key {
   list-style: none;
-  margin: 0 0 18px;
+  margin: 0 0 16px;
   padding: 0;
-  font-size: 13px;
-  color: var(--ink-dim);
+  font-size: 15px;
+  color: #f3d79a;
 }
 .full-map-key li {
   display: flex;
@@ -639,21 +640,10 @@ body,
 }
 .full-map-help {
   margin: 0 0 14px;
-  font: italic 15px/1.45 var(--display);
-  color: var(--gold-pale);
-  opacity: 0.8;
-}
-.full-map-close {
-  padding: 6px 16px;
-  border: 1px solid rgba(255, 210, 122, 0.45);
-  border-radius: 999px;
-  background: rgba(2, 20, 29, 0.6);
-  color: var(--gold-pale);
-  font: italic 15px var(--display);
-  cursor: pointer;
-}
-.full-map-close:hover {
-  border-color: rgba(255, 210, 122, 0.85);
+  font: italic 15px/1.45 var(--serif);
+  color: #f3d79a;
+  opacity: 0.85;
+  text-shadow: 0 0 8px rgba(255, 180, 80, 0.2);
 }
 
 /* ── (Run 19) THE RABBIT'S HINT CARD, bottom middle. (Run 25) The game's own
@@ -748,6 +738,134 @@ body,
   }
 }
 
+/* ── (Run 27) THE HINT CARD'S LOOK FOR PANELS AND BUTTONS: the big map's side panel, the cheat sheet's
+   window (its title bar and frame) and the brass buttons (the map's, the Codex's "make a cheat sheet", the
+   sheet's). Its corners are the card's own spans (.hint-corner). ── */
+.brass-panel {
+  position: relative;
+  box-sizing: content-box;
+  border-radius: 6px;
+  color: #f3d79a;
+  background:
+    radial-gradient(circle at 10px 50%, #f0cf86 0 1.6px, #6d4c1d 2.2px, transparent 2.8px),
+    radial-gradient(circle at calc(100% - 10px) 50%, #f0cf86 0 1.6px, #6d4c1d 2.2px, transparent 2.8px),
+    radial-gradient(circle at 50% 7px, #f0cf86 0 1.6px, #6d4c1d 2.2px, transparent 2.8px),
+    radial-gradient(circle at 50% calc(100% - 7px), #f0cf86 0 1.6px, #6d4c1d 2.2px, transparent 2.8px),
+    linear-gradient(160deg, rgba(255, 236, 190, 0.07), transparent 38%),
+    radial-gradient(ellipse at 50% 120%, rgba(255, 190, 90, 0.1), transparent 60%),
+    rgba(8, 16, 20, 0.78);
+  -webkit-backdrop-filter: blur(6px) saturate(0.8);
+  backdrop-filter: blur(6px) saturate(0.8);
+  border: 3px solid #b98a3e;
+  box-shadow:
+    0 0 0 1px #f0cf86,
+    0 0 0 3px #4a2d17,
+    0 8px 26px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 1px rgba(255, 220, 150, 0.32),
+    inset 0 0 18px rgba(255, 176, 80, 0.16);
+}
+.brass-panel h2 {
+  font: 400 26px/1.1 var(--serif);
+  font-variant: small-caps;
+  letter-spacing: 0.08em;
+  color: #e2b45e;
+  background: linear-gradient(180deg, #fff0c4, #e2b45e 55%, #a8772f);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+}
+button.brass-button,
+.codex-foot button.brass-button {
+  padding: 4px 14px 5px;
+  font: 400 15px/1.2 var(--serif);
+  font-variant: small-caps;
+  letter-spacing: 0.06em;
+  color: #f3d79a;
+  background: linear-gradient(160deg, rgba(255, 236, 190, 0.12), transparent 50%), rgba(8, 16, 20, 0.84);
+  border: 1px solid #b98a3e;
+  border-radius: 4px;
+  box-shadow:
+    0 0 0 1px #4a2d17,
+    inset 0 0 0 1px rgba(255, 220, 150, 0.22),
+    inset 0 0 8px rgba(255, 176, 80, 0.12);
+  text-shadow: 0 0 6px rgba(255, 180, 80, 0.25);
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+button.brass-button:hover,
+.codex-foot button.brass-button:hover {
+  border-color: #f0cf86;
+  color: #fff0c4;
+  box-shadow:
+    0 0 0 1px #4a2d17,
+    0 0 12px rgba(255, 190, 90, 0.38),
+    inset 0 0 0 1px rgba(255, 220, 150, 0.4),
+    inset 0 0 12px rgba(255, 176, 80, 0.24);
+}
+.full-map-side .brass-button {
+  display: block;
+  margin: 10px 0 0;
+}
+
+/* ── (Run 27) THE MUTE TOGGLE (codex/MuteButton.jsx), bottom left: a round brass button, a glass face, a fine
+   engraved speaker (a thin slash when muted); above every overlay, never over the corner map (bottom right) ── */
+.mute-button {
+  position: fixed; /* (its place and size: config.sound.mute) */
+  z-index: 60;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 2px solid #b98a3e;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 35% 30%, rgba(255, 240, 200, 0.28), transparent 45%),
+    radial-gradient(circle at 50% 60%, rgba(30, 48, 54, 0.9), rgba(6, 12, 16, 0.92) 70%);
+  box-shadow:
+    0 0 0 1px #f0cf86,
+    0 0 0 2px #4a2d17,
+    0 3px 10px rgba(0, 0, 0, 0.5),
+    inset 0 0 6px rgba(255, 176, 80, 0.18);
+  color: #f0cf86;
+  cursor: pointer;
+  opacity: 0.82;
+  transition:
+    opacity 0.2s ease,
+    box-shadow 0.2s ease,
+    color 0.2s ease;
+}
+.mute-button:hover {
+  opacity: 1;
+  color: #fff0c4;
+  box-shadow:
+    0 0 0 1px #f0cf86,
+    0 0 0 2px #4a2d17,
+    0 0 12px rgba(255, 190, 90, 0.5),
+    inset 0 0 8px rgba(255, 176, 80, 0.3);
+}
+.mute-button svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 2px rgba(255, 190, 90, 0.35));
+}
+.mute-button svg path:first-child {
+  fill: rgba(240, 207, 134, 0.16);
+}
+.mute-button.is-muted {
+  color: rgba(240, 207, 134, 0.62);
+}
+
 /* ── (Run 16) THE CODEX: a brass bound book over the world ──────── */
 :root {
   --paper: #efe2c2;
@@ -831,9 +949,7 @@ body,
   gap: 6px;
 }
 .codex-tabs button,
-.codex-foot button,
-.sheet-bar button,
-.full-map-codex {
+.codex-foot button {
   font: 14px var(--serif);
   color: var(--ink-brown);
   background: linear-gradient(var(--brass-hi), var(--brass));
@@ -981,13 +1097,28 @@ body,
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 10px;
-  color: var(--ink-dim);
-  font: 13px var(--serif);
+  margin-bottom: 12px;
+  padding: 8px 20px 9px;
+  font: italic 14px var(--serif);
+  text-shadow: 0 0 8px rgba(255, 180, 80, 0.2);
+}
+/* (Run 27) the window's title bar and its frame in the hint card's look (.brass-panel); the page inside stays ink on white */
+.sheet-bar h2 {
+  margin: 0 6px 0 0;
+  font-size: 22px;
 }
 .sheet-scroll {
   overflow: auto;
-  max-height: calc(100vh - 70px);
+  max-height: calc(100vh - 96px);
+  padding: 10px;
+  border: 3px solid #b98a3e;
+  border-radius: 6px;
+  background: rgba(8, 16, 20, 0.78);
+  box-shadow:
+    0 0 0 1px #f0cf86,
+    0 0 0 3px #4a2d17,
+    0 10px 40px rgba(0, 0, 0, 0.6),
+    inset 0 0 18px rgba(255, 176, 80, 0.16);
 }
 .cheat-sheet {
   background: #fffdf6;
@@ -1080,6 +1211,10 @@ body,
   .sheet-scroll {
     overflow: visible !important;
     max-height: none !important;
+    padding: 0 !important;
+    border: none !important;
+    background: none !important;
+    box-shadow: none !important;
   }
   .cheat-sheet {
     box-shadow: none !important;

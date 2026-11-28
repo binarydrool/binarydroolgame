@@ -1,10 +1,14 @@
+import config from '../game.config.js'
 import { track } from './busy.js'
+import { live } from './live.js'
 
 // Soft sounds made on the spot with Web Audio (no sound files). Browsers
 // only allow sound after a click or key. The sound system starts on the
 // first sound that's wanted (a stone flip is always a click or a key), not
 // on the first click of the page: starting it can take a moment, and the
-// first click is the one that lands you in the world.
+// first click is the one that lands you in the world. (Run 27: the music,
+// the one sound file, below, starts it at your first click in the world,
+// once the black has gone; every sound goes out through one master gain.)
 let ctx = null
 let noise = null // the click's short noise, made once
 let thud = null // the clack's longer, heavier noise, made once
@@ -30,6 +34,113 @@ function audio() {
 // Kept for older callers: wakes the sound only if it already started.
 export function wakeAudio() {
   if (ctx && ctx.state === 'suspended') ctx.resume()
+}
+
+// (Run 27) THE MASTER GAIN: every sound's one way out to the speakers (the
+// music and every effect below), made with the sound system. Muted, it is 0.
+// The mute is remembered (its own localStorage key: config.sound.mute.key).
+let master = null
+let muted = readMuted()
+const muteFns = new Set()
+function readMuted() {
+  try {
+    return globalThis.localStorage?.getItem(config.sound.mute.key) === '1'
+  } catch {
+    return false
+  }
+}
+function masterOf(c) {
+  if (!master) {
+    master = c.createGain()
+    master.gain.value = muted ? 0 : 1
+    master.connect(c.destination)
+  }
+  return master
+}
+export const isMuted = () => muted
+// a listener for the mute (MuteButton.jsx); returns its remover
+export function onMute(fn) {
+  muteFns.add(fn)
+  return () => muteFns.delete(fn)
+}
+// mutes or unmutes all sound (the master gain), remembered; the music pauses while muted (no download)
+// and plays again on unmute (a click on the mute button is a user gesture: the music may start there)
+export function setMuted(v) {
+  muted = !!v
+  try {
+    globalThis.localStorage?.setItem(config.sound.mute.key, muted ? '1' : '0')
+  } catch {
+    // (private windows may refuse: the mute still holds for this visit)
+  }
+  if (master && ctx) {
+    const t = ctx.currentTime
+    master.gain.cancelScheduledValues(t)
+    master.gain.setValueAtTime(muted ? 0 : 1, t)
+  }
+  if (muted) music.el?.pause()
+  else startMusic()
+  for (const fn of muteFns) fn(muted)
+}
+
+// (Run 27) THE MUSIC (config.sound.music): one looping file, started by the
+// player's first click in the world (App.jsx), never before: its audio element
+// is made only then (preload 'none' until it plays), so the page's loading and
+// the warm up never fetch it. It goes element → its own gain (a fade in over
+// fadeSeconds, a Web Audio ramp) → the master gain. Paused while the tab is
+// hidden and while muted, playing again after.
+export const music = { el: null, src: null, gain: null }
+export const musicUrl = () => `${import.meta.env?.BASE_URL ?? './'}${config.sound.music.src}`
+function playMusic() {
+  if (!music.el || muted || globalThis.document?.hidden) return
+  if (ctx && ctx.state === 'suspended') ctx.resume()
+  try {
+    music.el.play()?.catch?.(() => {})
+  } catch {
+    // (a browser may refuse until the next click: the next click tries again)
+  }
+}
+function onVisible() {
+  if (!music.el) return
+  if (globalThis.document?.hidden) music.el.pause()
+  else playMusic()
+}
+export function startMusic() {
+  if (!live.started) return // (the click that lands you, not one under the black)
+  if (music.el) return playMusic() // (once made: another click only wakes it)
+  if (muted) return // (muted: nothing downloads until you unmute)
+  const c = audio()
+  if (!c || typeof Audio === 'undefined') return
+  const M = config.sound.music
+  const el = new Audio()
+  el.preload = 'none'
+  el.loop = true
+  el.src = musicUrl()
+  const gain = c.createGain()
+  gain.gain.value = 0
+  let src = null
+  try {
+    src = c.createMediaElementSource(el)
+  } catch {
+    return
+  }
+  src.connect(gain)
+  gain.connect(masterOf(c))
+  music.el = el
+  music.src = src
+  music.gain = gain
+  // the fade in starts when it really plays (a slow first fetch never eats it)
+  el.addEventListener(
+    'playing',
+    () => {
+      const t = c.currentTime
+      gain.gain.cancelScheduledValues(t)
+      gain.gain.setValueAtTime(0, t)
+      gain.gain.linearRampToValueAtTime(M.volume, t + M.fadeSeconds)
+    },
+    { once: true },
+  )
+  globalThis.document?.addEventListener?.('visibilitychange', onVisible)
+  playMusic()
 }
 
 // Every sound gets its own output gain; once its last voice ends it is
@@ -62,7 +173,7 @@ export function chime(volume = 0.2) {
   const t = c.currentTime + 0.01
   const out = c.createGain()
   out.gain.value = volume
-  out.connect(c.destination)
+  out.connect(masterOf(c))
   release(out, bell(c, out, t, 659.25, 0.5, 2.2))
   bell(c, out, t, 987.77, 0.3, 1.8)
   bell(c, out, t, 1318.5, 0.16, 1.3)
@@ -77,7 +188,7 @@ export function success(volume = 0.3, delay = 0) {
   const t = c.currentTime + 0.02 + Math.max(0, delay)
   const out = c.createGain()
   out.gain.value = volume
-  out.connect(c.destination)
+  out.connect(masterOf(c))
   let last = null
   ;[659.25, 830.61, 987.77, 1318.5].forEach((f, i) => {
     const o = bell(c, out, t + i * 0.11, f, 0.42, 2.4 - i * 0.2)
@@ -106,7 +217,7 @@ export function click(volume = 0.2) {
   const t = c.currentTime + 0.005
   const out = c.createGain()
   out.gain.value = volume
-  out.connect(c.destination)
+  out.connect(masterOf(c))
   const src = c.createBufferSource()
   src.buffer = shortNoise(c)
   const band = c.createBiquadFilter()
@@ -143,7 +254,7 @@ export function clack(volume = 0.4, delay = 0, count = 1) {
   const t0 = c.currentTime + 0.005 + Math.max(0, delay)
   const out = c.createGain()
   out.gain.value = (volume * (count > 1 ? 1.5 : 1)) / Math.sqrt(count)
-  out.connect(c.destination)
+  out.connect(masterOf(c))
   if (!thud) {
     const len = Math.floor(c.sampleRate * 0.14)
     thud = c.createBuffer(1, len, c.sampleRate)
@@ -220,7 +331,7 @@ export function buzz(volume = 0.08, seconds = 0.6) {
   const out = c.createGain()
   out.gain.setValueAtTime(volume, t)
   out.gain.exponentialRampToValueAtTime(0.0001, t + seconds)
-  out.connect(c.destination)
+  out.connect(masterOf(c))
   const osc = c.createOscillator()
   osc.type = 'sawtooth'
   osc.frequency.setValueAtTime(210, t)
@@ -249,7 +360,7 @@ export function ring(volume = 0.15) {
   const t = c.currentTime + 0.01
   const out = c.createGain()
   out.gain.value = volume
-  out.connect(c.destination)
+  out.connect(masterOf(c))
   release(out, bell(c, out, t, 1567.98, 0.5, 1.6))
   bell(c, out, t, 2349.3, 0.18, 1.1)
 }
@@ -263,7 +374,7 @@ export function deepTone(volume = 0.4, seconds = 4.5) {
   const t = c.currentTime + 0.02
   const out = c.createGain()
   out.gain.value = volume
-  out.connect(c.destination)
+  out.connect(masterOf(c))
   let last = null
   for (const [freq, level] of [
     [55, 0.55],
@@ -296,7 +407,7 @@ export function deepChord(volume = 0.45, seconds = 7) {
   const t = c.currentTime + 0.02
   const out = c.createGain()
   out.gain.value = volume
-  out.connect(c.destination)
+  out.connect(masterOf(c))
   let last = null
   for (const [freq, level, at] of [
     [55, 0.5, 0],
@@ -336,7 +447,7 @@ export function whir(volume = 0.03) {
   lp.type = 'lowpass'
   lp.frequency.value = 900
   lp.connect(out)
-  out.connect(c.destination)
+  out.connect(masterOf(c))
   const osc = c.createOscillator()
   osc.type = 'square'
   osc.frequency.setValueAtTime(240, t)
