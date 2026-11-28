@@ -18,7 +18,10 @@ tmp/
 # keys
 *.pem
 *.key
-# (Run 27) the music: 203 MB (3.5 hours at 128 kb/s), kept out of git; it lives in public/ and the build copies it to dist/
+# (Run 29) the music's original: 203 MB (3.5 hours at 128 kb/s), kept out of git and out of public/ (the build never
+# copies it); tools/cut-music.mjs cuts it into the tracked pieces in public/audio/
+media/
+# (Run 27) where the original once lived
 public/audio.m4a
 # (Run 27) the reference shelf: on disk only, never in git (the game never imports from it)
 artifacts/

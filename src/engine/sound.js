@@ -1,6 +1,7 @@
 import config from '../game.config.js'
 import { track } from './busy.js'
 import { live } from './live.js'
+import { createMusic, musicAway, musicBack, musicMuted, playMusic, playingCount } from './music.js'
 
 // Soft sounds made on the spot with Web Audio (no sound files). Browsers
 // only allow sound after a click or key. The sound system starts on the
@@ -77,78 +78,83 @@ export function setMuted(v) {
     master.gain.cancelScheduledValues(t)
     master.gain.setValueAtTime(muted ? 0 : 1, t)
   }
-  if (muted) music.el?.pause()
-  else startMusic()
+  if (music.player) musicMuted(music.player, muted)
+  else if (!muted) startMusic()
   for (const fn of muteFns) fn(muted)
 }
 
-// (Run 27) THE MUSIC (config.sound.music): one looping file, started (Run 28)
-// the moment the black lifts if the browser allows, else at your first gesture
-// of any kind, never under the black: its audio element
-// is made only then (preload 'none' until it plays), so the page's loading and
-// the warm up never fetch it. It goes element → its own gain (a fade in over
-// fadeSeconds, a Web Audio ramp) → the master gain. Paused while the tab is
-// hidden and while muted, playing again after.
-export const music = { el: null, src: null, gain: null }
-export const musicUrl = () => `${import.meta.env?.BASE_URL ?? './'}${config.sound.music.src}`
-function playMusic() {
-  if (!music.el || muted || globalThis.document?.hidden) return
-  if (ctx && ctx.state === 'suspended') ctx.resume()
-  try {
-    music.el.play()?.catch?.(() => {})
-  } catch {
-    // (a browser may refuse until the next click: the next click tries again)
-  }
-}
+// (Run 27) THE MUSIC (config.sound.music), started (Run 28) the moment the black lifts if the browser allows, else at
+// your first gesture of any kind, never under the black: its audio elements are made only then (preload 'none' until
+// they play), so the page's loading and the warm up never fetch it. (Run 29) In pieces of about 20 minutes
+// (public/audio/, engine/musicList.js), played in order by two audio elements taking turns with a short cross fade
+// (engine/music.js, the player), looping back to the first: element → its own gain (the cross fade) → the music's gain
+// (the fade in over fadeSeconds, a Web Audio ramp, at your first play of a visit) → the master gain. It pauses whenever
+// you leave (the tab hidden, the window losing focus, minimized, the screen locked, pagehide) and resumes exactly where
+// it stopped when you come back, unless muted; its place is kept across a reload.
+export const music = { el: null, gain: null, player: null }
+export const musicUrl = (src) => `${import.meta.env?.BASE_URL ?? './'}${src}`
+// (Run 29) the events that mean you left or came back (on the window: focus and the page's own; on the document: its visibility)
+export const LEAVE_EVENTS = ['blur', 'pagehide']
+export const BACK_EVENTS = ['focus', 'pageshow']
 function onVisible() {
-  if (!music.el) return
-  if (globalThis.document?.hidden) music.el.pause()
-  else playMusic()
+  const p = music.player
+  if (!p) return
+  if (globalThis.document?.hidden) musicAway(p)
+  else musicBack(p)
+}
+function onLeave() {
+  if (music.player) musicAway(music.player)
+}
+function onBack() {
+  if (!music.player || globalThis.document?.hidden) return
+  if (ctx && ctx.state === 'suspended') ctx.resume()
+  musicBack(music.player)
 }
 // (Run 28) AS EARLY AS THE BROWSER ALLOWS: App.jsx tries the moment the black lifts (live.started); a browser that
 // blocks sound without a gesture refuses that play, and then the very first gesture of any kind (MUSIC_GESTURES,
-// listened for on the whole page from the start: a click, any key, a touch, the wheel) starts it. One element only,
+// listened for on the whole page from the start: a click, any key, a touch, the wheel) starts it. One music only,
 // never two copies; muted, nothing starts. A gesture under the black only counts for the browser's own leave to play.
 export function startMusic() {
   if (!live.started) return // (under the black: the try at landing starts it)
-  if (music.el) {
-    if (music.el.paused) playMusic() // (made: a blocked or paused one plays again; a playing one is left alone)
+  const p = music.player
+  if (p) {
+    if (ctx && ctx.state === 'suspended') ctx.resume()
+    if (p.away === 1 && !globalThis.document?.hidden && globalThis.document?.hasFocus?.() !== false) p.away = 0 // (a gesture: you are here)
+    if (playingCount(p) === 0) playMusic(p) // (made: a blocked or paused one plays again; a playing one is left alone)
     return
   }
   if (muted) return // (muted: nothing downloads until you unmute)
   const c = audio()
   if (!c || typeof Audio === 'undefined') return
   const M = config.sound.music
-  const el = new Audio()
-  el.preload = 'none'
-  el.loop = true
-  el.src = musicUrl()
   const gain = c.createGain()
   gain.gain.value = 0
-  let src = null
-  try {
-    src = c.createMediaElementSource(el)
-  } catch {
-    return
-  }
-  src.connect(gain)
   gain.connect(masterOf(c))
-  music.el = el
-  music.src = src
+  const player = createMusic({ ctx: c, out: gain, newEl: () => new Audio(), url: musicUrl, store: globalThis.localStorage })
+  music.player = player
   music.gain = gain
-  // the fade in starts when it really plays (a slow first fetch never eats it)
-  el.addEventListener(
-    'playing',
-    () => {
-      const t = c.currentTime
-      gain.gain.cancelScheduledValues(t)
-      gain.gain.setValueAtTime(0, t)
-      gain.gain.linearRampToValueAtTime(M.volume, t + M.fadeSeconds)
-    },
-    { once: true },
-  )
-  globalThis.document?.addEventListener?.('visibilitychange', onVisible)
-  playMusic()
+  // the fade in starts when it really plays (a slow first fetch never eats it): once a visit
+  let faded = false
+  const fadeIn = () => {
+    if (faded) return
+    faded = true
+    const t = c.currentTime
+    gain.gain.cancelScheduledValues(t)
+    gain.gain.setValueAtTime(0, t)
+    gain.gain.linearRampToValueAtTime(M.volume, t + M.fadeSeconds)
+  }
+  player.onMade = (el) => {
+    el.addEventListener('playing', fadeIn)
+    el.addEventListener('playing', () => (music.el = player.els[player.cur])) // (music.el: the one playing now)
+  }
+  const doc = globalThis.document
+  doc?.addEventListener?.('visibilitychange', onVisible)
+  const win = globalThis.window
+  for (const k of LEAVE_EVENTS) win?.addEventListener?.(k, onLeave)
+  for (const k of BACK_EVENTS) win?.addEventListener?.(k, onBack)
+  if (doc?.hidden) player.away = 1
+  playMusic(player)
+  music.el = player.els[player.cur]
 }
 // (Run 28) every kind of gesture a browser may count as leave to play sound (some count only a few of them: all are
 // listened for, each just tries again; Esc, a wheel or a touch's start may not count, the next one will)

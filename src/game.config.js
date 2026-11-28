@@ -2205,11 +2205,18 @@ const config = {
 
   // ── (Run 27) THE MUSIC AND THE MUTE (engine/sound.js, codex/MuteButton.jsx) ──
   sound: {
-    // one looping file (public/, served next to the page), started by your first click in the world, fading in
+    // (Run 29) in pieces of about 20 minutes (public/audio/, cut by tools/cut-music.mjs; their list: engine/musicList.js),
+    // played in order and looping, two audio elements taking turns (engine/music.js); started by your first gesture in
+    // the world, fading in; paused whenever you leave, resumed where it stopped; its place kept across a reload
     music: {
-      src: 'audio.m4a', // its path from the page (the page's base, like public/assets/)
       volume: 0.3, // how loud once faded in (0 .. 1)
-      fadeSeconds: 4, // the fade in (seconds, a Web Audio ramp)
+      fadeSeconds: 4, // the fade in (seconds, a Web Audio ramp; once a visit)
+      ahead: 20, // the next piece starts loading this long before the playing one ends (seconds)
+      crossfade: 0.5, // ...and the two cross fade over its last this many seconds (the pieces overlap by this much: tools/cut-music.mjs)
+      saveEvery: 10, // its place (the piece and the time in it) is saved this often while it plays (seconds), and whenever it pauses
+      placeKey: 'binarydroolgame.music', // ...in its own browser storage key (localStorage)
+      // (tools/cut-music.mjs) how it is cut: pieces of about this long (seconds), AAC at this rate (kb/s), stereo
+      cut: { seconds: 1200, kbps: 80, channels: 2, name: 'underboria' },
     },
     // the mute toggle, bottom left: a round brass button with a glass face (under the dev panel's bottom: 62 px)
     mute: {

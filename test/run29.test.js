@@ -349,3 +349,329 @@ test('Run 29 B: the Codex\'s foot ("solved N of 44", "gems N of 7", the page arr
   assert.match(jsx, /<p className="codex-help">C or Esc closes · arrows turn pages<\/p>/)
   assert.equal(config.map.gems, 7)
 })
+
+// ── PART C: THE MUSIC ───────────────────────────────────────────────────
+// a stand-in Web Audio and audio element: the element's time moves only when the test moves it (advance), firing
+// timeupdate and, at its end, ended; a piece is fetched only when it is played or loaded (preload 'auto')
+function musicEnv(lengths) {
+  const env = { els: [], fetched: [], t: 0, block: false }
+  class Param {
+    constructor(v) {
+      this.value = v
+      this.events = []
+    }
+    setValueAtTime(v, t) {
+      this.value = v
+      this.events.push(['set', v, t])
+    }
+    linearRampToValueAtTime(v, t) {
+      this.events.push(['ramp', v, t])
+    }
+    cancelScheduledValues() {}
+    exponentialRampToValueAtTime() {}
+  }
+  class Node {
+    constructor() {
+      this.outs = []
+      this.gain = new Param(1)
+      this.frequency = new Param(440)
+      this.Q = new Param(1)
+    }
+    connect(n) {
+      this.outs.push(n)
+      return n
+    }
+    disconnect() {}
+    start() {}
+    stop() {}
+  }
+  const ctx = {
+    state: 'running',
+    get currentTime() {
+      return env.t
+    },
+    destination: new Node(),
+    createGain: () => new Node(),
+    createOscillator: () => new Node(),
+    createBufferSource: () => new Node(),
+    createBiquadFilter: () => new Node(),
+    createBuffer: (c, n) => ({ getChannelData: () => new Float32Array(n) }),
+    createMediaElementSource: () => new Node(),
+    resume() {},
+  }
+  class El {
+    constructor() {
+      this.paused = true
+      this.currentTime = 0
+      this.duration = NaN
+      this.preload = 'auto'
+      this._src = ''
+      this.on = {}
+      env.els.push(this)
+    }
+    set src(v) {
+      this._src = v
+      this.duration = NaN
+      this.currentTime = 0
+    }
+    get src() {
+      return this._src
+    }
+    addEventListener(k, f) {
+      ;(this.on[k] ??= []).push(f)
+    }
+    fire(k) {
+      for (const f of this.on[k] ?? []) f()
+    }
+    fetch() {
+      if (!env.fetched.includes(this._src)) env.fetched.push(this._src)
+      if (Number.isNaN(this.duration)) {
+        this.duration = lengths[this._src]
+        this.fire('loadedmetadata')
+      }
+    }
+    load() {
+      if (this.preload === 'auto') this.fetch()
+    }
+    play() {
+      if (env.block) return Promise.reject(new Error('NotAllowedError'))
+      this.fetch()
+      if (this.paused) {
+        this.paused = false
+        this.fire('playing')
+      }
+      return Promise.resolve()
+    }
+    pause() {
+      this.paused = true
+    }
+  }
+  // moves time on by `s` seconds in steps of `dt` (a timeupdate a step for each playing element)
+  env.advance = (s, dt = 0.25, each = null) => {
+    for (let k = 0; k < Math.round(s / dt); k++) {
+      env.t += dt
+      for (const el of env.els.filter((e) => !e.paused)) {
+        el.currentTime = Math.min(el.duration, el.currentTime + dt)
+        el.fire('timeupdate')
+        if (el.currentTime >= el.duration && !el.paused) {
+          el.paused = true
+          el.fire('ended')
+        }
+      }
+      each?.()
+    }
+  }
+  const store = new Map()
+  env.store = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)) }
+  env.raw = store
+  return { env, ctx, El, Node }
+}
+const TEST_PIECES = [
+  { src: 'audio/p-01.m4a', seconds: 60.5 },
+  { src: 'audio/p-02.m4a', seconds: 60.5 },
+  { src: 'audio/p-03.m4a', seconds: 60 },
+]
+const LENGTHS = Object.fromEntries(TEST_PIECES.map((p) => [`./${p.src}`, p.seconds]))
+
+test('Run 29 C: the pieces play in order and loop back to the first; the next is loaded about 20 s before the end, a 0.5 s cross fade between two elements hides the join; only the playing piece and the next are fetched; never two playing but for the cross fade', async () => {
+  const { createMusic, playMusic, playingCount } = await import('../src/engine/music.js')
+  const M = config.sound.music
+  assert.equal(M.ahead, 20)
+  assert.equal(M.crossfade, 0.5)
+  const { env, ctx, El, Node } = musicEnv(LENGTHS)
+  const out = new Node()
+  const m = createMusic({ ctx, out, newEl: () => new El(), url: (s) => `./${s}`, store: env.store, pieces: TEST_PIECES })
+  playMusic(m)
+  assert.equal(env.els.length, 1, 'one element at first')
+  assert.equal(env.els[0].preload, 'none')
+  assert.equal(env.els[0].loop, false, 'the list loops, not the element')
+  assert.deepEqual(env.fetched, ['./audio/p-01.m4a'])
+  let twoAt = []
+  let most = 0
+  const order = []
+  env.advance(39.5, 0.25, () => most = Math.max(most, playingCount(m)))
+  assert.deepEqual(env.fetched, ['./audio/p-01.m4a'], 'only the playing piece, until 20 s before its end')
+  env.advance(1.25)
+  assert.deepEqual(env.fetched, ['./audio/p-01.m4a', './audio/p-02.m4a'], 'the next one loading 20 s before the end')
+  assert.equal(env.els.length, 2, 'two elements, taking turns')
+  // on through three pieces and back to the first
+  const piecesSeen = [m.piece]
+  let early = 0
+  env.advance(170, 0.25, () => {
+    const n = playingCount(m)
+    most = Math.max(most, n)
+    if (n === 2) twoAt.push(env.t)
+    if (piecesSeen.at(-1) !== m.piece) piecesSeen.push(m.piece)
+    // the third piece fetched while the first still plays: too early
+    if (env.fetched.includes('./audio/p-03.m4a') && piecesSeen.length < 2) early++
+    order.push(env.fetched.length)
+  })
+  assert.deepEqual(piecesSeen, [0, 1, 2, 0], 'in order, looping back to the first')
+  assert.ok(most <= 2, 'never more than two at once')
+  // two play only inside each cross fade (about 0.5 s each, 3 joins)
+  const spans = []
+  for (const t of twoAt) if (!spans.length || t - spans.at(-1)[1] > 0.3) spans.push([t, t])
+  else spans.at(-1)[1] = t
+  assert.equal(spans.length, 3, `three joins cross faded (${JSON.stringify(spans)})`)
+  for (const [a, b] of spans) assert.ok(b - a <= M.crossfade + 0.01, `two playing for ${(b - a).toFixed(2)} s at a join`)
+  // the gains cross over at a join: out 1 → 0, in 0 → 1, over the cross fade
+  const ramps = m.gains.map((g) => g.gain.events.filter((e) => e[0] === 'ramp'))
+  assert.ok(ramps[0].some((e) => e[1] === 0) && ramps[1].some((e) => e[1] === 1), 'the two gains cross')
+  // only ever the playing piece and the next were fetched (the third only once the second played)
+  assert.equal(early, 0)
+  assert.ok(order.every((n) => n <= 3))
+})
+
+test('Run 29 C: it pauses whenever you leave (the tab hidden, the window losing focus, minimized or the screen locked, pagehide) and resumes exactly where it stopped when you come back (focus or visible); muted it stays silent', async () => {
+  const { live } = await import('../src/engine/live.js')
+  const keep = ['window', 'AudioContext', 'Audio', 'document', 'localStorage'].map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)])
+  const { env, ctx, El } = musicEnv({ './audio/underboria-01.m4a': 1200.5 })
+  const winOn = {}
+  const docOn = {}
+  const doc = { hidden: false, hasFocus: () => true, addEventListener: (k, f) => (docOn[k] ??= []).push(f), removeEventListener() {} }
+  globalThis.window = { AudioContext: function () { return ctx }, addEventListener: (k, f) => (winOn[k] ??= []).push(f), removeEventListener() {} }
+  globalThis.AudioContext = undefined
+  globalThis.Audio = El
+  globalThis.document = doc
+  globalThis.localStorage = env.store
+  const fireWin = (k) => (winOn[k] ?? []).forEach((f) => f())
+  const fireDoc = (k) => (docOn[k] ?? []).forEach((f) => f())
+  try {
+    live.started = true
+    const snd = await import('../src/engine/sound.js?r29c')
+    snd.startMusic()
+    const el = env.els[0]
+    assert.ok(el && !el.paused, 'playing')
+    assert.equal(el.src, './audio/underboria-01.m4a', 'the first piece, from the page')
+    env.advance(42)
+    for (const [leave, back, doLeave, doBack] of [
+      ['the tab hidden', 'visible', () => ((doc.hidden = true), fireDoc('visibilitychange')), () => ((doc.hidden = false), fireDoc('visibilitychange'))],
+      ['the window losing focus (another app or window)', 'focus', () => fireWin('blur'), () => fireWin('focus')],
+      ['minimized or the screen locked', 'visible', () => (fireWin('blur'), (doc.hidden = true), fireDoc('visibilitychange')), () => ((doc.hidden = false), fireDoc('visibilitychange'), fireWin('focus'))],
+      ['pagehide', 'pageshow', () => fireWin('pagehide'), () => fireWin('pageshow')],
+    ]) {
+      const at = el.currentTime
+      doLeave()
+      assert.equal(el.paused, true, `${leave}: paused`)
+      env.advance(30) // (away: its time stands still)
+      assert.equal(el.currentTime, at)
+      assert.deepEqual(JSON.parse(env.raw.get(config.sound.music.placeKey)), { piece: 0, time: Math.round(at * 10) / 10 }, `${leave}: its place saved`)
+      doBack()
+      assert.equal(el.paused, false, `${back}: playing again`)
+      assert.equal(el.currentTime, at, `${back}: exactly where it stopped`)
+      assert.equal(env.els.filter((e) => !e.paused).length, 1, 'one music only')
+      env.advance(5)
+    }
+    // muted: silent, and coming back keeps it silent
+    snd.setMuted(true)
+    assert.equal(el.paused, true)
+    fireWin('blur')
+    fireWin('focus')
+    doc.hidden = true
+    fireDoc('visibilitychange')
+    doc.hidden = false
+    fireDoc('visibilitychange')
+    assert.equal(el.paused, true, 'muted: it stays silent when you come back')
+    snd.setMuted(false)
+    assert.equal(el.paused, false, 'unmuted: on again')
+    // a gesture while it plays never starts a second one
+    snd.startMusic()
+    assert.equal(env.els.length, 1)
+    assert.equal(env.els.filter((e) => !e.paused).length, 1)
+    snd.setMuted(false)
+  } finally {
+    for (const [k, d] of keep) {
+      if (d) Object.defineProperty(globalThis, k, d)
+      else delete globalThis[k]
+    }
+    live.started = false
+  }
+})
+
+test('Run 29 C: its place is kept across a reload (saved every 10 s while it plays and when it pauses, try/catch) to within a second, through a piece change too', async () => {
+  const { createMusic, playMusic, musicAway, readPlace } = await import('../src/engine/music.js')
+  const { env, ctx, El, Node } = musicEnv(LENGTHS)
+  const io = { ctx, out: new Node(), newEl: () => new El(), url: (s) => `./${s}`, store: env.store, pieces: TEST_PIECES }
+  const a = createMusic(io)
+  playMusic(a)
+  env.advance(23.75)
+  const saved = readPlace(env.store)
+  assert.equal(saved.piece, 0)
+  assert.ok(saved.time >= 20 && saved.time <= 23.75 && 23.75 - saved.time <= config.sound.music.saveEvery, `saved every 10 s while it plays (${saved.time})`)
+  // a reload (the page closes without a pause: the last 10 s save) → a new visit starts there, within the save's step
+  const reload = () => {
+    for (const el of env.els) el.pause()
+    env.els.length = 0
+    env.fetched.length = 0
+    const b = createMusic(io)
+    playMusic(b)
+    return b
+  }
+  let b = reload()
+  assert.equal(b.piece, 0)
+  assert.ok(Math.abs(env.els[0].currentTime - saved.time) < 1e-9, 'resumed at its saved place')
+  // pausing saves exactly (to within a second of where it stopped)
+  env.advance(7.3)
+  const here = env.els[0].currentTime
+  musicAway(b)
+  b = reload()
+  assert.ok(Math.abs(env.els[0].currentTime - here) < 1, `across a reload, within a second (${env.els[0].currentTime} vs ${here})`)
+  // through a piece change: into the second piece, 12 s in, then a reload
+  b.away = 0
+  env.advance(60.5 - here + 12)
+  assert.equal(b.piece, 1)
+  const into = env.els.find((e) => !e.paused).currentTime
+  musicAway(b)
+  b = reload()
+  assert.equal(b.piece, 1, 'the second piece')
+  assert.ok(Math.abs(env.els[0].currentTime - into) < 1, `in the second piece at ${env.els[0].currentTime.toFixed(1)} s (was ${into.toFixed(1)})`)
+  assert.equal(env.els[0].src, './audio/p-02.m4a')
+  // a storage that throws never breaks it
+  const bad = { getItem() { throw new Error('denied') }, setItem() { throw new Error('denied') } }
+  const c = createMusic({ ...io, store: bad })
+  assert.doesNotThrow(() => playMusic(c))
+  assert.doesNotThrow(() => musicAway(c))
+  assert.equal(readPlace(bad), null)
+  assert.equal(readPlace({ getItem: () => '{"piece":"x"}' }), null, 'a bad value: from the start')
+  assert.notEqual(config.sound.music.placeKey, config.save.key)
+  assert.notEqual(config.sound.music.placeKey, config.sound.mute.key)
+})
+
+test('Run 29 C: the music in pieces: about 20 minutes each, AAC 80 kb/s stereo (about 12 MB, none over 25 MB), tracked in public/audio/ with their list; the original moved to media/original/ (git ignored, never in the build); the tool cuts them with ffmpeg-static', async () => {
+  const { PIECES } = await import('../src/engine/musicList.js')
+  const { planPieces, pieceName } = await import('../tools/cut-music.mjs')
+  const C = config.sound.music.cut
+  assert.deepEqual([C.seconds, C.kbps, C.channels], [1200, 80, 2])
+  assert.ok(PIECES.length >= 2, `${PIECES.length} pieces`)
+  let total = 0
+  PIECES.forEach((p, i) => {
+    assert.equal(p.src, `audio/${pieceName(C.name, i)}`)
+    const f = path.join(ROOT, 'public', p.src)
+    assert.ok(fs.existsSync(f), `${p.src} is there`)
+    const mb = fs.statSync(f).size / 1e6
+    total += mb
+    assert.ok(mb < 25, `${p.src}: ${mb.toFixed(1)} MB, under 25 MB`)
+    if (i < PIECES.length - 1) assert.ok(p.seconds > 1000 && p.seconds < 1500, `${p.src}: about 20 minutes (${(p.seconds / 60).toFixed(1)})`)
+    // its rate: about 80 kb/s
+    const kbps = (fs.statSync(f).size * 8) / 1000 / p.seconds
+    assert.ok(kbps > 60 && kbps < 100, `${p.src}: ${kbps.toFixed(0)} kb/s`)
+  })
+  assert.ok(total < 200, `${total.toFixed(0)} MB in all`)
+  // the plan: equal pieces, each running the cross fade into the next, the last ending with the file
+  const plan = planPieces(12600, 1200, 0.5)
+  assert.equal(plan.length, 11)
+  for (let i = 0; i + 1 < plan.length; i++) assert.ok(Math.abs(plan[i].start + plan[i].seconds - 0.5 - plan[i + 1].start) < 1e-9, 'overlapping by the cross fade')
+  assert.ok(Math.abs(plan.at(-1).start + plan.at(-1).seconds - 12600) < 1e-9)
+  // the original out of public/ (the build never copies it), ignored by git
+  assert.ok(!fs.existsSync(path.join(ROOT, 'public/audio.m4a')), 'no original in public/')
+  const ignore = read('.gitignore')
+  assert.match(ignore, /^media\/$/m)
+  const pkg = JSON.parse(read('package.json'))
+  assert.ok(pkg.devDependencies['ffmpeg-static'], 'ffmpeg-static a dev dependency')
+  assert.ok(!pkg.dependencies['ffmpeg-static'])
+  assert.match(read('tools/cut-music.mjs'), /import ffmpeg from 'ffmpeg-static'/)
+  // the game never imports the tool or ffmpeg
+  assert.ok(!/ffmpeg|cut-music/.test(code('src/engine/sound.js') + code('src/engine/music.js')))
+  // no timers
+  assert.ok(!/setTimeout|setInterval/.test(code('src/engine/music.js') + code('src/engine/sound.js')))
+})

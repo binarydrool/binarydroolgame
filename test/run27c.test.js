@@ -256,10 +256,11 @@ const intoDestination = (ctx) => ctx.made.filter((n) => n.outs.includes(ctx.dest
 test('Run 27 C: the music starts only after your first click in the world (no element before it, preload none), loops, fades in over 4 s to its soft volume through its own gain into the master gain; paused while the tab is hidden, playing again after', async () => {
   const { live } = await import('../src/engine/live.js')
   const snd = await import('../src/engine/sound.js?music')
+  const { PIECES } = await import('../src/engine/musicList.js')
   const M = config.sound.music
-  assert.equal(M.src, 'audio.m4a')
   assert.ok(Math.abs(M.volume - 0.3) < 0.1 && M.fadeSeconds === 4)
-  assert.equal(snd.musicUrl(), './audio.m4a', 'from the page, like public/assets/')
+  // (Run 29: in pieces, public/audio/; run29.test.js plays them)
+  assert.equal(snd.musicUrl(PIECES[0].src), `./${PIECES[0].src}`, 'from the page, like public/assets/')
   assert.equal(audios.length, 0, 'no audio element when the page loads')
   live.started = false
   snd.startMusic() // a click under the black
@@ -269,14 +270,15 @@ test('Run 27 C: the music starts only after your first click in the world (no el
   assert.equal(audios.length, 1, 'made at the first click')
   const el = audios[0]
   assert.equal(el.preloadAtSrc, 'none', 'preload none before it plays')
-  assert.equal(el.loop, true, 'looped')
-  assert.equal(el.src, './audio.m4a')
+  assert.equal(el.loop, false, '(Run 29) the pieces loop as a list, not the element')
+  assert.equal(el.src, `./${PIECES[0].src}`)
   assert.equal(el.plays, 1)
   const ctx = FakeContext.last
   const media = ctx.made.find((n) => n.kind === 'media')
   assert.equal(media.element, el, 'through the AudioContext (createMediaElementSource)')
-  const gain = media.outs[0]
-  const master = gain.outs[0]
+  const own = media.outs[0] // (Run 29) the element's own gain (the cross fade)...
+  const gain = own.outs[0] // ...then the music's (the fade in)...
+  const master = gain.outs[0] // ...then the master
   assert.equal(snd.music.gain, gain)
   assert.deepEqual(intoDestination(ctx), [master], 'the master gain alone reaches the speakers')
   assert.equal(gain.gain.value, 0, 'silent until it plays')
