@@ -34,6 +34,8 @@ export const live = {
   // (Run 22) the spider, for ?perf (world/Spider.jsx writes it; Run 24: a spy): its mode, how far from you (m)
   spider: { state: 'hidden', dist: 0 },
   spiderOn: true, // (Run 22) the dev panel's "spider on/off" (on by default everywhere)
+  // (Run 26) the big jester, for the spider (it lurks beyond him): where he is, 1 while he is out (Critters.jsx writes it)
+  jester: { x: 0.5, z: 0.5, on: 0 },
   // (Run 23) THE WALKTHROUGH'S CAMERA (dev/playEnv.js sets them, Player.jsx eases to them): lookAt { x, y, z, on } (follow the
   // light), turnBy (radians to turn this frame: the Run Stone's cheat), standOn(x, z) (onto a plate)
   lookAt: { x: 0, y: 0, z: 0, on: 0 },

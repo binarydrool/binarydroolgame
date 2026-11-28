@@ -2,7 +2,7 @@ import { BoxGeometry, BufferAttribute, Bone, CylinderGeometry, SphereGeometry, T
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import config from '../game.config.js'
 import { PART, tag } from './switchboardParts.js'
-import { BONE, LEGS, SPIDER_BONES, legRest, restAngles } from './spider.js'
+import { BONE, HEAD, LEGS, SPIDER_BONES, legRest, restAngles } from './spider.js'
 
 // (Run 22) THE SPIDER ROBOT'S SHAPE: ONE SkinnedMesh on a skeleton built in
 // code (spider.js: a root, its body, its head, and each of its 8 legs' hip
@@ -65,7 +65,7 @@ export function spiderBones() {
   const bones = Array.from({ length: SPIDER_BONES }, () => new Bone())
   bones[BONE.body].position.set(0, S.bodyHeight, 0)
   bones[BONE.root].add(bones[BONE.body])
-  bones[BONE.head].position.set(0, 0.04, 0.34)
+  bones[BONE.head].position.set(0, HEAD.y, HEAD.z)
   bones[BONE.body].add(bones[BONE.head])
   for (let i = 0; i < LEGS; i++) {
     const r = legRest(i)

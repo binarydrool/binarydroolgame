@@ -50,3 +50,25 @@ export function writeLaser(geo, trace, half = 0, on = true, clip = null) {
   geo.attributes.aB.needsUpdate = true
 }
 
+
+// (Run 26) THE SHAFT'S LIGHT, as Laser.jsx's shader works it out (the tests' twin of it): the light a sight line
+// gathers passing r meters from the beam, `dist` meters from your eyes, at an angle whose sine is sinA to the beam,
+// through a bank of density `bank` at the beam (fog.js bankAt at the beam's own height). A share of the beam's color.
+export function shaftAt(r, dist, sinA, bank) {
+  const S = config.beam.shaft
+  const F = config.world.fog
+  if (!(S.strength > 0) || dist >= S.gone[1] || bank <= 0.002) return 0
+  const sm = (a, b, x) => {
+    const t = Math.max(0, Math.min(1, (x - a) / (b - a)))
+    return t * t * (3 - 2 * t)
+  }
+  const r2 = r * r
+  const across = (Math.exp(-r2 / (S.soft * S.soft)) * (1 - S.coreShare) + Math.exp(-r2 / (S.core * S.core)) * S.coreShare) * (1 - sm(0.8 * S.halo, S.halo, Math.abs(r)))
+  const along = 1 + S.along * (Math.min(1 / Math.max(sinA, 1e-3), S.alongMax) - 1)
+  const fade = sm(S.near[0], S.near[1], dist) * (1 - sm(S.gone[0], S.gone[1], dist))
+  // the fog between you and it (world/shaders.js fogTau), seen this much thinner
+  const B = F.banks
+  const d = F.density * S.fogLeft * dist
+  const tau = d * d * (1 - B.strength * B.gaps * (1 - bank * 0.5)) + B.strength * B.depth * bank * 0.5 * dist * S.fogLeft
+  return S.strength * bank * across * along * fade * Math.exp(-tau)
+}

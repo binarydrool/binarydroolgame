@@ -14,6 +14,9 @@ import { buildJester, buildRabbit, jesterScale } from './critterParts.js'
 import { JB, JESTER_BONES, POSE, createJester, createRabbit, jesterPose, rabbitAlert, rabbitPose, stepJester, stepRabbit } from './critters.js'
 import { KIND, addEmitters, makeEmitter } from './particles.js'
 import { addUsable } from './usables.js'
+import { buildLeadField, createLeadField } from './leadPath.js'
+import { nextStep } from '../dev/walkthrough.js'
+import { FENCED, fenceShut } from '../levels/gates/fences.js'
 
 // (Run 18) THE WHITE RABBIT AND THE CLOCKWORK JESTER in 3D, moved by their
 // plain-JS walkers (critters.js) every frame. Nothing made per frame.
@@ -33,11 +36,34 @@ import { addUsable } from './usables.js'
 // Both are hidden while the final shot flies.
 const RABBIT_OWNER = 'the rabbit'
 
-export default function Critters({ water }) {
+export default function Critters({ water, progress }) {
   const rabbitGeo = useMemo(() => buildRabbit(), [])
   const aimGeo = useMemo(() => new BoxGeometry(0.42, 0.55, 0.5).translate(0, 0.27, 0), [])
   const mats = useMemo(() => ({ rabbit: pieceMaterial(water), jester: skinnedMaterial(water) }), [water])
   const st = useMemo(() => ({ rabbit: createRabbit(live.x, live.z), jester: createJester(), dir: new Vector3(), pose: new Float32Array(POSE.length), seen: new Map() }), [])
+  // (Run 26) THE JESTER'S WAY to the next step's machine (its gate machine while its wall stands: the walkthrough's
+  // next step is the gate first), round every shut wall (leadPath.js): worked out again only when the goal or the walls
+  // change (a click's work); once everything is done he has none and never leads
+  const way = useMemo(() => createLeadField(), [])
+  useEffect(() => {
+    const t0 = performance.now()
+    const step = progress ? nextStep(progress) : null
+    const lay = step ? step.machine() : null
+    if (!lay) {
+      way.ready = 0
+      way.key = ''
+      st.jester.field = null
+      return
+    }
+    const c = lay.center ?? lay
+    const key = `${c.x.toFixed(1)} ${c.z.toFixed(1)} ${FENCED.map((k) => (fenceShut(progress, k) ? 1 : 0)).join('')}`
+    if (key !== way.key) {
+      buildLeadField(way, c.x, c.z, progress)
+      way.key = key
+      note("world: the jester's way", performance.now() - t0)
+    }
+    st.jester.field = way
+  }, [progress, way, st])
   // THE JESTER'S RIG: his bones (their places scaled with him), bound once at rest
   const rig = useMemo(() => {
     const k = jesterScale()
@@ -154,6 +180,11 @@ export default function Critters({ water }) {
     jesterPose(j, P)
     const m = rig.mesh
     m.visible = !shot && j.shown === 1
+    // (Run 26) where he is, for the spider (it lurks beyond him)
+    const lj = live.jester
+    lj.x = j.x
+    lj.z = j.z
+    lj.on = m.visible ? 1 : 0
     if (m.visible) {
       m.position.set(j.x, j.y, j.z)
       m.rotation.set(0, j.yaw, 0)

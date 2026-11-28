@@ -8,8 +8,12 @@ import { FOOTPRINTS, sandInto } from './drifts.js'
 // (Run 22) THE SPIDER ROBOT, in plain JavaScript (no three.js: the Node
 // tests walk it for a long while and run its frame 10,000 times for
 // garbage). (Run 24) A HARMLESS CREATURE THAT SPIES ON YOU: no laser, no
-// lock, no lives, no riding. It keeps spider.spy.keep (25 to 50 m) from
-// you, roaming near you so you can find it, often at the edge of your view:
+// lock, no lives, no riding. It keeps spider.spy.keep (Run 26: 15 to 30 m) from
+// you, roaming near you so you can find it, often at the edge of your view.
+// (Run 26) It lurks by the walls of light, the machines and the hills, often
+// beyond the big jester as you see him (watching you both: its head turns to
+// him now and then), its lenses glowing a soft cold blue (Spider.jsx); with
+// you in the Gate's area it waits at the area's edge, where you can see it:
 //  PEEKING  it picks a spot beside or behind a machine, a lantern, an
 //           installation or a hill (the sand rising between it and you), on
 //           your side of it, creeps there and watches you, its head and lenses
@@ -17,15 +21,15 @@ import { FOOTPRINTS, sandInto } from './drifts.js'
 //  STILL    it creeps only while you look away: within spy.still (20°) of where
 //           you look it goes still (its head still tracks you)
 //  NOW AND THEN it scuttles to a new hiding spot (out of the middle of your view)
-//  FLEEING  as you reach spy.flee (18 m) it scuttles away fast (spy.fleeSpeed),
-//           and you are a keep out to it (spy.never: you never get within 15 m)
+//  FLEEING  as you reach spy.flee (Run 26: 12 m) it scuttles away fast (spy.fleeSpeed),
+//           and you are a keep out to it (spy.never: you never get within 10 m)
 // Never in a beam's way (it keeps off every leg of the held loop, the branch
 // and the finale beam: it never crosses one, only pops past), never on a
 // machine's front (its spots), never through a machine, an installation or
 // the column, never in the Gate's area (spider.gateKeep), never in the
-// start's view north (the Gate spot's lies inside the Gate's area).
+// start's view north, never in the Gate spot's (Run 26: a keep out of its own, past the area's edge).
 // Squeezed, it pops in elsewhere, out of your view; past spy.popFar from you
-// (a jump, a flight) it pops in spy.popDist (35 to 50 m) away, out of view.
+// (a jump, a flight) it pops in spy.popDist (Run 26: 22 to 30 m) away, out of view.
 // It pauses only while the big map or the Codex is open (s.frozen), is
 // hidden in the final shot and when switched off (s.on 0), is never saved,
 // and ignores the other creatures (they ignore it).
@@ -46,6 +50,8 @@ export const LEGS = 8
 // the bones: 0 root (on the sand, under its middle), 1 body, 2 head, then each leg's hip drum, upper leg and lower leg (3 + leg × 3 + 0, 1, 2)
 export const SPIDER_BONES = 3 + LEGS * 3
 export const BONE = { root: 0, body: 1, head: 2, coxa: (i) => 3 + i * 3, femur: (i) => 4 + i * 3, tibia: (i) => 5 + i * 3 }
+// (Run 26) the head bone's place on the body (meters: up, forward; spiderParts.js builds it there; the lenses' glow is worked out from it)
+export const HEAD = { y: 0.04, z: 0.34 }
 // each leg: its side (+1: +x), its place along the body (front to back) and its rest angle
 export function legRest(i) {
   const C = S()
@@ -98,6 +104,9 @@ export function spyLines() {
   const fx = -Math.sin(START.yaw)
   const fz = -Math.cos(START.yaw)
   out.push({ ax: START.x, az: START.z, bx: START.x + fx * V.viewLength, bz: START.z + fz * V.viewLength, r: Math.max(V.viewHalfWidth, V.clear) + C.radius + 0.3 })
+  // (Run 26) the Gate spot's view north (it waits at the Gate area's edge now: never in that view, past the edge too)
+  const gz = config.player.startDistance
+  out.push({ ax: 0, az: gz, bx: 0, bz: gz - C.gateViewLength, r: config.furniture.viewHalfWidth + C.radius + 0.3 })
   LINES = out
   return out
 }
@@ -105,7 +114,7 @@ export function spyLines() {
 const MACHINES = FOOTPRINTS.filter((f) => f.kind === 'machine' || f.kind === 'stone')
 
 export function createSpider() {
-  const s = { x: 0.5, z: 0.5, y: 0.5, yaw: 0.5, wantYaw: 0.5, dyaw: 0.5, v: null, mode: 0, tx: 0.5, tz: 0.5, px: 0.5, pz: 0.5, pyaw: 0.5, lx: 0.5, lz: 0.5, dt: 0.5, now: 0.5, seed: 0.5, rnd: 0.5, pd: 0.5, off: 0.5, inView: 0, still: 0, watchT: 0.5, stuck: 0.5, lastD: 0.5, frozen: 0, on: 1, shown: 0, ox: 0.5, oz: 0.5, pad: 0.5, gk: 0.5, phase: 0.5, moved: 0.5, turned: 0.5, step: 0, steps: 0, bob: 0.5, feetOk: 0, pops: 0, flees: 0, peeks: 0, squeezed: 0, headYaw: 0.5, watchK: 0.5, eyeX: 0.5, eyeY: 0.5, eyeZ: 0.5, qx: 0.5, qz: 0.5, cover: 0, kind: 0, lpx: 0.5, lpz: 0.5, mvx: 0.5, mvz: 0.5, spx: 0.5, spz: 0.5, foot: null, fx: null, fz: null, fy: null, sx: null, sz: null, sy: null, swing: null, half: 0, hill: null }
+  const s = { x: 0.5, z: 0.5, y: 0.5, yaw: 0.5, wantYaw: 0.5, dyaw: 0.5, v: null, mode: 0, tx: 0.5, tz: 0.5, px: 0.5, pz: 0.5, pyaw: 0.5, lx: 0.5, lz: 0.5, dt: 0.5, now: 0.5, seed: 0.5, rnd: 0.5, pd: 0.5, off: 0.5, inView: 0, still: 0, watchT: 0.5, stuck: 0.5, lastD: 0.5, frozen: 0, on: 1, shown: 0, ox: 0.5, oz: 0.5, pad: 0.5, gk: 0.5, phase: 0.5, moved: 0.5, turned: 0.5, step: 0, steps: 0, bob: 0.5, feetOk: 0, pops: 0, flees: 0, peeks: 0, squeezed: 0, headYaw: 0.5, watchK: 0.5, eyeX: 0.5, eyeY: 0.5, eyeZ: 0.5, qx: 0.5, qz: 0.5, cover: 0, kind: 0, lpx: 0.5, lpz: 0.5, mvx: 0.5, mvz: 0.5, spx: 0.5, spz: 0.5, jx: 0.5, jz: 0.5, jOn: 0, k0: 0.5, k1: 0.5, p0: 0.5, p1: 0.5, walls: 0, beyonds: 0, glancing: 0, foot: null, fx: null, fz: null, fy: null, sx: null, sz: null, sy: null, swing: null, half: 0, hill: null }
   // (only constants in the literal, so its number fields stay unboxed doubles: a computed value in it, like a typed array, makes V8 keep every field tagged, and every store then makes a new heap number)
   s.foot = { x: 0.5, z: 0.5, y: 0.5 }
   s.hill = { x: 0.5, z: 0.5, y: 0.5 }
@@ -159,6 +168,13 @@ export function createSpider() {
   s.mvz = 0
   s.spx = 0
   s.spz = 0
+  s.jx = 0 // (Run 26) the big jester (Spider.jsx copies live.jester): where he is, 1 while he is out
+  s.jz = 0
+  const Y = C.spy
+  s.k0 = Y.keep[0] // (Run 26) its keep and its spots' range this frame (they grow when you are in the Gate's area)
+  s.k1 = Y.keep[1]
+  s.p0 = Y.pick[0]
+  s.p1 = Y.pick[1]
   return s
 }
 // a little seeded wobble (never Math.random: the tests replay it), into s.rnd
@@ -436,8 +452,8 @@ function pickSpot(s, blockers, away) {
 function pickSpotNear(s, blockers, away) {
   const C = S()
   const Y = C.spy
-  const d0 = away === 1 ? Y.fleeTo[0] : Y.pick[0]
-  const d1 = away === 1 ? Y.fleeTo[1] : Y.pick[1]
+  const d0 = away === 1 ? Y.fleeTo[0] : s.p0
+  const d1 = away === 1 ? Y.fleeTo[1] : s.p1
   let best = -1
   let bs = -1e9
   let bx = 0
@@ -497,6 +513,60 @@ function pickSpotNear(s, blockers, away) {
       kind = 2
     }
   }
+  // (Run 26) by a wall of light: just outside a shut wall (within spy.wall.near of it), in its keep from you
+  if (away === 0) {
+    for (let i = 0; i < blockers.length; i++) {
+      const b = blockers[i]
+      if (b.wedge !== 1) continue
+      const wx = b.x - s.px
+      const wz = b.z - s.pz
+      if (Math.sqrt(wx * wx + wz * wz) - b.r > d1 + Y.wall.near) continue // (its zone nowhere near the ring)
+      for (let k = 0; k < Y.wall.tries; k++) {
+        wob(s, 89 + k)
+        const a = s.rnd * TAU
+        wob(s, 97)
+        const d = d0 + (d1 - d0) * s.rnd
+        s.qx = s.px + Math.sin(a) * d
+        s.qz = s.pz + Math.cos(a) * d
+        if (!wedgeHit(s, b, Y.wall.near)) continue
+        if (!spotOk(s, blockers, d0, d1, 1)) continue
+        const score = spotScore(s, away) + Y.wall.score
+        if (score > bs) {
+          bs = score
+          best = i
+          bx = s.qx
+          bz = s.qz
+          kind = 4
+        }
+      }
+    }
+  }
+  // (Run 26) beyond the big jester as you see him: on the far side of him, watching you both
+  if (away === 0 && s.jOn === 1) {
+    const jx = s.jx - s.px
+    const jz = s.jz - s.pz
+    const jd = Math.sqrt(jx * jx + jz * jz)
+    if (jd > 2 && jd + Y.beyond.past[0] < d1) {
+      const a0 = Math.atan2(jx, jz)
+      for (let k = 0; k < Y.beyond.tries; k++) {
+        wob(s, 101 + k)
+        const a = a0 + (s.rnd - 0.5) * 1.4 * Y.beyond.cone * DEG
+        wob(s, 103)
+        const d = jd + Y.beyond.past[0] + (Y.beyond.past[1] - Y.beyond.past[0]) * s.rnd
+        s.qx = s.px + Math.sin(a) * d
+        s.qz = s.pz + Math.cos(a) * d
+        if (!spotOk(s, blockers, d0, d1, 1)) continue
+        const score = spotScore(s, away) + Y.beyond.score
+        if (score > bs) {
+          bs = score
+          best = blockers.length + Y.hillTries + k
+          bx = s.qx
+          bz = s.qz
+          kind = 5
+        }
+      }
+    }
+  }
   // fleeing with no cover: any free spot away from you
   if (best < 0 && away === 1) {
     for (let k = 0; k < 16; k++) {
@@ -517,10 +587,12 @@ function pickSpotNear(s, blockers, away) {
   if (best < 0) return false
   s.tx = bx
   s.tz = bz
-  s.kind = kind // (what hides it there: 1 a keep out circle, 2 a hill, 3 open sand, fleeing)
+  s.kind = kind // (what hides it there: 1 a keep out circle, 2 a hill, 3 open sand, fleeing; Run 26: 4 a wall of light, 5 beyond the jester)
   s.stuck = 0
   s.lastD = 1e9
   s.peeks++
+  if (kind === 4) s.walls++
+  else if (kind === 5) s.beyonds++
   return true
 }
 // how good a spot is: at the edge of your view (spy.edge), not far round behind you; fleeing: away from you, near it
@@ -547,16 +619,19 @@ function spotScore(s, away) {
 export function spiderPop(s, blockers) {
   const C = S()
   const Y = C.spy
+  // (Run 26) you in the Gate's area: it pops in at the area's edge (its spots' range there: stepSpider's s.p0, s.p1)
+  const q0 = s.p0 > Y.popDist[0] ? s.p0 : Y.popDist[0]
+  const q1 = s.p1 > Y.popDist[1] ? s.p1 : Y.popDist[1]
   for (let k = 0; k < 40; k++) {
     wob(s, 61 + k)
     const sg = s.rnd < 0.5 ? 1 : -1
     wob(s, 67)
     const a = Math.atan2(s.lx, s.lz) + sg * (Y.popOut + (180 - Y.popOut) * s.rnd) * DEG
     wob(s, 71)
-    const d = Y.popDist[0] + (Y.popDist[1] - Y.popDist[0]) * s.rnd
+    const d = q0 + (q1 - q0) * s.rnd
     s.qx = s.px + Math.sin(a) * d
     s.qz = s.pz + Math.cos(a) * d
-    if (!spotOk(s, blockers, Y.popDist[0] - 0.5, Y.popDist[1] + 0.5, 0)) continue
+    if (!spotOk(s, blockers, q0 - 0.5, q1 + 0.5, 0)) continue
     s.x = s.qx
     s.z = s.qz
     s.ox = s.x
@@ -592,6 +667,20 @@ export function stepSpider(s, blockers) {
   }
   if (s.frozen === 1) return // (a pause: in place)
   const dt = s.dt
+  // (Run 26) its keep this frame: you in the Gate's area, it waits at the area's edge (spy.gateWait past its own keep
+  // from the Gate's middle), where you can see it from the Gate
+  const ry = Math.sqrt(s.px * s.px + s.pz * s.pz)
+  s.k0 = Y.keep[0]
+  s.k1 = Y.keep[1]
+  s.p0 = Y.pick[0]
+  s.p1 = Y.pick[1]
+  if (ry < DISC.gateR) {
+    const e0 = s.gk + Y.gateWait[0] - ry
+    const e1 = s.gk + Y.gateWait[1] - ry
+    if (e1 + Y.slack > s.k1) s.k1 = e1 + Y.slack
+    if (e0 > s.p0) s.p0 = e0
+    if (e1 > s.p1) s.p1 = e1
+  }
   // (Run 24) your pace, eased (a jump or a flight, faster than spy's 20 m/s, is not a pace)
   const ux = s.px - s.lpx
   const uz = s.pz - s.lpz
@@ -620,11 +709,16 @@ export function stepSpider(s, blockers) {
   s.inView = s.off < Y.still * DEG ? 1 : 0
   // ── WHAT IT DOES
   if (s.pd < Y.flee && s.mode !== MODE.flee) {
-    // you come near: it scuttles away
-    if (pickSpot(s, blockers, 1)) {
-      s.mode = MODE.flee
-      s.flees++
+    // you come near: it scuttles away (Run 26: no spot that fits, straight away from you: never shoved along by you,
+    // still, in the middle of your view)
+    if (!pickSpot(s, blockers, 1)) {
+      const k = Y.fleeTo[0] / (s.pd > 1e-3 ? s.pd : 1e-3)
+      s.tx = s.x + (s.x - s.px) * k
+      s.tz = s.z + (s.z - s.pz) * k
+      s.stuck = 0
     }
+    s.mode = MODE.flee
+    s.flees++
   }
   const tx = s.tx - s.x
   const tz = s.tz - s.z
@@ -641,14 +735,14 @@ export function stepSpider(s, blockers) {
   if (s.mode === MODE.watch) {
     s.watchT -= dt
     // its spot gone stale (you moved on: out of its keep) or watched long enough (and out of the middle of your view): a new one
-    const stale = s.pd > Y.keep[1] + Y.slack || s.pd < Y.keep[0] - Y.slack
+    const stale = s.pd > s.k1 + Y.slack || s.pd < s.k0 - Y.slack
     if ((stale || s.watchT <= 0) && s.inView === 0) {
-      if (pickSpot(s, blockers, 0)) s.mode = s.pd > Y.keep[1] || s.watchT <= 0 ? MODE.scuttle : MODE.creep
-      else if (stale && (s.off > Y.popOut * DEG || s.pd > Y.keep[1] + Y.popFog) && spiderPop(s, blockers)) {
+      if (pickSpot(s, blockers, 0)) s.mode = s.pd > s.k1 || s.watchT <= 0 ? MODE.scuttle : MODE.creep
+      else if (stale && (s.off > Y.popOut * DEG || s.pd > s.k1 + Y.popFog) && spiderPop(s, blockers)) {
         // (Run 24) no way to a spot (a beam leg between it and you: it never crosses one): out of your view, it pops past
       } else s.watchT = 1
     }
-  } else if (s.mode === MODE.creep && s.pd > Y.keep[1]) s.mode = MODE.scuttle // (you pulled away: it hurries)
+  } else if (s.mode === MODE.creep && s.pd > s.k1) s.mode = MODE.scuttle // (you pulled away: it hurries)
   // ── HOW IT MOVES
   let goal = 0
   if (s.mode === MODE.flee) goal = Y.fleeSpeed
@@ -718,7 +812,21 @@ export function stepSpider(s, blockers) {
   dz = s.pz - s.z
   s.pd = Math.sqrt(dx * dx + dz * dz)
   // its head and lenses track you (never past spy.headTurn off its body); their glint a little brighter while it watches
-  let h = Math.atan2(dx, dz) - s.yaw
+  // (Run 26) watching, now and then it glances at the big jester when he is near it (it watches you both)
+  let hx = dx
+  let hz = dz
+  s.glancing = 0
+  if (s.jOn === 1 && (s.mode === MODE.watch || s.still === 1)) {
+    const gx = s.jx - s.x
+    const gz = s.jz - s.z
+    const G = Y.glance
+    if (gx * gx + gz * gz < G.near * G.near && s.now % G.every < G.hold) {
+      hx = gx
+      hz = gz
+      s.glancing = 1
+    }
+  }
+  let h = Math.atan2(hx, hz) - s.yaw
   h -= Math.round(h / TAU) * TAU
   const ht = h > Y.headTurn ? Y.headTurn : h < -Y.headTurn ? -Y.headTurn : h
   s.headYaw += (ht - s.headYaw) * (1 - Math.exp(-Y.headRate * dt))
@@ -909,9 +1017,11 @@ export function spiderGait(s, out) {
     out[k + 7] = 0
     out[k + 8] = tib * (1 - fold) - 2.7 * fold
   }
-  // its eyes (the whir's place)
-  s.eyeX = s.x
-  s.eyeY = s.y + bodyY
-  s.eyeZ = s.z
+  // its eyes (the whir's place; Run 26: its lenses' glow, in front of its head, which turns to you)
+  const hy = s.yaw + s.headYaw
+  const fr = C.lensGlow.front
+  s.eyeX = s.x + Math.sin(s.yaw) * HEAD.z + Math.sin(hy) * fr
+  s.eyeY = s.y + bodyY + HEAD.y
+  s.eyeZ = s.z + Math.cos(s.yaw) * HEAD.z + Math.cos(hy) * fr
 }
 

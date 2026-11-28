@@ -1833,6 +1833,30 @@ const config = {
       warmMachines: 16, // ...and the stand-in rabbit stands in front of this many machines (its rare turns: wedged, going round, giving up a spot)...
       warmFrames: 2000, // ...and a stand-in rabbit and jester walk this many frames through every situation (a stop, aiming at a machine, a jump, a flight, a click)...
       warmPlays: 1500, // ...(Run 24) and the rabbit's rare calls run this many times on their own (a play beginning and ending, a new spot, a sit spot)
+      warmLeads: 600, // ...(Run 26) and a stand-in jester is chased and leads this many frames (his lead's rare turns)
+    },
+    // (Run 26) CHASED, HE LEADS YOU to the next step's machine (or its gate machine while its wall stands), along the
+    // way you can walk (world/leadPath.js: round every shut wall); never once everything is done
+    lead: {
+      chase: 1.5, // you closing on him this long (seconds)...
+      within: 30, // ...within this far (meters)...
+      closing: 0.6, // ...at least this fast (meters a second) starts it
+      start: 6, // (none if the way from you to the machine is shorter than arrive + this: you are nearly there)
+      ahead: [9, 16], // he skips this far ahead of you along the way (meters: one length a lead, at random between)...
+      push: 5, // ...his point on the way this much farther (his pace keeps him where he means to be)
+      speed: 3.6, // his skip, leading, right where he means to be (meters a second: a little faster than your walk)...
+      look: 4, // ahead of you, he follows the way on from where he stands this far at a time (meters)
+      gain: 0.8, // ...quicker by this for every meter you are nearer (a second; at most walker.skipAway), slower for every meter farther (still 4.5 m past it)
+      wait: 25, // you more than this far behind (meters): he waits for you, juggling...
+      resume: 18, // ...until you are this near again
+      glance: { every: 2.6, hold: 0.9, turn: 1.3 }, // he glances back at you every this many seconds, for this long, his head turning this far at most (radians)
+      arrive: 16, // the way from you to the machine this short (meters): he steps aside and juggles...
+      aside: [6, 10], // ...this far to the side of it, off your way to it (meters)...
+      past: 2, // ...a little past it as you come (meters)
+      cool: 8, // after a lead he waits this long before he leads again (seconds)
+      cell: 3, // the way's grid (meters)
+      wallPad: 0.8, // ...a shut wall's wedge grown by this (meters)
+      seed: 7, // ...the way ends on the free cells this near the machine (meters: the machine may cover its own cell)
     },
     // the harlequin band round every machine's carved stone base (drawn by the machines' shader: no vertices)
     inlay: {
@@ -1931,25 +1955,38 @@ const config = {
     tibia: 1.15, // ...and its lower leg, to the foot
     reach: 0.95, // a foot rests this far out from its hip, along the sand (meters)
     splay: [52, 18, -18, -52], // the legs' rest angles, front to back, toward the front (degrees off straight out)
-    look: { gunmetal: '#2b3038', steel: '#9aa2ad', gunmetalRough: 0.72, panel: 0.15, eye: '#7fd8ff', eyeGlow: 1.5 }, // its armored plates' dark gunmetal and their worn bright steel edges, how rough, its panel lines this far apart (meters); its lenses' cold blue glint and how bright
+    look: { gunmetal: '#2b3038', steel: '#9aa2ad', gunmetalRough: 0.72, panel: 0.15, eye: '#7fd8ff', eyeGlow: 1.5, rim: '#9fd4ff', rimK: 0.09 }, // its armored plates' dark gunmetal and their worn bright steel edges, how rough, its panel lines this far apart (meters); its lenses' cold blue glint and how bright; (Run 26) the faint cold rim light its plates catch at their edges, and how strong (0..1)
+    // (Run 26) ITS LENSES' GLOW: a small soft cold blue glow in front of its head (one soft sprite, the laser's hit glow's
+    // program: no light slot, nothing new to build), reading in the dark from 40 m (it sees the fog this much thinner)
+    lensGlow: { color: '#8fdcff', size: 0.34, strength: 1.25, watch: 1.35, fogLeft: 0.32, front: 0.12 }, // its color, how big (meters across), how bright, × this while it watches you, the fog it sees (share), how far in front of its head's middle (meters)
     gait: { stride: 0.5, strideGrow: 0.2, lift: 0.16, bob: 0.04, settle: 0.22, settleRate: 2.2, turnReach: 0.9 }, // its legs' step: a stride's length (meters, + this many per meter a second of speed), how high a foot lifts, how much its body bobs; standing still, a foot farther than settle (m) from its rest steps back (this many steps a second); turning counts as moving this far a radian
     turnRate: 2.4, // creeping, it turns this fast at most (radians a second)
     accel: 3, // how quickly it gets up to its creep (bigger = snappier)
     stuckSeconds: 2.2, // held up this long it picks another spot
-    gateKeep: 42.5, // it never comes within this far of the Gate's middle (meters: the Gate area is 40; the Gate spot's view north lies inside it)
+    gateKeep: 42.5, // it never comes within this far of the Gate's middle (meters: the Gate area is 40; the Gate spot's view north lies inside it; Run 26: it also keeps off that view, out to gateViewLength)
+    gateViewLength: 56, // (Run 26) the Gate spot's view north, as a keep out for it: from the Gate spot this far north (meters; its half width: furniture.viewHalfWidth)
     radius: 1.1, // it keeps this far off the machines, the installations and the disc's wall (meters)
     start: { bearing: 0, distance: 150 }, // a fresh game: it starts far off (bearing degrees, meters from the middle), then pops in near you, out of view
     drawRange: 130, // drawn and walking its legs within this far (meters; farther it just moves)
     whir: { reach: 30, volume: 0.03 }, // a soft servo whir at each step within this far (meters), this loud
-    // (Run 24) THE SPY (spider.js stepSpider)
+    // (Run 24) THE SPY (spider.js stepSpider). (Run 26) Findable: nearer (15 to 30 m), lurking by the walls of light,
+    // the machines and the hills, often beyond the jester (watching you both), its lenses glowing
     spy: {
-      keep: [25, 50], // it keeps this far from you (meters), roaming near you so you can find it...
-      pick: [28, 42], // ...its new spots this far from you (meters: inside its keep, with room to drift as you walk)
+      keep: [15, 30], // it keeps this far from you (meters), roaming near you so you can find it...
+      pick: [17, 27], // ...its new spots this far from you (meters: inside its keep, with room to drift as you walk)
       slack: 3, // ...a spot it watches from goes stale this far outside its keep (meters): it picks a new one
       lead: 4, // ...picking its spots round where you will be this long from now, as you are going (seconds)
       leadEase: 1.5, // ...your pace as it reads it: eased over about this long (seconds)
       ahead: 1, // ...favoring spots ahead of the way you are going by this much (a score: 2 is a spot at the edge of your view)
-      edge: [28, 50], // ...its spots often at the edge of your view: this many degrees off where you look
+      edge: [24, 50], // ...its spots often at the edge of your view: this many degrees off where you look
+      // (Run 26) by a wall of light: a spot this close outside a shut wall (meters), tried this many times, scored this much more
+      wall: { near: 4, tries: 8, score: 0.9 },
+      // (Run 26) beyond the jester, watching you both: spots on the far side of him as you see him (within cone degrees of
+      // the line from you through him, past him by these meters), tried this many times, scored this much more...
+      beyond: { cone: 22, past: [4, 13], tries: 6, score: 1.3 },
+      glance: { near: 22, every: 7, hold: 1.8 }, // ...and watching, its head turns to the jester now and then: when he is within this far of it (meters), every this many seconds, for this long
+      // (Run 26) you in the Gate's area: it waits at the area's edge where you can see it from the Gate (this far past its keep from the Gate's middle, meters)
+      gateWait: [2, 8],
       coverMin: 0.2, // its cover: a machine, a lantern or an installation (a keep out circle at least this big, meters), or a hill...
       peek: [80, 150], // ...it peeks from beside or behind it as you see it: this many degrees round from the side facing you (either side)
       spotRoom: 0.3, // ...a spot this much clear of every keep out (meters, past its own radius)
@@ -1966,11 +2003,11 @@ const config = {
       dash: 7, // ...getting up to a scuttle this quickly (bigger = snappier)...
       dashTurn: 6, // ...and turning this fast while it does (radians a second)
       watch: [5, 12], // at a spot it watches you this long (seconds, at random between), then scuttles to another (never while it is in the middle of your view)
-      flee: 18, // as you reach this far it scuttles away (meters)...
-      fleeTo: [35, 50], // ...to a spot this far from you
-      never: 15, // ...and you are a keep out to it: you never get within this far (meters)
-      popFar: 80, // farther than this from you (a jump, a flight)...
-      popDist: [35, 50], // ...or squeezed, it pops in this far from you (meters)...
+      flee: 12, // as you reach this far it scuttles away (meters)...
+      fleeTo: [20, 28], // ...to a spot this far from you
+      never: 10, // ...and you are a keep out to it: you never get within this far (meters)
+      popFar: 62, // farther than this from you (a jump, a flight)...
+      popDist: [22, 30], // ...or squeezed, it pops in this far from you (meters)...
       popOut: 70, // ...at least this many degrees off where you look (out of view)
       popFog: 10, // (with no way to a new spot it pops past only out of your view, or this far past its keep: lost in the fog; meters)
       headTurn: 1.2, // its head turns to track you up to this far off its body (radians)...

@@ -1,12 +1,13 @@
 import { useEffect, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { Color, Skeleton, SkinnedMesh, Sphere, Vector3 } from 'three'
+import { Color, PlaneGeometry, Skeleton, SkinnedMesh, Sphere, Vector3 } from 'three'
 import config from '../game.config.js'
 import { note } from '../engine/busy.js'
 import { live } from '../engine/live.js'
 import { whir } from '../engine/sound.js'
 import { finalShot, shotOn } from '../levels/finale.js'
 import { skinnedMaterial } from './switchboardMaterials.js'
+import { beamMaterial } from './materials.js'
 import { BONE, MODES, SPOSE, SPIDER_BONES, createSpider, spiderGait, stepSpider, warmSpider } from './spider.js'
 import { buildSpider, spiderBones } from './spiderParts.js'
 
@@ -20,6 +21,11 @@ import { buildSpider, spiderBones } from './spiderParts.js'
 // for the big map and the Codex, and is hidden in the final shot and when
 // the dev panel switches it off. A soft servo whir at its steps near you.
 // ?perf's spider line reads live.spider (its mode, how far from you).
+// (Run 26) Its lenses' glow: one small soft cold blue sprite in front of its
+// head (materials.js beamMaterial, the laser's hit glow's program: nothing
+// new to build, no light slot), seeing the fog thinner so it reads in the
+// dark from 40 m, brighter while it watches you. It lurks beyond the big
+// jester (live.jester, written by Critters.jsx).
 // Nothing made per frame.
 export default function Spider({ water }) {
   const rig = useMemo(() => {
@@ -43,6 +49,18 @@ export default function Spider({ water }) {
     },
     [rig],
   )
+  // (Run 26) its lenses' glow
+  const glow = useMemo(() => {
+    const G = config.spider.lensGlow
+    return { geo: new PlaneGeometry(1, 1), mat: beamMaterial(water, 1, G.color, G.size, G.size, G.fogLeft), mesh: null }
+  }, [water])
+  useEffect(
+    () => () => {
+      glow.geo.dispose()
+      glow.mat.dispose()
+    },
+    [glow],
+  )
   const st = useMemo(() => ({ s: createSpider(), pose: new Float32Array(SPOSE.length), warmed: false, dir: new Vector3() }), [])
   useFrame((state, dt) => {
     const t0 = performance.now()
@@ -65,11 +83,15 @@ export default function Spider({ water }) {
       s.lz = st.dir.z / h
     }
     s.on = live.spiderOn ? 1 : 0
+    s.jx = live.jester.x // (Run 26) the big jester: it lurks beyond him
+    s.jz = live.jester.z
+    s.jOn = live.jester.on
     s.frozen = live.mapOpen || live.codexOpen || shot ? 1 : 0 // (a pause only)
     stepSpider(s, live.blockers)
     const m = rig.mesh
     const near = s.shown === 1 && s.pd < config.spider.drawRange
     m.visible = near && !shot
+    if (glow.mesh) glow.mesh.visible = m.visible
     if (!near) s.feetOk = 0
     if (m.visible) {
       spiderGait(s, st.pose)
@@ -83,6 +105,10 @@ export default function Spider({ water }) {
         B[i].rotation.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]) // (the legs: only their own angles; their rest places stay)
       }
       rig.mat.uniforms.uEye.value.copy(rig.eye).multiplyScalar(P[SPOSE.glow])
+      // (Run 26) its lenses' soft glow, in front of its head (brighter while it watches you)
+      const G = config.spider.lensGlow
+      if (glow.mesh) glow.mesh.position.set(s.eyeX, s.eyeY, s.eyeZ)
+      glow.mat.uniforms.uIntensity.value = G.strength * (1 + (G.watch - 1) * s.watchK)
       // its servo whir at each step, near you
       const W = config.spider.whir
       if (s.step === 1 && s.frozen === 0 && s.pd < W.reach) whir(W.volume * (1 - s.pd / W.reach))
@@ -93,5 +119,10 @@ export default function Spider({ water }) {
     sp.dist = s.pd
     note('world: the spider', performance.now() - t0)
   })
-  return <primitive object={rig.mesh} />
+  return (
+    <>
+      <primitive object={rig.mesh} />
+      <mesh ref={(o) => (glow.mesh = o)} geometry={glow.geo} material={glow.mat} visible={false} frustumCulled={false} renderOrder={49} />
+    </>
+  )
 }

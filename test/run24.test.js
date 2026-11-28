@@ -135,9 +135,10 @@ test('the spider keeps its look (gunmetal plates, 8 legs, the lenses\' cold blue
   assert.ok(!/\b(laser|lock|lives|ride|riding|tame)\b|registerCheat|addUsable/i.test(jsx.replace(/\/\/.*$/gm, '')), 'no laser, lock, lives, riding or use')
   for (const k of ['lock', 'ride', 'tame', 'detect', 'laser', 'toMe', 'rideSpot', 'huntSpeed', 'roamSpeed', 'path', 'backOff']) assert.equal(config.spider[k], undefined, `config.spider.${k} gone`)
   assert.equal(config.lives, undefined, 'no lives')
-  assert.equal(config.spider.spy.keep[0], 25)
-  assert.equal(config.spider.spy.keep[1], 50)
-  assert.equal(config.spider.spy.flee, 18)
+  // (Run 26: findable, nearer: 15 to 30 m, fleeing at 12 m; run26.test.js)
+  assert.equal(config.spider.spy.keep[0], 15)
+  assert.equal(config.spider.spy.keep[1], 30)
+  assert.equal(config.spider.spy.flee, 12)
   assert.equal(config.spider.spy.fleeSpeed, 6)
   assert.equal(config.spider.spy.still, 20)
   assert.equal(config.map.big.spider, undefined, 'no marker on the big map')
@@ -166,7 +167,7 @@ test('a 15 minute walk: the spider never comes within 15 m, keeps out of every k
   const bl = await keepOuts()
   const g = finaleGeometry()
   const legs = [...allBeamLegs(), { ax: g.from.x, az: g.from.z, bx: g.crown.x, bz: g.crown.z }]
-  assert.equal(spyLines().length, legs.length + 1, 'every leg of the held loop, the branch and the finale beam, and the start\'s view')
+  assert.equal(spyLines().length, legs.length + 2, 'every leg of the held loop, the branch and the finale beam, the start\'s view (Run 26: and the Gate spot\'s view north)')
   const s = createSpider()
   const out = new Float32Array(SPOSE.length)
   const Y = config.spider.spy
@@ -249,15 +250,15 @@ test('a 15 minute walk: the spider never comes within 15 m, keeps out of every k
       lastFlees = s.flees
     }
   }
-  assert.ok(minD >= Y.never - 1e-6, `never within 15 m (nearest ${minD.toFixed(2)} m)`)
+  assert.ok(minD >= Y.never - 1e-6, `never within ${Y.never} m (nearest ${minD.toFixed(2)} m)`)
   assert.deepEqual(bad, { block: 0, leg: 0, gate: 0, view: 0, moved: 0, wall: 0 }, `out of every keep out, beam leg, the Gate's area, both views north; still in the middle of your view (${JSON.stringify(bad)})`)
-  assert.ok(inKeep / frames > 0.55, `25 to 50 m off ${Math.round((inKeep / frames) * 100)}% of the time`)
+  assert.ok(inKeep / frames > 0.55, `${Y.keep[0]} to ${Y.keep[1]} m off ${Math.round((inKeep / frames) * 100)}% of the time`)
   assert.ok(frames > 15 * 60 * 30 * 0.97, 'findable nearly all the time')
   assert.ok(s.peeks > 30 && s.flees > 4, `it peeked from ${s.peeks} spots and fled ${s.flees} times`)
-  assert.ok(fledAt.every((d) => d < Y.flee + 0.5), 'it flees as you reach 18 m')
+  assert.ok(fledAt.every((d) => d < Y.flee + 0.5), `it flees as you reach ${Y.flee} m`)
   assert.ok(stillFrames > 0, 'it was seen going still')
   assert.ok(watchK > 0.9 && out[SPOSE.glow] >= 1, "its lenses' glint brightens while it watches")
-  t.diagnostic(`the spider over 15 minutes: nearest ${minD.toFixed(1)} m, 25 to 50 m off ${Math.round((inKeep / frames) * 100)}% of the time, ${s.peeks} spots, ${s.flees} flights (each as you reached under ${Y.flee} m), ${s.pops} pops in`)
+  t.diagnostic(`the spider over 15 minutes: nearest ${minD.toFixed(1)} m, ${Y.keep[0]} to ${Y.keep[1]} m off ${Math.round((inKeep / frames) * 100)}% of the time, ${s.peeks} spots, ${s.flees} flights (each as you reached under ${Y.flee} m), ${s.pops} pops in`)
 })
 
 test('the spider peeks from cover and tracks you: its spots beside or behind a machine, a lantern, an installation or a hill, never on a machine\'s front; its head and lenses turn to you; it ignores the rabbit and the jester; hidden in the final shot, never saved', async () => {

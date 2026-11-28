@@ -594,6 +594,8 @@ void main() {
     float wear = smoothstep(0.25, 0.9, length(fwidth(N)) * 6.0);
     albedo = mix(albedo, ${vec3s(config.spider.look.steel, 1)}, wear * 0.55);
     rough = mix(rough, 0.28, wear);
+    // (Run 26) a faint cold rim light at the plates' edges, so its shape reads in the dark
+    glow += ${vec3s(config.spider.look.rim, config.spider.look.rimK)} * pow(1.0 - facing, 3.0);
   } else if (part == 35.0) {
     // (Run 22) a camera lens: black coated glass with a cold blue glint in it (uEye: dark once powered down)
     glass = true;

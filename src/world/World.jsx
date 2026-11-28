@@ -182,7 +182,7 @@ function Scene({ quality, sectors, progress, veiled, compiled, onCompiled, onRea
       <Crystals quality={quality} water={water} plan={plan} />
       <Furniture quality={quality} water={water} />
       <Props quality={quality} water={water} clusters={baseClusters} />
-      <Critters water={water} />
+      <Critters water={water} progress={progress} />
       {DEV && <DevDriver />}
       <Spider water={water} />
       {/* (Run 25) the sun and the moon over Ring 2, on the game's clock (their light: two fixed slots of their own) */}

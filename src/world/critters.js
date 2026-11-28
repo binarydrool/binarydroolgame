@@ -6,6 +6,7 @@ import { START } from '../sectors/start.js'
 import { makeSectors } from '../sectors/sectors.js'
 import { allBeamLegs } from '../beam/legs.js'
 import { crystalPlan } from './crystals.js'
+import { buildLeadField, createLeadField, leadAlong } from './leadPath.js'
 
 // (Run 18) THE WHITE RABBIT AND THE CLOCKWORK JESTER, in plain JavaScript
 // (no three.js: the Node tests walk them for a long while and run their
@@ -1025,11 +1026,16 @@ const THIGH = 0.6 - 0.31
 const SHIN = 0.31 - 0.07
 
 // state: 0 not placed yet, 1 walking to a spot, 2 there (j.act: 0 fiddling
-// with a machine, 1 juggling, 2 peeking), 3 skipping away from you. Set
-// j.dt, j.px, j.pz (you), j.pyaw (where you face), j.now; then
-// stepJester(j, blockers).
+// with a machine, 1 juggling, 2 peeking), 3 skipping away from you, (Run 26)
+// 4 leading you (chased: closing on him for lead.chase seconds within
+// lead.within, he skips lead.ahead meters ahead of you along the way to the
+// next step's machine, j.field: world/leadPath.js, glancing back, waiting
+// while you are more than lead.wait behind; near it he steps aside and
+// juggles). Set j.dt, j.px, j.pz (you), j.pyaw (where you face), j.now, and
+// j.field (Critters.jsx: the way to the next step; null or not ready: he
+// never leads); then stepJester(j, blockers).
 export function createJester() {
-  const j = { check: 0.5, x: 0.5, z: 0.5, y: 0.5, yaw: 0.5, wantYaw: 0.5, dyaw: 0.5, state: 0, act: 0, tx: 0.5, tz: 0.5, faceX: 0.5, faceZ: 0.5, work: 0.5, skip: 0, crouch: 0.5, juggle: 0.5, jugT: 0.5, peek: 0.5, peekSide: 1, lean: 0.5, walkT: 0.5, speed: 0.5, gait: 0.5, stuck: 0.5, lastD: 0.5, key: 0.5, dt: 0.5, px: 0.5, pz: 0.5, pyaw: 0.5, lastPX: 0.5, lastPZ: 0.5, now: 0.5, seed: 0.5, tick: 0, ticks: 0.5, sparkOn: 0, sparkX: 0.5, sparkY: 0.5, sparkZ: 0.5, flees: 0, pops: 0, shown: 0, rnd: 0.5, pad: 0.5, ox: 0.5, oz: 0.5, flee: 0, view: 1, you: null, pd: 0.5, side: 1 }
+  const j = { check: 0.5, x: 0.5, z: 0.5, y: 0.5, yaw: 0.5, wantYaw: 0.5, dyaw: 0.5, state: 0, act: 0, tx: 0.5, tz: 0.5, faceX: 0.5, faceZ: 0.5, work: 0.5, skip: 0, crouch: 0.5, juggle: 0.5, jugT: 0.5, peek: 0.5, peekSide: 1, lean: 0.5, walkT: 0.5, speed: 0.5, gait: 0.5, stuck: 0.5, lastD: 0.5, key: 0.5, dt: 0.5, px: 0.5, pz: 0.5, pyaw: 0.5, lastPX: 0.5, lastPZ: 0.5, now: 0.5, seed: 0.5, tick: 0, ticks: 0.5, sparkOn: 0, sparkX: 0.5, sparkY: 0.5, sparkZ: 0.5, flees: 0, pops: 0, shown: 0, rnd: 0.5, pad: 0.5, ox: 0.5, oz: 0.5, flee: 0, view: 1, you: null, pd: 0.5, side: 1, lead: 0, chase: 0.5, lastPd: 0.5, cool: 0.5, waiting: 0, aside: 0, look: null, leadLen: 0.5, leads: 0, arrivals: 0, field: null, way: null }
   j.x = 1e4
   j.z = 1e4
   j.y = 0
@@ -1069,6 +1075,14 @@ export function createJester() {
   j.oz = j.z
   j.pd = 0
   j.you = { x: 0.5, z: 0.5, r: config.jester.walker.flee + config.jester.walker.fleeMargin - 0.2 - config.jester.walker.radius } // you: a keep out to him (he never runs into you)
+  j.chase = 0 // (Run 26) how long you have been closing on him (seconds)...
+  j.lastPd = 0
+  j.cool = 0 // ...and how long before he may lead again (seconds)
+  // his glance back at you while he leads: [0] how much (0..1), [1] its turn (radians off his body), [2] its phase (seconds)
+  // (a typed array: V8 kept these fields tagged, every write a new heap number: CLAUDE.md's number fields a frame writes)
+  j.look = new Float64Array(3)
+  j.leadLen = 0 // how far ahead of you he skips this lead (meters)
+  j.way = { fromX: 0.5, fromZ: 0.5, ahead: 0.5, x: 0.5, z: 0.5, total: 0.5, ok: 0 } // (leadPath.js leadAlong's in and out)
   return j
 }
 // the machines he may visit: every machine and stone footprint shown
@@ -1278,6 +1292,9 @@ function popIn(j, blockers) {
     j.yaw = Math.atan2(j.px - j.x, j.pz - j.z)
     j.pops++
     j.state = 1
+    j.lead = 0 // (Run 26: a pop ends a lead)
+    j.aside = 0
+    j.lastPd = Math.sqrt((j.x - j.px) * (j.x - j.px) + (j.z - j.pz) * (j.z - j.pz))
     if (!pickSpot(j, false)) {
       j.state = 2
       j.act = 1
@@ -1321,6 +1338,7 @@ export function warmCritters(blockers) {
   if (warmedAll) return
   warmedAll = true
   warmJester(blockers)
+  warmLead(blockers)
   const r = createRabbit(40, 40)
   const j = createJester()
   WARM_KEEP.push(r, j)
@@ -1407,6 +1425,43 @@ export function warmCritters(blockers) {
     if (i % 4 === 0) pickSit(q, blockers)
   }
 }
+// (Run 26) his lead's rare turns (chased, leading, you falling behind, waiting, arriving, stepping aside), once at load:
+// a stand-in chased to a machine across the disc with every wall shut
+function warmLead(blockers) {
+  const F = createLeadField()
+  const m = MACHINES.find((f) => Math.hypot(f.x, f.z) > 120) ?? MACHINES[0]
+  buildLeadField(F, m.x, m.z, {})
+  const w = createJester()
+  WARM_KEEP.push(F, w)
+  w.field = F
+  let px = -m.x * 0.6
+  let pz = -m.z * 0.6
+  const keep = BLOCKERS
+  for (let i = 0; i < config.jester.walker.warmLeads; i++) {
+    const t = i / 30
+    // walking at him (a chase), now and then stopping (he waits), now and then a jump back
+    const stop = i % 200 > 150
+    const dx = w.x - px
+    const dz = w.z - pz
+    const d = Math.sqrt(dx * dx + dz * dz) || 1
+    if (w.shown === 1 && !stop) {
+      px += (dx / d) * 3.4 / 30
+      pz += (dz / d) * 3.4 / 30
+    }
+    if (i % 300 === 299) {
+      px = -m.x * 0.6
+      pz = -m.z * 0.6
+    }
+    w.dt = 1 / 30
+    w.now = t
+    w.px = px
+    w.pz = pz
+    w.pyaw = Math.atan2(-dx, -dz)
+    stepJester(w, blockers)
+    jesterPose(w, POSE_SCRATCH)
+  }
+  BLOCKERS = keep
+}
 const POSE_SCRATCH = new Float32Array(160)
 let warmed = false
 function warmJester(blockers) {
@@ -1431,6 +1486,151 @@ function warmJester(blockers) {
     actTime(w)
   }
   BLOCKERS = keep
+}
+
+// (Run 26) HE LEADS YOU. Chased (stepJester): the way from you to the next step's machine, and he skips there
+function startLead(j) {
+  const D = config.jester.lead
+  const w = j.way
+  w.fromX = j.px
+  w.fromZ = j.pz
+  w.ahead = 0
+  leadAlong(j.field, w)
+  j.chase = 0
+  if (w.ok === 0 || w.total < D.arrive + D.start) return // (no way, or you are nearly there already)
+  wob(j, 107)
+  j.leadLen = D.ahead[0] + (D.ahead[1] - D.ahead[0]) * j.rnd
+  j.lead = 1
+  j.state = 4
+  j.waiting = 0
+  j.aside = 0
+  j.skip = 1
+  j.leads++
+}
+function endLead(j) {
+  j.lead = 0
+  j.waiting = 0
+  j.chase = 0
+  j.cool = config.jester.lead.cool
+  if (j.state === 4) {
+    // (he juggles where he is, until something else comes up)
+    j.state = 2
+    j.act = 1
+    actTime(j)
+  }
+}
+// near the goal: a spot beside it, off your way to it, where he juggles (else he juggles where he is)
+function arriveLead(j) {
+  const D = config.jester.lead
+  const J = config.jester.walker
+  const F = j.field
+  let ux = F.gx - j.px
+  let uz = F.gz - j.pz
+  const l = Math.sqrt(ux * ux + uz * uz) || 1
+  ux /= l
+  uz /= l
+  let ok = 0
+  for (let k = 0; k < 8 && ok === 0; k++) {
+    wob(j, 109 + k)
+    const side = k % 2 === 0 ? 1 : -1
+    const a = D.aside[0] + (D.aside[1] - D.aside[0]) * j.rnd
+    const along = k < 4 ? D.past : -D.past * 0.5
+    spot.x = F.gx - uz * a * side + ux * along
+    spot.z = F.gz + ux * a * side + uz * along
+    spot.pad = J.radius + 0.05
+    if (inView(spot) || nearLeg(spot, J.beamClear) || inside(spot, BLOCKERS)) continue
+    const dx = spot.x - j.px
+    const dz = spot.z - j.pz
+    if (dx * dx + dz * dz < (J.flee + 2) * (J.flee + 2)) continue
+    ok = 1
+  }
+  endLead(j)
+  j.arrivals++
+  if (ok === 1) {
+    spot.fx = j.px
+    spot.fz = j.pz
+    spot.act = 1
+    setGoal(j)
+    j.state = 1
+    j.skip = 1
+    j.aside = 1 // (walking there: no other spot until he is there)
+  } else {
+    j.state = 2
+    j.act = 1
+    actTime(j)
+  }
+}
+function stepLead(j, blockers) {
+  const D = config.jester.lead
+  const J = config.jester.walker
+  const dt = j.dt
+  const w = j.way
+  w.fromX = j.px
+  w.fromZ = j.pz
+  w.ahead = j.leadLen + D.push // (a point a little past where he means to be: his pace holds him leadLen ahead of you)
+  leadAlong(j.field, w)
+  if (w.ok === 0) {
+    endLead(j)
+    j.state = 1
+    walkOn(j, false)
+    return
+  }
+  if (w.total < D.arrive) {
+    arriveLead(j)
+    return
+  }
+  // not ahead of you along the way yet: he skips round you to that point; ahead: he follows the way on from where he
+  // stands, a few meters at a time (round every wall), never back toward you (lagging, you find him waiting)
+  const yours = w.total
+  const ax = w.x
+  const az = w.z
+  w.fromX = j.x
+  w.fromZ = j.z
+  w.ahead = D.look
+  leadAlong(j.field, w)
+  const behind = w.ok === 0 || w.total > yours - D.ahead[0] * 0.5 ? 1 : 0
+  j.tx = behind === 1 ? ax : w.x
+  j.tz = behind === 1 ? az : w.z
+  // fallen behind: he waits for you (juggling: come on), until you are near again
+  if (j.pd > D.wait) j.waiting = 1
+  else if (j.pd < D.resume) j.waiting = 0
+  // his pace holds him leadLen ahead of you: quicker as you close in (at most his skip away), still once you lag
+  let speed = behind === 1 ? J.skipAway : D.speed + (j.leadLen - j.pd) * D.gain
+  speed = j.waiting === 1 || speed < 0 ? 0 : speed > J.skipAway ? J.skipAway : speed
+  j.speed += (speed - j.speed) * Math.min(1, dt * 3)
+  const ex = j.tx - j.x
+  const ez = j.tz - j.z
+  const d = Math.sqrt(ex * ex + ez * ez)
+  j.ox = j.x
+  j.oz = j.z
+  if (j.waiting === 1 || d < 0.3) {
+    j.wantYaw = Math.atan2(j.px - j.x, j.pz - j.z)
+    turnTo(j)
+    const k = J.turnRate * dt
+    j.yaw += j.dyaw > k ? k : j.dyaw < -k ? -k : j.dyaw
+  } else {
+    j.wantYaw = Math.atan2(ex, ez)
+    turnTo(j)
+    const k = J.turnRate * dt * 1.4
+    j.yaw += j.dyaw > k ? k : j.dyaw < -k ? -k : j.dyaw
+    const c = Math.cos(j.dyaw)
+    const step = Math.min(d, j.speed * dt * (c > 0.2 ? c : 0.2))
+    j.x += Math.sin(j.yaw) * step
+    j.z += Math.cos(j.yaw) * step
+    j.walkT += step * J.stride
+  }
+  jKeepOut(j, blockers, true)
+  // he glances back at you now and then (waiting: all the time)
+  const G = D.glance
+  const lk = j.look
+  lk[2] += dt
+  if (lk[2] > G.every) lk[2] -= G.every
+  const gl = j.waiting === 1 || lk[2] < G.hold ? 1 : 0
+  lk[0] += (gl - lk[0]) * Math.min(1, dt * 5)
+  let h = Math.atan2(j.px - j.x, j.pz - j.z) - j.yaw
+  h -= Math.round(h / TAU) * TAU
+  lk[1] = h > G.turn ? G.turn : h < -G.turn ? -G.turn : h
+  j.crouch = Math.max(0, j.crouch - dt * 3)
 }
 
 export function stepJester(j, blockers) {
@@ -1460,8 +1660,19 @@ export function stepJester(j, blockers) {
     j.pd = Math.sqrt(dx * dx + dz * dz)
   }
   j.shown = 1
+  // (Run 26) chased (closing on him, within lead.within, for lead.chase seconds), he leads you to the next step's machine
+  const D = config.jester.lead
+  const closing = (j.lastPd - j.pd) / (dt > 1e-4 ? dt : 1e-4)
+  j.lastPd = j.pd
+  j.cool = j.cool > dt ? j.cool - dt : 0
+  if (j.lead === 0) {
+    if (j.field !== null && j.field.ready === 1 && j.cool === 0 && j.pd < D.within && closing > D.closing) j.chase += dt
+    else j.chase = j.chase > dt * 2 ? j.chase - dt * 2 : 0
+    if (j.chase >= D.chase) startLead(j)
+  } else if (j.field === null || j.field.ready !== 1) endLead(j) // (the next step changed, or everything is done)
+  if (j.lead === 1) stepLead(j, blockers)
   // you come near: he skips away (as you reach flee + fleeMargin, so you never get within flee: you are a keep out to him)
-  if (j.pd < J.flee + J.fleeMargin && j.state !== 3) {
+  else if (j.pd < J.flee + J.fleeMargin && j.state !== 3) {
     if (!walkOn(j, true)) {
       j.state = 3 // (nowhere to go: he still keeps you out)
       j.tx = j.x
@@ -1471,7 +1682,8 @@ export function stepJester(j, blockers) {
   } else if (j.state === 2 && j.pd < J.near) walkOn(j, false, true) // nearer than he likes: he skips off, away from you
   else if ((j.state === 1 || j.state === 2) && j.pd > J.far) walkOn(j, false) // too far: back toward you
   // walking to a spot that has gone stale (you moved on: it is out of his range of you now)? another, now and then
-  if (j.state === 1) {
+  // (Run 26: not on his way to juggle beside the machine he led you to)
+  if (j.state === 1 && j.aside === 0) {
     j.check -= dt
     if (j.check <= 0) {
       j.check = J.recheck
@@ -1496,6 +1708,7 @@ export function stepJester(j, blockers) {
         jKeepOut(j, blockers, true)
       } else {
         j.state = 2
+        j.aside = 0
         actTime(j)
       }
     } else {
@@ -1555,9 +1768,12 @@ export function stepJester(j, blockers) {
   const cx = j.x - j.px
   const cz = j.z - j.pz
   if (inView(j) || cx * cx + cz * cz < J.flee * J.flee) popIn(j, blockers)
-  j.juggle += ((j.state === 2 && j.act === 1 ? 1 : 0) - j.juggle) * Math.min(1, dt * 4)
+  // (Run 26: leading, he skips while he goes and juggles while he waits for you; his glance back eases out after)
+  const leading = j.state === 4 ? 1 : 0
+  j.juggle += (((j.state === 2 && j.act === 1) || (leading === 1 && j.waiting === 1) ? 1 : 0) - j.juggle) * Math.min(1, dt * 4)
   j.peek += ((j.state === 2 && j.act === 2 ? 1 : 0) - j.peek) * Math.min(1, dt * 3)
-  j.gait += ((j.state === 1 || j.state === 3 ? 1 : 0) - j.gait) * Math.min(1, dt * 5)
+  j.gait += ((j.state === 1 || j.state === 3 || (leading === 1 && j.waiting === 0 && j.speed > 0.3) ? 1 : 0) - j.gait) * Math.min(1, dt * 5)
+  if (leading === 0) j.look[0] -= j.look[0] * Math.min(1, dt * 5)
   j.jugT += dt
   j.key += dt * J.keyTurns * TAU
   // (Run 24) the sand under him through a foot-shaped scratch (CLAUDE.md: sandInto sees only the player's foot's shape, never megamorphic)
@@ -1655,7 +1871,7 @@ export function jesterPose(j, out) {
   out[I.neck + 1] = 0
   out[I.neck + 2] = 0
   out[I.head] = -0.06 * c * g - 0.15 * ju
-  out[I.head + 1] = 0.25 * Math.sin(j.now * 0.7) * (1 - g) * (1 - pk) - pk * 0.5 * ps
+  out[I.head + 1] = 0.25 * Math.sin(j.now * 0.7) * (1 - g) * (1 - pk) - pk * 0.5 * ps + j.look[0] * j.look[1] // (Run 26: leading, he glances back at you)
   out[I.head + 2] = -pk * 0.25 * ps
   // his cap's three points bounce with every step (and sway when still)
   const bo = (0.12 + 0.2 * skip) * g
