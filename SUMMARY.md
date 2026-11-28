@@ -2,6 +2,162 @@
 
 ---
 
+## Run 25: walls of light from the start, the look, the sun and the moon
+
+**Model:** Claude Opus 5.5 (`claude-opus-5-5`), no helper agents.
+
+**Read this first:** no browser was allowed, so **none of this has been seen**. It is proven by Node tests, by measurements in Node, or by reading the code. TEST_GUIDE.md section 8 has a new **"Run 25"** checklist group.
+
+### Part A: the walls of light, from the start (committed: `efb0742`)
+
+I brought back Run 22's walls (restored from just before Run 24 Part B: the seam plan, the shared seam as one piece with two owners, the keep outs, the drain), then changed them.
+
+**When they stand:**
+- **From the start**, at every state of the game, round all 7 gated sectors: Honeycomb, First Words, The Abacus, Doors, One Crystal, Light Jars, Loops.
+- On every seam: both slice lines and both ring edges, none along the disc's edge.
+- Each stands until its sector's gate machine is solved. Then its chime, and the whole wall drains into the sand in a ripple running both ways from the gate machine (4 s). Its studs sink, its keep out ends, and it is gone for good (saved).
+
+**Their look** (`config.fences.wall`):
+- One thin continuous sheet a wall (Run 22's separate rays are gone), **1.8 m tall**, in the act's lamp color, translucent.
+- Brightest at its foot and along a thin line at its top edge, faint in between.
+- Slow streaks of light rise through it, a soft ripple runs along it, a glowing line lies on the sand at its foot, and the brass studs stay.
+- Its body dims up close, so it is never a slab beside you.
+- ONE additive draw for all 7 walls, a tiny shader with no textures (`world/wallParts.js`), and a wall wholly past 170 m is culled.
+- Under a beam it stays 0.3 m under it (the held loop at 1.92 m, the branch at 2.9 m).
+- In all: 1,606 m of wall, 25 seam pieces, 3,245 columns, 536 studs; 27,904 light vertices and 11,792 stud vertices.
+
+**No way through:**
+- Walking, jogging, running and flying (at any height): the walker's wedge keep out.
+- A map jump into a walled sector lands you outside, in front of its gate spot.
+- **A map flight's arc never passes through a shut wall** (new): it goes the short way round, else the long way, else it lands 3 m short of the first wall in its way.
+- "Next step" stands you outside every shut wall.
+- The rabbit, the jester and the spider each have their own copy of the wedge rules (one walker shape a function). The spider never picks a spot whose straight route crosses a wall, and never takes a wall as cover.
+
+**The gate machines stand exactly where they stood** (the same table of positions as Run 24's test, now in run25), just outside the wall where the branch comes in.
+
+**The pinch points stay closed:** Doors' and Light Jars' corners, The Abacus' and One Crystal's corners, and One Crystal's and Loops' shared edge. A flood fill round each meeting point finds two pieces of free sand that never join.
+
+**Run 24's veil is removed:** `progress.js` gateShut, the grey hologram, the gate's wake surge, `levels/gates/wake.js`, `config.hologram.veiled`, `config.fences.surge`.
+
+**The hints:**
+- Inside a walled sector you can't be.
+- Outside its wall by its gate machine you get the gate machine's own two hints.
+- The "this way" card for a gate step points at the gate machine ("a brass gate machine by the amber wall round the honeycomb", ...).
+
+**Reachability:** **every one of the 47 steps is reachable on foot from the start at every state the walkthrough passes through.** This is a grid path search at 0.5 m round every shut wall, the column and every blocker. It passes through all 8 counts of walls shut (7 down to 0), and also in the worst case: every sector open, every gate shut, every gate machine still reachable.
+
+### Part B: the look (committed: `f30ba6a`)
+
+**The hint card** (the rabbit's; there is no other in-world card):
+- Dark smoked glass in a riveted brass frame, small filigree corners, a thin warm inner glow.
+- The title in brass small caps, the text a warm gold serif (the Codex's Georgia / Noto Serif Display). No paper.
+- The same size, place and timing.
+
+**Removed entirely: the light installations.** That means `world/installs.js`, `installParts.js`, `Installs.jsx` and `installLamps.js`; their halos, shafts, config, keep outs, map dots, warm up and shader entries; the machine family's glass part 33; and their 7 tests (run20 and run21).
+
+**The crystals:**
+- **They take the installations' light**: every cluster is one light in the lanterns' list, in its act's color, breathing slowly (its own 6 to 10 s breath, ±8%, never a flicker or a flash). The nearest still win the same 4 light slots, so the slot count is unchanged.
+- Each throws less light than an installation did (1.25 at 5.5 m against 1.7 at 6 m), so the darkness stays.
+- Their glow is a little brighter (0.78, was 0.62), and their inner pulse is a slower breath (9 s, ±12%).
+- **84 more clusters**, 2 or 3 in every sector (`world/crystalGarden.js`), 15 to 36 m from the pad. They are placed by the installations' old rules and kept off the walls.
+- 189 clusters and 1,057 crystals in all.
+- The 105 base clusters are unchanged. The gate machines, the props and the rabbit's sniffing spots read only those, so nothing else moved.
+
+**The cube's edges are iridescent:** a thin film whose hue turns with the view angle and slowly along the edge and over time, in oil slick colors, soft (`uIris` in the machine family's lit glass).
+
+**The fog banks** (`config.world.fog.banks`):
+- Slow drifting banks across the whole disc: a 3D noise density field inside the world's one fog (`world/shaders.js` fogBankAt, fogB, fogTau), so everything that fogs sees them.
+- Thick low by the sand, thinning above 6 m, thinner near the Gate's area (a quarter at its middle).
+- They drift with the current and slowly change shape, and they wrap where the noise repeats, so there is never a jump (`world/fog.js`).
+- A bank veils what lies beyond it, and between banks the water is a little clearer.
+- **Cost:** 3 noise samples along each sight line at high quality, 2 at medium, 1 at low (`qualityLevels.*.fogSteps`, a uniform: no recompile). Each sample is one 8-corner value noise.
+
+**The lasers' red shafts** (`config.beam.shaft`):
+- A soft red shaft shows only where a fog bank lies along the beam: from its density there, soft across, a little brighter looking along it, fading from 45 m to nothing at 120 m.
+- In clear water only the thin core and glow show, as before. The finale beam's shaft is warm (the same shader).
+- **Cost:** the laser strips are now always 1.3 m wide, and each of their fragments takes one noise sample.
+
+**The map marker:** a bright pulsing gold dot, a ring pulsing out from it, and your heading arrow, drawn on top of everything on both maps.
+- It is CSS animated, so it needs no redraw.
+- On the big map it is an SVG layer over the canvas.
+
+**The jar's note** reads only "♥", a heart drawn by hand (no words).
+
+**The walkthrough's stall:** play the whole game paused at any keydown, which is most likely what you hit at the note. Now only Esc or the pause button pauses it. The note step opens the note, holds 4 s, closes it by itself and goes on to the final shot (tested in Node from the state before the final shot: no fallback).
+
+### Part C: the sun and the moon (committed at the end, with the docs and this summary)
+
+**The orbs** (`world/sky.js`, `world/skyParts.js`, `world/Sky.jsx`, `config.sky`):
+- A warm yellow sun 3 m across and a pale blue white moon 2.5 m across, 18 m up over the middle of Ring 2 (152.5 m).
+- ONE additive draw for both (a sphere and a soft halo each).
+- **At a fresh game** the sun is at bearing 180°, between you and the Gate, and the moon is at bearing 0°, across the Gate, full. **Note:** the start is 36 m west of due south, so bearing 180° puts the sun 25° right of the straight line to the Gate. It is in view, but not dead center. I kept the bearing you gave.
+
+**Their motion:**
+- **Both go round counterclockwise** as seen from the dome.
+- The sun goes round once every 60 minutes, the moon once every 62.1, so a whole cycle of phases takes **29.57 hours** of play.
+- They run on the game clock: play time, saved in the progress (`sky.t`, quietly every 15 s and when the page hides). A stall adds at most 0.5 s. A reset puts them back at the start.
+
+**The moon's phase:**
+- It comes from the angle between them round the Gate: full when they are opposite, new (no glow, no light) when they are together.
+- Its lit side faces the sun: the light on it is turned from you toward the sun by that angle.
+
+**Their light:**
+- The sun warm yellow, the moon pale blue (× its phase), each reaching about 90 m, never bright.
+- It comes through **two fixed light slots of their own** (`lights.js` uSkyPos, uSkyCol, read in `lanternLight`), so the sand, the machines and the props see it.
+
+**The final shot:** both dim to nothing while it plays and come back after. Their glow sees the fog.
+
+**Save version 16** adds `sky.t`. Versions 10 to 15 carry over; a shut gate's wall now stands round its sector.
+
+### Tests
+
+**`npm test`: 250 tests, 250 pass, 0 fail.** The shader check compiles the new and changed programs: the walls, the fog chunk in every material, the laser's shaft, the cube's film, the orbs and the crystals.
+
+**New: `test/run25.test.js`**, 27 tests:
+- **Part A:** the walls from the start on every seam; one piece where two share a seam; under the beams; the gate machines where they stood; their look and draw; the drain; no gap anywhere (walking, jogging and flying at every 3 m, every corner, diagonally through every meeting point: over 2,000 tries); the pinch points closed; no way in by a jump, a flight or next step; the rabbit, the jester and the spider never inside a wall; every step reachable at every state; the held loop home and locked; every wall drained at the end; play the whole game at 1x through the walls to won; the veil gone and the hints; save version 16.
+- **Part B:** the installations gone; the garden's rules; the crystals' lights and the slot count; the fog banks (with a JS twin of the density); the shafts; the cube; the card; the marker; the note; the note step.
+- **Part C:** the start bearings; counterclockwise; the periods; the phase and its light; the clock saved; dimmed in the final shot.
+- **Heap checks:** 2.5 kB (walls), 2.5 kB (fog and 279 lights), 1.5 kB (sun and moon) per 10,000 frames.
+- **Warm up:** it covers the walls and the orbs.
+
+**Old tests changed**, only where this run's changes had to be counted:
+- run16 and run21: save version 16.
+- run22: the warm up check no longer asserts the walls are gone, and the start's installation clauses are removed.
+- run24: its Part B tests (no walls, the veil, the surge, no keep out, its hints, its heap check) are replaced by run25's, and its save test reads version 16.
+- run20: its 3 installation tests are removed.
+- run21: its 4 installation tests are removed.
+
+### Sizes (the one JS chunk)
+
+| | JS | gzip |
+| --- | --- | --- |
+| before (Run 24 end) | 2,009.90 kB | 606.21 kB |
+| after Part A | 2,026.68 kB | 612.47 kB |
+| after Part B | 2,008.69 kB | 607.61 kB |
+| after (Run 25 end) | 2,016.29 kB | 610.35 kB |
+
+CSS went from 16.34 kB to 18.37 kB. `npm run build` is clean, with no warnings or errors.
+
+### Weak or unseen
+
+- **Nothing was seen.** The walls' brightness and streaks, the fog banks' strength and shape, the red shafts, the iridescence, the card, the marker's pulse and the orbs' brightness and light are all guesses tuned by numbers in `config`.
+- **The fog banks** use a cheap value noise. Its lattice may show faintly as soft blocks. Between banks the even fog thins by at most 15%, kept small so nothing the fog culls pops into view.
+- **The shafts** widen every laser strip to 1.3 m even in clear water (the fragments there do one noise sample and add nothing).
+- **The crystals' lights** put 279 lights in the lanterns' list (was about 125), and the nearest 4 are found every frame. It is cheap, but more work than before.
+- **The dev "play the whole game" glides** are camera arcs, not your map flights, so one may pass over a wall in the air. It always lands outside.
+- **The moon's phase** is the game's (from the angle round the Gate), so from any spot it looks the same phase. It is not a physical view from every angle.
+- **The sun's 25° offset** from the start's line to the Gate (see Part C).
+
+### Checks
+
+- Committed locally three times with the existing identity: Part A `efb0742`, Part B `f30ba6a`, and the end (Part C, the docs, this summary). **Never pushed.**
+- No remote: `.git/config` has no `[remote]` section.
+- No keychain or password prompts appeared.
+- Nothing outside this folder was changed or read. Scratch output is in `.cache/r25/`, which git ignores.
+- Nothing I started is still running.
+
+---
+
 ## Run 24: simpler creatures, no walls
 
 **Model:** Claude Opus 5.5 (`claude-opus-5-5`), no helper agents.

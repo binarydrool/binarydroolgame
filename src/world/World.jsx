@@ -44,6 +44,7 @@ import Furniture from './Furniture.jsx'
 import Props, { propsWarmUp } from './Props.jsx'
 import Critters from './Critters.jsx'
 import Spider from './Spider.jsx'
+import Sky from './Sky.jsx'
 import { elementEmitters, propPlan } from './props.js'
 import { clusterLights, gardenPlan } from './crystalGarden.js'
 import { createFog, setFogSteps, stepFog } from './fog.js'
@@ -180,6 +181,8 @@ function Scene({ quality, sectors, progress, veiled, compiled, onCompiled, onRea
       <Critters water={water} />
       {DEV && <DevDriver />}
       <Spider water={water} />
+      {/* (Run 25) the sun and the moon over Ring 2, on the game's clock (their light: two fixed slots of their own) */}
+      <Sky water={water} />
       <SwitchboardScene sector={byId(SPINE_IDS.switchboard)} sectors={sectors} progress={progress} veiled={veiled} water={water} />
       <PulleyScene sector={byId(SPINE_IDS.A)} progress={progress} veiled={veiled} water={water} />
       <TurntableScene sector={byId(SPINE_IDS.B)} which="B" progress={progress} veiled={veiled} water={water} />

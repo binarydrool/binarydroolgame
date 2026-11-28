@@ -1965,6 +1965,41 @@ const config = {
 
   // (Run 20 to 24: THE LIGHT INSTALLATIONS, installs: removed in Run 25; their light slots went to the crystal clusters: crystals.light)
 
+  // ── (Run 25) THE SUN AND THE MOON (world/sky.js the clock and their places, world/Sky.jsx the draw) ─────
+  // Two small glowing orbs, game made (no real world data), floating over the middle of Ring 2 (the third ring out
+  // from the Gate), going round counterclockwise as seen from the dome, on the game's own clock (play time, saved:
+  // progress.sky.t). At a fresh game the sun is straight ahead of you (south, between you and the Gate) and the moon
+  // across the Gate (north): opposite, so the moon is full. The moon goes round a little slower than the sun (a
+  // real moon's day against the sun's: 24 h 50 m to 24 h), so it falls behind: a whole cycle of phases in about
+  // 29.5 hours of play. Its phase comes from the angle between them; its lit side faces the sun; new, it is dark.
+  sky: {
+    height: 18, // both float this high over the sea floor (meters)
+    radius: 152.5, // ...over the middle of Ring 2 (meters from the Gate's middle: Ring 2 runs 130 to 175 m)
+    sun: {
+      bearing: 180, // where it starts (degrees from north, clockwise as on the map: 180 = south, between the start and the Gate)
+      minutes: 60, // once round every this long (minutes of play)
+      size: 3, // across (meters)
+      color: '#ffd45a', // warm yellow
+      glow: 1.7, // how bright its face is (additive, over 1 blooms a little)
+      halo: { size: 4.2, strength: 0.42 }, // its soft glow round it (× its size; additive)
+      light: { color: '#ffd27a', strength: 0.22, reach: 90 }, // its own soft light on the sand, machines and props (its own fixed light slot): this strong, reaching about this far (meters: two sector lengths; not bright)
+    },
+    moon: {
+      bearing: 0, // where it starts (degrees: 0 = north, across the Gate from the sun: full)
+      minutes: 62.1, // once round every this long (minutes of play: 60 × 24 h 50 m / 24 h, so it falls behind the sun)
+      size: 2.5, // across (meters)
+      color: '#e8f0ff', // pale blue white
+      glow: 1.25, // how bright its lit face is (additive)
+      halo: { size: 3.6, strength: 0.3 }, // its soft glow (× its size; × its phase)
+      light: { color: '#a8c6ff', strength: 0.14, reach: 90 }, // its own pale blue light (its own fixed light slot), × its phase (none at new moon)
+      terminator: 0.12, // the line between its lit and dark sides is this soft (share of its face)
+    },
+    fogLeft: 0.15, // their glow sees the fog this much (share of the distance: they read across the disc, softly)
+    shotFade: 1.2, // dimmed to nothing in the final shot (never in the way of LOVE), over this long (seconds)
+    saveEvery: 15, // the clock is saved this often (seconds of play; and when the page hides)
+    maxStep: 0.5, // a frame longer than this (a stall) adds only this much to the clock (seconds)
+  },
+
   // ── (Run 18) THE GATE'S LEVEL OF DETAIL (world/gateLod.js): the speed pass ─
   gateLod: {
     machine: 40, // the Workbench and the processor are drawn only within this far of you (meters)...

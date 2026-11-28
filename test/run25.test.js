@@ -1031,3 +1031,237 @@ test('play the whole game: the jar\'s note opens, is held 4 s, then closes by it
   assert.ok(play.step?.name !== 'The final shot', 'it went on')
   assert.ok(opened >= 0 && closed >= 0 && Math.abs(closed - opened - 4) < 0.2, `the note opened, held ${(closed - opened).toFixed(2)} s and closed by itself`)
 })
+
+// ── PART C: THE SUN AND THE MOON ────────────────────────────────────────
+test('the heap check (Part C): the sun\'s and the moon\'s frame (their clock, places, phase, dimming and their two light slots)', async (t) => {
+  const v8 = await import('node:v8')
+  const vm = await import('node:vm')
+  v8.setFlagsFromString('--expose-gc')
+  const gc = vm.runInNewContext('gc')
+  const { createSky, stepSky } = await import('../src/world/sky.js')
+  const { LIGHT_UNIFORMS } = await import('../src/world/lights.js')
+  const s = createSky(1234.5)
+  const orb = new Float32Array(12)
+  const frame = (i) => {
+    s.dt = i % 977 === 0 ? 0.9 : 1 / 60
+    s.shot = i % 20000 > 18000 ? 1 : 0
+    stepSky(s, orb, LIGHT_UNIFORMS)
+  }
+  for (let i = 0; i < 60000; i++) frame(i)
+  let best = Infinity
+  for (let r = 0; r < 3; r++) {
+    gc()
+    let alloc = 0
+    for (let c = 0; c < 10000; c += 1000) {
+      gc()
+      const a = process.memoryUsage().heapUsed
+      for (let i = c; i < c + 1000; i++) frame(60000 + r * 10000 + i)
+      alloc += process.memoryUsage().heapUsed - a
+    }
+    best = Math.min(best, alloc)
+  }
+  assert.ok(best < 12 * 1024, `allocated ${(best / 1024).toFixed(1)} kB over 10,000 frames`)
+  t.diagnostic(`run 25 part C frame code: ${(best / 1024).toFixed(1)} kB allocated in 10,000 frames`)
+})
+
+test('the sun and the moon: small glowing orbs (the sun warm yellow, about 3 m across; the moon pale blue white, about 2.5 m), 18 m up over the middle of Ring 2; at a fresh game the sun straight ahead of you to the south (between you and the Gate), the moon across the Gate to the north', async () => {
+  const { skyAt } = await import('../src/world/sky.js')
+  const { ringBounds } = await import('../src/sectors/geometry.js')
+  const { START } = await import('../src/sectors/start.js')
+  const S = config.sky
+  assert.equal(S.height, 18)
+  assert.equal(S.sun.size, 3)
+  assert.equal(S.moon.size, 2.5)
+  const r2 = ringBounds(2)
+  assert.ok(Math.abs(S.radius - (r2.inner + r2.outer) / 2) < 1e-9, 'over the middle of Ring 2 (the third ring out from the Gate)')
+  const a = skyAt(0)
+  const deg = (b) => ((((b * 180) / Math.PI) % 360) + 360) % 360
+  assert.ok(Math.abs(deg(a.sun.b) - 180) < 1e-9 && Math.abs(a.sun.x) < 1e-9 && Math.abs(a.sun.z - S.radius) < 1e-9, 'the sun at bearing 180° (south)')
+  assert.ok(Math.abs(deg(a.moon.b)) < 1e-9 && Math.abs(a.moon.x) < 1e-9 && Math.abs(a.moon.z + S.radius) < 1e-9, 'the moon at bearing 0° (north)')
+  // straight ahead of you: you stand at the start facing the Gate; the sun is between you and it, within a few degrees of your view's middle
+  const toGate = Math.atan2(-START.x, -START.z)
+  const toSun = Math.atan2(a.sun.x - START.x, a.sun.z - START.z)
+  const off = Math.abs(Math.atan2(Math.sin(toSun - toGate), Math.cos(toSun - toGate))) * (180 / Math.PI)
+  // (bearing 180° exactly, as asked: from the start, 36 m west of due south, that is 25° right of the line to the Gate: well inside your view)
+  const up = Math.atan2(S.height - config.player.eyeHeight, Math.hypot(a.sun.x - START.x, a.sun.z - START.z)) * (180 / Math.PI)
+  assert.ok(off < 30 && up < config.player.fov / 2 - 2, `ahead of you, in view (${off.toFixed(1)}° right of the way to the Gate, ${up.toFixed(1)}° up)`)
+  assert.ok(Math.hypot(a.sun.x - START.x, a.sun.z - START.z) < Math.hypot(START.x, START.z), 'between you and the Gate')
+  assert.ok(Math.hypot(a.moon.x - START.x, a.moon.z - START.z) > Math.hypot(START.x, START.z), 'the moon across the Gate')
+  assert.ok(new (await import('three')).Color(S.sun.color).r > 0.9 && new (await import('three')).Color(S.moon.color).b > 0.9, 'warm yellow; pale blue white')
+})
+
+test('both go round counterclockwise as seen from the dome, the sun once every 60 minutes, the moon once every 62.1 (it falls behind: a whole cycle of phases in about 29.5 hours of play), on the game clock (play time, saved: they carry on where they were)', async () => {
+  const { skyAt, cycleSeconds, createSky, stepSky } = await import('../src/world/sky.js')
+  const { LIGHT_UNIFORMS } = await import('../src/world/lights.js')
+  const { freshProgress, setSky, serialize, parseSave } = await import('../src/progress/progress.js')
+  const S = config.sky
+  assert.equal(S.sun.minutes, 60)
+  assert.equal(S.moon.minutes, 62.1)
+  // counterclockwise from above (the map: x east to the right, north up): the turn of (x, north) is positive
+  for (const t of [0, 500, 1800, 5000, 77777]) {
+    for (const k of ['sun', 'moon']) {
+      const p = skyAt(t)[k]
+      const q = skyAt(t + 1)[k]
+      const cross = p.x * -q.z - -p.z * q.x
+      assert.ok(cross > 0, `${k} counterclockwise at ${t} s`)
+    }
+  }
+  // periods
+  const near = (a, b) => Math.hypot(a.x - b.x, a.z - b.z) < 1e-6
+  assert.ok(near(skyAt(3600).sun, skyAt(0).sun) && !near(skyAt(1800).sun, skyAt(0).sun), 'the sun: once round in 60 minutes')
+  assert.ok(near(skyAt(62.1 * 60).moon, skyAt(0).moon) && !near(skyAt(3600).moon, skyAt(0).moon), 'the moon: once in 62.1 minutes')
+  const cyc = cycleSeconds() / 3600
+  assert.ok(cyc > 29.3 && cyc < 29.7, `a whole cycle of phases in ${cyc.toFixed(2)} hours of play`)
+  assert.ok(Math.abs(skyAt(cycleSeconds()).elong - Math.PI) < 1e-6, 'opposite again after a whole cycle')
+  // the game clock: play time (it moves only by the frames drawn, a stall counts little), saved, carried on
+  const s = createSky(100)
+  const orb = new Float32Array(12)
+  s.dt = 1 / 60
+  stepSky(s, orb, LIGHT_UNIFORMS)
+  assert.ok(Math.abs(s.t - (100 + 1 / 60)) < 1e-9)
+  s.dt = 30
+  stepSky(s, orb, LIGHT_UNIFORMS)
+  assert.ok(Math.abs(s.t - (100 + 1 / 60 + S.maxStep)) < 1e-9, 'a stall adds only maxStep')
+  const p = setSky(freshProgress(), 4321.5)
+  assert.equal(parseSave(serialize(p)).sky.t, 4321.5, 'saved')
+  assert.equal(createSky(parseSave(serialize(p)).sky.t).t, 4321.5, 'carried on where it was')
+  assert.equal(freshProgress().sky.t, 0, 'a fresh game: where the start has them')
+  const old = JSON.parse(serialize(p))
+  old.v = 15
+  delete old.sky
+  assert.equal(parseSave(JSON.stringify(old)).sky.t, 0, 'a version 15 save: a fresh sky')
+  const J = read('src/world/Sky.jsx')
+  assert.match(J, /updateProgress\(\(p\) => setSky\(p, sky\.t\), true\)/, 'saved quietly (no redraw)')
+  assert.match(J, /window\.addEventListener\('pagehide', save\)/)
+  assert.match(J, /if \(sky\.t - kept\.current\.at >= config\.sky\.saveEvery\)/)
+})
+
+test("the moon's phase from the angle between them (opposite at the start: full; together: new, fully dark, no glow, no light); its lit side faces the sun; each its own soft light (the sun warm yellow, the moon pale blue × its phase), reaching about 90 m, through two fixed light slots of their own (the slot count fixed); dimmed in the final shot; their glow sees the fog", async () => {
+  const { skyAt, phaseAt, cycleSeconds, createSky, stepSky } = await import('../src/world/sky.js')
+  const { LIGHT_UNIFORMS, LIGHT_SLOTS, SKY_SLOTS } = await import('../src/world/lights.js')
+  const S = config.sky
+  assert.equal(phaseAt(0), 1, 'full at the start (opposite)')
+  const half = cycleSeconds() / 2
+  assert.ok(phaseAt(half) < 1e-9, 'new half a cycle on (together)')
+  assert.ok(Math.abs(phaseAt(half / 2) - 0.5) < 1e-6, 'half lit at a quarter')
+  // the light by phase
+  const orb = new Float32Array(12)
+  const at = (t) => {
+    const s = createSky(t)
+    s.dt = 0
+    stepSky(s, orb, LIGHT_UNIFORMS)
+    return { pos: [...LIGHT_UNIFORMS.uSkyPos.value], col: [...LIGHT_UNIFORMS.uSkyCol.value], orb: [...orb] }
+  }
+  const full = at(0)
+  const neu = at(half)
+  const q = at(half / 2)
+  assert.ok(Math.abs(full.pos[3] - 90) < 1e-9 && Math.abs(full.pos[7] - 90) < 1e-9, 'both reach about 90 m (two sector lengths)')
+  assert.ok(full.col[0] > full.col[2], 'the sun warm yellow')
+  assert.ok(full.col[6] > full.col[4], 'the moon pale blue')
+  assert.ok(neu.pos[7] === 0 && neu.col[4] === 0 && neu.col[5] === 0 && neu.col[6] === 0 && neu.orb[7] < 1e-9, 'new moon: no light, no glow')
+  assert.ok(Math.abs(q.col[6] / full.col[6] - 0.5) < 1e-3, 'its light × its phase')
+  assert.ok(S.sun.light.strength <= 0.3 && S.moon.light.strength <= 0.2, 'not bright')
+  assert.equal(LIGHT_SLOTS, 4, 'the lanterns\' slots unchanged')
+  assert.equal(SKY_SLOTS, 2, 'two fixed slots of their own')
+  assert.equal(LIGHT_UNIFORMS.uSkyPos.value.length, 8)
+  const L = read('src/world/lights.js')
+  assert.ok(L.includes('uniform vec4 uSkyPos[2];') && L.includes('for (int i = 0; i < 2; i++) {\n    vec4 sp = uSkyPos[i];'), 'the sand, machines and props see them (lanternLight)')
+  // its lit side faces the sun: the light turned from you toward the sun by the angle between them
+  const P = read('src/world/skyParts.js')
+  assert.ok(P.includes('vec3 L = -uOrb[2].x * Vm + uOrb[2].y * side;'), 'its light: from you at full, from beside you toward the sun at a quarter, from behind at new')
+  for (let t = 0; t < cycleSeconds(); t += cycleSeconds() / 37) {
+    const k = skyAt(t)
+    // seen from anywhere, the lit limb is on the sun's side: L's part toward the sun (across the view) is never negative
+    const ce = Math.cos(k.sun.b - k.moon.b)
+    const se = Math.abs(Math.sin(k.sun.b - k.moon.b))
+    assert.ok(se >= 0 && Math.abs(1 - (1 - ce) / 2 - (1 - k.lit)) < 1e-9)
+  }
+  // dimmed to nothing in the final shot, back after it
+  const s = createSky(0)
+  s.shot = 1
+  for (let i = 0; i < 120; i++) {
+    s.dt = 1 / 60
+    stepSky(s, orb, LIGHT_UNIFORMS)
+  }
+  assert.ok(s.dim === 0 && orb[3] === 0 && orb[10] === 0 && LIGHT_UNIFORMS.uSkyCol.value[0] === 0, 'gone in the final shot (never in the way of LOVE)')
+  s.shot = 0
+  for (let i = 0; i < 120; i++) {
+    s.dt = 1 / 60
+    stepSky(s, orb, LIGHT_UNIFORMS)
+  }
+  assert.equal(s.dim, 1)
+  assert.ok(P.includes('exp(-fogTau(dist, fogB(vWorld), uFogLeft))') && S.fogLeft > 0 && S.fogLeft < 0.5, 'their glow sees the fog')
+  assert.ok(/blending: AdditiveBlending/.test(P) && /depthWrite: false/.test(P), 'one soft additive draw')
+})
+
+test('the warm up covers the new draws: the walls, the orbs, every material with the fog banks and the shafts (built under the black, nothing late); the hint card is HTML (no 3D)', async () => {
+  const { fakeGL } = await import('./helpers/fakeGL.js')
+  const THREE = await import('three')
+  const { warmScene } = await import('../src/engine/warmup.js')
+  const { makeWaterUniforms } = await import('../src/world/shaders.js')
+  const { buildWalls, wallMaterial } = await import('../src/world/wallParts.js')
+  const { buildSky, skyMaterial } = await import('../src/world/skyParts.js')
+  const { gl } = fakeGL({ uniforms: true })
+  const canvas = { width: 1, height: 1, style: {}, addEventListener() {}, removeEventListener() {}, getContext: () => gl }
+  const r = new THREE.WebGLRenderer({ canvas, context: gl })
+  const water = makeWaterUniforms()
+  const scene = new THREE.Scene()
+  const walls = new THREE.Mesh(buildWalls(), wallMaterial(water))
+  walls.visible = false
+  walls.frustumCulled = false
+  scene.add(walls)
+  const sky = new THREE.Mesh(buildSky(), skyMaterial(water))
+  sky.frustumCulled = false
+  scene.add(sky)
+  const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 400)
+  camera.position.set(0, 1.7, 10)
+  camera.updateMatrixWorld()
+  const w = warmScene(r, scene, camera)
+  await w.promise
+  w.draw()
+  w.restore()
+  const before = r.info.programs.length
+  const tex = r.info.memory.textures
+  walls.visible = true
+  r.render(scene, camera)
+  assert.equal(r.info.programs.length, before, 'nothing compiles later')
+  assert.equal(r.info.memory.textures, tex, 'nothing uploads later')
+  assert.ok(before >= 2, `${before} programs`)
+  assert.match(read('src/world/World.jsx'), /<Sky water=\{water\} \/>/)
+  assert.match(read('src/world/shaderNames.js'), /SHADERS as sky/)
+})
+
+test('play the whole game at 1x from a fresh game to won through the walls: every one of the 47 steps with no fallback, you never inside a shut wall, the held loop home and locked throughout, every wall drained at the end', async () => {
+  const { createPlayEnv } = await import('./helpers/playEnv.js')
+  const { createPlay, startPlay, stepPlay } = await import('../src/dev/playthrough.js')
+  const { STEPS } = await import('../src/dev/walkthrough.js')
+  const { FENCED, fenceAt, fenceShut, fenceBlockers, inWedge } = await import('../src/levels/gates/fences.js')
+  const { live } = await import('../src/engine/live.js')
+  const env = createPlayEnv()
+  const P = createPlay(env)
+  P.speed = 1
+  startPlay(P)
+  const dt = 1 / 30
+  let time = 0
+  let inside = 0
+  let last = null
+  const seen = []
+  while (!P.done && time < 3600) {
+    env.tick(dt)
+    stepPlay(P, dt)
+    time += dt
+    const p = env.progress()
+    if (FENCED.some((k) => fenceShut(p, k) && inWedge(fenceAt(k).closed, live.x, live.z, -0.05))) inside++
+    if (P.step !== last) {
+      last = P.step
+      if (P.step) seen.push(P.step.n)
+    }
+  }
+  const p = env.progress()
+  assert.ok(P.done && p.gate.won && p.gate.shot, 'won')
+  assert.equal(P.misses, 0, `no fallback (${P.log.join('; ')})`)
+  assert.deepEqual(seen, STEPS.map((s) => s.n), 'every step, in order')
+  assert.equal(inside, 0, 'never inside a shut wall')
+  assert.equal(env.W.lockedBad, 0, 'the held loop home and locked throughout')
+  assert.equal(fenceBlockers(p).length, 0, 'every wall drained at the end')
+})

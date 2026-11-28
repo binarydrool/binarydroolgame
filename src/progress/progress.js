@@ -114,7 +114,17 @@ export function freshProgress() {
   const sectors = {}
   for (const id of ALL_IDS) sectors[id] = { state: 'locked', solid: false, layers: {} }
   sectors[START_ID].state = 'new'
-  return { v: config.save.version, sectors, gems: 0, codex: [], act1: freshAct1(), act2: freshAct2(), gate: freshGate(), power: freshPower(), bench: freshBench(), fences: freshFences() }
+  return { v: config.save.version, sectors, gems: 0, codex: [], act1: freshAct1(), act2: freshAct2(), gate: freshGate(), power: freshPower(), bench: freshBench(), fences: freshFences(), sky: freshSky() }
+}
+
+// (Run 25, save version 16) THE SUN'S AND THE MOON'S CLOCK: seconds of play
+// (world/sky.js), so they carry on where they were when you come back. Saved
+// every sky.saveEvery seconds of play and when the page hides (world/Sky.jsx:
+// quietly, no redraw). A save without it (version 15 and older) starts at 0.
+export const freshSky = () => ({ t: 0 })
+export function setSky(p, t) {
+  if (!Number.isFinite(t) || t < 0 || t === p.sky.t) return p
+  return { ...copy(p), sky: { t } }
 }
 
 // THE SECTOR GATES (Run 20, save version 11): each fenced sector's gate
@@ -274,7 +284,7 @@ const ACT2_RANGES = { multiplier: 15, overflow: 31, vault: 4095, lockO: 25, door
 const inRange = (v, max) => Number.isInteger(v) && v >= 0 && v <= max
 const okWords = (w) => typeof w === 'string' && w.length <= 5 && /^[A-Z]*$/.test(w)
 
-const copy = (p) => ({ ...p, sectors: { ...p.sectors }, codex: [...p.codex], act1: { ...p.act1 }, act2: { ...p.act2 }, gate: { ...p.gate }, power: { ...p.power }, bench: { ...p.bench, roll: [...p.bench.roll] }, fences: copyFences(p.fences) })
+const copy = (p) => ({ ...p, sectors: { ...p.sectors }, codex: [...p.codex], act1: { ...p.act1 }, act2: { ...p.act2 }, gate: { ...p.gate }, power: { ...p.power }, bench: { ...p.bench, roll: [...p.bench.roll] }, fences: copyFences(p.fences), sky: { ...(p.sky ?? freshSky()) } })
 const withSector = (p, id, change) => {
   const out = copy(p)
   out.sectors[id] = { ...p.sectors[id], ...change, layers: { ...p.sectors[id].layers, ...(change.layers ?? {}) } }
@@ -454,6 +464,9 @@ export function parseSave(text) {
       out.fences[key] = { open: g.open, set: g.open ? PUZZLES[key].ANSWER : g.set }
     }
   }
+  // (Run 25) the sun's and the moon's clock (a version 15 or older save: none, they start where a fresh game's do)
+  const sk = d.sky
+  out.sky = sk && typeof sk === 'object' && Number.isFinite(sk.t) && sk.t >= 0 && sk.t < 1e9 ? { t: sk.t } : freshSky()
   // something must be playable: at least one sector new, open or solved
   if (!ALL_IDS.some((id) => out.sectors[id].state !== 'locked')) return null
   return out

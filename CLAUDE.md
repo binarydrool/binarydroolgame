@@ -381,6 +381,37 @@ packages: `glslang-validator-prebuilt-predownloaded` (the shader check),
   spider.js `WARM_KEEP`): optimized code holds object shapes weakly, and a
   dead stand-in's shape threw away every optimized critter function at the
   first full collection. Tests: `test/run24.test.js`.
+- Run 25, the walls back, the look, the sun and the moon (GAME_DESIGN.md
+  6b, 2b, 2e, 13). **The walls of light stand from the start** round all 7
+  gated sectors (`levels/gates/fences.js` fenceUp always true, fenceBlockers,
+  closedFenceAt, outsideFences, riseCheck, wedgeOut, inWedge back;
+  `levels/gates/walls.js` the plan: one continuous sheet a wall in columns
+  `wall.segment` apart, `bounds` for culling; `world/wallParts.js` the one
+  additive draw and the studs; `world/Fences.jsx`), until their gate
+  machine is solved (the drain). The keep outs: the walker's own copy
+  (`engine/fly.js` pushWedge), the critters' (`critters.js` pushWedge,
+  hasWedge), the spider's (`spider.js` wedgePush, wedgeHit; never routed
+  through a wall), jumps (`jump.js` insideBlocker, outOfWedge), flights
+  (`fly.js` flightTo with the progress: flightCrosses, the long way round),
+  the walkthrough (`standFor(step, obstacles, p)`). Run 24's veil is gone
+  (no gateShut, no `wake.js`, no `fences.surge`). **The light installations
+  are removed**; **the crystal garden** (`world/crystalGarden.js`:
+  gardenPlan = the base crystalPlan, which the gate machines, the props and
+  the rabbit still read, plus 2 or 3 clusters a sector; clusterLights: one
+  breathing light a cluster in the lanterns' list, `lights.js` taken 1024).
+  **The fog banks** (`world/shaders.js` fogBankAt, fogB, fogTau in the one
+  applyFog; `world/fog.js` the drift and the tests' `bankAt` twin;
+  `qualityLevels.*.fogSteps`); **the lasers' shafts** (`Laser.jsx` uShaft);
+  **the cube's iridescent edges** (`uIris` in the machine family's lit
+  glass, `finale.cube.iris`); **the hint card** (CSS: smoked glass and
+  brass); **the map marker** (`map/Maps.jsx` YouMark, an SVG layer over the
+  big map's canvas, `config.map.you`); **the note's heart** (`note.js`, no
+  words); play the whole game pauses only on Esc. **The sun and the moon**
+  (`world/sky.js` plain JS: the clock, bearings, phase, dimming, their two
+  light slots; `world/skyParts.js` the one additive draw; `world/Sky.jsx`;
+  `config.sky`; `lights.js` uSkyPos, uSkyCol, SKY_SLOTS 2, read in
+  lanternLight). Save version 16 (`p.sky.t`: play seconds, saved quietly
+  every 15 s and on pagehide). Tests: `test/run25.test.js`.
 - **Number fields a frame writes (Run 22)**: one field of the spider's
   walker allocated a heap number on every write (a field V8 keeps tagged);
   a number a frame rewrites in place can live in a typed array slot
@@ -564,7 +595,7 @@ numbers in components. Code reads `config.*` directly.
 
 ## Tests
 
-- `npm test` must pass with no failures. Run 24's tests (`test/run24.test.js`): the heap checks first (the spy spider and the rabbit playing; the gates' waking); the spider's look with no laser, lock, lives, riding or markers; a 15 minute walk (never within 15 m, out of every keep out, beam leg, the Gate's area and both views north, mostly 25 to 50 m, still in the middle of your view, fleeing at 18 m, popping in after a jump); its spots by cover, never on a machine's front, its head tracking you; the rabbit over a long walk (within 15 m, behind or beside, every play, none twice in a row) and never under the dot while you aim; the little jesters and the walls gone (files, config, functions, shaders, map lines); the gate machines where they stood; each gated lesson veiled until its gate is solved, then working; the gate's surge and its waking; no keep out from any gate and every step reachable on foot; the gates' hints; the 47 steps; save version 15 with versions 12 to 14 carried over. Run 23's tests (`test/run23.test.js`, Run 24: its spider and little jester tests gone): every machine's cheat through its real handler (the branch kits from scrambled states too, the gate machines from every setting) and the whole game played at 1x, 2x and 4x to won. Run 22's tests (`test/run22.test.js`, Run 24: its walls, parade, spider and lives tests gone): the loading overlay (8 lamps counting in binary, injected into index.html, removed after the fade), the loads together, the south start's rules (the jar, the Workbench and the processor unchanged) and the warm up covering the spider. Run 20's tests (`test/run20.test.js`):
+- `npm test` must pass with no failures. Run 25's tests (`test/run25.test.js`): the heap checks first (the walls' looks and you along them, the fog's drift and every cluster's light, the sun and the moon); the walls from the start on every seam (one piece where two share a seam, under the beams, the gate machines where they stood), their look, the drain; no gap anywhere (walking, jogging, flying at every 3 m, every corner, every meeting point, the pinch points closed); no way in by a jump, a flight or next step, the critters never crossing; every step reachable on foot at every walkthrough state, every wall drained at the end, play the whole game at 1x through the walls; the veil gone and the gates' hints; save version 16; the installations gone, the crystal garden's rules and its lights (the slot count unchanged); the fog banks, the shafts, the cube, the card, the marker, the note, the note step; the sun and the moon (start bearings, counterclockwise, periods, the phase and its light, the clock saved, dimmed in the final shot); the warm up. Run 24's tests (`test/run24.test.js`): the heap checks first (the spy spider and the rabbit playing; the gates' waking); the spider's look with no laser, lock, lives, riding or markers; a 15 minute walk (never within 15 m, out of every keep out, beam leg, the Gate's area and both views north, mostly 25 to 50 m, still in the middle of your view, fleeing at 18 m, popping in after a jump); its spots by cover, never on a machine's front, its head tracking you; the rabbit over a long walk (within 15 m, behind or beside, every play, none twice in a row) and never under the dot while you aim; the little jesters and the walls gone (files, config, functions, shaders, map lines); the gate machines where they stood; each gated lesson veiled until its gate is solved, then working; the gate's surge and its waking; no keep out from any gate and every step reachable on foot; the gates' hints; the 47 steps; save version 15 with versions 12 to 14 carried over. Run 23's tests (`test/run23.test.js`, Run 24: its spider and little jester tests gone): every machine's cheat through its real handler (the branch kits from scrambled states too, the gate machines from every setting) and the whole game played at 1x, 2x and 4x to won. Run 22's tests (`test/run22.test.js`, Run 24: its walls, parade, spider and lives tests gone): the loading overlay (8 lamps counting in binary, injected into index.html, removed after the fade), the loads together, the south start's rules (the jar, the Workbench and the processor unchanged) and the warm up covering the spider. Run 20's tests (`test/run20.test.js`):
   the use reach and the hover ring's size curve (the nearest hit wins);
   every gate puzzle's one answer by brute force (no setting starts right,
   whole numbers); every fence and gate machine 3 m off the held loop,

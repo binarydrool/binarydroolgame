@@ -20,6 +20,7 @@ import config from '../game.config.js'
 // are), shared by every material that spreads LIGHT_UNIFORMS.
 
 export const LIGHT_SLOTS = config.lantern.slots
+export const SKY_SLOTS = 2 // (Run 25) the sun's and the moon's own light slots (fixed for good: world/sky.js)
 export const BEAM_HALF = config.beam.maxBounces // each laser's pieces
 export const BEAM_SEGS = BEAM_HALF * 2 // both lasers' (fixed: changing it recompiles)
 
@@ -41,6 +42,9 @@ export const LIGHT_UNIFORMS = {
   uBeamCap: { value: new Float32Array([config.beam.lightCap, config.beam.metalShare, config.beam.metalSpot, 0]) },
   // (Run 18) the world's clock for the machine family (seconds, wrapped by whole 300 s loops): the lanterns' bells swing, the embers breathe
   uWorldTime: { value: 0 },
+  // (Run 25) THE SUN'S AND THE MOON'S LIGHT: two fixed slots of their own (world/sky.js writes them: x, y, z, reach (0 = dark); r, g, b)
+  uSkyPos: { value: new Float32Array(SKY_SLOTS * 4) },
+  uSkyCol: { value: new Float32Array(SKY_SLOTS * 4) },
 }
 
 // ── LANTERNS ────────────────────────────────────────────────────────────
@@ -206,6 +210,8 @@ uniform vec4 uBeamEnd[2];
 uniform vec4 uBeamSpot;
 uniform vec3 uBeamColor;
 uniform vec4 uBeamCap;    // (Run 18) the cap on a beam's light on a surface, metal's share, metal's hot spot
+uniform vec4 uSkyPos[2];  // (Run 25) the sun and the moon: where, how far their light reaches (0: dark)
+uniform vec4 uSkyCol[2];  // ...its color × strength (the moon's × its phase)
 // the lanterns' warm light on a point p (normal n, toward the eye v):
 // diffuse, plus a highlight added to spec (sharper for smaller rough)
 vec3 lanternLight(vec3 p, vec3 n, vec3 v, float rough, inout vec3 spec) {
@@ -222,6 +228,17 @@ vec3 lanternLight(vec3 p, vec3 n, vec3 v, float rough, inout vec3 spec) {
     float ndl = max(dot(n, L), 0.0);
     sum += uLightCol[i].rgb * k * (0.12 + ndl);
     spec += uLightCol[i].rgb * k * pow(max(dot(n, normalize(L + v)), 0.0), sh) * ndl * (1.0 - rough * 0.7);
+  }
+  // (Run 25) the sun's and the moon's soft light from above Ring 2 (their own two slots), reaching far, never bright
+  for (int i = 0; i < 2; i++) {
+    vec4 sp = uSkyPos[i];
+    if (sp.w <= 0.0) continue;
+    vec3 d = sp.xyz - p;
+    float r2 = dot(d, d);
+    float k = exp(-r2 / (sp.w * sp.w));
+    if (k < 0.002) continue;
+    vec3 L = d * inversesqrt(max(r2, 1e-6));
+    sum += uSkyCol[i].rgb * k * (0.25 + 0.75 * max(dot(n, L), 0.0));
   }
   return sum;
 }

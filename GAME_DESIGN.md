@@ -89,6 +89,43 @@ disagree, this file wins (or gets updated on purpose).
   rocks and sea grass across the whole disc travels with you like the sand
   (small enough to stay under the beam, never on a puzzle pad).
 
+- **(Run 25) The look** (where this and the Run 20 and 21 text below disagree, this wins):
+  - **The light installations are removed entirely** (their plan, shapes, lamps, halos, shafts, config, keep outs,
+    map dots, warm up and shader entries, the machine family's glass part 33). The Run 20 and 21 bullets below are
+    history.
+  - **The crystals take their light**: every crystal cluster is one light in the lanterns' list
+    (`world/crystalGarden.js` clusterLights, `config.crystals.light`), in its act's color, **breathing slowly**
+    (its own seeded 6 to 10 s breath, ±8%, a whole number of breaths per 300 s; never a flicker or a flash); the
+    nearest win the fixed 4 light slots (the slot count unchanged). The crystals' glow is a little brighter (0.78,
+    was 0.62) and their inner pulse a slow breath (9 s, ±12%). Each light is weaker than an installation's was
+    (1.25 at 5.5 m against 1.7 at 6 m), so the darkness stays.
+  - **The crystal garden**: 2 or 3 more clusters in every sector (`config.crystals.extra`), spread 15 to 36 m from
+    its pad, placed by the installations' old rules (inside their sector, off pads, beam legs and Act 1's surge
+    paths, the start's and the Gate spot's views north, the Gate's machines and the jar, every machine, lantern,
+    stone, relay and gate machine, the props, every wall's seam, 7 m from any other cluster), on the sand. The base
+    clusters (3 round each pad and the Gate's 9) are unchanged, and the gate machines, the props and the rabbit's
+    sniffing spots read only those, so nothing else moved.
+  - **The finale cube's edges are iridescent** (a thin film: the hue turns with the view angle and slowly along the
+    edge and over time, oil slick colors, soft: `finale.cube.iris`, the machine family's `uIris`), not yellow.
+  - **Fog banks** (`config.world.fog.banks`): slow drifting banks across the whole disc, a 3D noise density field
+    that is part of the world's one fog (`world/shaders.js` fogBankAt, fogB, fogTau: every material that fogs
+    sees it). They are thick low by the sand, thinning above 6 m, and thinner near the Gate's area (to a quarter
+    at its middle) so the way stays readable. They drift with the current and slowly change shape
+    (`world/fog.js`, wrapping where the noise repeats: never a jump). A bank veils what lies beyond it (its own
+    fog per meter of it on the way); between banks the water is a little clearer. Cost: 3 noise samples along
+    each sight line at high quality, 2 at medium, 1 at low (`qualityLevels.*.fogSteps`, a uniform: no
+    recompile).
+  - **The lasers in the fog** (`config.beam.shaft`): the held loop's and the branch's red light shows as a soft
+    red shaft only where a fog bank lies along the beam (its density at that point of the beam, soft across, a
+    little brighter looking along it, fading from 45 m to nothing at 120 m and seen through the fog between); in
+    clear water only the thin core and glow, as before. The finale beam's shaft is warm (the same shader).
+  - **The hint card** (the rabbit's; there is no other in-world card): dark smoked glass in a riveted brass frame
+    with small filigree corners and a thin warm inner glow; its title in brass small caps, its text a warm gold
+    serif (the Codex's); no paper. The same size, place and timing.
+  - **The map marker**: on the corner map and the big map you are a bright pulsing gold dot with a ring pulsing
+    out from it and your heading arrow, drawn on top of everything (`map/Maps.jsx` YouMark, CSS animations; the
+    big map's is an SVG layer over its canvas: `config.map.you`).
+  - **The jar's note reads only "♥"** (a heart drawn by hand; no words).
 - **(Run 21) The light installations, rebuilt in the game's own look**:
   the Run 20 kinds read as random objects and flashing lights, so all 12
   are gone. Now **one stands by every sector's pad, and 3 round the Gate**
@@ -479,6 +516,33 @@ setting or the letter itself: a test checks each against the real answers).
 **Speed**: one more ladder step before 30 fps, **0.7x low at 60 fps**
 (`performance.lowScale`; the draw size only, as the others); ?perf shows
 the game's own WebGL renderer string.
+
+## 2e. The sun and the moon (Run 25)
+
+Two small glowing orbs, game made (no real world data): `world/sky.js` (their clock, places, phase and light, plain
+JS), `world/skyParts.js` (their draw), `world/Sky.jsx`; `config.sky`.
+- **The sun**: warm yellow, 3 m across, a soft glow. **The moon**: pale blue white, 2.5 m across. Both float 18 m
+  up over the middle of Ring 2 (the third ring out from the Gate: 152.5 m from its middle).
+- **At a fresh game** the sun is at bearing 180° (south) over Ring 2: ahead of you as you stand at the start facing
+  the Gate (between you and the Gate, 25° right of the straight line to it, since the start is 36 m west of due
+  south), and the moon is across the Gate over Ring 2 to the north (bearing 0°).
+- **Both go round counterclockwise** as seen from the dome (from above, north up: south → east → north → west). The
+  sun goes round once every 60 minutes; the moon a little slower, once every 62.1 minutes (a real moon's day
+  against the sun's: 24 h 50 m to 24 h), so it falls behind the sun and a whole cycle of phases takes about 29.6
+  hours of play.
+- **The game's clock**: play time (it runs only while the game draws; a stall adds at most 0.5 s), saved in the
+  progress (`sky.t`, save version 16: every 15 s of play and when the page hides, quietly), so they carry on where
+  they were when you come back. A reset of the progress puts them back where a fresh game has them.
+- **The moon's phase** comes from the angle between them round the Gate: they start opposite (full); together it
+  is new and fully dark (no glow, no light). Its lit side faces the sun (the light on it is turned from you toward
+  the sun by that angle), its terminator soft.
+- **Their light**: each its own soft light, the sun warm yellow, the moon pale blue (× its phase), reaching about
+  90 m (two sector lengths), never bright, through **two fixed light slots of their own** (`lights.js` uSkyPos,
+  uSkyCol: the slot count fixed for good); the sand, the machines and the props see them (`lanternLight`).
+- **Never in the final shot's way of LOVE**: both dim to nothing while the final shot plays and come back after.
+  Their glow sees the fog (thinner: `sky.fogLeft`), so they read across the disc as soft lights.
+- ONE additive draw for both (a sphere and a soft halo each, placed by the shader from one fixed uniform array),
+  compiled at the warm up; nothing made per frame.
 
 ## 3. The map
 
@@ -952,6 +1016,7 @@ look: its act's theme, crystals, materials and life; section 2b)
 | 22 | **The loading animation** (a brass ring of 8 bit lamps counting in binary, HTML and CSS, in index.html from its first byte) and **the south start** (section 12), **the sector gates as walls of light** on the seams, draining away when opened, **the dwarf parade** (section 6b), **the spider robot and your 3 lives** (section 6c); save version 13 (**done**; Run 24 removed the walls, the parade and the lives) |
 | 23 | **The spider's sensors** (not its speed) weakening with each little jester, its **laser lock** (3 s on you takes a life), no freeze in close views, **tame and rideable at 7**, on the maps (section 6c); **the little jesters' hangouts** (section 6b) and **the big jester leading you to them**, joining the parade at 7 (section 2d); **the full walkthrough**: a cheat for every machine through its real click handlers (the close views' cheat button) and **"play the whole game"**, 55 steps (section 13); save version 14 (**done**; Run 24 removed its spider and little jester parts) |
 | 24 | **Simpler creatures, no walls**: the spider a harmless spy, the little jesters gone, the big jester his Run 19 self, the rabbit playing (section 2d); the walls of light gone, each gate machine waking its lesson's veiled hologram with a surge (section 6b); no lives; 47 steps; save version 15 (section 13) (**done**) |
+| 25 | **The walls of light back, standing from the start** round all 7 gated sectors (one thin continuous sheet, no way through, drained by their gate machine; the veil removed), **the look** (glass and brass hint cards, the light installations removed and the crystals glowing instead with 2 or 3 more clusters a sector, the cube's iridescent edges, drifting fog banks with the red lasers' shafts in them, the map marker, the note's heart, the walkthrough's note step), **the sun and the moon** over Ring 2 on the game's clock (section 2e) |
 | after | **Testing from `TEST_GUIDE.md`**: the whole game played start to finish on the 2018 MacBook Pro in Brave; fixes from what it finds. Later, after launch: hints and Master layers, the bonus puzzles (section 8), a hex save code |
 
 ### The lessons, by what they teach
@@ -1014,7 +1079,7 @@ Program the Gate's processor to flash the 4 ring bytes, L, O, V, E, as
 light from the column to the Pulley, onto the crown mirror the 7 gems
 lifted, and up into the cube at the top of the dome. The cube stops
 spinning and opens; a jar sinks through the water and lands at the Gate.
-The note inside says **"you won ♥"** in Caveat, a handwriting font (SIL
+The note inside says **"you won ♥"** (Run 25: only **"♥"**, a heart drawn by hand) in Caveat, a handwriting font (SIL
 OFL). Then the final shot. Rules in plain JS: `src/levels/finale.js` (the
 cradle, the crown's path, the word as light, the cube, the jar, the final
 shot), `src/levels/processor.js` (the processor), `src/levels/program.js`
@@ -1846,7 +1911,42 @@ kits: `src/world/act5Parts.js`, `act5Kits.js`; tests:
   beat after the pull's own beat (however late it is landed), and the
   kit lands it from the Gate's clock every frame, drawn or not (tested).
 
-## 6b. The sector gates (Run 20; changed in Runs 21, 22, 23 and 24)
+## 6b. The sector gates (Run 20; changed in Runs 21, 22, 23, 24 and 25)
+
+**(Run 25) THE WALLS OF LIGHT, FROM THE START** (where this and the text below disagree, this wins; Run 24's "no
+walls" text below is history):
+- **They stand from the start** (a fresh game, every state of the game) round all 7 gated sectors (Honeycomb,
+  First Words, The Abacus, Doors, One Crystal, Light Jars, Loops), on every seam of the sector (both slice lines
+  and both ring edges; none along the disc's edge), until that sector's gate machine is solved
+  (`levels/gates/fences.js` fenceUp is always true; `levels/gates/walls.js` the plan; `world/wallParts.js` the
+  draws; `world/Fences.jsx`). A seam two gated sectors share (One Crystal's inner arc is Loops' outer arc) is one
+  piece with two owners: drawn once, lit while either is shut.
+- **Their look** (`config.fences.wall`): one thin continuous sheet of light 1.8 m tall (`fences.top`), in the act's
+  lamp color, translucent: brightest at its foot and along a thin line at its top edge, faint in between (you see
+  through it), slow streaks of light flowing up through it, a soft ripple running along it, a glowing line on the
+  sand at its foot, the small flush brass studs. Never a slab: up close its body and streaks dim. ONE additive
+  draw for every wall (one tiny shader, no textures), each wall culled whole past 170 m; under a beam leg it stays
+  0.3 m under the beam (the held loop at 1.92 m, the branch at 2.9 m).
+- **No way through**: you can't walk, jog, run or fly (at any height) through one (the walker's wedge keep out,
+  `engine/fly.js` pushWedge); a map jump into a walled sector lands you outside, in front of its gate spot; a map
+  flight's arc never passes through a shut wall (the short way round, else the long way, else it lands just short
+  of the first wall in its way); "next step" stands you outside every shut wall. The rabbit, the jester and the
+  spider never cross one (each has its own copy of the wedge rules).
+- **The gate machine** stands just outside the wall where the branch comes in (where it stood in Runs 22 to 24).
+  Solved: its chime, then the whole wall drains into the sand in a ripple running both ways from the gate machine
+  (4 s), its studs sink, its keep out ends, and it is gone for good (saved).
+- **The pinch points stay closed**: because the walls stand from the start, Doors' and Light Jars' corners, The
+  Abacus' and One Crystal's corners, and One Crystal's and Loops' shared edge are closed: you go round.
+- **Run 24's veil is removed** (`progress.js` gateShut, the grey hologram, the gate's wake surge, `wake.js`): a gated
+  lesson's hologram is a normal one; the wall is what keeps you out.
+- **Hints**: inside a walled sector you can't be; outside its wall by its gate machine the rabbit gives the gate
+  machine's own hints; the "this way" hint for a gate step points at the gate machine ("a brass gate machine by
+  the amber wall round the honeycomb", ...).
+- **Tested**: no gap anywhere (walking, jogging and flying straight and at a slant at every 3 m of every wall and
+  at every corner, and diagonally through every meeting point); every one of the 47 steps reachable on foot from
+  the start at every state the walkthrough passes through (a grid path search); the beam traces unchanged, the held
+  loop home and locked; an opened wall leaves no keep out; play the whole game at 1x to won through the walls.
+
 
 **(Run 24) No walls: the gate machines unlock their lessons** (where this
 and the text below disagree, this wins):
@@ -2361,6 +2461,14 @@ fine.
 
 ## 13. Performance and testing
 
+**(Run 25)** New frame work and its cost: the walls of light are one additive draw (each wall culled whole past
+170 m; its vertex shader collapses a drained or far wall: no pixels); the fog banks cost 3, 2 or 1 noise samples
+along each sight line by quality (`qualityLevels.*.fogSteps`, a uniform), in the one fog every material shares; the
+lasers' shafts are their own strips drawn 1.3 m wide only while a shaft can show (one noise sample a fragment); the
+sun and the moon are one additive draw; every crystal cluster's light joins the lanterns' list (the nearest still
+win the same 4 slots; the list has room for 1,024). Nothing new compiles or uploads after the start (all of it is
+in the warm up), and the heap checks over the new frame code read 1.5 to 2.5 kB per 10,000 frames.
+
 **(Run 24) The save, the walkthrough, the dev tools**:
 - **Save version 15**: drops what Runs 22 and 23 added and Run 24 removed:
   `crew` (the little jesters), `lives`, the spider's fields (`tame`, `gone`,
@@ -2656,7 +2764,8 @@ removed):
 - [x] **Run 22**: the loading animation (8 bit lamps counting in binary, a Gate pulse, drifting digits; HTML and CSS only, from the page's first byte) and the loads started together; the start moved to the far south edge (its own view kept clear; the Gate spot's rules unchanged); the sector gates as walls of light on the seams (one wall where two share a seam, no gaps, thin soft rays that are never a slab, flush brass studs; drained away for good when opened; every step reachable on foot at every gate state); the dwarf parade (a collected jester follows you); the spider robot (one enemy, slowed by each jester, powered down by all 7) and your 3 lives (sections 6b, 6c, 11, 12).
 - [x] **Run 23**: the spider's sensors by the little jesters (whole disc, 140 to 22 m, never; rescans, guesses, wobble), its laser lock (3 s on you, a red glow and a rising tone, a 1 s drain), no freeze in close views, tame and rideable at 7 (15 m/s, Shift 22, feet planted), on both maps, "spider to me"; the little jesters' hangouts (a seeded, tested plan; collectable any time; gates only drain their walls) and the big jester leading you to them and walking in the parade at 7; every machine's cheat through its real click handlers (a brass cheat button in every close view) and "play the whole game" (glides, close views, cheats, the light followed; 1x 2x 4x); 55 steps; save version 14.
 - [x] **Run 24**: simplified (the Run 22 and 23 parts above that it removed: the walls of light, the dwarf parade and the little jesters' hangouts, the hunting spider, its laser and lock, taming and riding, your 3 lives). The spider a harmless spy (25 to 50 m, peeking from cover, its lenses tracking you, still in the middle of your view, scuttling off as you near 18 m); the big jester his Run 19 self; the rabbit playing within 3 to 15 m (sniff, chase, dig, loop, roll, groom, binky); no walls: each gate machine wakes its lesson's veiled hologram with a surge of light; 47 steps; save version 15 (sections 2d, 6b, 6c, 13).
-- [ ] **Next**: testing from `TEST_GUIDE.md` on the 2018 MacBook Pro in Brave (its new "Run 24" checklist first), and fixes from what it finds.
+- [x] **Run 25**: the walls of light from the start round all 7 gated sectors (a thin sheet 1.8 m tall; no way through on foot, flying, by a jump, a flight or next step; the critters keep out; drained by their gate machines; the pinch points closed; the veil removed); the look (the hint card in smoked glass and brass; the light installations removed, the crystals' breathing light in their slots and 2 or 3 more clusters a sector; the cube's iridescent edges; fog banks and the lasers' red shafts in them; the map marker; the note's heart; play the whole game past the note); the sun and the moon over Ring 2 on the game's clock (section 2e). Save version 16.
+- [ ] **Next**: testing from `TEST_GUIDE.md` on the 2018 MacBook Pro in Brave (its new "Run 25" checklist first), and fixes from what it finds.
 
 ## 15. Standing rules for every run
 
