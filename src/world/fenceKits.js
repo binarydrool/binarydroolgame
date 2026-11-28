@@ -4,7 +4,7 @@ import { clack, click } from '../engine/sound.js'
 import { openFence, setFence } from '../progress/progress.js'
 import { getProgress, updateProgress } from '../progress/store.js'
 import { FENCED, fenceAt } from '../levels/gates/fences.js'
-import { PUZZLES, clickGate } from '../levels/gates/index.js'
+import { PUZZLES, clickGate, settingsCount } from '../levels/gates/index.js'
 import { createGateLook, setGateReading, stepGateLook } from '../levels/gates/look.js'
 import { decode, encode } from '../levels/gates/circuit.js'
 import { newPieces, newSelects } from '../levels/pieces.js'
@@ -119,6 +119,9 @@ function gateMachine(key) {
     return r
   }
   k.solve = () => updateProgress((q) => openFence(q, key))
+  // (Run 23) its cheat: the fewest clicks from its setting now to its answer (a search over every setting by its own
+  // click rule; never through a setting that burns its fuse), then (Loops' gate) wait for the jar's blink on the beat
+  k.cheat = () => gatePlan(key, k.set)
   k.frame = (now, dt, m) => {
     const L = k.look
     L.now = now
@@ -131,3 +134,32 @@ function gateMachine(key) {
   return k
 }
 export const FENCE_KITS = Object.fromEntries(FENCED.map((key) => [`fence:${key}`, () => gateMachine(key)]))
+
+// (Run 23) the clicks from setting v to gate `key`'s answer: a breadth first search over its settings (a few hundred at most)
+export function gatePlan(key, v) {
+  const P = PUZZLES[key]
+  const n = settingsCount(key)
+  const from = new Int32Array(n).fill(-2)
+  const how = new Int32Array(n)
+  from[v] = -1
+  const queue = [v]
+  for (let q = 0; q < queue.length && from[P.ANSWER] === -2; q++) {
+    const at = queue[q]
+    for (let c = 0; c < P.CONTROLS.length; c++) {
+      for (const dir of P.KINDS[c] === 'drum' ? [1, -1] : [1]) {
+        const next = clickGate(key, at, c, dir)
+        if (next === at || from[next] !== -2 || P.read(next).burn) continue
+        from[next] = at
+        how[next] = dir > 0 ? c + 1 : -(c + 1)
+        queue.push(next)
+      }
+    }
+  }
+  const out = []
+  for (let at = P.ANSWER; from[at] >= 0 || (from[at] === -1 && at !== v); at = from[at]) {
+    if (from[at] === -1) break
+    const h = how[at]
+    out.unshift({ pick: Math.abs(h) - 1, dir: h > 0 ? 1 : -1 })
+  }
+  return out
+}

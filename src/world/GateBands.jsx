@@ -41,8 +41,8 @@ export const BAND_RINGS = [
 // lowest band's bottom, y a band's height, z how bright; its 8 bits, the
 // top band the high bit). (Run 18: drawn by the column's shader too.)
 // (Run 19: x the top pulse's middle, y between pulses, z how bright; uFlashK: a pulse's soft height, a dark bit's share, where the train fades in and out)
-const PF = config.processor.flash
-export const FLASH_UNIFORMS = { uFlash: { value: new Float32Array(4) }, uFlashBits: { value: new Float32Array(8) }, uFlashK: { value: [PF.soft, PF.dark, config.processor.flashFrom, config.processor.flashTo] } }
+export { FLASH_UNIFORMS } from './flashUniforms.js' // (Run 23: in plain JS)
+import { FLASH_UNIFORMS } from './flashUniforms.js'
 // All 32 bands' bits (ring r's 8 in [8r, 8r + 8), top to bottom).
 export const BAND_BITS = BAND_RINGS.flatMap((r) => [...byteOf(r.letter)].map(Number))
 

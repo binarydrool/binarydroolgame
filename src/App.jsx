@@ -16,6 +16,7 @@ import { getProgress, useProgress, useVeiled } from './progress/store.js'
 import { fenceBlockers, outsideFences } from './levels/gates/fences.js'
 import { FullMap, LegendMap } from './map/Maps.jsx'
 import DevPanel from './DevPanel.jsx'
+import { cheating, startCheat } from './dev/devPlay.js'
 import Codex from './codex/Codex.jsx'
 import HintCard from './codex/HintCard.jsx'
 import CheatSheet from './codex/CheatSheet.jsx'
@@ -274,6 +275,12 @@ export default function App() {
       {/* the world builds under the black, then the black fades away */}
       <World quality={quality} scale={scale} sectors={sectors} progress={progress} veiled={veiled} running={!small} onReady={onWorldReady} onLock={onLock} />
       <div className={`blackout ${phase === 'world' ? 'is-gone' : ''}`} style={{ transitionDuration: `${config.start.fadeSeconds}s` }} aria-hidden="true" />
+      {/* (Run 23) ?dev: in every close view a small brass "cheat" button runs its machine's click script */}
+      {DEV && inWorld && closeView && !mapOpen && !codexOpen && !shot && (
+        <button type="button" className="cheat-button" onPointerDown={(e) => e.stopPropagation()} onClick={() => !cheating() && live.reading && startCheat(live.reading.owner)}>
+          cheat
+        </button>
+      )}
       {inWorld && closeView && !mapOpen && !codexOpen && !shot && <div className="controls-hint is-short">{closeView.trim() ? `${closeView} · ` : ''}E, Esc or a step to back away</div>}
       {inWorld && !locked && !mapOpen && !codexOpen && !closeView && !shot && (
         <div className={`controls-hint ${everLocked ? 'is-short' : ''}`}>

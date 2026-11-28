@@ -20,6 +20,8 @@ import { KIND, addEmitters, makeEmitter, particleFx, setGroup } from './particle
 import { addUsable } from './usables.js'
 import { groundAt } from './ground.js'
 import { lightsOn, useLanterns } from './useLanterns.js'
+import { switchboardClick, switchboardPlan } from './act1Clicks.js'
+import { registerCheat } from '../dev/cheats.js'
 
 // LEVEL 1, THE SWITCHBOARD, in 3D (its rules and per-frame look:
 // levels/switchboard.js; where its pieces stand: levels/layout.js; its
@@ -198,51 +200,26 @@ export default function SwitchboardScene({ sector, sectors, progress, veiled, wa
   // the panel's close view and the levers
   useEffect(() => {
     const f = fx.current
-    const flipLever = (k) => {
-      const before = game.current
-      const second = !firstPhase(phaseRef.current)
-      const r = flip(before, k, second ? BYTE2 : BYTE)
-      if (r.state === before) return
-      const now = f.now
-      swingLever(look.current, k, r.state.switches[k], now)
-      clack(V.clackVolume, V.flipSeconds)
-      game.current = r.state
-      if (!r.events.includes('match')) return
-      // solved: it lands, the chime rises, the lamp turns green, the orb locks green
-      const landed = now + V.flipSeconds
-      look.current.lockAt = landed
-      f.lampAt = landed
-      success(B.chime, V.flipSeconds)
-      if (B.stepBackAfterSolve > 0) f.stepBackAt = now + B.stepBackAfterSolve
-      if (second) {
-        // the second byte: the laser fires from the center light (Laser.jsx draws it)
-        phaseRef.current = 'secondDone'
-        updateProgress((p) => addCodex(fireLaser(p), CODEX_ENTRY2))
-        return
-      }
-      phaseRef.current = 'firstDone'
-      if (next) {
-        f.surgeAt = landed + B.surge.delay
-        f.landed = false
-        veil(opensOf(ID)) // Sector A looks locked until the surge reaches it
-      }
-      updateProgress((p) => addCodex(finishLayer(p, ID, 'prove'), CODEX_ENTRY))
-    }
+    // (Run 23) its lever click: plain JS (act1Clicks.js), shared with its cheat
+    const c = { game, look, phase: phaseRef, f, hasNext: !!next, id: ID }
+    const flipLever = (k) => switchboardClick(c, k)
 
     const offs = []
+    const openPanel = () => {
+      const face = P.depth / 2
+      const cam = layout.toWorld(0, face + B.view.distance)
+      const at = layout.toWorld(0, face)
+      const y0 = layout.panel.y
+      setReading({ x: cam.x, y: y0 + B.view.height, z: cam.z, lookX: at.x, lookY: y0 + B.view.lookHeight, lookZ: at.z, free: true, owner: 'switchboard', seconds: B.view.seconds, since: performance.now() })
+      if (document.pointerLockElement) document.exitPointerLock?.()
+    }
+    offs.push(registerCheat('switchboard', { use: (k) => flipLever(k), plan: () => switchboardPlan(c), solved: () => phaseRef.current === 'firstDone' || phaseRef.current === 'secondDone', open: openPanel, ready: () => solidRef.current && f.dissolve >= 1 })) // (Run 23) its cheat (dev)
     // the panel: E or a click glides the camera in close and frees the mouse
     offs.push(
       addUsable({
         object: faceRef.current,
         enabled: () => solidRef.current && f.dissolve >= 1 && !live.reading && !game.current.solved,
-        use: () => {
-          const face = P.depth / 2
-          const cam = layout.toWorld(0, face + B.view.distance)
-          const at = layout.toWorld(0, face)
-          const y0 = layout.panel.y
-          setReading({ x: cam.x, y: y0 + B.view.height, z: cam.z, lookX: at.x, lookY: y0 + B.view.lookHeight, lookZ: at.z, free: true, owner: 'switchboard', seconds: B.view.seconds, since: performance.now() })
-          if (document.pointerLockElement) document.exitPointerLock?.()
-        },
+        use: openPanel,
         hover: (on) => (f.hoverPanel = on),
       }),
     )

@@ -406,6 +406,18 @@ column, or in the landing spot's view north (squeezed there, he pops in
 elsewhere, out of view); after a jump or a flight he pops in 20 to 28 m
 away, out of view; hidden in the final shot; never saved.
 
+**(Run 23) The jester leads you to the little jesters, and joins the
+parade**: when you chase him (closing on him for 1.5 s while within 30 m)
+and any little jester is left, he leads: he skips toward the nearest one
+uncollected (a grid path round the keep outs), keeping 9 to 16 m ahead of
+you, glancing back, waiting if you fall more than 25 m behind; near him he
+steps 10 m aside off your way to him, stops, points at him and juggles in
+turn, and skips off before you get within 8 m (his flee stays: you never get
+within 8 m). With none left to lead to he roams as before. **At all 7** he
+walks in the parade beside the rabbit (behind you to your left: no fleeing,
+never under the center dot, never in a close view, out of every keep out,
+keeping up like the parade, popping in after a jump or a ride).
+
 **The white rabbit and its hints**: clearly soft white (its own small
 brightness and a faint cool rim light, `rabbit.look`: no light slot), pink
 inner ears and nose (PART.skin), dark eyes. While you walk it hops
@@ -906,6 +918,7 @@ look: its act's theme, crystals, materials and life; section 2b)
 | 20 | **The pointer** (a 4.5 m use reach, a growing hover ring round the dot: section 4), **the sector gates** (8 fenced sectors, their gate machines teaching electricity, their dwarf jesters: section 6b) and **the light installations** (1 or 2 in every sector, 3 or 4 at the Gate: section 2b); save version 11 (**done**) |
 | 21 | **Speed** (one warm up pass: every texture and bone texture uploaded and everything drawn once under the black; ?perf's late compiles and late uploads; the sand's cost cut by quality; the Gate cut; an unknown GPU starts at 1x high: section 13), **the sector gates changed** (7 gates, each fence round its whole sector, the jesters sitting on the sand: section 6b), **the light installations rebuilt** in each act's machine language with soft real light (section 2b); save version 12 (**done**) |
 | 22 | **The loading animation** (a brass ring of 8 bit lamps counting in binary, HTML and CSS, in index.html from its first byte) and **the south start** (section 12), **the sector gates as walls of light** on the seams, draining away when opened, **the dwarf parade** (section 6b), **the spider robot and your 3 lives** (section 6c); save version 13 (**done**) |
+| 23 | **The spider's sensors** (not its speed) weakening with each little jester, its **laser lock** (3 s on you takes a life), no freeze in close views, **tame and rideable at 7**, on the maps (section 6c); **the little jesters' hangouts** (section 6b) and **the big jester leading you to them**, joining the parade at 7 (section 2d); **the full walkthrough**: a cheat for every machine through its real click handlers (the close views' cheat button) and **"play the whole game"**, 55 steps (section 13); save version 14 (**done**) |
 | after | **Testing from `TEST_GUIDE.md`**: the whole game played start to finish on the 2018 MacBook Pro in Brave; fixes from what it finds. Later, after launch: hints and Master layers, the bonus puzzles (section 8), a hex save code |
 
 ### The lessons, by what they teach
@@ -1800,7 +1813,39 @@ kits: `src/world/act5Parts.js`, `act5Kits.js`; tests:
   beat after the pull's own beat (however late it is landed), and the
   kit lands it from the Gate's clock every frame, drawn or not (tested).
 
-## 6b. The sector gates (Run 20; changed in Runs 21 and 22)
+## 6b. The sector gates (Run 20; changed in Runs 21, 22 and 23)
+
+**(Run 23) The little jesters hang out on their own** (where this and the
+text below disagree, this wins):
+- **The gates have no jesters any more.** The gate machines and the walls
+  are exactly as in Run 22; solving a gate only drains its wall (the little
+  jester's bow and his sitting down by the gate are gone).
+- **Each little jester has his own hangout** on open sand
+  (`world/hangouts.js`, a seeded plan in `config.dwarves.hangouts`): one
+  near each of 7 bearings spread round the disc, at least 60 m apart, 80 m
+  and more from the start, never inside a gated sector's wedge (nor within
+  4 m of a wall's seam), off every pad, beam leg, surge path, installation
+  and machine and out of the start's and the Gate spot's views, each
+  reachable on foot from the start at every walkthrough state (a grid
+  search, tested). Where they are: the drummer northeast 141 m out (in
+  Overflow's sector), the lute player east 199 m (The Liar's), the bell
+  ringer southeast 150 m (Ring Lock O's), the key keeper south 114 m (Truth
+  Stones'), the juggler west 159 m (The Multiplier's), the napper northwest
+  194 m (The Broken Program's), the reader north 201 m (The Switchboard's).
+- Each **plays his own idle there** (the drummer drums, the lute player
+  plays, the bell ringer rings, the key keeper jingles, the juggler
+  juggles, the napper naps and wakes as you come near, the reader reads),
+  with his tap and wave as you come near. **Collectable any time**, his gate
+  open or not: the center dot on him within 4.5 m, E or a click: he hops
+  up, waves and joins the parade (as in Run 22).
+- **The big jester knows where they hide** (section 2d): chased while any is
+  left, he leads you to the nearest; at all 7 he joins the parade.
+- The rabbit's "The little jester looks lonely. Click him!" fires within 30
+  m of an uncollected little jester at his hangout (once a visit), unless a
+  puzzle there to do where you stand has its own hint.
+- Save version 14 (section 13): collected ones carry over (version 13's only
+  by an open gate, as they were then), uncollected ones are at their
+  hangouts. The walkthrough has a step for each, right after his gate's.
 
 **(Run 22) Walls of light** (where this and the Run 20 and 21 text below
 disagree, this wins):
@@ -2025,7 +2070,73 @@ mirror or relay is near a post (tested).
   start fresh as before. Solving a fenced sector (the dev panel's skips,
   "solve this sector") opens its gate too.
 
-## 6c. The spider robot and your 3 lives (Run 22)
+## 6c. The spider robot and your 3 lives (Run 22; changed in Run 23)
+
+**(Run 23) Its sensors, its laser lock, tame and riding** (where this and the
+Run 22 text below disagree, this wins):
+- **Its speed is the same at every jester count**: hunting 4.1 m/s (faster
+  than your 3.2 walk, slower than the 4.8 jog), roaming and searching 2.3.
+- **Its sensors get worse with each little jester you collect** (they throw
+  them off; `spider.detect`):
+
+| Collected | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| finds you within | the whole disc | 140 m | 100 m | 70 m | 50 m | 35 m | 22 m | never |
+| rescans every | always | 2 s | 2.5 s | 3 s | 3.5 s | 4 s | 4.5 s | - |
+| its guess of your spot off by | 0 | 1.5 m | 3 m | 4.5 m | 6 m | 8 m | 10 m | - |
+| its laser's wobble | 0 | 0.02 rad | 0.04 | 0.06 | 0.09 | 0.12 | 0.16 | aimless |
+
+  With none it always knows where you are (no line of sight needed) and
+  walks straight at you, **round the keep outs by a grid path**
+  (`world/gridPath.js`: a 2 m grid of the disc, the column, the Gate's area,
+  every machine and every shut wall's wedge marked; worked out again at most
+  once a second, and only while the straight line is blocked), so it never
+  loses time behind a long wall of light. From 1 to 6 it finds you only
+  within its range with a clear line past the machines, looking again each
+  rescan; it heads for its guess of your spot (off by its error), and finding
+  nobody there it searches round it (6 s), then roams. **It still never
+  enters the Gate's area** (42.5 m): the Gate stays a safe spot.
+- **The laser lock** replaces the touch catch. When it has you within 18 m
+  with a clear line it stops about 8 m away and aims: its red dot climbs
+  from the sand onto you (wobbling by the table). **Only while the dot is on
+  you** (within 0.5 m) a red glow builds at the screen's edges over 3 s with
+  a rising tone (`codex/Lives.jsx` LockGlow, a fixed table of strings;
+  `sound.js` lockTone, one voice made once); off you, out of range, behind a
+  machine or in the Gate's area it drains (a full lock in 1 s). At 3 s: the
+  zap, one bulb dark, the spider reappears 130 to 175 m away out of your view
+  and leaves you alone 5 s; all 3 lost as before. The glow and the tone show
+  over a close view, so you can back out and run. (With 4 or more jesters its
+  wobble mostly keeps a lock from building while you stand at 8 m.)
+- **No freeze in close views or the rabbit's card**: it keeps hunting. It
+  pauses (laser and all) only while the big map or the Codex is open; it is
+  hidden in the final shot.
+- **Tame at 7** (never powered down any more): its lenses a calm cold white,
+  it roams aimlessly at its roaming speed, its laser only scans the sand, it
+  ignores you. **Ride it**: the dot on it within 4.5 m (the hover ring), E or
+  a click: your eyes 2.3 m up on its back; W A S D steer it (it turns and
+  walks the way you look), the mouse looks, 15 m/s, Shift 22; its stride
+  grows with its speed up to 2.6 m and its stride rate up to 8.5 a second, a
+  swinging foot planting right on its spot as its swing ends, so its feet
+  plant at every speed (no sliding, tested at 22 m/s); its turn rate falls
+  with its speed (a grip). E gets you off beside it. While riding: no close
+  views, no Fly, no map flights (a map jump gets you off first); it keeps out
+  of the column and the machines (it may enter the Gate's area when ridden);
+  the rabbit, the parade and the big jester wait out of sight and pop in
+  behind you when it stops. Riding is never saved (a reload puts you on
+  foot; the save keeps only that you once rode it: the walkthrough's last
+  step).
+- **The maps**: the spider a small red marker with its heading on the corner
+  map and the big map whenever it is on; grey once tame; none when switched
+  off.
+- **The dev panel**: "spider to me" (40 m from you, out of view, hunting),
+  "spider off / spider on". ?perf's spider line: its mode (roaming, hunting,
+  searching, aiming, tame, ridden, paused, off), its speed, how far it is,
+  its range, the lock's seconds and its catches.
+- **The rabbit's new hint**, after each life lost (it pops up with it, titled
+  "psst…"): "The spider's eyes get muddled by company. The big jester knows
+  where the little ones hide."
+- **The lock's own field**, like Run 22's speed, made a new heap number on
+  every write; it lives in a typed array slot (`s.lk`).
 
 **One enemy**, a sharp contrast with the steampunk: a modern, futuristic
 **spider robot** (`world/spider.js` its walker, gait and pose;
@@ -2083,7 +2194,7 @@ flash at the screen's edge, a zap, one bulb goes dark, and the spider backs
 off and comes back far away (130 to 175 m, out of your view, at least 120),
 leaving you alone 5 s. **Lose all 3**: the screen dims (1.8 s), you are set
 back at the start, your progress kept, the bulbs refilled, the spider far
-away. Lives are saved (save version 13: `lives`, `crew`, `spider.gone`; a
+away. Lives are saved (save version 13: `lives`, `crew`, `spider.gone` (Run 23, version 14: `spider.tame`, `spider.rode`); a
 version 12, 11 or 10 save carries over with no jester collected and 3
 lives).
 
@@ -2439,6 +2550,44 @@ fine.
 
 ## 13. Performance and testing
 
+**(Run 23) The save, the dev tools, the full walkthrough**:
+- **Save version 14**: the spider `{ tame, rode }` (Run 22's `gone` is now
+  `tame`: all 7 collected; `rode`: you once climbed on it, the walkthrough's
+  last step; riding itself is never saved), the little jesters collected
+  anywhere (`crew`). Versions 13, 12, 11 and 10 carry over (13's collected
+  ones only by an open gate, as they were then; its "gone" becomes "tame").
+- **A cheat for every machine** (`src/dev/cheats.js`): each machine (every
+  puzzle, every gate machine, the cradle, the processor, both stones, the
+  jar's note) has a click script computed from its own state now (the
+  kits' `cheat()`, Act 1's in `world/act1Clicks.js`, the gate machines' a
+  search over their settings) and run through **the same click handlers the
+  mouse uses** (each scene registers its own `use`: never a state set), one
+  click every 0.45 s at 1x, waiting for the timed ones (Light Jars' beat, a
+  program's run, the Loops gate's blink, the Run Stone's three camera
+  turns). Act 1's click handlers moved into plain JS (`act1Clicks.js`) so
+  the scenes, the cheats and the Node tests share them. **?dev only**: in
+  every close view a small brass "cheat" button at the bottom right runs
+  that machine's script.
+- **Play the whole game** (`src/dev/playthrough.js`, the 3D side's world in
+  `playEnv.js`, stepped by World.jsx's DevDriver; the dev panel: pause /
+  resume (any key pauses), next, 1x 2x 4x, stop): from the first step not
+  done, each step is a glide (a map flight arc rising 6 m, 2 to 4 s at 1x,
+  turning you to face the machine, never a jump), its close view held 1.5 s,
+  its cheat, its completion held 2 s, then up to 6 s following the light (the
+  surge, the branch to its next receiver, a wall draining, a Ring Lock's new
+  bands). Step 6 aims at the Pulley, the West and the East Mirror, then
+  watches the loop's 9 s hold; the finale plays at real speed (the beam, the
+  crown, the cube's petals, the jar sinking, the note held 4 s, the final
+  shot); the Run Stone's turns are camera turns; a little jester's step
+  clicks him; the ride climbs on the tame spider for about 15 s. The spider
+  is off until that last step. A full play from a fresh game: about 13.7 min
+  at 1x, 8.4 at 2x, 5.5 at 4x (Node, fake time). The Node test plays it all
+  through the real handlers (`test/helpers/playEnv.js`) with no step falling
+  back to its own solve, the held loop home and locked after every step.
+- **The walkthrough has 55 steps**: the 47 as before, each little jester's
+  step right after his gate's (8, 12, 16, 26, 31, 39, 44) and "Ride the
+  spider" last. "Next step" uses the same 55 (still one jump and solve).
+
 - **60 fps, evenly paced**, driven by `requestAnimationFrame` and the
   display's own refresh (never `setTimeout`). A 60 Hz screen draws every
   frame; a 120 Hz screen (ProMotion) draws every other frame, so the pacing
@@ -2675,6 +2824,7 @@ fine.
 - [x] **Run 20**: the pointer (the use reach 4.5 m, the hover ring growing as you come near), the sector gates (Honeycomb, First Words, The Abacus, The Vault, Doors, One Crystal, Light Jars and Loops fenced with laser fences, each with a gate machine that teaches electricity and a dwarf jester; their Codex entries, hints and walkthrough steps: 48; save version 11), the light installations (55, twelve kinds, their pools on the sand) (sections 2b, 4, 6b).
 - [x] **Run 21**: the speed fixes (the warm up uploads every texture and bone texture and draws everything once under the black; ?perf's late compile and upload guard; the sand's pool loop gone, its contact slots and detail by quality; the Gate's clouds at high to medium's cost, fewer binary columns, the Gate machines' fine parts their own near draw; an unknown GPU at 1x high), the sector gates changed (7 gates: The Vault's gone; each fence round its whole sector, rising when it opens; the jesters sit on the sand; save version 12; 47 walkthrough steps), the light installations rebuilt (35, eleven kinds in the acts' own machine language; soft halos and shafts, a slow breath, no sand pools) (sections 2b, 6b, 13).
 - [x] **Run 22**: the loading animation (8 bit lamps counting in binary, a Gate pulse, drifting digits; HTML and CSS only, from the page's first byte) and the loads started together; the start moved to the far south edge (its own view kept clear; the Gate spot's rules unchanged); the sector gates as walls of light on the seams (one wall where two share a seam, no gaps, thin soft rays that are never a slab, flush brass studs; drained away for good when opened; every step reachable on foot at every gate state); the dwarf parade (a collected jester follows you); the spider robot (one enemy, slowed by each jester, powered down by all 7) and your 3 lives (sections 6b, 6c, 11, 12).
+- [x] **Run 23**: the spider's sensors by the little jesters (whole disc, 140 to 22 m, never; rescans, guesses, wobble), its laser lock (3 s on you, a red glow and a rising tone, a 1 s drain), no freeze in close views, tame and rideable at 7 (15 m/s, Shift 22, feet planted), on both maps, "spider to me"; the little jesters' hangouts (a seeded, tested plan; collectable any time; gates only drain their walls) and the big jester leading you to them and walking in the parade at 7; every machine's cheat through its real click handlers (a brass cheat button in every close view) and "play the whole game" (glides, close views, cheats, the light followed; 1x 2x 4x); 55 steps; save version 14.
 - [ ] **Next**: testing from `TEST_GUIDE.md` on the 2018 MacBook Pro in Brave (its new "Run 20" checklist first), and fixes from what it finds.
 
 ## 15. Standing rules for every run

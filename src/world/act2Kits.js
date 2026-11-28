@@ -68,6 +68,12 @@ function honeycomb() {
     H.stepHoneycombFx(k.fx)
     m.target[2] = k.game.value / 255
   }
+  // (Run 23) its cheat: flip each lever whose bit differs from the plaque's byte
+  k.cheat = () => {
+    const out = []
+    for (let i = 0; i < H.LEVERS; i++) if (H.leverUp(k.game.value, i) !== H.leverUp(H.GOAL, i)) out.push({ pick: i })
+    return out
+  }
   return k
 }
 
@@ -117,6 +123,13 @@ function liar() {
     Li.stepLiarFx(k.fx, k.game)
     m.target[2] = k.game.solved ? 0 : k.odd / 6
   }
+  // (Run 23) its cheat: wait out a wrong flip's clack back, then turn over the liar (the stone in the odd row and the odd column)
+  k.cheat = () => {
+    const g = k.game.wrong >= 0 ? k.game.grid ^ (1 << k.game.wrong) : k.game.grid
+    const o = Li.oddLines(g)
+    if (o.rows.length !== 1 || o.cols.length !== 1) return []
+    return [{ until: () => k.game.wrong < 0, max: config.liar.backSeconds + 1 }, { pick: o.rows[0] * Li.SIZE + o.cols[0] }]
+  }
   return k
 }
 
@@ -165,6 +178,16 @@ function words() {
     Wd.stepWordsFx(k.fx)
     m.target[2] = k.fx.n / 5
   }
+  // (Run 23) its cheat: back over the letters that aren't the start of DROOL, then type the rest
+  k.cheat = () => {
+    const t = k.game.typed
+    let n = 0
+    while (n < t.length && t[n] === Wd.WORD[n]) n++
+    const out = []
+    for (let i = n; i < t.length; i++) out.push({ pick: Wd.BACK })
+    for (const key of Wd.keysFor(Wd.WORD.slice(n))) out.push({ pick: key })
+    return out
+  }
   return k
 }
 
@@ -206,6 +229,12 @@ function lock() {
     m.target[0] = k.fx.piece[0]
     m.target[2] = k.fx.v[1]
   }
+  // (Run 23) its cheat: turn the wheel the shorter way round to its letter (handle 0 turns back, handle 1 on)
+  k.cheat = () => {
+    const n = Lk.LETTERS.length
+    const d = (k.game.goal - k.game.index + n) % n
+    return Array.from({ length: d <= n / 2 ? d : n - d }, () => ({ pick: d <= n / 2 ? 1 : 0 }))
+  }
   return k
 }
 
@@ -243,6 +272,12 @@ function abacus() {
     k.fx.dt = dt
     Ab.stepAbacusFx(k.fx, k.game.row3)
     m.target[2] = k.game.row3 / 255
+  }
+  // (Run 23) its cheat: flip each rod of the lowest row whose bead differs from the sum's
+  k.cheat = () => {
+    const out = []
+    for (let i = 0; i < Ab.BITS; i++) if (Ab.beadUp(k.game.row3, i) !== Ab.beadUp(Ab.SUM, i)) out.push({ pick: i })
+    return out
   }
   return k
 }
@@ -288,6 +323,22 @@ function rails() {
     Rl.stepRailsFx(k.fx)
     m.target[0] = (k.fx.piece[Rl.PIECE_COMB * 4 + 1] / 0.1) // the gears turn as the comb slides
     m.target[2] = k.game.value / 255
+  }
+  // (Run 23) its cheat: the fewest pulls (left, right, reset) from the register's value to 11, by a breadth first search
+  k.cheat = () => {
+    const from = new Map([[k.game.value, null]])
+    const queue = [k.game.value]
+    for (let q = 0; q < queue.length && !from.has(Rl.GOAL); q++) {
+      const v = queue[q]
+      for (const [lv, w] of [[Rl.LEFT, Rl.shiftLeft(v)], [Rl.RIGHT, Rl.shiftRight(v)], [Rl.RESET, Rl.START]]) {
+        if (from.has(w)) continue
+        from.set(w, [v, lv])
+        queue.push(w)
+      }
+    }
+    const out = []
+    for (let v = Rl.GOAL; from.get(v); v = from.get(v)[0]) out.unshift({ pick: from.get(v)[1] })
+    return out
   }
   return k
 }

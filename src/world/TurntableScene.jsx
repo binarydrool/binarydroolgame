@@ -24,6 +24,8 @@ import { bindPicking, enterView } from './closeView.js'
 import { startSurge } from './Surges.jsx'
 import { useBlockers } from './useBlockers.js'
 import { lightsOn, useLanterns } from './useLanterns.js'
+import { turntableLever, turntablePlan } from './act1Clicks.js'
+import { registerCheat } from '../dev/cheats.js'
 
 // SECTORS B AND C, THE MIRRORS, in 3D (rules: levels/dial.js; where its
 // pieces stand: levels/layout.js; shapes: act1Parts.js). A polished mirror
@@ -128,28 +130,11 @@ export default function TurntableScene({ sector, which, progress, veiled, water 
   useEffect(() => {
     const f = fx.current
     const lk = look.current
-    const flipLever = (i) => {
-      if (machine.locked) return click(config.loop.lockedClick) // the loop holds it: nothing moves
-      const r = flipDial(dial.current, i)
-      dial.current = r.state
-      swingTo(lk.levers, i, ((r.state.value >> (3 - i)) & 1) === 1)
-      lk.turn.target = r.state.value
-      clack(D.clackVolume, V.flipSeconds)
-      const change = { [key]: r.state.value }
-      setSettings(machine, change)
-      updateProgress((p) => setAct1(p, change), true)
-      if (!r.events.includes('match')) return
-      // solved: the chime, the codex; the second of B and C wakes the Switchboard (once the surge lands)
-      success(config.switchboard.chime, config.turntable.turnSeconds)
-      f.stepBackAt = f.now + T.stepBack
-      const bothDone = getProgress().sectors[other].state === 'solved'
-      if (bothDone) {
-        veil(['wake'])
-        startSurge(which === 'B' ? 'B-home' : 'C-home', ['wake'])
-      }
-      updateProgress((p) => addCodex(finishLayer(p, id, 'prove'), CODEX_IDS[which]))
-    }
+    // (Run 23) its lever click: plain JS (act1Clicks.js), shared with its cheat
+    const c = { dial, look, f, id, key, which, other, surge: startSurge }
+    const flipLever = (i) => turntableLever(c, i)
     const offs = []
+    offs.push(registerCheat(owner, { use: (i) => flipLever(i), plan: () => turntablePlan(c), solved: () => turntablePlan(c).length === 0, open: () => enterView(layout, layout.center.y, T.view, owner, HINT), ready: () => solidRef.current && f.dissolve >= 1 })) // (Run 23) its cheat (dev)
     offs.push(
       addUsable({
         object: aimRef.current,

@@ -12,7 +12,7 @@ import * as In from '../levels/instructions.js'
 import * as Lo from '../levels/loops.js'
 import * as Cs from '../levels/choices.js'
 import * as Bp from '../levels/brokenProgram.js'
-import { beatAt, restartBoard } from '../levels/program.js'
+import { argMax, beatAt, restartBoard } from '../levels/program.js'
 import { changeProgramFx, createProgramFx, setProgramFx, stepProgramFx, turnProgramFx, turnWheelFx } from '../levels/programFx.js'
 import { BROKEN_PIECES, CHOICES_PIECES, INSTR_PIECES, LOOPS_PIECES, buildBroken, buildChoices, buildInstructions, buildLoops } from './act5Parts.js'
 import { LOCK_MIRROR, buildLock } from './act2Parts.js'
@@ -39,6 +39,12 @@ const motionOf = (m) => {
   driven(m, 1, 0, -1 / 0.78)
   needle(m, 2, 0)
   setAngle(m, 3)
+}
+// (Run 23) the cheats' clicks: n clicks on one pick (dir −1: right clicks), and a wheel of m faces turned from a to b the short way
+const clicks = (n, p, dir = 1) => Array.from({ length: n }, () => ({ pick: p, dir }))
+const shortWay = (a, b, m, p) => {
+  const on = (((b - a) % m) + m) % m
+  return on <= m / 2 ? clicks(on, p) : clicks(m - on, p, -1)
 }
 // a kit's one-shot completion (read by BranchScene each frame)
 function polled(k) {
@@ -93,6 +99,8 @@ function clock() {
     m.target[3] = k.fx.piece[Ck.PIECE_ESCAPE * 4] // the escape wheel, a tooth a tick
     if (k.fx.struck && live.reading?.owner === k.owner) ring(C.tickVolume) // the bell's tick (heard in the close view)
   }
+  // (Run 23) its cheat: flip each lever whose bit differs from 0110
+  k.cheat = () => [...Array(Ck.LEVERS).keys()].filter((i) => Ck.leverUp(k.game.count, i) !== Ck.leverUp(Ck.GOAL, i)).map((i) => ({ pick: i }))
   return k
 }
 
@@ -150,6 +158,13 @@ function lightJars() {
     Jr.stepJarsFx(k.fx)
     m.target[2] = bits(k.game.jars) / 8 // the gauge: how many jars hold light
   }
+  // (Run 23) its cheat: early in the 2nd byte's beat (01010101), pull write, so the 3rd (45) lands
+  const B = () => config.act5.beat
+  k.cheat = () => [
+    { until: () => Jr.beatAt(k.t[0]) % Jr.CYCLE === 1 && k.t[0] - Jr.beatAt(k.t[0]) * B() < B() / 2, max: Jr.CYCLE * B() + 1 },
+    { pick: Jr.WRITE },
+    { until: () => k.game.solved, max: 2 * B() },
+  ]
   return k
 }
 
@@ -202,6 +217,8 @@ function addresses() {
     Ad.stepAddressesFx(k.fx)
     m.target[2] = k.game.address / 7 // the gauge: the address
   }
+  // (Run 23) its cheat: flip each lever whose bit differs from row 110 (Light Jars already holds 45)
+  k.cheat = () => [...Array(Ad.LEVERS).keys()].filter((i) => Ad.leverUp(k.game.address, i) !== Ad.leverUp(Ad.GOAL, i)).map((i) => ({ pick: i }))
   return k
 }
 
@@ -285,6 +302,8 @@ function wheelKit(key, M, P, build, saveKey, hint, more) {
     if (stung >= 0 && stung !== k.stung && live.reading?.owner === k.owner) buzz(config.program.buzzVolume, config.program.buzzSeconds)
     k.stung = stung
   }
+  // (Run 23) its cheat: turn each wheel the short way to the answer's face, then wait for the run to end
+  k.cheat = () => [...L.facesOf(M.ANSWER).flatMap((f, i) => shortWay(k.game.vals[i], f, L.wheels[i].faces.length, i)), { until: () => k.game.solved, max: 60 }]
   return k
 }
 const instructions = () => wheelKit('I', In, INSTR_PIECES, buildInstructions, 'instructions', 'click a wheel to turn it (right click: back): set the number each line works on', (lay) => ({ demo: demoOf(lay, In.DEMO, INSTR_PIECES.demoBot) }))
@@ -375,6 +394,17 @@ function broken() {
     stepProgramFx(k.fx)
     m.target[2] = k.fx.board.run.moves / 16
   }
+  // (Run 23) its cheat: open line 2 (if it isn't), turn its opcode to 4, then its number to 4 (44), and wait for the run
+  k.cheat = () => {
+    const line = Bp.BUG_LINE
+    const goal = Bp.FIXED[line]
+    const out = k.game.open === line ? [] : [{ pick: line }]
+    let s = k.game.open === line ? k.game : Bp.clickBroken(k.game, line).state
+    const ops = shortWay(Bp.OPS.indexOf(s.byte >> 4), Bp.OPS.indexOf(goal >> 4), Bp.OPS.length, Bp.OP_WHEEL + line)
+    for (const c of ops) s = Bp.clickBroken(s, c.pick, c.dir).state // (the opcode's turn may clip the number)
+    const args = shortWay(s.byte & 15, goal & 15, argMax(goal >> 4, n) + 1, Bp.ARG_WHEEL + line)
+    return [...out, ...ops, ...args, { until: () => k.game.solved, max: 60 }]
+  }
   return k
 }
 
@@ -413,6 +443,11 @@ function lockE() {
     Lk.stepLockFx(k.fx, k.game.index, k.game.solved)
     m.target[0] = k.fx.piece[0]
     m.target[2] = k.fx.v[1]
+  }
+  // (Run 23) its cheat: turn the wheel to E the short way (handle 0 turns back, handle 1 on)
+  k.cheat = () => {
+    const on = (Lk.GOAL_E - k.game.index + Lk.LETTERS.length) % Lk.LETTERS.length
+    return on <= Lk.LETTERS.length / 2 ? clicks(on, 1) : clicks(Lk.LETTERS.length - on, 0)
   }
   return k
 }

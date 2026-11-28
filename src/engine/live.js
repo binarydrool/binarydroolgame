@@ -42,6 +42,12 @@ export const live = {
   // 1 or 0) and where you look (yaw) from Player.jsx; where it is (x, z, y: the sand under it) and moving (1: faster than
   // spider.ride.stopped) from Spider.jsx; off: E asked to get off (Spider.jsx sets you down beside it)
   ride: { on: false, off: false, f: 0, b: 0, l: 0, r: 0, fast: 0, yaw: 0, x: 0, z: 0, y: 0, moving: 0 },
+  // (Run 23) THE WALKTHROUGH'S CAMERA (dev/playEnv.js sets them, Player.jsx eases to them): lookAt { x, y, z, on } (follow the
+  // light), turnBy (radians to turn this frame: the Run Stone's cheat), standOn(x, z) (onto a plate), rideAuto { on, f, turn, fast }
+  lookAt: { x: 0, y: 0, z: 0, on: 0 },
+  turnBy: 0,
+  standOn: null,
+  rideAuto: { on: 0, f: 0, turn: 0, fast: 0 },
   walkthrough: false, // (Run 23) the dev panel's "play the whole game" is running (dev/playthrough.js): the spider is off until its last step
 }
 

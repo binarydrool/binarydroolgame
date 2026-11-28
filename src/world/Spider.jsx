@@ -6,7 +6,8 @@ import { note } from '../engine/busy.js'
 import { lifeEvent, live } from '../engine/live.js'
 import { lockTone, whir, zap } from '../engine/sound.js'
 import { finalShot, shotOn } from '../levels/finale.js'
-import { crewCount, loseLife, refillLives } from '../progress/progress.js'
+import { crewCount, loseLife, refillLives, rideSpider } from '../progress/progress.js'
+import { registerCheat } from '../dev/cheats.js'
 import { getProgress, updateProgress } from '../progress/store.js'
 import { START } from '../sectors/start.js'
 import { freeSpot } from '../sectors/jump.js'
@@ -80,25 +81,30 @@ export default function Spider({ progress, water }) {
     }
   }, [crew, st])
   // (Run 23) TAME: you climb on (the dot on it within spider.tame.reach, E or a click)
-  useEffect(
-    () =>
+  useEffect(() => {
+    const mount = () => {
+      live.ride.on = true
+      live.ride.off = false
+      live.ride.x = st.s.x
+      live.ride.z = st.s.z
+      live.ride.y = st.s.y
+      st.s.ridden = 1
+      st.s.v[0] = 0
+      updateProgress(rideSpider) // (only that you once rode it: the walkthrough's last step; the ride itself is never saved)
+    }
+    const offs = [
       addUsable({
         object: rig.aim,
         reach: config.spider.tame.reach,
         enabled: () => st.s.tame === 1 && rig.mesh.visible && !live.ride.on && !live.reading && !live.flight && live.alt < 0.05,
-        use: () => {
-          live.ride.on = true
-          live.ride.off = false
-          live.ride.x = st.s.x
-          live.ride.z = st.s.z
-          live.ride.y = st.s.y
-          st.s.ridden = 1
-          st.s.v[0] = 0
-        },
+        use: mount,
         hover: () => {},
       }),
-    [rig, st],
-  )
+      // (Run 23) the walkthrough climbs on as you would
+      registerCheat('spider', { use: () => st.s.tame === 1 && !live.ride.on && mount(), plan: () => [{ pick: 0 }], solved: () => live.ride.on }),
+    ]
+    return () => offs.forEach((f) => f())
+  }, [rig, st])
   const laserMesh = useRef()
   useFrame((state, dt) => {
     const t0 = performance.now()

@@ -9,7 +9,8 @@ import { deepTone, success } from '../engine/sound.js'
 import { branchMachine, branchOn, solveLevel } from '../levels/act2.js'
 import { landing, pulseOf } from '../levels/landing.js'
 import { opensOf } from '../progress/progress.js'
-import { updateProgress, veil } from '../progress/store.js'
+import { getProgress, updateProgress, veil } from '../progress/store.js'
+import { kitCheat, registerCheat } from '../dev/cheats.js'
 import { groundContact, pieceMaterial } from './switchboardMaterials.js'
 import { actOf } from '../sectors/sectors.js'
 import { makeKit } from './act2Kits.js'
@@ -127,6 +128,7 @@ export default function BranchScene({ stop, sector, progress, veiled, water }) {
       if (kit.click(p, f.now, kit.backs ? dir : 1) === 'match') solve()
     }
     const offs = [
+      registerCheat(kit.owner, { ...kitCheat(kit, use, () => getProgress().sectors[id].state === 'solved'), open: () => enterView(lay, lay.center.y, lay.view, kit.owner, kit.hint), ready: () => solidRef.current && f.dissolve >= 1 }), // (Run 23) its cheat (dev): its plan through this same click; the walkthrough opens its view as a click on it does
       addUsable({
         object: aimRef.current,
         enabled: () => solidRef.current && f.dissolve >= 1 && !live.reading,

@@ -7,6 +7,7 @@ import { note } from '../engine/busy.js'
 import { live, onReading, setReading } from '../engine/live.js'
 import { chime, deepChord, success } from '../engine/sound.js'
 import { setGate, winGate } from '../progress/progress.js'
+import { registerCheat } from '../dev/cheats.js'
 import { getProgress, updateProgress } from '../progress/store.js'
 import { JAR_OWNER, LANDED, TAKEN, finalShot, finaleGeometry, finaleMachine, jarFrameOf, jarReading, shotOn, startShot, stepFinale, syncFinale } from '../levels/finale.js'
 import { laserGeometry, laserMaterial } from './Laser.jsx'
@@ -156,9 +157,12 @@ export default function Finale({ progress, water }) {
       s.reading = r?.owner === JAR_OWNER
       if (was && !s.reading && f.won && !getProgress().gate.shot) startShot(finalShot, camera.position.x, camera.position.y, camera.position.z) // (from where the camera is: it ends there, then eases back to your eyes)
     })
+    // (Run 23) the note's cheat (dev): close it (the final shot plays)
+    const off3 = registerCheat(JAR_OWNER, { use: () => setReading(null), plan: () => [{ pick: 0 }], solved: () => getProgress().gate.shot || shotOn(finalShot), open: openNote, ready: () => f.landed })
     return () => {
       off()
       off2()
+      off3()
       if (live.openNote === openNote) live.openNote = null
       if (live.reading?.owner === JAR_OWNER) setReading(null)
     }

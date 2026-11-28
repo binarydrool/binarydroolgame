@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { onFrame } from './engine/loop.js'
+import { endPlay, nextPlay, pausePlay, playText, playWhole, playing, speedPlay, devPlay } from './dev/devPlay.js'
 import { live } from './engine/live.js'
 import { sectorIdAt } from './sectors/geometry.js'
 import { CODEX_IDS, AFTER_PUZZLES, AIMED, machine, setLaser, setSettings, skipToLaser } from './levels/act1.js'
@@ -57,6 +59,11 @@ import { START } from './sectors/start.js'
 //  the Pulley, once the cradle shows, it sets every gem it lacks)
 //  spider on / off (Run 22): the spider robot switched off (it stands still, hidden) and on again, for testing
 //  spider to me (Run 23): it comes in 40 m from you, out of your view, hunting (and on, if it was off)
+//  play the whole game (Run 23): the whole game as a slide show from the first
+//    step not done (dev/playthrough.js): a glide to each machine, its close
+//    view, its own cheat, its completion, the light followed; pause / resume
+//    (any key or Esc pauses), next, 1x 2x 4x, stop. The close views' "cheat"
+//    button (App.jsx) runs one machine's cheat.
 //  next step (Run 17): the whole game one click at a time (dev/walkthrough.js:
 //    TEST_GUIDE.md section 3's 38 steps, then the Run Stone and the Wing
 //    Stone): the first step the saved progress hasn't done, solved with its
@@ -72,6 +79,26 @@ export default function DevPanel({ sectors }) {
   const [aim, setAim] = useState(false)
   const [spider, setSpider] = useState(live.spiderOn) // (Run 22) the spider on or off (on by default everywhere)
   const progress = useProgress() // (Run 17: the next step's label follows the real progress: a reset, a skip, a solve)
+  // (Run 23) "play the whole game": its label follows it (a few times a second); any key or Esc pauses it
+  const [play, setPlay] = useState('')
+  useEffect(() => {
+    let last = 0
+    const off = onFrame((now) => {
+      if (now - last < 250) return
+      last = now
+      const t = playText()
+      setPlay((v) => (v === t ? v : t))
+    })
+    const key = (e) => {
+      if (playing() && !e.metaKey && !e.ctrlKey && !e.altKey) pausePlay(true)
+    }
+    window.addEventListener('keydown', key)
+    return () => {
+      off()
+      window.removeEventListener('keydown', key)
+    }
+  }, [])
+  const on = playing()
   const next = nextStep(progress)
   const solveHere = () => {
     // (Run 16) beside a power up's stone: that stone
@@ -162,6 +189,26 @@ export default function DevPanel({ sectors }) {
         next step
       </button>
       <span className="dev-step">{stepLabel(next)}</span>
+      {/* (Run 23) the whole game as a slide show: every machine solved by its own cheat */}
+      <button type="button" className="dev-next" onClick={() => (on ? pausePlay() : playWhole())}>
+        {on ? (devPlay.play?.paused ? 'resume' : 'pause') : 'play the whole game'}
+      </button>
+      {on && (
+        <span className="dev-play">
+          <button type="button" onClick={nextPlay}>
+            next
+          </button>
+          {config.dev.play.speeds.map((s) => (
+            <button type="button" key={s} className={devPlay.play?.speed === s ? 'is-on' : ''} onClick={() => speedPlay(s)}>
+              {s}x
+            </button>
+          ))}
+          <button type="button" onClick={endPlay}>
+            stop
+          </button>
+        </span>
+      )}
+      {play && <span className="dev-step">{play}</span>}
       <button type="button" onClick={() => (unveil(), resetProgress(), (live.teleport = { x: START.x, z: START.z, yaw: START.yaw }), (live.spiderAway = true))}>
         reset progress
       </button>

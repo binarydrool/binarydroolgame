@@ -230,6 +230,34 @@ body,
   opacity: 0.6;
   max-width: 170px;
 }
+/* (Run 23) ?dev: the close views' small brass cheat button, bottom right; the play controls */
+.cheat-button {
+  position: absolute;
+  z-index: 9;
+  right: 22px;
+  bottom: 22px;
+  padding: 6px 14px;
+  border: 1px solid rgba(255, 214, 140, 0.85);
+  border-radius: 6px;
+  background: linear-gradient(#b8893a, #7a5520);
+  color: #fff3d6;
+  font: 600 13px/1 var(--mono, monospace);
+  letter-spacing: 0.04em;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 240, 200, 0.5);
+  cursor: pointer;
+}
+.cheat-button:hover {
+  background: linear-gradient(#cc9a46, #8a6126);
+}
+.dev-panel .dev-play {
+  display: flex;
+  gap: 4px;
+  opacity: 1;
+  max-width: none;
+}
+.dev-panel .dev-play .is-on {
+  background: rgba(255, 210, 122, 0.35);
+}
 /* (Run 17) the next step button and its label */
 .dev-panel .dev-next {
   border-color: rgba(255, 210, 122, 0.85);

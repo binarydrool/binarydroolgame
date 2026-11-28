@@ -16,6 +16,7 @@ import { buildDwarf, dwarfScale } from './dwarfParts.js'
 import { DWARF_BONES, collectLook, createDwarf, dwarfPose, followDwarf, homeDwarf, joinParade, stepDwarf } from './dwarves.js'
 import { hangoutOf } from './hangouts.js'
 import { addUsable } from './usables.js'
+import { registerCheat } from '../dev/cheats.js'
 import { collectDwarf, crewCount } from '../progress/progress.js'
 import { getProgress, updateProgress } from '../progress/store.js'
 import { JB, POSE } from './critters.js'
@@ -74,20 +75,25 @@ export default function Fences({ progress, water }) {
   )
   // (Run 22) THE PARADE: a little jester (Run 23: at his hangout, any time) is usable (the center dot on him within interact.reach, E or a click): he hops up, waves and follows you
   useEffect(() => {
-    const offs = items.map((it) =>
-      addUsable({
-        object: it.dwarf.aim,
-        reach: config.interact.reach,
-        enabled: () => it.dwarf.mesh.visible && it.dwarf.d.state === 0 && !live.reading && !getProgress().crew?.[it.key],
-        use: () => {
-          const slot = crewCount(getProgress())
-          updateProgress((p) => collectDwarf(p, it.key))
-          collectLook(it.dwarf.d, slot)
-          chime(config.circuit.chime * 0.6)
-        },
-        hover: () => {},
-      }),
-    )
+    const offs = items.flatMap((it) => {
+      const use = () => {
+        const slot = crewCount(getProgress())
+        updateProgress((p) => collectDwarf(p, it.key))
+        collectLook(it.dwarf.d, slot)
+        chime(config.circuit.chime * 0.6)
+      }
+      return [
+        addUsable({
+          object: it.dwarf.aim,
+          reach: config.interact.reach,
+          enabled: () => it.dwarf.mesh.visible && it.dwarf.d.state === 0 && !live.reading && !getProgress().crew?.[it.key],
+          use,
+          hover: () => {},
+        }),
+        // (Run 23) the walkthrough clicks him as you would
+        registerCheat(`dwarf ${it.key}`, { use: () => !getProgress().crew?.[it.key] && use(), plan: () => [{ pick: 0 }], solved: () => !!getProgress().crew?.[it.key] }),
+      ]
+    })
     return () => offs.forEach((f) => f())
   }, [items])
   // (Run 22) THE WALLS: one draw of light, one of studs (every wall)

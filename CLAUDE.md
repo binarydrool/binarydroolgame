@@ -331,6 +331,29 @@ packages: `glslang-validator-prebuilt-predownloaded` (the shader check),
   `codex/Lives.jsx`, live.js lifeEvent). Save version 13. Tests:
   `test/run22.test.js` (its heap check runs before its spider and parade
   tests: their rare states make V8 re-optimize late).
+- Run 23, the spider's sensors, the hangouts, the full walkthrough
+  (GAME_DESIGN.md 6c, 6b, 2d, 13): **the spider** (`world/spider.js`: one
+  speed, `spider.detect` by jesters collected, modes roaming / hunting /
+  searching / aiming / tame / ridden, the laser lock `s.lk` (a typed array
+  slot), the ride's capped stride; `world/gridPath.js`: **a grid path** round
+  the keep outs (Dial's buckets, typed arrays, no garbage; the spider's and
+  the big jester's own grids); `Spider.jsx`: no freeze in close views, the
+  lock's glow (`codex/Lives.jsx` LockGlow) and tone (`sound.js` lockTone),
+  tame and riding (`live.ride`, Player.jsx), the maps' marker
+  (`live.spider`, Maps.jsx, bigMap.js drawSpider)). **The hangouts**
+  (`world/hangouts.js`, `config.dwarves.hangouts`; dwarves.js idle there,
+  collectable any time; `obstacles.js` adds them); **the big jester leads**
+  (critters.js leadJester, presentJester, paradeJester; `jester.walker.lead`,
+  `parade`). **The cheats** (`src/dev/cheats.js`: registerCheat, the steps'
+  data, createCheatRun / stepCheatRun; each kit's `cheat()`, Act 1's handlers
+  and plans in `world/act1Clicks.js`, the gate machines' `gatePlan`;
+  `world/flashUniforms.js` so the gate kits load in Node) and **play the
+  whole game** (`src/dev/playthrough.js` the director, `playEnv.js` the 3D
+  side's world, `devPlay.js` its state, World.jsx DevDriver). 55 walkthrough
+  steps (each little jester after his gate, the ride last). Save version 14.
+  Tests: `test/run23.test.js` (with `test/helpers/kitCheat.js`, a branch
+  kit's cheat in Node, and `test/helpers/playEnv.js`, the whole game in Node
+  on fake time).
 - **Number fields a frame writes (Run 22)**: one field of the spider's
   walker allocated a heap number on every write (a field V8 keeps tagged);
   a number a frame rewrites in place can live in a typed array slot
@@ -512,7 +535,7 @@ numbers in components. Code reads `config.*` directly.
 
 ## Tests
 
-- `npm test` must pass with no failures. Run 22's tests (`test/run22.test.js`): the loading overlay (8 lamps counting in binary, injected into index.html, removed after the fade), the loads together, the south start's rules (the jar, the Workbench and the processor unchanged), the walls exactly on the seams (one wall on a shared seam, no gaps along every seam and corner, under every beam), their draws and drain, an opened wall leaves no keep out, every step reachable on foot from the start at every walkthrough state (a grid path search), the dwarf parade over a long walk, the spider (its shape, gait, speed and sight table, freeze, catch, backing off, Gate kept out, powering down), the lives, the rabbit's new hint, the 47 step walkthrough (all 7 collected, the spider gone), version 12 saves, the warm up covering the spider and the walls, and the heap check over the new frame code. Run 20's tests (`test/run20.test.js`):
+- `npm test` must pass with no failures. Run 23's tests (`test/run23.test.js`): the heap checks first (the spider at every jester count, ridden, the big map; the little jesters idling, the big jester leading and in the parade), the detection table, the lock and its drain, the freeze rules, its way round a long wall, a 15 minute walk, tame riding with no sliding, the maps and save version 14; the hangouts' rules and reachability, the idles, the big jester leading and in the parade, version 10 to 13 saves; every machine's cheat through its real handler (the branch kits from scrambled states too, the gate machines from every setting) and the whole game played at 1x, 2x and 4x to won. Run 22's tests (`test/run22.test.js`): the loading overlay (8 lamps counting in binary, injected into index.html, removed after the fade), the loads together, the south start's rules (the jar, the Workbench and the processor unchanged), the walls exactly on the seams (one wall on a shared seam, no gaps along every seam and corner, under every beam), their draws and drain, an opened wall leaves no keep out, every step reachable on foot from the start at every walkthrough state (a grid path search), the dwarf parade over a long walk, the spider (its shape, gait, speed and sight table, freeze, catch, backing off, Gate kept out, powering down), the lives, the rabbit's new hint, the 47 step walkthrough (all 7 collected, the spider gone), version 12 saves, the warm up covering the spider and the walls, and the heap check over the new frame code. Run 20's tests (`test/run20.test.js`):
   the use reach and the hover ring's size curve (the nearest hit wins);
   every gate puzzle's one answer by brute force (no setting starts right,
   whole numbers); every fence and gate machine 3 m off the held loop,

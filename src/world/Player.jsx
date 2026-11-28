@@ -66,6 +66,14 @@ export default function Player({ onLock }) {
   const v = useMemo(() => ({ eye: new Vector3(), tmp: new Vector3(), at: new Vector3(), q0: new Quaternion(), q1: new Quaternion(), mat: new Matrix4(), up: new Vector3(0, 1, 0), down: new Quaternion().setFromEuler(new Euler(-Math.PI / 2, 0, 0, 'YXZ')) }), [])
   useEffect(() => {
     live.landing = { x: START.x, z: START.z }
+    // (Run 23) the walkthrough steps you onto a plate (the Run Stone's cheat): out of any close view first
+    live.standOn = (x, z) => {
+      if (live.reading) setReading(null)
+      live.teleport = { x, z, yaw: me.current.yaw, pitch: (me.current.pitch * 180) / Math.PI }
+    }
+    return () => {
+      live.standOn = null
+    }
   }, [])
   const clearKeys = () => {
     const k = keys.current
@@ -184,14 +192,33 @@ export default function Player({ onLock }) {
     // (Run 16) walking, running and flying (engine/fly.js); a map flight flies you
     const w = walker
     const R = live.ride
+    // (Run 23) the walkthrough's camera: a turn (the Run Stone's cheat), the light it follows
+    if (live.turnBy !== 0) {
+      m.yaw += live.turnBy
+      live.turnBy = 0
+    }
+    const LA = live.lookAt
+    if (LA.on === 1) {
+      const ex = LA.x - m.x
+      const ez = LA.z - m.z
+      const want = Math.atan2(-ex, -ez)
+      let a = want - m.yaw
+      a -= Math.round(a / (Math.PI * 2)) * Math.PI * 2
+      const k = 1 - Math.exp(-3 * dt)
+      m.yaw += a * k
+      const pw = Math.atan2(LA.y - P.eyeHeight, Math.hypot(ex, ez) || 1)
+      m.pitch += (Math.max(-P.maxPitch * DEG, Math.min(P.maxPitch * DEG, pw)) - m.pitch) * k
+    }
+    const RA = live.rideAuto
+    if (R.on && RA.on === 1) m.yaw += RA.turn * dt // (the walkthrough's ride: a gentle loop)
     if (R.on) {
       // (Run 23) riding the tame spider: your keys steer it (world/Spider.jsx), you ride where it goes
       const k = keys.current
-      R.f = k.f ? 1 : 0
+      R.f = k.f || RA.f === 1 ? 1 : 0
       R.b = k.b ? 1 : 0
       R.l = k.l ? 1 : 0
       R.r = k.r ? 1 : 0
-      R.fast = k.jog ? 1 : 0
+      R.fast = k.jog || RA.fast === 1 ? 1 : 0
       R.yaw = m.yaw
       live.flight = null
       w.x = R.x
@@ -210,6 +237,14 @@ export default function Player({ onLock }) {
       w.vx = 0
       w.vz = 0
       w.vy = 0
+      // (Run 23) the walkthrough's glide turns you to face the machine as you go
+      if (fl.turn === 1) {
+        const e = fl.t * fl.t * (3 - 2 * fl.t)
+        let a = fl.yaw1 - fl.yaw0
+        a -= Math.round(a / (Math.PI * 2)) * Math.PI * 2
+        m.yaw = fl.yaw0 + a * e
+        m.pitch = fl.pitch0 + (fl.pitch1 - fl.pitch0) * e
+      }
       if (fl.done) live.flight = null
     } else {
       w.dt = dt

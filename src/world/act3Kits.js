@@ -66,6 +66,8 @@ function multiplier() {
     Mu.stepMultiplierFx(k.fx, k.game.rows)
     m.target[2] = k.fx.sum[4] / 255
   }
+  // (Run 23) its cheat: pull each row's lever that is in (or out) against rows 0 and 2
+  k.cheat = () => Array.from({ length: Mu.ROWS }, (_, i) => i).filter((i) => ((k.game.rows ^ Mu.GOAL) >> i) & 1).map((i) => ({ pick: i }))
   return k
 }
 
@@ -111,6 +113,8 @@ function darkRing() {
     Dk.stepDarkFx(k.fx)
     m.target[2] = (Dk.signedOf(k.game.value) + 128) / 255 // the gauge reads it signed: −128 on the left, 127 on the right
   }
+  // (Run 23) its cheat: flip each lever whose bit differs from 11111010 (−6)
+  k.cheat = () => Array.from({ length: Dk.LEVERS }, (_, i) => i).filter((i) => Dk.leverUp(k.game.value, i) !== Dk.leverUp(Dk.GOAL, i)).map((i) => ({ pick: i }))
   return k
 }
 
@@ -160,6 +164,8 @@ function takeAway() {
     if (Ta.ballLanded(k.fx)) click(0.3) // the clink of the carry ball in its tray
     m.target[2] = k.fx.sum[4] / 255
   }
+  // (Run 23) its cheat: move each middle row bead that differs from −29 (11100011)
+  k.cheat = () => Array.from({ length: Ta.BITS }, (_, i) => i).filter((i) => Ta.beadUp(k.game.row2, i) !== Ta.beadUp(Ta.GOAL, i)).map((i) => ({ pick: i }))
   return k
 }
 
@@ -203,6 +209,8 @@ function overflow() {
     if (Ov.stepOverflowFx(k.fx, k.game.mask)) click(0.3) // the 9th bit's ball lands in its tray
     m.target[2] = (Math.floor(k.fx.v[0]) & 255) / 255
   }
+  // (Run 23) its cheat: hang or lift each weight that differs from the 8 and the 1 hung
+  k.cheat = () => Ov.WEIGHTS.map((_, j) => j).filter((j) => Ov.hung(k.game.mask, j) !== Ov.hung(Ov.GOAL, j)).map((j) => ({ pick: j }))
   return k
 }
 
@@ -253,6 +261,8 @@ function vault() {
     m.target[2] = ((lit & 1) + ((lit >> 1) & 1) + ((lit >> 2) & 1)) / 3
     m.target[3] = k.fx.open * Math.PI * 3 // the handwheel spins as the bolts draw back
   }
+  // (Run 23) its cheat: flip each lever whose bit differs from the three answers' x
+  k.cheat = () => Array.from({ length: Vt.PLAQUES * Vt.XBITS }, (_, i) => i).filter((i) => Vt.leverUp(k.game.value, i) !== Vt.leverUp(Vt.GOAL, i)).map((i) => ({ pick: i }))
   return k
 }
 
@@ -291,6 +301,11 @@ function lockO() {
     Lk.stepLockFx(k.fx, k.game.index, k.game.solved)
     m.target[0] = k.fx.piece[0]
     m.target[2] = k.fx.v[1]
+  }
+  // (Run 23) its cheat: turn the wheel the short way round to O (handle 1 on, handle 0 back)
+  k.cheat = () => {
+    const on = (Lk.GOAL_O - k.game.index + Lk.LETTERS.length) % Lk.LETTERS.length
+    return on <= Lk.LETTERS.length / 2 ? Array.from({ length: on }, () => ({ pick: 1 })) : Array.from({ length: Lk.LETTERS.length - on }, () => ({ pick: 0 }))
   }
   return k
 }

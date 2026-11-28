@@ -2,6 +2,173 @@
 
 ---
 
+## Run 23: the spider's sensors, the hangouts, the full walkthrough
+
+**Model:** Claude Opus 5.5 (`claude-opus-5-5`). Four helper agents (the same model) wrote the branch machines' cheats, one kit file each; I checked their work with the same tests.
+
+**Read this first:** no browser was allowed, so **none of this has been seen**. Everything below is proven by Node tests, by measuring in Node, or by reading the code. TEST_GUIDE.md section 8 has a new **"Run 23"** checklist group, and section 7 explains the cheat button and "play the whole game".
+
+### Part A: the spider (committed: `f2ce7b9`)
+
+**Its speed** is the same at every jester count: hunting 4.1 m/s, roaming and searching 2.3 m/s.
+
+**Its sensors** get worse with each little jester you collect (`config.spider.detect`):
+
+| jesters | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| finds you within | the whole disc | 140 m | 100 m | 70 m | 50 m | 35 m | 22 m | never |
+| rescans every | always | 2 s | 2.5 s | 3 s | 3.5 s | 4 s | 4.5 s | - |
+| guess off by | 0 | 1.5 m | 3 m | 4.5 m | 6 m | 8 m | 10 m | - |
+| laser wobble (rad) | 0 | 0.02 | 0.04 | 0.06 | 0.09 | 0.12 | 0.16 | aimless |
+
+- **With none** it always knows where you are (no line of sight needed) and walks straight at you.
+- **The detour is now a real path** (`world/gridPath.js`). It works on a 2 m grid of the disc and is worked out at most once a second, only while the straight line is blocked.
+  - It costs about 6 ms when it runs.
+  - Tested: behind a long wall it gets to you within 1.3 times the shortest way round.
+- **From 1 to 6** it needs you within range with a clear line, and it heads for its guess of where you are. Finding nobody there, it searches for 6 s, then roams.
+- **It never enters the Gate's area.**
+
+**The laser lock** (it replaces the touch catch):
+- Within 18 m with a clear line, it stops about 8 m off and aims, and its dot climbs onto you.
+- **Only while the dot is within 0.5 m of you**, a red glow builds at the screen's edges and a tone rises.
+- At **3 s**: the zap, one bulb goes dark, and it reappears 130 to 175 m away, out of view, for 5 s.
+- Off you, behind a machine, out of range or in the Gate's area, the lock drains (a full lock in 1 s).
+- The glow is HTML, so it shows over close views.
+- All 3 lives lost: as before.
+- **Note:** with 4 or more jesters, the wobble keeps the dot off you so often that the lock rarely builds while you stand 8 m away. That follows from the table; tell me if you want it gentler.
+
+**When it freezes:** it no longer freezes in close views or for hint cards (tested: it keeps hunting). It pauses only for the big map and the Codex, and it is hidden in the final shot.
+
+**Tame at 7** (it is never powered down any more):
+- Its lenses turn a calm white, it roams aimlessly, its laser scans the sand, and it ignores you.
+- **Riding it:**
+  - The dot on it within 4.5 m, then E or a click: your eyes sit 2.3 m up.
+  - W A S D: it walks the way you look at 15 m/s, Shift 22.
+  - Its turn rate falls as its speed rises.
+  - Its stride is capped at 2.6 m and its stride rate at 8.5 a second. Each swinging foot plants right on its spot as its swing ends.
+  - Tested at 22 m/s: no standing foot ever slides, and each stays within the leg's reach on flat sand.
+  - E gets you off beside it.
+  - While riding: no close views, no Fly and no map flights; a map jump gets you off first.
+  - It keeps out of the column and the machines, but may enter the Gate's area.
+  - The rabbit, the parade and the big jester pop in behind you when it stops.
+  - Riding itself is never saved. The save keeps only `rode` (that you climbed on once: the walkthrough's last step).
+
+**The maps:** a small red marker with its heading on the corner map and the big map, grey once tame, none when switched off.
+
+**The rest of Part A:**
+- The dev panel has **"spider to me"** (40 m from you, behind you, hunting).
+- **?perf's spider line** shows its mode, speed, distance, range ("finds you within …"), lock seconds and catches.
+- **The rabbit pops up after each life lost** with "psst…": "The spider's eyes get muddled by company. The big jester knows where the little ones hide."
+- **The lock's own field made a heap number on every write**, as the speed did in Run 22. It now lives in a typed array slot (`s.lk`); the aiming frame code went from 335 kB to under 23 kB per 10,000 frames.
+
+### Part B: the little jesters and the big jester (committed: `508ef18`)
+
+**The hangouts** (`world/hangouts.js`): a seeded plan, tested against every rule you gave (60 m apart, 80 m from the start, never in a gated wedge, off pads, beams, surge paths, installations, machines and both views). Each is reachable on foot from the start at every walkthrough state.
+
+| little jester | where (from the Gate) | in the sector of |
+| --- | --- | --- |
+| the drummer | northeast, 141 m | Overflow |
+| the lute player | east, 199 m | The Liar |
+| the bell ringer | southeast, 150 m | Ring Lock O |
+| the key keeper | south, 114 m | Truth Stones |
+| the juggler | west, 159 m | The Multiplier |
+| the napper | northwest, 194 m | The Broken Program |
+| the reader | north, 201 m | The Switchboard |
+
+- Each plays his own idle there and taps and waves as you come near; the napper wakes. Each is **collectable any time**.
+- **Solving a gate only drains its wall.** The bow and the sitting by the gate are gone.
+
+**The big jester leads**:
+- Chase him (closing on him for 1.5 s within 30 m) while any little one is left. He skips toward **the nearest** one along a grid path, 9 to 16 m ahead of you, glancing back, and waits if you fall 25 m behind.
+- Near the little one he **steps 10 m aside off your way to him** (so you can walk up to him), points at him and juggles, then skips off before you get within 8 m.
+- Tested: you never got within 8 m.
+- **At 7** he walks in the parade beside the rabbit. Tested: 95% of the time within 8 m, under the center dot under 1% of the time, never fleeing, out of every keep out, popping in after a jump.
+
+**The rest of Part B:**
+- **The rabbit's lonely hint** now fires near a hangout. A puzzle there to do where you stand keeps its own hint first.
+- **Save version 14.** Version 13's collected jesters carry over (only by an open gate, as they were then), and its "gone" becomes "tame". Versions 10 to 12 still load.
+
+### Part C: the full walkthrough
+
+**A cheat for every machine** (`src/dev/cheats.js`):
+- Every machine has a click script made from its state now. It covers the 28 branch machines, the 7 gate machines (an exact search over their settings), Act 1, the cradle, the processor, both stones, the jar's note, each little jester and the spider.
+- It runs through **the very click handlers the mouse uses**. Each scene registers its own `use`, and Act 1's handlers moved into plain JS (`world/act1Clicks.js`), so the scenes and the tests share them.
+- One click every 0.45 s at 1x.
+- The timed ones wait for their moment: Light Jars' write, the programs' runs, the Loops gate's blink. The Run Stone steps you onto its plate and turns the camera three times.
+- In dev, **a small brass "cheat" button sits at the bottom right of every close view**.
+
+**Play the whole game** (dev panel: pause / resume, any key pauses, next, 1x 2x 4x, stop):
+- From the first step not done, each step is: a glide (a map flight arc rising 6 m, 2 to 4 s, turning to face the machine), its close view held 1.5 s, its cheat, its completion held 2 s, then up to 6 s following the light.
+- The loop's 9 s hold, the finale at real speed, the stones, the little jesters and a 15 s ride on the tame spider are all shown.
+- The spider is off until the last step.
+- **How long it takes** (Node, fake time, from a fresh game; the finale always runs at real speed): **13.7 min at 1x, 8.4 min at 2x, 5.5 min at 4x**.
+
+**55 steps:** the 47 as before, each little jester right after his gate, and "Ride the spider" last. "Next step" uses the same 55.
+
+### Tests
+
+- **`npm test`: 249 pass, 0 fail** (230 at the end of Run 22).
+- **`test/run23.test.js`**, 19 tests:
+  - the heap checks: Part A 8.2 kB, Part B 8.4 kB per 10,000 frames;
+  - the detection table, the lock and its drain, the freeze rules, the way round a wall, a 15 minute walk, tame riding with no sliding, the maps and the save;
+  - the hangouts' rules and reachability, the idles, the leading, the parade, version 10 to 13 saves;
+  - every branch machine's cheat from the walkthrough's state and from scrambled states;
+  - every gate machine's cheat from every one of its settings;
+  - the other machines' cheats from the walkthrough's states;
+  - the whole game played at 1x, 2x and 4x to won: every step in order, no step falling back to its own solve, all 7 collected, the spider tame and ridden, the held loop home and locked after every step;
+  - the dev tools.
+- **Old tests adjusted**, only where this run's changes had to be counted:
+  - `run16`: save version 14.
+  - `run17`: 55 steps; after "skip to Act 4" the first step is now the drummer.
+  - `run19`: the finale step numbers; the hints over 55 steps.
+  - `run21`:
+    - 55 steps and the new gate step numbers;
+    - version 10 and 11 saves now start at the first little jester;
+    - its heap check uses the hangouts.
+  - `run22`:
+    - the spider's speed, lock and freeze;
+    - the parade and hint tests at the hangouts;
+    - the 55-step walkthrough, tame not gone, save version 14.
+- **The shader check**: no new shader.
+- The warm up runs every new spider branch. The glow, the markers and the ride camera are no new 3D draw.
+
+### Sizes (the one JS chunk)
+
+| Build | JS | gzip |
+| --- | --- | --- |
+| before (Run 22 end) | 2,021.95 kB | 610.91 kB |
+| after Part A | 2,033.58 kB | 615.37 kB |
+| after Part B | 2,042.33 kB | 618.21 kB |
+| after (Run 23 end) | 2,058.46 kB | 624.13 kB |
+
+CSS went from 17.00 kB to 17.93 kB. `npm run build` is clean, with no warnings.
+
+### Commits
+
+Three local commits with the existing identity: Part A `f2ce7b9`, Part B `508ef18`, and the end (Part C, the docs and this summary). **Never pushed.**
+
+### Weak or unseen
+
+- **Nothing was seen**, and these need your eyes most:
+  - the lock's glow and tone;
+  - the spider's marker;
+  - riding at 22 m/s (its legs at 8.5 strides a second may look frantic);
+  - the jesters' idles at their hangouts;
+  - the big jester's leading;
+  - the glides and the "follow the light" turns in "play the whole game".
+- **The Node play-through stands in for the 3D scenes.** It uses the real kits, click handlers and clocks, but the browser wiring (scene registration, opening close views, the camera hooks) is untested by Node.
+- **The spider's grid path** costs about 6 ms when it runs (at most once a second, only when blocked). Its legs ignore hills when reaching.
+- **The big jester's lead** uses his own grid path. He may still pop away if cornered.
+
+### Housekeeping
+
+- **No push, no remote** (`.git/config` has no `[remote]` section).
+- **No keychain or password prompts.**
+- **Nothing outside this folder changed.** Scratch scripts are in `.cache/r23/`, which git ignores; one agent left a check script in the session scratchpad.
+- **Nothing I started is still running.**
+
+---
+
 ## Run 22: loading, walls of light, the dwarf parade, the spider
 
 **Model:** Claude Opus 5.5 (`claude-opus-5-5`).

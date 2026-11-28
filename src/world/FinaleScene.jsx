@@ -8,7 +8,8 @@ import { live, setReading } from '../engine/live.js'
 import { success } from '../engine/sound.js'
 import { GATE_ID } from '../sectors/geometry.js'
 import { makeSolid } from '../progress/progress.js'
-import { updateProgress } from '../progress/store.js'
+import { getProgress, updateProgress } from '../progress/store.js'
+import { kitCheat, registerCheat } from '../dev/cheats.js'
 import { processorShape } from '../levels/shapes.js'
 import { groundContact, pieceMaterial } from './switchboardMaterials.js'
 import { holoMaterial } from './materials.js'
@@ -39,6 +40,15 @@ import { lightsOn, useLanterns } from './useLanterns.js'
 //  • its solve: a chime, its codex, the progress saved.
 // Nothing is made per frame: the kit's plain-JS look writes the pieces.
 
+// (Run 23) is this machine's puzzle done? (its cheat stops there)
+function solvedOf(kit, p) {
+  if (kit.fence) return p.fences[kit.fence].open
+  if (kit.key === 'cradle') return p.gate.cradle >= 7
+  if (kit.key === 'processor') return p.gate.ran
+  if (kit.key === 'runStone') return p.power.run
+  if (kit.key === 'wingStone') return p.power.fly
+  return false
+}
 // (Run 18) the Gate's big machines: drawn only within gateLod.machine, their fine parts within gateLod.fine
 const LOD = new Set(['processor', 'workbench'])
 
@@ -128,6 +138,14 @@ export default function FinaleScene({ which, progress, veiled, water }) {
       if (kit.click(p, f.now, kit.backs ? dir : 1) === 'match') solve()
     }
     const offs = [
+      registerCheat(kit.owner, {
+        ...kitCheat(kit, use, () => solvedOf(kit, getProgress())),
+        open: () => {
+          setReading({ ...kit.pose(), free: true, owner: kit.owner, hint: kit.hint, since: performance.now() })
+          if (document.pointerLockElement) document.exitPointerLock?.()
+        },
+        ready: () => solidRef.current && f.dissolve >= 1,
+      }), // (Run 23) its cheat (dev): its plan through this same click; the walkthrough opens its view as a click on it does
       addUsable({
         object: aimRef.current,
         enabled: () => solidRef.current && f.dissolve >= 1 && !live.reading && (!kit.usable || kit.usable()), // (Run 20: a gate machine only once its sector has opened, while its gate is shut)

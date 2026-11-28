@@ -63,6 +63,8 @@ function runStone() {
     k.on = k.shows(p, [])
   }
   k.click = () => ''
+  // (Run 23) its cheat: no clicks: out of its close view, onto the plate, then three quick turns the same way (your camera)
+  k.cheat = () => [{ act: () => live.standOn?.(lay.plate.x, lay.plate.z) }, { wait: 0.6 }, { turn: (Rs.DOTS + 0.25) * Math.PI * 2, seconds: S.seconds * 0.5 }, { until: () => k.check.done === 1, max: 3 }]
   // every frame, drawn or not: are you on the plate, turning?
   k.tick = () => {
     const c = k.check
@@ -115,6 +117,8 @@ function wingStone() {
     return r.events.includes('match') ? 'match' : 'move'
   }
   k.solve = () => updateProgress(unlockFly)
+  // (Run 23) its cheat: light each small stone whose bit differs from x (the slab's sum solved)
+  k.cheat = () => Array.from({ length: Ws.STONES }, (_, i) => i).filter((i) => ((k.game.value >> (Ws.STONES - 1 - i)) & 1) !== ((Ws.GOAL >> (Ws.STONES - 1 - i)) & 1)).map((i) => ({ pick: i }))
   k.frame = (now, dt) => {
     const L = k.look
     L.now = now

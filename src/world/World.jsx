@@ -66,6 +66,8 @@ import { warmScene } from '../engine/warmup.js'
 import { shaderName } from './shaderNames.js'
 import { hillsPicture } from '../map/mapLayers.js'
 import { START } from '../sectors/start.js'
+import { DEV } from '../engine/dev.js'
+import { stepDev } from '../dev/devPlay.js'
 
 // THE 3D WORLD: the whole disc (the Gate area and the 4 rings of sectors).
 // The page is black while it loads. Before anything is drawn every shader
@@ -164,6 +166,7 @@ function Scene({ quality, sectors, progress, veiled, compiled, onCompiled, onRea
       <Props quality={quality} water={water} clusters={plan.clusters} />
       <Installs quality={quality} water={water} />
       <Critters progress={progress} water={water} />
+      {DEV && <DevDriver />}
       <Spider progress={progress} water={water} />
       <SwitchboardScene sector={byId(SPINE_IDS.switchboard)} sectors={sectors} progress={progress} veiled={veiled} water={water} />
       <PulleyScene sector={byId(SPINE_IDS.A)} progress={progress} veiled={veiled} water={water} />
@@ -323,5 +326,11 @@ function DrawSize() {
     pace.drawW = Math.round(size.width * dpr)
     pace.drawH = Math.round(size.height * dpr)
   }, [size, dpr])
+  return null
+}
+
+// (Run 23) ?dev: the cheat button's click script and "play the whole game", stepped on the frame loop's beat
+function DevDriver() {
+  useFrame((_, dt) => stepDev(dt))
   return null
 }

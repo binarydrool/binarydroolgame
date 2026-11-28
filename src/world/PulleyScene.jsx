@@ -24,6 +24,8 @@ import { bindPicking, enterView } from './closeView.js'
 import { startSurge } from './Surges.jsx'
 import { useBlockers } from './useBlockers.js'
 import { lightsOn, useLanterns, workLampLight } from './useLanterns.js'
+import { pulleyLever, pulleyPlan, pulleyWeight } from './act1Clicks.js'
+import { registerCheat } from '../dev/cheats.js'
 
 // SECTOR A, THE PULLEY, in 3D (its rules and per-frame look:
 // levels/pulley.js; where its pieces stand: levels/layout.js; its shapes:
@@ -147,40 +149,12 @@ export default function PulleyScene({ sector, progress, veiled, water }) {
   useEffect(() => {
     const f = fx.current
     const lk = look.current
-    const save = (change) => {
-      setSettings(machine, change)
-      updateProgress((p) => setAct1(p, change), true) // (saved, without redrawing everything)
-    }
-    const hangOrLift = (i) => {
-      if (machine.locked) return click(config.loop.lockedClick) // the loop holds it: nothing moves
-      const before = game.current
-      const r = toggleWeight(before, i)
-      if (r.state === before) return
-      game.current = r.state
-      const total = totalOf(r.state.hung)
-      moveWeight(lk.pulley, i, r.state.hung[i], total)
-      clack(U.clackVolume, U.moveSeconds * 0.9)
-      save({ weights: total })
-      if (!r.events.includes('match')) return
-      // solved: the chime, the codex, and surges to B and C (veiled until they land)
-      success(config.switchboard.chime, U.moveSeconds + Math.abs(total - lk.pulley.shown) / U.riseSpeed)
-      f.stepBackAt = f.now + U.stepBack
-      const opens = opensOf(id)
-      veil(opens)
-      startSurge('A-B', [opens[0]])
-      startSurge('A-C', [opens[1]])
-      updateProgress((p) => addCodex(finishLayer(p, id, 'prove'), CODEX_ENTRY))
-    }
-    const flipLever = (i) => {
-      if (machine.locked) return click(config.loop.lockedClick)
-      const r = flipDial(dial.current, i)
-      dial.current = r.state
-      swingTo(lk.levers, i, ((r.state.value >> (3 - i)) & 1) === 1)
-      lk.turn.target = r.state.value
-      clack(D.clackVolume, V.flipSeconds)
-      save({ turnA: r.state.value })
-    }
+    // (Run 23) its clicks: plain JS (act1Clicks.js), shared with its cheat
+    const c = { game, dial, look, f, id, surge: startSurge }
+    const hangOrLift = (i) => pulleyWeight(c, i)
+    const flipLever = (i) => pulleyLever(c, i)
     const offs = []
+    offs.push(registerCheat(OWNER, { use: (p) => (p.kind === 'w' ? hangOrLift(p.i) : flipLever(p.i)), plan: () => pulleyPlan(c), solved: () => pulleyPlan(c).length === 0, open: () => enterView(layout, layout.center.y, U.view, OWNER, HINT), ready: () => solidRef.current && f.dissolve >= 1 })) // (Run 23) its cheat (dev)
     offs.push(
       addUsable({
         object: aimRef.current,

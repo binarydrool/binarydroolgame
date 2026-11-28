@@ -1978,6 +1978,11 @@ const config = {
 
   // ── ?dev: testing helpers (only locally, see engine/env.js) ──────────
   dev: {
+    // (Run 23) THE CHEAT (dev/cheats.js): a machine's click script, one click this often at 1x (seconds); its steps run out unsolved: it plans again after `settle` seconds (at most `replans` times), and gives up after giveUp seconds
+    cheat: { every: 0.45, settle: 1.5, replans: 4, giveUp: 40 },
+    // (Run 23) PLAY THE WHOLE GAME (dev/playthrough.js): a glide to each step (rising `rise` meters, between `glide` seconds at 1x),
+    // a hold on the unsolved machine (`look`), the cheat, a hold on its completion (`done`), then up to `follow` seconds following the light
+    play: { rise: 6, glide: [2, 4], glideSpeed: 26, look: 1.5, done: 2, follow: 6, maxSolve: 90, ride: 15, rideSpeedKey: 1, noteHold: 4, speeds: [1, 2, 4] },
     jumpClearance: 0.45, // a map jump lands you exactly under the click, but at least this far from a machine, the Gate column or the wall (meters)
     stoneReach: 6, // "solve this sector" solves a power up's stone when you stand this near it (meters)
     // (Run 17) the "next step" button (src/dev/walkthrough.js): where it stands you, in front of the step's machine, facing it

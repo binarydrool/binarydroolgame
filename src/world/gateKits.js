@@ -14,7 +14,7 @@ import { CHAIN_BITS, buildCradle, buildProcessor, chainPitch, chainSegments } fr
 import { pick } from './kitTools.js'
 import { newPieces, newSelects } from '../levels/pieces.js'
 import { driven, gearAt, needle, setAngle } from './motion.js'
-import { FLASH_UNIFORMS } from './GateBands.jsx'
+import { FLASH_UNIFORMS } from './flashUniforms.js'
 import { POWER_KITS } from './powerKits.js'
 import { FENCE_KITS } from './fenceKits.js'
 
@@ -85,6 +85,8 @@ function cradle() {
     return r.events.includes('full') ? 'match' : 'move'
   }
   k.solve = () => {}
+  // (Run 23) its cheat: a click for every gem it still lacks
+  k.cheat = () => Array.from({ length: Math.max(0, GEMS - k.set) }, () => ({ pick: 0 }))
   k.frame = (now) => {
     k.look.set = k.set
     k.look.now = now
@@ -161,6 +163,18 @@ function processor() {
     }
   }
   k.solve = () => updateProgress(solveProcessor)
+  // (Run 23) its cheat: each wheel the short way round to its answer's face, then its run to the end (the word flashed)
+  k.cheat = () => {
+    const want = L.facesOf(Pr.ANSWER)
+    const out = []
+    for (let i = 0; i < want.length; i++) {
+      const n = L.wheels[i].faces.length
+      const d = (((want[i] - k.game.vals[i]) % n) + n) % n
+      for (let s = 0; s < (d <= n / 2 ? d : n - d); s++) out.push({ pick: i, dir: d <= n / 2 ? 1 : -1 })
+    }
+    out.push({ until: () => k.game.solved, max: 60 })
+    return out
+  }
   const FU = FLASH_UNIFORMS
   k.frame = (now, dt, m) => {
     k.fx.now = now

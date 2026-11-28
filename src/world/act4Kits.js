@@ -24,6 +24,8 @@ import { driven, gearAt, needle, setAngle } from './motion.js'
 const SB = () => config.switchboard
 const LIT = () => [config.act4.lit, config.act4.litGlow] // Act 4's violet lamps and glass rods
 const bits = (v) => (v & 1) + ((v >> 1) & 1) + ((v >> 2) & 1) + ((v >> 3) & 1)
+// (Run 23) the cheats' clicks: n clicks on one pick (a wheel turned on n times)
+const clicks = (n, p) => Array.from({ length: n }, () => ({ pick: p }))
 // every Act 4 machine's motion: its gear train, its gauge, its armillary
 const motionOf = (start = 0) => (m) => {
   gearAt(m, 0, 8)
@@ -72,6 +74,8 @@ function doors() {
     Dr.stepDoorsFx(k.fx, k.game.value)
     m.target[2] = bits(k.fx.sel[2] | 0) / 4 // the gauge: how much of the live row is lit
   }
+  // (Run 23) its cheat: turn each socket whose kind differs from the answer's (A clear, B NOT, join AND)
+  k.cheat = () => [0, 1, 2].filter((i) => ((k.game.value ^ Dr.GOAL) >> (2 - i)) & 1).map((i) => ({ pick: i }))
   return k
 }
 
@@ -114,6 +118,15 @@ function poppy() {
     let n = 0
     for (let i = 0; i < Pp.CELLS; i++) n += (k.game.lit >> i) & 1
     m.target[2] = n / Pp.CELLS // the gauge: how many are lit
+  }
+  // (Run 23) its cheat: the smallest press set that lights all 12 from here (all 4096 tried)
+  k.cheat = () => {
+    const ones = (m) => bits(m) + bits(m >> 4) + bits(m >> 8)
+    let best = -1
+    for (let m = 0; m <= Pp.ALL; m++) if (Pp.afterPresses(k.game.lit, m) === Pp.GOAL && (best < 0 || ones(m) < ones(best))) best = m
+    const out = []
+    for (let i = 0; i < Pp.CELLS; i++) if ((best >> i) & 1) out.push({ pick: i })
+    return out
   }
   return k
 }
@@ -161,6 +174,8 @@ function truth() {
     Ts.stepTruthFx(k.fx, k.game.levers, k.game.cradles)
     m.target[2] = bits(k.fx.sel[0] | 0) / 3 // the gauge: how many stones are lit
   }
+  // (Run 23) its cheat: turn each cradle on to its stone's hidden gate (the levers don't matter)
+  k.cheat = () => Ts.HIDDEN.flatMap((g, i) => clicks((g - Ts.cradleOf(k.game.cradles, i) + Ts.KINDS) % Ts.KINDS, Ts.PICK_CRADLE + i))
   return k
 }
 
@@ -205,6 +220,8 @@ function oneCrystal() {
     On.stepOneFx(k.fx, k.game.value)
     m.target[2] = bits(k.fx.sel[7] | 0) / 3 // the gauge: how many boards are right
   }
+  // (Run 23) its cheat: turn each feed mirror on to the answer's source
+  k.cheat = () => On.FEEDS.flatMap((fd, f) => clicks((On.feedOf(On.GOAL, f) - On.feedOf(k.game.value, f) + fd.sources.length) % fd.sources.length, f))
   return k
 }
 
@@ -247,6 +264,8 @@ function halfAdder() {
     const s = k.fx.sel[0] | 0
     m.target[2] = (((s >> 3) & 1) * 2 + ((s >> 2) & 1)) / 2 // the gauge: the sum now (0, 1 or 2)
   }
+  // (Run 23) its cheat: turn the sum socket on to XOR and the carry socket on to AND
+  k.cheat = () => [...clicks((((Ha.GOAL >> 2) - (k.game.value >> 2)) & 3), Ha.SUM), ...clicks(((Ha.GOAL - k.game.value) & 3), Ha.CARRY)]
   return k
 }
 
@@ -293,6 +312,11 @@ function fullAdder() {
     Fa.stepFullFx(k.fx, k.game.value)
     m.target[2] = bits(k.fx.sel[7] | 0) / 3 // the gauge: how many sums come out right
   }
+  // (Run 23) its cheat: turn every carry socket on to OR, then link each mirror that's away
+  k.cheat = () => [
+    ...[0, 1, 2, 3].flatMap((i) => clicks((Fa.socketOf(Fa.GOAL, i) - Fa.socketOf(k.game.value, i) + Fa.CHOICES.length) % Fa.CHOICES.length, i)),
+    ...[0, 1, 2].filter((i) => Fa.linked(k.game.value, i) !== Fa.linked(Fa.GOAL, i)).map((i) => ({ pick: Fa.PICK_MIRROR + i })),
+  ]
   return k
 }
 
@@ -337,6 +361,8 @@ function cipher() {
     Cp.stepCipherFx(k.fx)
     m.target[2] = k.game.key / 255 // the gauge: the key's value
   }
+  // (Run 23) its cheat: flip each key lever whose bit differs from the key (Ring 1's byte, L)
+  k.cheat = () => [...Array(Cp.BITS).keys()].filter((i) => Cp.leverUp(k.game.key, i) !== Cp.leverUp(Cp.KEY, i)).map((i) => ({ pick: i }))
   return k
 }
 
@@ -375,6 +401,11 @@ function lockV() {
     Lk.stepLockFx(k.fx, k.game.index, k.game.solved)
     m.target[0] = k.fx.piece[0]
     m.target[2] = k.fx.v[1]
+  }
+  // (Run 23) its cheat: turn the wheel to V the short way (handle 0 turns back, handle 1 on)
+  k.cheat = () => {
+    const on = (Lk.GOAL_V - k.game.index + Lk.LETTERS.length) % Lk.LETTERS.length
+    return on <= Lk.LETTERS.length / 2 ? clicks(on, 1) : clicks(Lk.LETTERS.length - on, 0)
   }
   return k
 }
