@@ -2,6 +2,169 @@
 
 ---
 
+## Run 26: speed fixed, the spider, the shafts, the jester, final check
+
+**Model:** Claude Opus 5.5 (`claude-opus-5-5`), no helper agents.
+
+**Read this first:** no browser was allowed, so **none of this has been seen**. It is proven by Node tests, by measurements in Node, or by reading the code. New this run: the warm up check now **mounts the real game world in Node** (`test/helpers/worldMount.js`), so the speed fix is tested on the real scene, not a stand-in. TEST_GUIDE.md section 8 has a new **"Run 26"** checklist group: check it first. **The game is feature complete** (GAME_DESIGN.md's milestones).
+
+### Part A: the speed regression (committed: `151d59d`)
+
+**The cause of the late compiles.** It was one line in `World.jsx`: the props got `clusters={plan.clusters.slice(0, plan.base)}`, a new list at every render.
+- So **every re-render of the scene** rebuilt every prop: their plan, their 10 materials and their buffers. A re-render happens each time a new sector comes near, and each time the progress changes.
+- The double-sided props' program was released with the old materials and rebuilt with the new ones. On the Intel GPU that costs about a second each time.
+- The rebuilt materials had never been through the warm up, which is the only thing that names them, so ?perf listed them as "unnamed".
+- In Node, a 5 minute walk with the old line threw away **1,512 materials and about 1,800 geometries**. With the fix: **0**.
+- **The fix:** slice once (`baseClusters`, a `useMemo`).
+
+**Programs named, before and after:**
+- Before: 55 late compiles, all "unnamed" (your ?perf). In Node, "element props (both sides)" was released and rebuilt at each re-render, and one program at landing was unnamed (the hidden aim boxes' basic material: three compiles hidden things too).
+- After: **0 late compiles**. All 37 programs are built under the black and all are named (the aim boxes' one is now "an aim or hit box (never drawn)").
+
+**The long frames.** The 2.4 s "drawing" frames were the same rebuilds. ?perf's late guard compared the length of three's program list, so a frame that released one program and built another counted 0 new programs and was labelled "drawing".
+- The guard now counts programs **by their id** (`warmup.js` lastProgramId and programsSince, used by FrameDriver.jsx).
+- A late program is **named by the material drawing with it** (`late.nameOf`, set by World.jsx; it walks the scene only when a late program appears).
+
+**Two more fixes found while chasing this:**
+- **The branch machines** (`BranchScene.jsx`): their material was keyed on the `sector` object, which is new at every progress change, so all 28 machines' materials were remade at every visit and solve. Their program survived through the warm up's copy, so nothing compiled, but it was wasted work. This bug is older than Run 25. Now it is keyed on `sector.level`.
+- **Run 25's own test** pinned the buggy line (`run25.test.js`). It now checks the fixed one.
+
+**The warm up check that would have caught it** (`test/run26.test.js`). It mounts the real World in Node: World.jsx's whole Scene, bundled with rolldown and mounted by R3F's `createRoot` on the shader check's stand-in WebGL context. That is every component the game mounts, the warm up included. It then runs through:
+- a walk over the whole disc;
+- every quality level (medium, low, high and back);
+- a close view, the map and the Codex;
+- the sun and the moon round a whole cycle of phases;
+- everything unlocked, and the disc walked again;
+- the whole game from a fresh game to won by "next step": all 47 steps, every wall shut and then drained, the finale and the final shot;
+- the finale replayed.
+
+It requires: **no program built after landing, none released, nothing but a far hologram thrown away and remade, nothing uploaded late, every program named.** I put Run 25's line back temporarily and the test fails at once.
+
+**The costs, before → after** (measured in Node, or counted from the shaders):
+
+| | before (Run 25) | after |
+| --- | --- | --- |
+| programs built after landing | 1 per re-render (55 in your session) | 0 |
+| materials and geometries thrown away, 5 minute walk | 1,512 and about 1,800 | 0 and 0 |
+| fog bank noise per fogged pixel, high | 3 samples × 8 `sin` hashes | 2 samples × 8 arithmetic hashes (no `sin`) |
+| the crystals' fog per pixel | the banks worked out twice (6 samples) | once (2 samples: `applyFogB`) |
+| the laser strips' width | 1.3 m | 1.2 m (the shaft's halo either side) |
+| draws, vertices | unchanged | unchanged |
+| the lights list (279 lights) | about 1,100 checks a frame, cheap | unchanged |
+| the whole frame's CPU in Node | | 0.7 ms (three's JS side and all our frame code) |
+
+- **2 fog samples instead of 3**: against a 48-sample reference, 2 samples are within 0.4% of the true fog on 95% of sight lines (3 samples: 0.13%). That can't be seen; it is a third cheaper.
+- **The wall sheets** were already culled per wall past 170 m and are a small share of the pixels: unchanged.
+- **The GPU frame rate itself can't be measured in Node.** The 60 fps goal on the UHD 630 is for your test (the Run 26 checklist's speed lines). My expectation: with the churn gone and the fog cheaper, it is back to Run 24's footing, plus the walls, the sky and the cheaper banks.
+
+### Part B: the creatures and the laser shafts (committed: `896854e`)
+
+**The spider, findable** (`config.spider.spy`, `spider.lensGlow`):
+- It keeps **15 to 30 m** from you, **flees at 12 m**, and you never get within **10 m**.
+- **Where it lurks:** spots just outside a shut wall of light, by machines and hills, and often **beyond the big jester** as you see him. Its head glances at him now and then (`live.jester`, written by Critters.jsx).
+- **With you in the Gate's area** it waits at the area's edge, 2 to 8 m past its 42.5 m keep, and pops in there too. The Gate spot's view north is a keep-out of its own (out to 56 m).
+- **Its lenses glow a soft cold blue**: one small sprite in front of its head, on the laser hit glow's program, so nothing new is built and no light slot is used. It sees the fog thinner, so 81% of it shows at 40 m, and it brightens while it watches you.
+- **Its plates catch a faint cold rim light** (PART_FRAG gunmetal).
+- **The 15 minute test walk** (every wall shut, the real jester walking): never nearer than 10.0 m; 15 to 30 m **58 to 60%** of the time while you walk about (52 to 53% counting the stretches where you walk straight at it and it flees); always at the Gate area's edge while you stand at the Gate; 11 to 15 spots by a wall and 4 to 8 beyond the jester; never in a beam, a view north, a keep-out or a wall; still whenever it is in the middle of your view.
+
+**The shafts** (`config.beam.shaft`, Laser.jsx; `laserStrips.js` shaftAt is its JS twin):
+- **Real scattered light**: the light a sight line gathers passing close to the beam, through the bank's density **at the beam's own point and height**. At 1.92 m and 2.9 m the banks are 0.97 and 0.76 of the sand's density.
+- **Its shape**: a soft core and a round halo out to 0.6 m, up to 2.4 times stronger looking along the beam, and no flicker (nothing in it moves with the clock).
+- **Its range**: it fades in from 1.5 to 5 m (no red wash over your eyes under a beam) and out from 115 to 150 m.
+- **Its brightness**: in a bank of density 0.7 at the beam, 5 cm off its line, it is 0.69 of the beam's color at 5 m, 0.66 at 20 m, 0.51 at 60 m and 0.24 at 120 m. Run 25's was faint (0.32 strength, through the full fog) and gone by about 40 m: most likely why you saw nothing.
+- **Clear water**: nothing; only the core and its glow.
+
+**The jester leads you** (`config.jester.lead`; `critters.js` state 4; `world/leadPath.js`):
+- **Chased** (you closing on him for 1.5 s within 30 m), he leads you to the **next step's machine**, or its gate machine while its wall stands.
+- **His way** is a distance field over the disc on a 3 m grid, round every shut wall, the column and the disc's wall. It is built once per goal: about 45 ms cold (in the warm up, under the black), under 2 ms after that.
+- **He holds 9 to 16 m ahead** by his pace, following the way on from where he stands (round every wall, never back toward you), and glances back.
+- **If you fall more than 25 m behind**, he waits, juggling. He never lets you within 8 m.
+- **Near the machine** he steps aside 6 to 10 m and juggles. Once everything is done he roams as before.
+- **Tested:** led to the machines of steps 1, 7, 8, 22, 33, 41, 44 and 46 (arriving after 40 to 115 s); never within 8 m; ahead along the way 85%+ of each lead; waited and glanced back every time; never inside or through a shut wall over a 20 minute walk with every wall shut (15 leads).
+
+### Part C: the final check (committed at the end, with the docs and this summary)
+
+**Checked:**
+- **The whole game in Node** at 1x, 2x and 4x to won with no fallback: 12.5, 7.8 and 5.4 min (run23); at 1x through the walls (run25).
+- **"Next step"**: all 47 steps to won (run26's final check).
+- **Every cheat** through its real handler (run23).
+- **Every wall drained** in its turn.
+- **The held loop** home and locked after every step.
+- **Saves** of versions 10 to 16 carry on where they were, at the same next step.
+
+**Bugs found and fixed:**
+1. **The props rebuilt at every render** (Run 25): the late compiles and the long frames. Part A.
+2. **All 28 branch machines' materials remade at every progress change** (older than Run 25). Part A.
+3. **?perf's late guard** missed a frame that released one program and built another, and named nothing. Now counted by id, and named. Part A.
+4. **The hidden aim boxes' program** had no name. Part A.
+5. **The spider could be shoved along by you while still in your view** when no flee spot fitted (cornered by walls). It now runs straight away from you.
+6. **The spider could stand 2 to 5 cm inside a machine's keep-out.** Its "squeezed" check allowed 5 cm; it now allows 1 cm and ends with a last pass out of the circles and your keep.
+7. **(New code, caught by the heap check)** The jester's glance fields: V8 kept them tagged, so every write was a new heap number (250 kB per 10,000 frames). They now live in a typed array (`j.look`), as Run 22's spider speed does.
+
+**Leftovers removed:**
+- The little jesters' old spots as keep-outs (`jump.js`, `config.fences.dwarf`, `dwarfKeep`, the plan's `dwarf` field). The plan's `seat` stays: it decides which side each gate machine stands on, so **every gate machine stands where it stood** (run25's table test passes).
+- `critters.js` `insideMachines` with its light installations' "soft" branch (identical to `inside` now).
+- Stale comments naming the installations (config, `start.js`, `spider.js`, `fences.js`).
+
+Nothing of the lives, the lock, riding, the veil or the gates' surge is left in code, config, the dev panel, ?perf, the maps or the hints (a new test checks it). The store's `veil` is Act 1's own veil (a sector looks locked until its surge or beam lands), which is a live feature.
+
+**The hints:**
+- None gives an answer (the existing run19, run20 and run25 tests).
+- Each gate hint names its gate machine by its wall's act color.
+- Nothing mentions a removed feature.
+
+### Tests
+
+**`npm test`: 262 tests, 262 pass, 0 fail, no warnings** (36 s).
+
+**New: `test/run26.test.js`**, 12 tests:
+- **The heap check:** 17.4 to 22 kB per 10,000 frames, best of 5 rounds. Most of it is the jester's rare spot choices running unoptimized, the older noise Run 24 noted.
+- **The warm up against the real World** at every state.
+- **The late guard by id.**
+- **The props planned once.**
+- **The fog's cost.**
+- **The spider:** its 15 minute walk, and its glow.
+- **The shafts.**
+- **The jester:** never crossing a shut wall over 20 minutes, and leading to 8 steps' machines.
+- **The final check**, and **the leftovers gone**.
+
+**Old tests changed**, only where this run's changes had to be counted:
+- **run25:** the fixed props line, 2 fog samples, the crystals' single bank average, the shaft's new uniforms.
+- **run24:** the spider's new numbers (15 to 30 m, 12 m, 10 m; one more keep-out line); its walk's keep floor at 45% (the narrower band, with its chases counted); a flee followed by a pop in the same frame is skipped.
+- **run21:** the little jester's old spot gone from the plan check (only `seat`).
+
+### Sizes (the one JS chunk)
+
+| | JS | gzip |
+| --- | --- | --- |
+| before (Run 25 end) | 2,016.29 kB | 610.35 kB |
+| after Part A | 2,018.48 kB | 611.34 kB |
+| after Part B | 2,028.13 kB | 614.99 kB |
+| after (Run 26 end) | 2,028.08 kB | 614.98 kB |
+
+CSS is unchanged at 18.37 kB. `npm run build` is clean, with no warnings or errors.
+
+### Weak or unseen
+
+- **Nothing was seen.** These need your eyes most:
+  - the frame rate on the UHD 630;
+  - the shafts' look and strength;
+  - the spider's glow at 40 m;
+  - the jester's lead round wall corners (a 3 m grid, so he may cut a corner close and slide along it).
+- **The jester leads to the walkthrough's next step.** If you play out of that order, he leads to that step, not the nearest unsolved machine.
+- **The spider's 15 to 30 m share** is tuned against test walks. A player who keeps walking at it will mostly see it fleeing.
+- **The world mounted in Node** draws nothing: the stand-in context only builds programs. GPU cost and pipeline stalls at first draw are not visible to it.
+
+### Checks
+
+- Committed locally three times with the existing identity: Part A `151d59d`, Part B `896854e`, and the end (Part C, the docs, this summary). **Never pushed.**
+- No remote: `.git/config` has no `[remote]` section.
+- No keychain or password prompts appeared.
+- **Nothing outside this folder was changed or read** by me. My scratch files are in `.cache/r26/` and the Node bundle in `.cache/world-mount/`, both ignored by git. The tool that ran the suite in the background kept its own output log in the system temp folder; I never read it.
+- Nothing I started is still running.
+
+---
+
 ## Run 25: walls of light from the start, the look, the sun and the moon
 
 **Model:** Claude Opus 5.5 (`claude-opus-5-5`), no helper agents.

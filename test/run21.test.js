@@ -249,7 +249,7 @@ test('the arch where the branch comes in (clear of every beam), the gate machine
       assert.ok(!zones.some((z) => inWedge(z, b.x, b.z, b.r)), `${k}: its gate machine outside every fence`)
       assert.ok(legDistance(legs.loop, b.x, b.z) - b.r > F.clearLoop - 0.6, `${k}: its gate machine off the held loop`)
     }
-    for (const q of [fc.dwarf, fc.seat]) {
+    for (const q of [fc.seat]) { // (Run 26: the little jester's old spot gone; the seat the plan keeps clear)
       assert.ok(!zones.some((z) => inWedge(z, q.x, q.z, 0.3)), `${k}: the little jester outside`)
       assert.ok(legDistance(legs.loop, q.x, q.z) > F.clearLoop, `${k}: never in the held loop`)
       assert.ok(Math.hypot(q.x - fc.arch.x, q.z - fc.arch.z) < 3.5, `${k}: by the arch`)

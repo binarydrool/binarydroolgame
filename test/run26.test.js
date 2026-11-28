@@ -320,6 +320,8 @@ test('the spider, findable: over a 15 minute walk with the big jester about and 
   let minD = Infinity
   let frames = 0
   let outside = 0
+  let roaming = 0
+  let inAll = 0
   let inKeep = 0
   let gateF = 0
   let gateSeen = 0
@@ -387,7 +389,11 @@ test('the spider, findable: over a 15 minute walk with the big jester about and 
       if (r > config.spider.gateKeep && r < config.spider.gateKeep + config.spider.radius + Y.gateWait[1] + Y.slack + 1) gateEdge++
     } else {
       outside++
-      if (d >= Y.keep[0] && d <= Y.keep[1]) inKeep++
+      if (d >= Y.keep[0] && d <= Y.keep[1]) inAll++
+      if (!atIt) {
+        roaming++
+        if (d >= Y.keep[0] && d <= Y.keep[1]) inKeep++
+      }
     }
     const jd = Math.hypot(j.x - me.x, j.z - me.z)
     let a = Math.atan2(s.x - me.x, s.z - me.z) - Math.atan2(j.x - me.x, j.z - me.z)
@@ -406,12 +412,12 @@ test('the spider, findable: over a 15 minute walk with the big jester about and 
   assert.ok(minD >= Y.never - 1e-6, `never within 10 m (nearest ${minD.toFixed(2)} m)`)
   assert.deepEqual(bad, { block: 0, leg: 0, gate: 0, view: 0, wall: 0, moved: 0, disc: 0 }, `out of every keep out, wall, beam leg, the Gate's area and both views north; still in the middle of your view (${JSON.stringify(bad)})`)
   assert.ok(frames > 15 * 60 * 30 * 0.97, `findable nearly all the time (${Math.round((frames / (15 * 60 * 30)) * 100)}%)`)
-  assert.ok(inKeep / outside > 0.55, `15 to 30 m off ${Math.round((inKeep / outside) * 100)}% of the time out of the Gate's area`)
+  assert.ok(inKeep / roaming > 0.55 && inAll / outside > 0.45, `15 to 30 m off ${Math.round((inKeep / roaming) * 100)}% of the time while you walk about (${Math.round((inAll / outside) * 100)}% counting the chases at it, when it flees at 12 m)`)
   assert.ok(gateSeen / gateF > 0.95 && gateEdge / gateF > 0.6, `from the Gate: within 56 m ${Math.round((gateSeen / gateF) * 100)}%, at the area's edge ${Math.round((gateEdge / gateF) * 100)}%`)
   assert.ok(s.walls > 3 && s.beyonds > 2 && beyond / frames > 0.05, `by the walls ${s.walls} times, beyond the jester ${s.beyonds} times (${Math.round((beyond / frames) * 100)}% of the time behind him as you see him)`)
   assert.ok(glance > 0, 'it glances at the jester')
   assert.ok(s.flees > 4, `it fled ${s.flees} times`)
-  t.diagnostic(`the spider: nearest ${minD.toFixed(1)} m, 15 to 30 m ${Math.round((inKeep / outside) * 100)}% (out of the Gate's area), at the Gate's edge ${Math.round((gateEdge / gateF) * 100)}% while you were in it, ${s.walls} spots by a wall, ${s.beyonds} beyond the jester, ${s.peeks} spots, ${s.flees} flights, ${s.pops} pops`)
+  t.diagnostic(`the spider: nearest ${minD.toFixed(1)} m, 15 to 30 m ${Math.round((inKeep / roaming) * 100)}% while you walk about (${Math.round((inAll / outside) * 100)}% with the chases), at the Gate's edge ${Math.round((gateEdge / gateF) * 100)}% while you were in it, ${s.walls} spots by a wall, ${s.beyonds} beyond the jester, ${s.peeks} spots, ${s.flees} flights, ${s.pops} pops`)
 })
 
 test("the spider's lenses glow a soft cold blue that reads from 40 m (one small sprite on the laser hit glow's program: no light slot, nothing new to build), brighter while it watches you, in front of its head as it turns; its plates catch a faint cold rim light", async () => {
@@ -679,4 +685,87 @@ test('chased (closing on him for 1.5 s within 30 m), the jester leads you to the
   }
   assert.ok(j.leads === 0 && fled > 0, 'all done: chased, he only skips away, as before')
   t.diagnostic(`led to each machine (arrived after): ${summary.join(', ')}`)
+})
+
+// ── PART C: THE FINAL CHECK (with run23's play at 1x, 2x and 4x and every cheat, run25's 1x play through the walls) ──
+
+test('the final check: "next step" from a fresh game to won, 47 steps, each standing you outside every shut wall, each wall drained right after its gate machine, the held loop home and locked after every step; then every sector solved, 7 gems, both power ups, no wall left; saves of versions 10 to 16 carry on where they were', async () => {
+  const { freshProgress, serialize, parseSave } = await import('../src/progress/progress.js')
+  const { STEPS, runNextStep, nextStep } = await import('../src/dev/walkthrough.js')
+  const { allObstacles } = await import('../src/sectors/obstacles.js')
+  const { FENCED, fenceBlockers, fenceOpen, inWedge } = await import('../src/levels/gates/fences.js')
+  const { machine, syncMachine, stepMachine } = await import('../src/levels/act1.js')
+  const { endsIn } = await import('../src/beam/beam.js')
+  const { ALL_IDS } = await import('../src/sectors/sectors.js').catch(() => ({}))
+  assert.equal(STEPS.length, 47)
+  const obs = allObstacles()
+  let p = freshProgress()
+  const saves = []
+  let n = 0
+  for (;;) {
+    const before = fenceBlockers(p).length
+    const r = runNextStep(p, obs)
+    if (!r.step) break
+    n++
+    const after = fenceBlockers(r.p).length
+    if (r.step.fence) assert.equal(after, before - 1, `step ${r.step.n}: its wall drained`)
+    else assert.equal(after, before, `step ${r.step.n}: no wall changes`)
+    assert.ok(!fenceBlockers(r.p).some((b) => inWedge(b, r.stand.x, r.stand.z, 0)), `step ${r.step.n}: you stand outside every shut wall`)
+    p = r.p
+    if (p.act1.loop) {
+      syncMachine(machine, p)
+      for (let f = 0; f < 3; f++) {
+        machine.dt = 1 / 60
+        stepMachine(machine)
+      }
+      assert.ok(machine.locked && endsIn(machine.trace, 'switchboard'), `after step ${r.step.n}: the held loop home and locked`)
+    }
+    if (n === 24) saves.push(JSON.parse(serialize(p)))
+  }
+  assert.equal(n, 47)
+  assert.equal(nextStep(p), null)
+  assert.ok(p.gate.won && p.gate.shot && p.power.run && p.power.fly && p.gate.cradle === 7, `won, both power ups, 7 gems in the cradle`)
+  assert.ok(Object.values(p.sectors).every((s) => s.state === 'solved'), 'every sector solved')
+  assert.equal(fenceBlockers(p).length, 0, 'no wall left')
+  assert.ok(FENCED.every((k) => fenceOpen(p, k)))
+  void ALL_IDS
+  // the saves: 16 as it is, 12 to 15 with no sky clock, 11 with The Vault's old gate, 10 with no gates at all
+  const now = saves[0]
+  const q = parseSave(JSON.stringify(now))
+  assert.ok(q && q.v === 16 && q.sky.t === now.sky.t, 'version 16 round trip, the sky clock kept')
+  const at = nextStep(q).n
+  for (const v of [15, 14, 13, 12, 11]) {
+    const old = { ...now, v, fences: v === 11 ? { ...now.fences, V: { open: false, set: 0 } } : now.fences }
+    delete old.sky
+    const back = parseSave(JSON.stringify(old))
+    assert.ok(back && back.v === 16, `a version ${v} save loads`)
+    assert.deepEqual(back.sectors, q.sectors, `version ${v}: its sectors`)
+    assert.deepEqual(back.fences, q.fences, `version ${v}: its gates`)
+    assert.equal(nextStep(back).n, at, `version ${v}: on at the same step`)
+  }
+  const ten = { ...now, v: 10 }
+  delete ten.fences
+  delete ten.sky
+  const back = parseSave(JSON.stringify(ten))
+  assert.ok(back && back.v === 16, 'a version 10 save loads')
+  const { fenceSector } = await import('../src/levels/gates/fences.js')
+  for (const k of FENCED) assert.equal(fenceOpen(back, k), back.sectors[fenceSector(k)].state === 'solved', `version 10: ${k}'s gate open only if its sector is solved`)
+  assert.equal(parseSave(JSON.stringify({ ...now, v: 9 })), null, 'older ones start fresh')
+})
+
+test('leftovers from removed features are gone (the lives, the laser lock, riding, the little jesters, the installations, the gates\' veil and wake surge): code, config, the dev panel, ?perf, the maps, the hints', async () => {
+  const src = (f) => read(f).replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')
+  for (const f of ['src/sectors/jump.js', 'src/world/critters.js', 'src/world/spider.js', 'src/world/Spider.jsx', 'src/DevPanel.jsx', 'src/engine/PerfMeter.jsx', 'src/map/Maps.jsx', 'src/map/bigMap.js', 'src/progress/hints.js', 'src/App.jsx', 'src/world/World.jsx']) {
+    const s = src(f)
+    assert.ok(!/dwarf|insideMachines|b\.soft|lifeEvent|lockTone|\blives\b|rideSpider|gateShut|wakeGate|installs/.test(s), `${f}: nothing of the removed features`)
+  }
+  for (const k of ['dwarfKeep', 'dwarf', 'surge', 'installs']) assert.equal(config.fences[k] ?? config[k], undefined, `config ${k} gone`)
+  assert.equal(config.lives, undefined)
+  const { fenceAt, FENCED } = await import('../src/levels/gates/fences.js')
+  assert.ok(FENCED.every((k) => fenceAt(k).dwarf === undefined && fenceAt(k).seat), "the little jester's spot gone from the plan; its seat kept (the plan picks the gate machine's side by it)")
+  for (const f of ['src/world/installs.js', 'src/world/Installs.jsx', 'src/levels/gates/wake.js', 'src/codex/Lives.jsx', 'src/world/dwarves.js', 'src/world/gridPath.js']) assert.ok(!fs.existsSync(path.join(ROOT, f)), `${f} gone`)
+  const { GATE_HINTS } = await import('../src/progress/hints.js')
+  const lamp = config.fences.lamp
+  assert.ok(Object.values(GATE_HINTS).every((h) => /gate machine by the (amber|green|violet|pale blue) wall/.test(h.look)), 'every gate hint points to its gate machine by its wall')
+  assert.ok(lamp[2] && lamp[3] && lamp[4] && lamp[5])
 })

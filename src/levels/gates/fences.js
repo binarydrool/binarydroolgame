@@ -19,8 +19,9 @@ import { crystalPlan } from '../../world/crystals.js'
 // gate spot (where Run 21's arch stood) is a stretch of seam where the
 // branch comes in, fences.gate.offset along it from where the branch's last
 // leg in crosses it, clear of every beam; the gate machine stands just
-// outside it (dwarf and seat: where Run 20 to 23's little jester stood and
-// sat, kept as small keep outs so the plans that read them are unchanged).
+// outside it (seat: the spot on its other side, where Run 20 to 23's little
+// jester sat; the plan keeps it clear when it picks the machine's side, so
+// every gate machine stands where it stood. Run 26: no longer a keep out).
 //  line    the wall's line: [{ x, z, s (meters along it) }], every 0.25 m
 //  arch    the gate spot on it: { x, z, y, s, tx, tz (along), nx, nz (out), turn }
 //  closed  the keep out while it stands shut: the wedge (a polar shape: wedgeOut, inWedge)
@@ -344,7 +345,7 @@ function fenceOf(key, lays, sectors, crystals, zones) {
   }
   if (!arch) throw new Error(`${key}: no place for its gate spot`)
   const aS = arch.s
-  // THE GATE MACHINE, THE LITTLE JESTER, WHERE HE SITS, WHERE A JUMP LANDS: just outside the gate spot
+  // THE GATE MACHINE, THE SPOT ON ITS OTHER SIDE (seat: the plan keeps it clear), WHERE A JUMP LANDS: just outside the gate spot
   const t = { x: arch.tx, z: arch.tz }
   const nrm = { x: arch.nx, z: arch.nz }
   const at = (along, out) => {
@@ -354,7 +355,6 @@ function fenceOf(key, lays, sectors, crystals, zones) {
   }
   const other = -pick.side
   const turnOut = Math.atan2(nrm.x, nrm.z) // facing out of the gate spot (three's rotation.y: +z out)
-  const dwarf = { ...at(other * C.dwarf.along, C.dwarf.out), turn: turnOut }
   const seat = { ...at(other * C.seat.along, C.seat.out), turn: turnOut }
   const stand = at(0, C.stand)
   const machine = gateMachineLayout(key, pick.c, nrm, pick.side, t)
@@ -371,7 +371,6 @@ function fenceOf(key, lays, sectors, crystals, zones) {
     line: { path: line.path, length: line.length, closed: line.closed, corners: line.corners },
     arch: { x: arch.x, z: arch.z, y: groundAt(arch.x, arch.z), s: aS, tx: t.x, tz: t.z, nx: nrm.x, nz: nrm.z, turn: turnOut },
     stand,
-    dwarf,
     seat,
     side: pick.side,
     machine,
@@ -488,7 +487,7 @@ export function loopClearance(key) {
   for (const b of fc.machine.blockers) best = Math.min(best, legDistance(legs, b.x, b.z) - b.r)
   return best
 }
-// (the tests, the props and the installations) how far (x, z) is from any fence's line (meters)
+// (the tests and the props) how far (x, z) is from any fence's line (meters)
 export function fenceLineDistance(x, z) {
   let best = Infinity
   for (const key of FENCED) {
@@ -502,7 +501,7 @@ export function fenceLineDistance(x, z) {
   }
   return Math.sqrt(best)
 }
-// (the props and the installations) is (x, z) within `clear` of any fence's line? (its wedge's band: quick, no sampling)
+// (the props) is (x, z) within `clear` of any fence's line? (its wedge's band: quick, no sampling)
 let LINES = null
 export function nearFenceLine(x, z, clear) {
   if (!LINES) LINES = FENCED.map((k) => wedgeZone(wedgeOf(BRANCH_IDS[k]), 0, 0))

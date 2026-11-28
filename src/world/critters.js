@@ -93,19 +93,6 @@ function inside(w, blockers) {
   for (let i = 0; i < blockers.length; i++) if (isIn(w, blockers[i])) return true
   return false
 }
-// (Run 20) the same, but a light installation (a small soft keep out: b.soft 1) only counts by its own circle, never the open sand's clearance
-function insideMachines(w, blockers) {
-  if (isIn(w, COLUMN)) return true
-  const pad = w.pad
-  for (let i = 0; i < blockers.length; i++) {
-    const b = blockers[i]
-    w.pad = b.soft === 1 ? config.jester.walker.radius + 0.05 : pad
-    const hit = isIn(w, b)
-    w.pad = pad
-    if (hit) return true
-  }
-  return false
-}
 function isIn(w, b) {
   if (b.wedge === 1) return hasWedge(b, w)
   const r = b.r + w.pad - 1e-9
@@ -1246,7 +1233,7 @@ function pickSpot(j, away) {
     // open sand: he juggles there (well off any machine)
     if (!spotOk(j)) continue
     spot.pad = J.radius + J.openClear
-    if (insideMachines(spot, BLOCKERS)) continue
+    if (inside(spot, BLOCKERS)) continue // (Run 26: the installations' soft keep outs gone, insideMachines was this)
     spot.fx = j.px
     spot.fz = j.pz
     spot.act = 1
@@ -1588,7 +1575,7 @@ function stepLead(j, blockers) {
   w.fromZ = j.z
   w.ahead = D.look
   leadAlong(j.field, w)
-  const behind = w.ok === 0 || w.total > yours - D.ahead[0] * 0.5 ? 1 : 0
+  const behind = w.ok === 0 || w.total > yours - D.behind ? 1 : 0
   j.tx = behind === 1 ? ax : w.x
   j.tz = behind === 1 ? az : w.z
   // fallen behind: he waits for you (juggling: come on), until you are near again
@@ -1611,7 +1598,7 @@ function stepLead(j, blockers) {
   } else {
     j.wantYaw = Math.atan2(ex, ez)
     turnTo(j)
-    const k = J.turnRate * dt * 1.4
+    const k = J.turnRate * dt * D.turn
     j.yaw += j.dyaw > k ? k : j.dyaw < -k ? -k : j.dyaw
     const c = Math.cos(j.dyaw)
     const step = Math.min(d, j.speed * dt * (c > 0.2 ? c : 0.2))

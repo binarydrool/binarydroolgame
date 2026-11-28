@@ -39,8 +39,10 @@ are walking meters; at a walk (3.2 m/s) 150 m takes about 45 s, at a jog
    Workbench stands on its left.
 6. (Run 24) **Nothing can hurt you**: no lives, no laser. The white rabbit
    plays near you, the clockwork jester roams 12 to 35 m off, and a dark
-   spider robot spies on you from 25 to 50 m away (it scuttles off if you
-   walk at it). (Run 25) **Seven sectors are walled from the start**:
+   spider robot spies on you (Run 26: from 15 to 30 m away, often by a wall
+   of light or beyond the jester, its lenses glowing a soft cold blue; it
+   scuttles off if you walk at it). (Run 26) **Chase the jester** (walk at
+   him for a moment) and he leads you to your next machine. (Run 25) **Seven sectors are walled from the start**:
    a thin sheet of light about eye height stands on every seam of
    Honeycomb, First Words, The Abacus, Doors, One Crystal, Light Jars and
    Loops (in the act's lamp color) and you can't get through it until its
@@ -843,10 +845,10 @@ Tick each line, or note what is wrong (section 9). Grouped by place.
 ### Run 24: simpler creatures, no walls
 
 **The spider, a spy** (harmless: nothing can hurt you; ?perf's "spider:" line shows its mode and how far it is):
-- [ ] It keeps **25 to 50 m** from you, roaming near you so you can find it, often at the edge of your view.
+- [ ] It keeps **25 to 50 m** from you, roaming near you so you can find it, often at the edge of your view. (Run 26: 15 to 30 m: see the Run 26 group.)
 - [ ] **It peeks from cover**: it creeps to a spot beside or behind a machine, a lantern, an installation or a hill on your side of it and **watches you**, its head and lenses turning to track you (their cold blue glint a little brighter while it watches).
 - [ ] **It freezes when you look at it**: in the middle of your view (within about 20° of where you look) it stands still; look away and it creeps on; now and then it scuttles to a new hiding spot.
-- [ ] **Walk at it**: as you reach about 18 m it scuttles away fast, so you never get within about 15 m.
+- [ ] **Walk at it**: as you reach about 18 m it scuttles away fast, so you never get within about 15 m. (Run 26: 12 m and 10 m.)
 - [ ] Never in a beam's way (it never crosses the red loop or the branch: it pops past out of view), never in the Gate's area, never in your view north from the start or the Gate spot. After a map jump or a flight it pops in 35 to 50 m away, out of view. Gone in the final shot.
 - [ ] **No bulbs, no laser, no red glow, no zap, no riding, no marker on the maps.** The dev panel has "spider off / spider on" only (no "spider to me").
 
@@ -897,6 +899,36 @@ Run 24 lines below about no walls, the veiled lesson, its surge and that card ar
 - [ ] **They carry on**: reload, and they are where they were (saved with the progress, every 15 s and when the page hides); "reset progress" puts them back where a fresh game has them.
 - [ ] **Never in the final shot's way of LOVE**: both dim away while it plays and come back after. Their glow fades softly in the fog.
 - [ ] **A Run 24 save** (version 15), and older ones back to version 10, load with your progress: a shut gate's wall now stands round its sector.
+
+### Run 26: speed fixed, the spider, the shafts, the jester (check these first)
+
+**Speed** (open the game with `?perf`; F shows the meter):
+- [ ] **No late compiles**: after landing, walk about for 15 minutes (through several sectors, into the Gate's area, solve a machine or two, open the map and the Codex): ?perf's "since landing" line reads **late compiles: 0 · late uploads: 0** the whole time. If it ever reads more, the names in brackets say which program (none should say "unnamed"); send me that line.
+- [ ] **No long frames** while walking: ?perf's long task causes show no "building a shader" and no "drawing" frames of a second or more.
+- [ ] **The frame rate**: on the 2018 MacBook Pro (Intel UHD 630) it holds **60 fps at 1x high in open sand** and at least **0.85x at the Gate**; it never drops to 30 fps. Note the quality and draw scale ?perf shows after 5 minutes in open sand and 2 minutes at the Gate.
+- [ ] **The fog banks** look as before (2 samples at high now: there should be no visible change; banks still drift and thin above about 6 m).
+
+**The spider** (it is harmless):
+- [ ] **You can find it**: walking about, it is usually **15 to 30 m** from you, often at the edge of your view; it stays still while it is in the middle of your view and scuttles off as you get to about **12 m** (you never get within 10 m).
+- [ ] **Where it lurks**: beside a wall of light, a machine or behind a hill, and often **beyond the big jester** as you see him (it watches you both: now and then its head turns to him).
+- [ ] **From the Gate**: stand in the Gate's area and look round: it waits at the area's edge (about 45 to 50 m from the Gate's middle), where you can see it; never in the Gate spot's view north.
+- [ ] **Its lenses** glow a small soft cold blue in front of its head, readable in the dark from about 40 m (a dot of blue light, not a lamp lighting things); a little brighter while it watches you. Its dark plates catch a faint cold rim light at their edges.
+- [ ] Never in a beam's way, on a machine's front or inside a wall.
+
+**The lasers in the fog:**
+- [ ] Where a fog bank drifts across the held loop (1.92 m up) or the branch (2.9 m up), a **red shaft of scattered light** shows in the air round the beam: brightest at the beam, a soft round halo out to about 0.6 m, **no flicker**, a little stronger when you look along the beam. Visible from about 5 m to 120 m, not only near the sand.
+- [ ] Standing right under a beam there is no red wash over your eyes.
+- [ ] In clear water (no bank there) only the thin core and its glow, as before. The finale beam's shaft is warm.
+
+**The jester leads you:**
+- [ ] **Chase him**: walk at him for about 1.5 s while he is within 30 m. He skips off **ahead of you toward your next machine** (or its gate machine if its wall still stands), **9 to 16 m ahead**, glancing back at you now and then, going round the walls of light (never through one).
+- [ ] **Fall behind** (turn back or stop more than 25 m behind him): he **waits for you, juggling**, until you come near again.
+- [ ] He **never lets you within 8 m**.
+- [ ] **Near the machine** he steps aside (6 to 10 m off your way to it) and juggles there; walk on to the machine.
+- [ ] Once **everything is done**, chasing him only makes him skip away, as before.
+- [ ] With every wall still shut (a fresh game), follow him across the disc for a while: he never walks into or through a wall.
+
+**Leftovers** (a quick look): no lives, bulbs, red lock glow, riding, little jesters, light installations, grey veiled holograms or gate surges anywhere: not in the world, the maps, the dev panel or ?perf.
 
 ### The power ups, the Codex, the sheet
 

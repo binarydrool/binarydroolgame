@@ -15,7 +15,7 @@ import { FOOTPRINTS, sandInto } from './drifts.js'
 // him now and then), its lenses glowing a soft cold blue (Spider.jsx); with
 // you in the Gate's area it waits at the area's edge, where you can see it:
 //  PEEKING  it picks a spot beside or behind a machine, a lantern, an
-//           installation or a hill (the sand rising between it and you), on
+//           hill (the sand rising between it and you), on
 //           your side of it, creeps there and watches you, its head and lenses
 //           turning to track you (their glint a little brighter while it watches)
 //  STILL    it creeps only while you look away: within spy.still (20°) of where
@@ -25,7 +25,7 @@ import { FOOTPRINTS, sandInto } from './drifts.js'
 //           and you are a keep out to it (spy.never: you never get within 10 m)
 // Never in a beam's way (it keeps off every leg of the held loop, the branch
 // and the finale beam: it never crosses one, only pops past), never on a
-// machine's front (its spots), never through a machine, an installation or
+// machine's front (its spots), never through a machine or
 // the column, never in the Gate's area (spider.gateKeep), never in the
 // start's view north, never in the Gate spot's (Run 26: a keep out of its own, past the area's edge).
 // Squeezed, it pops in elsewhere, out of your view; past spy.popFar from you
@@ -321,10 +321,33 @@ function spiderKeep(s, blockers) {
       return
     }
   }
+  // (Run 26) not settled after every round: one last pass out of the keep out circles (a machine's), so it is never left
+  // standing a few centimeters inside one
+  for (let i = 0; i < blockers.length; i++) {
+    const b = blockers[i]
+    if (b.wedge === 1) continue
+    const R = b.r + pad
+    const dx = s.x - b.x
+    const dz = s.z - b.z
+    const d2 = dx * dx + dz * dz
+    if (d2 >= R * R) continue
+    const d = Math.sqrt(d2)
+    s.x = b.x + (d > 1e-4 ? dx / d : 0) * R
+    s.z = b.z + (d > 1e-4 ? dz / d : 1) * R
+  }
+  // ...and out of your keep (you are a keep out to it)
+  const yx = s.x - s.px
+  const yz = s.z - s.pz
+  const y2 = yx * yx + yz * yz
+  if (y2 < never * never) {
+    const d = Math.sqrt(y2)
+    s.x = s.px + (d > 1e-4 ? yx / d : 0) * never
+    s.z = s.pz + (d > 1e-4 ? yz / d : 1) * never
+  }
   // still in something after every round: squeezed
   s.qx = s.x
   s.qz = s.z
-  s.squeezed = inAny(s, blockers, -0.05) ? 1 : 0
+  s.squeezed = inAny(s, blockers, -0.01) ? 1 : 0 // (Run 26: 1 cm, was 5: it is never left standing inside a keep out)
 }
 // is (s.qx, s.qz) inside anything it keeps off (grown by extra)? (the Gate's area, a circle, a capsule, you)
 function inAny(s, blockers, extra) {
@@ -434,7 +457,7 @@ function offView(s) {
   c = c > 1 ? 1 : c < -1 ? -1 : c
   s.off = Math.acos(c)
 }
-// A HIDING SPOT: beside or behind cover on your side of it (a machine, a lantern, an installation: a keep out circle at
+// A HIDING SPOT: beside or behind cover on your side of it (a machine, a lantern: a keep out circle at
 // least spy.coverMin across; or a hill: the sand rising between it and you), keep.d0..d1 from you, often at the edge of
 // your view; `away` (fleeing): away from you, farther. False if none (it keeps its old one).
 // (Run 24) Not fleeing, it picks round where you will be spy.lead seconds on, as you are going (so it keeps up as you walk).
@@ -550,7 +573,7 @@ function pickSpotNear(s, blockers, away) {
       const a0 = Math.atan2(jx, jz)
       for (let k = 0; k < Y.beyond.tries; k++) {
         wob(s, 101 + k)
-        const a = a0 + (s.rnd - 0.5) * 1.4 * Y.beyond.cone * DEG
+        const a = a0 + (s.rnd - 0.5) * 2 * Y.beyond.spread * DEG
         wob(s, 103)
         const d = jd + Y.beyond.past[0] + (Y.beyond.past[1] - Y.beyond.past[0]) * s.rnd
         s.qx = s.px + Math.sin(a) * d

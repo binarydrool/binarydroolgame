@@ -52,11 +52,11 @@ const config = {
     eyeHeight: 1.7, // meters
     startDistance: 10, // THE GATE SPOT: 10 m south of the gate's center, facing north at it (Runs 8 to 21 began here; Run 22: the Gate's look from here, its view north kept clear, the jar's facing, a flight to the Gate's area land here)
     // (Run 22) WHERE YOU START (src/sectors/start.js): on open sand near the disc's far south wall, facing north toward the Gate
-    // (a fresh game and "reset progress" set you here). At least 20 m from every pad, beam leg, surge path and installation (tested)
+    // (a fresh game and "reset progress" set you here). At least 20 m from every pad, beam leg and surge path (tested)
     start: {
       bearing: 190, // its bearing from the Gate's middle (degrees clockwise from north: 180 is due south, a little west of it here, off Ring 1 slice 5's pad)
       distance: 207, // ...and its distance (meters; the wall is at 219)
-      viewLength: 70, // its own view toward the Gate stays clear of props and installations this far (meters)...
+      viewLength: 70, // its own view toward the Gate stays clear of props this far (meters)...
       viewHalfWidth: 6, // ...this far either side (meters)
       clear: 6, // ...and nothing stands within this far of it (meters)
     },
@@ -1765,7 +1765,7 @@ const config = {
         approach: 2.5, // sniffing: it hops to its crystal cluster or lantern for at most this long (seconds), then sniffs where it got to
         sniffReach: 7, // ...one within this far of it (meters)
         mote: { start: 0.7, speed: 1.1, height: 0.32, wobble: 1.7, turn: 2.2, boost: 1.8 }, // chasing: the bubble starts this far in front of it (meters), drifts this fast (meters a second) this high over the sand (meters), weaving (its turn swings this often, radians a second, this far), and slips away this much faster when the rabbit is right under it
-        loopReach: 6, // a loop goes round a prop (a lantern, a post, a small installation) within this far of it (meters)...
+        loopReach: 6, // a loop goes round a prop (a lantern, a post) within this far of it (meters)...
         propSize: [0.12, 1.6], // ...one this big (its keep out's radius, meters)...
         propGap: 0.7, // ...this far out from it (meters)
         youLoop: [3, 3.5], // ...or (you stopped, near it) round you, this far out (meters)
@@ -1846,6 +1846,8 @@ const config = {
       push: 5, // ...his point on the way this much farther (his pace keeps him where he means to be)
       speed: 3.6, // his skip, leading, right where he means to be (meters a second: a little faster than your walk)...
       look: 4, // ahead of you, he follows the way on from where he stands this far at a time (meters)
+      behind: 4.5, // ...he counts as ahead once his way to the machine is this much shorter than yours (meters; till then he skips round you to get ahead)
+      turn: 1.4, // leading, he turns this many times faster than his walk's turnRate
       gain: 0.8, // ...quicker by this for every meter you are nearer (a second; at most walker.skipAway), slower for every meter farther (still 4.5 m past it)
       wait: 25, // you more than this far behind (meters): he waits for you, juggling...
       resume: 18, // ...until you are this near again
@@ -1918,10 +1920,8 @@ const config = {
     lamp: { 2: '#ffb850', 3: '#46e6a0', 4: '#c79cff', 5: '#9fe6ff' }, // the wall's light by act (the act's lamp color)
     crackle: { reach: 3.2, volume: 0.03, every: [0.6, 2.4] }, // near a live wall (meters) a faint crackle: a tiny tick this loud, every this many seconds
     keep: 0.35, // a shut wall keeps you (and the critters, the spider) this far outside its seam (meters: two walls on either side of a shared seam overlap, so no gap)
-    dwarfKeep: 0.3, // where Run 20 to 23's little jester stood and sat: a small keep out still (meters: sectors/jump.js, so the seeded plans that read it are unchanged)
     machine: { side: [1, -1], along: [2.5, 3.0, 3.6, 4.4], out: [1.25, 1.6, 2.0] }, // the gate machine beside the gate spot, outside: which side first, how far along the seam (m), how far out past it (m): the first spot clear of the crystals, the held loop and every wall
-    dwarf: { along: 1.45, out: 0.75 }, // where Run 20 to 23's little jester stood, on the gate spot's other side, this far along and out (meters)...
-    seat: { along: 2.2, out: 1.3 }, // ...and where he sat (the gate machine's spot keeps it clear of the held loop)
+    seat: { along: 2.2, out: 1.3 }, // the gate spot's other side, this far along and out (meters): kept clear of the held loop and every wall when the plan picks the gate machine's side (where Run 20 to 23's little jester sat; Run 26: only the plan reads it, so every gate machine stands where it stood)
     stand: 2.6, // a map jump or a flight into a shut wall lands you this far out in front of its gate spot (meters)
     clearLoop: 3, // (tested) every gate machine stays this far off every held loop leg (meters)
   },
@@ -1965,7 +1965,7 @@ const config = {
     stuckSeconds: 2.2, // held up this long it picks another spot
     gateKeep: 42.5, // it never comes within this far of the Gate's middle (meters: the Gate area is 40; the Gate spot's view north lies inside it; Run 26: it also keeps off that view, out to gateViewLength)
     gateViewLength: 56, // (Run 26) the Gate spot's view north, as a keep out for it: from the Gate spot this far north (meters; its half width: furniture.viewHalfWidth)
-    radius: 1.1, // it keeps this far off the machines, the installations and the disc's wall (meters)
+    radius: 1.1, // it keeps this far off the machines and the disc's wall (meters)
     start: { bearing: 0, distance: 150 }, // a fresh game: it starts far off (bearing degrees, meters from the middle), then pops in near you, out of view
     drawRange: 130, // drawn and walking its legs within this far (meters; farther it just moves)
     whir: { reach: 30, volume: 0.03 }, // a soft servo whir at each step within this far (meters), this loud
@@ -1983,11 +1983,11 @@ const config = {
       wall: { near: 4, tries: 8, score: 0.9 },
       // (Run 26) beyond the jester, watching you both: spots on the far side of him as you see him (within cone degrees of
       // the line from you through him, past him by these meters), tried this many times, scored this much more...
-      beyond: { cone: 22, past: [4, 13], tries: 6, score: 1.3 },
+      beyond: { cone: 22, spread: 15, past: [4, 13], tries: 6, score: 1.3 }, // (cone: what counts as beyond him, degrees; spread: its spots within this many degrees either side of that line)
       glance: { near: 22, every: 7, hold: 1.8 }, // ...and watching, its head turns to the jester now and then: when he is within this far of it (meters), every this many seconds, for this long
       // (Run 26) you in the Gate's area: it waits at the area's edge where you can see it from the Gate (this far past its keep from the Gate's middle, meters)
       gateWait: [2, 8],
-      coverMin: 0.2, // its cover: a machine, a lantern or an installation (a keep out circle at least this big, meters), or a hill...
+      coverMin: 0.2, // its cover: a machine or a lantern (a keep out circle at least this big, meters), or a hill (Run 26: or by a wall of light)...
       peek: [80, 150], // ...it peeks from beside or behind it as you see it: this many degrees round from the side facing you (either side)
       spotRoom: 0.3, // ...a spot this much clear of every keep out (meters, past its own radius)
       hillTries: 10, // ...and it tries this many spots on open sand for a hill between it and you...

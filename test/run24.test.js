@@ -246,13 +246,14 @@ test('a 15 minute walk: the spider never comes within 15 m, keeps out of every k
     }
     if (s.mode === MODE.watch) watchK = Math.max(watchK, s.watchK)
     if (s.flees > lastFlees) {
-      fledAt.push(d)
+      if (s.pops === pops) fledAt.push(d) // (Run 26: squeezed between you and a machine it may pop away in the same frame)
       lastFlees = s.flees
     }
   }
   assert.ok(minD >= Y.never - 1e-6, `never within ${Y.never} m (nearest ${minD.toFixed(2)} m)`)
   assert.deepEqual(bad, { block: 0, leg: 0, gate: 0, view: 0, moved: 0, wall: 0 }, `out of every keep out, beam leg, the Gate's area, both views north; still in the middle of your view (${JSON.stringify(bad)})`)
-  assert.ok(inKeep / frames > 0.55, `${Y.keep[0]} to ${Y.keep[1]} m off ${Math.round((inKeep / frames) * 100)}% of the time`)
+  // (Run 26: a narrower band, 15 to 30 m, and this walk's chases at it count too: run26.test.js measures it while you walk about, over 55%)
+  assert.ok(inKeep / frames > 0.45, `${Y.keep[0]} to ${Y.keep[1]} m off ${Math.round((inKeep / frames) * 100)}% of the time`)
   assert.ok(frames > 15 * 60 * 30 * 0.97, 'findable nearly all the time')
   assert.ok(s.peeks > 30 && s.flees > 4, `it peeked from ${s.peeks} spots and fled ${s.flees} times`)
   assert.ok(fledAt.every((d) => d < Y.flee + 0.5), `it flees as you reach ${Y.flee} m`)

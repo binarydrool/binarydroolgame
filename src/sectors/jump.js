@@ -40,13 +40,9 @@ export function jumpObstacles(sectors = makeSectors(), extra = []) {
   const run16 = [...runStoneLayout(br).blockers, ...wingStoneLayout(br).blockers, ...workbenchLayout().blockers] // (Run 16: the power ups' stones, the Workbench)
   const j = jarSpot()
   const run15 = [...processorLayout().blockers, ...cradleLayout().blockers, { x: j.x, z: j.z, r: config.finale.jar.block }] // (Run 17: the Gate's machines too)
-  // (Run 20) the sector gates: each gate machine, its little jester and where he sits (Run 22: no posts; a shut wall's whole wedge is added by its state: fences.js fenceBlockers)
-  // (Run 24: the little jesters are gone; their old spots by the gate machines stay small keep outs, so the installations' seeded plan, which reads this list, is unchanged)
-  const run20 = FENCED.flatMap((k) => {
-    const f = fenceAt(k)
-    const D = config.fences
-    return [...f.machine.blockers, { x: f.dwarf.x, z: f.dwarf.z, r: D.dwarfKeep }, { x: f.seat.x, z: f.seat.z, r: D.dwarfKeep }] // (Run 21: where he sits, no stool)
-  })
+  // (Run 20) the sector gates: each gate machine (Run 22: no posts; a shut wall's whole wedge is added by its state: fences.js fenceBlockers)
+  // (Run 26: the little jesters' old spots, kept as small keep outs since Run 24, are gone)
+  const run20 = FENCED.flatMap((k) => fenceAt(k).machine.blockers)
   for (const b of [...sb.blockers, ...pa.blockers, ...tb.blockers, ...tc.blockers, ...more, ...run16, ...run15, ...run20, ...extra]) out.push({ x: b.x, z: b.z, r: b.r })
   return out
 }

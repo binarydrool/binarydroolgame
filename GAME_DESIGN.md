@@ -119,6 +119,15 @@ disagree, this file wins (or gets updated on purpose).
     red shaft only where a fog bank lies along the beam (its density at that point of the beam, soft across, a
     little brighter looking along it, fading from 45 m to nothing at 120 m and seen through the fog between); in
     clear water only the thin core and glow, as before. The finale beam's shaft is warm (the same shader).
+    **(Run 26) As real scattered light** (where this and the lines above disagree, this wins): the light a sight
+    line gathers passing r meters from the beam, through the bank's density **at the beam itself** (its own point
+    and height: 1.92 m for the held loop, 2.9 m for the branch, where the banks are about 0.97 and 0.76 of the
+    sand's), round and soft across (a soft core and a halo out to 0.6 m: `beam.shaft.core`, `soft`, `halo`),
+    stronger looking along the beam (the path through its light is longer: up to 2.4 times), no flicker (nothing in
+    it moves with the clock), seen through the fog between you and it a little thinner (`shaft.fogLeft`) so it
+    reads **from 5 to 120 m** (fading in from 1.5 to 5 m, so never a red wash over your eyes under the beam, and out
+    from 115 to 150 m). In a bank of density 0.7 at the beam, 5 cm off its line, it is about 0.66 of the beam's color at 20 m and 0.24 at 120 m. Clear water:
+    nothing, only the core and its glow. `world/laserStrips.js` shaftAt is its JS twin (the tests).
   - **The hint card** (the rabbit's; there is no other in-world card): dark smoked glass in a riveted brass frame
     with small filigree corners and a thin warm inner glow; its title in brass small caps, its text a warm gold
     serif (the Codex's); no paper. The same size, place and timing.
@@ -516,6 +525,26 @@ setting or the letter itself: a test checks each against the real answers).
 **Speed**: one more ladder step before 30 fps, **0.7x low at 60 fps**
 (`performance.lowScale`; the draw size only, as the others); ?perf shows
 the game's own WebGL renderer string.
+
+**(Run 26) Chased, the big jester leads you** (`config.jester.lead`;
+`world/critters.js` state 4, `world/leadPath.js`). Close on him for 1.5 s
+within 30 m and he leads you to **the next step's machine** (the
+walkthrough's next step: its gate machine while its wall stands, since the
+gate step comes first). His way is the walk you can really make: a distance
+field over the disc on a 3 m grid, round every shut wall of light, the column
+and the disc's wall, worked out once a goal (when the next step or the walls
+change: under 2 ms after the warm up builds one under the black). He skips
+**9 to 16 m ahead** of you along it (one length a lead), his pace holding him
+there (faster as you close in, still once you lag), following the way on from
+where he stands (round every wall, never back toward you), **glancing back**
+at you now and then; if you fall **more than 25 m behind** he waits for you,
+juggling, until you are within 18 m. He never lets you within 8 m (you are a
+keep out to him, as before). Within 16 m of the machine (along the way) he
+**steps aside** 6 to 10 m, off your way to it, and **juggles** there. After a
+lead he waits 8 s before he leads again, and none starts when you are nearly
+there. **Once everything is done he roams as before.** He never crosses a
+shut wall (tested over 20 minutes with every wall shut). He is where the
+spider looks for him too (`live.jester`).
 
 ## 2e. The sun and the moon (Run 25)
 
@@ -1017,6 +1046,7 @@ look: its act's theme, crystals, materials and life; section 2b)
 | 23 | **The spider's sensors** (not its speed) weakening with each little jester, its **laser lock** (3 s on you takes a life), no freeze in close views, **tame and rideable at 7**, on the maps (section 6c); **the little jesters' hangouts** (section 6b) and **the big jester leading you to them**, joining the parade at 7 (section 2d); **the full walkthrough**: a cheat for every machine through its real click handlers (the close views' cheat button) and **"play the whole game"**, 55 steps (section 13); save version 14 (**done**; Run 24 removed its spider and little jester parts) |
 | 24 | **Simpler creatures, no walls**: the spider a harmless spy, the little jesters gone, the big jester his Run 19 self, the rabbit playing (section 2d); the walls of light gone, each gate machine waking its lesson's veiled hologram with a surge (section 6b); no lives; 47 steps; save version 15 (section 13) (**done**) |
 | 25 | **The walls of light back, standing from the start** round all 7 gated sectors (one thin continuous sheet, no way through, drained by their gate machine; the veil removed), **the look** (glass and brass hint cards, the light installations removed and the crystals glowing instead with 2 or 3 more clusters a sector, the cube's iridescent edges, drifting fog banks with the red lasers' shafts in them, the map marker, the note's heart, the walkthrough's note step), **the sun and the moon** over Ring 2 on the game's clock (section 2e) |
+| 26 | **The last fix run**: the speed regression fixed (Run 25's props rebuilt at every render) and the warm up checked against the real World mounted in Node at every state; the spider findable (15 to 30 m, by the walls and beyond the jester, waiting at the Gate area's edge, its lenses glowing); the lasers' shafts as real scattered light; the big jester leading you to the next step's machine round the walls; the final check (section 13). **Feature complete.** |
 | after | **Testing from `TEST_GUIDE.md`**: the whole game played start to finish on the 2018 MacBook Pro in Brave; fixes from what it finds. Later, after launch: hints and Master layers, the bonus puzzles (section 8), a hex save code |
 
 ### The lessons, by what they teach
@@ -2069,7 +2099,7 @@ mirror or relay is near a post (tested).
   start fresh as before. Solving a fenced sector (the dev panel's skips,
   "solve this sector") opens its gate too.
 
-## 6c. The spider robot (Run 22; changed in Runs 23 and 24)
+## 6c. The spider robot (Run 22; changed in Runs 23, 24 and 26)
 
 **(Run 24) A harmless creature that spies on you**, like the jester (its
 behavior: section 2d). **Removed in Run 24**: its laser and the emitter's
@@ -2111,6 +2141,27 @@ get within 15 m), never in a beam's way, the Gate's area (42.5 m,
 pops in near you, out of view. (Runs 22 and 23's hunting, its strength by
 the little jesters collected, powering down or turning tame, and your 3
 lives were removed in Run 24; save version 15 drops their fields.)
+
+**(Run 26) Findable** (where this and the text above disagree, this wins;
+`config.spider.spy`, `spider.lensGlow`). It keeps **15 to 30 m** from you
+(its spots 17 to 27 m off), **flees at 12 m** and you never get within
+**10 m** (with no spot that fits it runs straight away from you, so it is
+never shoved along while still in your view). It **lurks by the walls of
+light** (spots just outside a shut wall), the machines and the hills, and
+often **beyond the big jester** as you see him (on the far side of him,
+within 15° of the line from you through him), watching you both: its head
+glances at him now and then when he is within 22 m of it. **With you in the
+Gate's area it waits at the area's edge** (2 to 8 m past its 42.5 m keep from
+the Gate's middle), where you can see it from the Gate, and pops in there; the
+Gate spot's view north is a keep out of its own, out to 56 m. **Its lenses
+glow a soft cold blue** in front of its head, a small soft sprite on the
+laser hit glow's program (nothing new to build, no light slot), seeing the
+fog thinner so 81% of it shows at 40 m, brighter while it watches you; **its
+plates catch a faint cold rim light** (PART.gunmetal's edges). Still
+harmless, still in the middle of your view, never in a beam's way, a view
+north or a wall. (Measured over a 15 minute walk with every wall shut: never
+nearer than 10 m, 15 to 30 m about 60% of the time while you walk about,
+always at the Gate area's edge while you stand at the Gate.)
 
 ## 7. The beam, mirrors and gems
 
@@ -2461,6 +2512,27 @@ fine.
 
 ## 13. Performance and testing
 
+**(Run 26) The speed regression and the warm up check.** Run 25's browser
+test read 55 late compiles ("unnamed") and long frames. The cause: World.jsx
+handed the props `plan.clusters.slice(...)`, a new list at every render, so
+every re-render of the scene (a new sector near, a progress change)
+re-planned every prop and disposed and remade its 10 materials and buffers;
+the double sided props' program was released with them and rebuilt (about a
+second each on the Intel GPU), and a frame that released one program and
+built another read as "drawing" in ?perf. Fixed (sliced once), with the
+branch machines' material keyed on its level (all 28 were remade at every
+progress change). The late guard now counts programs by id and names a late
+one by the material drawing with it; the hidden aim boxes' program is named.
+**The warm up check mounts the real World in Node** (`test/helpers/
+worldMount.js`: R3F's createRoot on the stand-in WebGL context) and runs it
+through every state (a walk over the disc, every quality level, close views,
+the map, the Codex, the sky's phases, everything unlocked, the whole game to
+won with every wall drained, the final shot, the finale replayed): no
+program built or released after landing, nothing uploaded late. The fog's
+cost: an arithmetic hash in the banks (no sin), 2 samples at high (was 3:
+within 0.4% of the true fog on 95% of sight lines), the crystals' banks
+worked out once; the lasers' strips 1.2 m wide (was 1.3).
+
 **(Run 25)** New frame work and its cost: the walls of light are one additive draw (each wall culled whole past
 170 m; its vertex shader collapses a drained or far wall: no pixels); the fog banks cost 3, 2 or 1 noise samples
 along each sight line by quality (`qualityLevels.*.fogSteps`, a uniform), in the one fog every material shares; the
@@ -2765,7 +2837,9 @@ removed):
 - [x] **Run 23**: the spider's sensors by the little jesters (whole disc, 140 to 22 m, never; rescans, guesses, wobble), its laser lock (3 s on you, a red glow and a rising tone, a 1 s drain), no freeze in close views, tame and rideable at 7 (15 m/s, Shift 22, feet planted), on both maps, "spider to me"; the little jesters' hangouts (a seeded, tested plan; collectable any time; gates only drain their walls) and the big jester leading you to them and walking in the parade at 7; every machine's cheat through its real click handlers (a brass cheat button in every close view) and "play the whole game" (glides, close views, cheats, the light followed; 1x 2x 4x); 55 steps; save version 14.
 - [x] **Run 24**: simplified (the Run 22 and 23 parts above that it removed: the walls of light, the dwarf parade and the little jesters' hangouts, the hunting spider, its laser and lock, taming and riding, your 3 lives). The spider a harmless spy (25 to 50 m, peeking from cover, its lenses tracking you, still in the middle of your view, scuttling off as you near 18 m); the big jester his Run 19 self; the rabbit playing within 3 to 15 m (sniff, chase, dig, loop, roll, groom, binky); no walls: each gate machine wakes its lesson's veiled hologram with a surge of light; 47 steps; save version 15 (sections 2d, 6b, 6c, 13).
 - [x] **Run 25**: the walls of light from the start round all 7 gated sectors (a thin sheet 1.8 m tall; no way through on foot, flying, by a jump, a flight or next step; the critters keep out; drained by their gate machines; the pinch points closed; the veil removed); the look (the hint card in smoked glass and brass; the light installations removed, the crystals' breathing light in their slots and 2 or 3 more clusters a sector; the cube's iridescent edges; fog banks and the lasers' red shafts in them; the map marker; the note's heart; play the whole game past the note); the sun and the moon over Ring 2 on the game's clock (section 2e). Save version 16.
-- [ ] **Next**: testing from `TEST_GUIDE.md` on the 2018 MacBook Pro in Brave (its new "Run 25" checklist first), and fixes from what it finds.
+- [x] **Run 26**: the last fix run: the speed regression fixed (no late compiles: the props planned once; the warm up checked against the real World in Node at every state; ?perf's late guard by program id, naming every program); the spider findable (15 to 30 m, by the walls of light and beyond the big jester, waiting at the Gate area's edge, its lenses' soft cold glow, a rim light on its plates); the lasers' shafts as real scattered light (from 5 to 120 m); the big jester leading you to the next step's machine round every shut wall; the final check (the whole game, next step, every cheat, every wall, the saves, leftovers removed) (sections 2b, 2d, 6c, 13).
+- [x] **The game is feature complete** (Run 26). Everything left is testing and fixing.
+- [ ] **Next**: testing from `TEST_GUIDE.md` on the 2018 MacBook Pro in Brave (its new "Run 26" checklist first), and fixes from what it finds.
 
 ## 15. Standing rules for every run
 
