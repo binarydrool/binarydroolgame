@@ -4,6 +4,72 @@ Runs 1 to 26 are in [docs/history/SUMMARY_runs_1-26.md](docs/history/SUMMARY_run
 
 ---
 
+## Run 28: silent spider, through the orbs, early music, backing out
+
+**Model:** Claude Opus 5.5 (`claude-opus-5-5`), no helper agents.
+
+**Not seen in a browser:** everything here is proven by Node tests or by reading the code.
+
+### The fixes and how each was tested
+
+1. **The spider is silent.** Its servo whir is gone: `sound.js` `whir`, `config.spider.whir`, the call in Spider.jsx, and its comments. It made no other sound.
+   - Tested: no file of the spider touches the sound code, the config key is gone, and sound.js exports no whir.
+2. **The sun and the moon never stop you.** Nothing ever did.
+   - The orbs float 18 m up. Fly's ceiling is 14 m over the sand, so you pass a little under them.
+   - Nothing that moves you reads `world/sky.js`: the walker, Player.jsx, the keep-out lists, map jumps and flights, the final shot, and the new back-out.
+   - I left the ceiling as it is, as you asked.
+   - Tested: those files never read the sky. You fly at the ceiling, at run speed, straight through both orbs' spots at six different hours (12 passes), and are never slowed. The ceiling under an orb is the same as anywhere.
+3. **The music as early as the browser allows.**
+   - App.jsx tries to start it the moment the black lifts (`onWorldReady`).
+   - If the browser refuses (no gesture yet), the very first gesture of any kind starts it. `sound.js` `listenForMusic` listens on the whole page from the start for pointerdown/up, mousedown, keydown (any key, the walking keys too), touchstart/end and wheel.
+   - Same fade (4 s) and volume (0.3). One audio element only: a playing one is left alone, so a gesture never starts a second copy. Muted, nothing starts or downloads. Pausing while the tab is hidden is unchanged.
+   - A gesture under the black doesn't start it; it only gives the browser its leave to play, so the try at landing then succeeds.
+   - Tested with a stand-in browser:
+     - Allowed: it plays at landing, nothing plays under the black, and gestures make no second copy or replay.
+     - Blocked: the landing try is refused, a wheel is refused, the first key starts it, there is still one element, and the listeners come off cleanly.
+     - Muted: nothing at landing or at gestures.
+4. **Backing out of a close view.** Esc, E or a step now glides you straight back out along the view's own line, ending 2.6 m (`config.player.backOut.distance`) in front of what it looks at, at eye height, facing it (`src/engine/backOut.js` `backOutSpot`; Player.jsx moves you there the frame the view ends, and the camera's ease-out runs straight back along the line).
+   - If that spot isn't free, it moves on out along the same line (0.25 m at a time, up to 9 m), and only then to the nearest free spot.
+   - A jump or a flight that ends a view wins (the dev tools' next step, play the whole game).
+   - The glide in is unchanged. The jar's note closing still starts the final shot (it starts from the camera, as before), and afterwards you ease back to the spot in front of the jar.
+   - Tested in the real World mounted in Node, with every sector open and every wall drained, on every close view the game registers, over 40 of them (every puzzle, every gate machine, the cradle, the processor, both stones, the Workbench, the jar's note): each spot is free (off every machine, the column and every wall), facing its machine, on its own line, 2.6 to 9 m out.
+   - The real Player was then run through a dozen of them (in, out, and checked where you stand and which way you face), and a jump during a view is never overridden.
+
+### Bugs found
+
+- **Every key press re-played the music.** With the music already playing, every gesture called `play()` on it again. Harmless, but wasteful, and it would have mattered once keys were listened for. A playing element is now left alone.
+- **A walled lesson's close view can't back out freely while its wall stands.** The test found this. It can't happen in play, since you can't reach that view until the wall is down, so the test opens the walls first. If it ever did happen, the spot falls back to the nearest free spot outside the wall.
+
+### Test results and sizes
+
+- `npm run build`: no warnings or errors.
+- `npm test`: **281 tests, 281 pass, 0 fail** (about 100 s). That includes the warm-up checks against the real World, every heap check (run26 7.9 kB, run27 4.8 kB per 10,000 frames), and play the whole game to won at 1x, 2x and 4x.
+- **Main chunk:** 2,030.99 kB (616.26 kB gzip) before, **2,031.30 kB (616.46 kB gzip)** after. Dev chunk 13.37 kB, CSS 21.51 kB, both unchanged.
+
+### Old tests adjusted
+
+- **run24:** checks the spider's whir is gone, where it used to check it stayed.
+- **run27c:** no longer calls the whir, and checks App's new `listenForMusic(window)`.
+- **The World mount** now bundles `src/dev/cheats.js`, and `cheatOwners` is back (Run 27 removed it as unused; the new test uses it).
+
+### The commit
+
+One local commit at the end, with the existing identity and no push.
+
+### Weak or unseen
+
+- **Whether a browser lets the music play at landing** depends on it. Chrome and Safari usually refuse on a fresh page load with no gesture, so for most players the first click or key will start it.
+- **A wheel or a touchstart is not "leave to play" in most browsers**, so they try and are refused; the next click or key starts it.
+- **The back-out spot is measured from the view's look point** (the machine's middle line). For a very deep machine that may feel closer than 2.6 m from its front face.
+
+### Confirmations
+
+- No push and no remote (`.git/config` has no `[remote]` section). No keychain or password prompts, and no approval prompts.
+- Nothing outside this folder was changed or read.
+- No dev server, preview or browser was started, and nothing I started is left running.
+
+---
+
 ## Run 27: dev tools hidden, the creatures and walls, the look and the music, trimmed
 
 **Model:** Claude Opus 5.5 (`claude-opus-5-5`). Helper agents (the same model): one wrote Part C's code in its own git worktree (I reviewed it, merged it and ran the tests); two rewrote GAME_DESIGN.md and TEST_GUIDE.md.

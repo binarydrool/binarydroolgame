@@ -420,6 +420,12 @@ Two small glowing orbs, game made (no real world data): `world/sky.js`
 - **The sun**: warm yellow, 3 m across, a soft glow. **The moon**: pale
   blue white, 2.5 m across. Both float 18 m up over the middle of Ring 2
   (152.5 m from the Gate's middle).
+- (Run 28) **They never stop you**: they are light and a picture only, with
+  no keep out, collision or ceiling effect on you, the camera, a map flight
+  or the final shot (nothing that moves you reads `world/sky.js`). Flying
+  at any height passes through them; Fly's ceiling (`player.fly.ceiling`,
+  14 m over the sand) is the same under them as anywhere and keeps you a
+  little below them.
 - **At a fresh game** the sun is at bearing 180° (south) over Ring 2:
   ahead of you as you stand at the start facing the Gate (between you and
   the Gate, 25° right of the straight line to it, since the start is 36 m
@@ -581,7 +587,15 @@ Two small glowing orbs, game made (no real world data): `world/sky.js`
   click uses them. Every puzzle machine has a **close view**: E or a click
   glides the camera in, frees the mouse (a visible cursor) and you click
   its parts (a note at the bottom says what); Esc, E or a step glides back
-  out.
+  out: (Run 28) **straight back out along the close view's own line**, not
+  back to where you clicked from, ending `player.backOut.distance` (2.6 m)
+  in front of what it looks at, at eye height, still facing the machine, on
+  free sand by the walker's rules (off every machine, the column and every
+  shut wall by `backOut.clear`; if that spot is taken, on out along the same
+  line, `backOut.step` at a time up to `backOut.far`, only then the nearest
+  free spot) (`engine/backOut.js`, Player.jsx). A jump or a flight that
+  ends a view (the dev tools) wins. The glide in is unchanged. The jar's
+  note closing still plays the final shot the first time.
 - **Solved sectors stay lit.**
 - **The finale**: the beam's last stop is the cube at the top of the dome
   (section 6).
@@ -1697,7 +1711,8 @@ legs, each standing foot planted where it landed, each swinging foot lifted
 in an arc to a quarter stride ahead of its rest; the phase goes round with
 the ground it covers and its turning; standing still, a foot far from its
 rest steps back; the body bobs a little. Each leg reaches its foot by two
-bone IK (the knee up). A soft servo whir at its steps within 30 m.
+bone IK (the knee up). (Run 28) It is **silent**: no whir, no sound of any
+kind.
 **Its lenses glow** a soft cold blue in front of its head (`spider.lensGlow`:
 one small soft sprite on the laser hit glow's program, no light slot),
 seeing the fog thinner so 81% of it shows at 40 m, brighter while it
@@ -2021,7 +2036,7 @@ paused, hidden or off; how far from you). A fresh game's spider is on.
 
 | Input | Action |
 | --- | --- |
-| Click | Lock the mouse and look; "click to look around" shows until you do (a click during the fade in is fine). Your first click in the world also starts the music |
+| Click | Lock the mouse and look; "click to look around" shows until you do (a click during the fade in is fine). The music starts as the black lifts if the browser allows it, else at your first click, key, touch or wheel |
 | Mouse | Look around (first person) |
 | Esc | Free the mouse, close the map or the Codex, back out of a close view, or skip the final shot |
 | W A S D or arrow keys | Walk (relative to where you look); a step also backs out of a close view |
@@ -2045,10 +2060,17 @@ paused, hidden or off; how far from you). A fresh game's spider is on.
 - Every sound is made in code (Web Audio) except the music, and all of it
   goes through **one master gain** (`engine/sound.js`).
 - **The music** (`config.sound.music`): one looping file,
-  `public/audio.m4a` (kept out of git), its audio element made only at your
-  first click in the world (preload none, so loading never waits on it),
-  fading in over 4 s to 0.3 through a Web Audio gain into the master gain;
-  paused while the tab is hidden and while muted.
+  `public/audio.m4a` (kept out of git), (Run 28) **as early as the browser
+  allows**: App.jsx tries to start it the moment the black lifts after
+  loading; a browser that blocks sound until a gesture refuses that, and
+  then the very first gesture of any kind starts it (`sound.js`
+  MUSIC_GESTURES: a click, any key including the walking keys, a touch, the
+  wheel; listenForMusic, on the whole page from the start, so the first
+  click to look round starts it too). Its audio element is made only then
+  (preload none, so loading never waits on it); one element only, never two
+  copies; muted, nothing starts. It fades in over 4 s to 0.3 through a Web
+  Audio gain into the master gain; paused while the tab is hidden and while
+  muted.
 - **The mute toggle** (`src/codex/MuteButton.jsx`, `config.sound.mute`): a
   28 px round brass button with a glass face and an engraved speaker (a
   slash when muted), bottom left, above every overlay, shown in close

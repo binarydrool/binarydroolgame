@@ -4,7 +4,6 @@ import { Color, PlaneGeometry, Skeleton, SkinnedMesh, Sphere, Vector3 } from 'th
 import config from '../game.config.js'
 import { note } from '../engine/busy.js'
 import { live } from '../engine/live.js'
-import { whir } from '../engine/sound.js'
 import { finalShot, shotOn } from '../levels/finale.js'
 import { skinnedMaterial } from './switchboardMaterials.js'
 import { beamMaterial } from './materials.js'
@@ -20,7 +19,7 @@ import { buildSpider, spiderBones } from './spiderParts.js'
 // you from cover, goes still while you look at it and scuttles off as you
 // come near (no map markers). It pauses only
 // for the big map and the Codex, and is hidden in the final shot and when
-// the dev panel switches it off. A soft servo whir at its steps near you.
+// the dev panel switches it off. (Run 28) It is silent: it makes no sound at all.
 // (Run 27) ITS HARMLESS RED LASER DOT (spider.dot; spider.js spiderDot): a
 // thin faint red beam from its main lens, ONE fixed strip of the laser's own
 // strip mesh and shader (its own instance of the laser material: the same
@@ -178,9 +177,6 @@ export default function Spider({ water }) {
       dot.mat.uniforms.uPixel.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / Math.max(1, state.size.height * state.viewport.dpr)
       if (dot.spot) dot.spot.position.set(d.bx, d.by, d.bz)
       dot.glow.uniforms.uIntensity.value = config.spider.dot.strength
-      // its servo whir at each step, near you
-      const W = config.spider.whir
-      if (s.step === 1 && s.frozen === 0 && s.pd < W.reach) whir(W.volume * (1 - s.pd / W.reach))
     }
     // for ?perf
     const sp = live.spider

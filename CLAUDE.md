@@ -463,6 +463,15 @@ fonts (bundled through styles.css).
   preview, 23 unused exports, unused imports; `artifacts/` out of git (on
   disk only). Tests: `test/run27.test.js`, `test/run27c.test.js`
   (`test/helpers/worldMount.js` can load the dev chunk: `mods.loadDevTools`).
+- Run 28, small fixes: the spider silent (its whir, `config.spider.whir`
+  and sound.js `whir` gone); the sun and the moon never stop you (nothing
+  that moves you reads `world/sky.js`); the music as early as the browser
+  allows (App.jsx tries at landing; `sound.js` MUSIC_GESTURES and
+  listenForMusic: every gesture on the whole page from the start); backing
+  out of a close view straight along its line (`src/engine/backOut.js`
+  backOutSpot, `config.player.backOut`; Player.jsx `m.was`). Tests:
+  `test/run28.test.js` (the World mount bundles `src/dev/cheats.js` for it:
+  `cheatOwners`).
 - **Number fields a frame writes (Run 22)**: one field of the spider's
   walker allocated a heap number on every write (a field V8 keeps tagged);
   a number a frame rewrites in place can live in a typed array slot

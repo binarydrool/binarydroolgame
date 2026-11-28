@@ -8,7 +8,7 @@ import { startStepFor } from './engine/ladder.js'
 import { probeGpu } from './engine/gpu.js'
 import { live, onReading, onShot } from './engine/live.js'
 import { createSecret, devState, loadDevTools, onDev, secretPress, setDev } from './engine/env.js'
-import { startMusic, wakeAudio } from './engine/sound.js'
+import { listenForMusic, startMusic } from './engine/sound.js'
 import { makeSectors } from './sectors/sectors.js'
 import { applyProgress } from './progress/progress.js'
 import { getProgress, useProgress, useVeiled } from './progress/store.js'
@@ -147,6 +147,7 @@ export default function App() {
     note('landing')
     release('landing', config.performance.landSettleSeconds) // things settle a moment before the ladder judges
     setPhase('world')
+    startMusic() // (Run 28) the music the moment the black lifts, if the browser allows it (else the first gesture starts it)
   }, [])
   const onLock = useCallback((v) => {
     note(v ? 'mouse locked' : 'mouse freed')
@@ -154,17 +155,8 @@ export default function App() {
     if (v) setEverLocked(true)
   }, [])
 
-  // sound may only start after a click or a key
-  useEffect(() => {
-    window.addEventListener('pointerdown', wakeAudio)
-    window.addEventListener('pointerdown', startMusic) // (Run 27) the music: after your first click in the world (engine/sound.js)
-    window.addEventListener('keydown', wakeAudio)
-    return () => {
-      window.removeEventListener('pointerdown', wakeAudio)
-      window.removeEventListener('pointerdown', startMusic)
-      window.removeEventListener('keydown', wakeAudio)
-    }
-  }, [])
+  // sound may only start after a gesture: (Run 28) every kind, on the whole page from the start (engine/sound.js listenForMusic: it wakes the sound and starts the music)
+  useEffect(() => listenForMusic(window), [])
 
   // a too-small window: free the mouse and close the map
   useEffect(() => {

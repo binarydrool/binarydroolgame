@@ -158,7 +158,7 @@ test('the spider keeps its look (gunmetal plates, 8 legs, the lenses\' cold blue
   assert.match(dp, /spider off' : 'spider on'/)
   assert.ok(!dp.includes('spider to me'))
   const snd = await import('../src/engine/sound.js')
-  assert.ok(typeof snd.whir === 'function' && !('zap' in snd) && !('lockTone' in snd), 'its whir stays; no zap, no lock tone')
+  assert.ok(!('whir' in snd) && !('zap' in snd) && !('lockTone' in snd), 'no sound of its own (Run 28: its whir gone too), no zap, no lock tone')
   assert.ok(!read('src/progress/progress.js').includes('spider'), 'never saved')
 })
 

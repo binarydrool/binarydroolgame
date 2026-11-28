@@ -695,10 +695,37 @@ step points at the gate machine.
 
 ## 8. The checklist (what to look for)
 
-Tick each line, or note what is wrong (section 9). Run 27's group first,
-then the rest by topic.
+Tick each line, or note what is wrong (section 9). Run 28's group first,
+then Run 27's, then the rest by topic.
 
-### Run 27: the dev switch, the spider's dot, frosted crystals, the map, the music (check these first)
+### Run 28: silent spider, through the orbs, early music, backing out (check these first)
+
+- [ ] **The spider is silent.** Stand within a few meters of it while it
+  walks, creeps and scuttles: no whir, no sound of any kind from it. Its red
+  dot and its look are as before.
+- [ ] **The sun and the moon never stop you.** With Fly, rise to the top
+  and glide straight under and past the sun, then the moon (over Ring 2):
+  nothing slows or stops you, nothing pushes you; the ceiling there is the
+  same as anywhere. A map flight past one is never stopped either.
+- [ ] **The music starts as early as the browser allows.** Reload: if the
+  browser allows it, the music fades in softly as the black lifts. If not,
+  the very first click, key (W or an arrow too), touch or wheel starts it
+  (the first click to look round does). Only one copy ever plays (keep
+  clicking and pressing keys: no second, louder layer). Mute it and reload:
+  nothing plays, not at landing, not at a click. Switch tabs: it pauses,
+  and plays on when you come back.
+- [ ] **Backing out of a close view.** At several machines (an Act 1 one,
+  an Act 2 to 5 one, a gate machine, the cradle, the processor, a stone,
+  the Workbench), click to enter the close view from off to one side, then
+  back out with Esc, then with E, then with a step: each time you glide
+  straight back out along the view's line (never back to where you
+  clicked from) and end about 2.6 m in front of the machine at eye height,
+  still facing it, standing on free sand (never inside the machine, the
+  column or a wall). The glide in is as before.
+- [ ] **The jar's note**: closing it the first time still plays the final
+  shot; after it you end in front of the jar, facing it.
+
+### Run 27: the dev switch, the spider's dot, frosted crystals, the map, the music
 
 **The dev switch:**
 - [ ] A fresh load on localhost: no dev panel, no frame meter (F does nothing), no cheat button in any close view, no crosshair or exact jump on the big map, no "play the whole game". (A player's Fly map flight still works.)

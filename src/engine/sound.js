@@ -82,8 +82,9 @@ export function setMuted(v) {
   for (const fn of muteFns) fn(muted)
 }
 
-// (Run 27) THE MUSIC (config.sound.music): one looping file, started by the
-// player's first click in the world (App.jsx), never before: its audio element
+// (Run 27) THE MUSIC (config.sound.music): one looping file, started (Run 28)
+// the moment the black lifts if the browser allows, else at your first gesture
+// of any kind, never under the black: its audio element
 // is made only then (preload 'none' until it plays), so the page's loading and
 // the warm up never fetch it. It goes element → its own gain (a fade in over
 // fadeSeconds, a Web Audio ramp) → the master gain. Paused while the tab is
@@ -104,9 +105,16 @@ function onVisible() {
   if (globalThis.document?.hidden) music.el.pause()
   else playMusic()
 }
+// (Run 28) AS EARLY AS THE BROWSER ALLOWS: App.jsx tries the moment the black lifts (live.started); a browser that
+// blocks sound without a gesture refuses that play, and then the very first gesture of any kind (MUSIC_GESTURES,
+// listened for on the whole page from the start: a click, any key, a touch, the wheel) starts it. One element only,
+// never two copies; muted, nothing starts. A gesture under the black only counts for the browser's own leave to play.
 export function startMusic() {
-  if (!live.started) return // (the click that lands you, not one under the black)
-  if (music.el) return playMusic() // (once made: another click only wakes it)
+  if (!live.started) return // (under the black: the try at landing starts it)
+  if (music.el) {
+    if (music.el.paused) playMusic() // (made: a blocked or paused one plays again; a playing one is left alone)
+    return
+  }
   if (muted) return // (muted: nothing downloads until you unmute)
   const c = audio()
   if (!c || typeof Audio === 'undefined') return
@@ -141,6 +149,21 @@ export function startMusic() {
   )
   globalThis.document?.addEventListener?.('visibilitychange', onVisible)
   playMusic()
+}
+// (Run 28) every kind of gesture a browser may count as leave to play sound (some count only a few of them: all are
+// listened for, each just tries again; Esc, a wheel or a touch's start may not count, the next one will)
+export const MUSIC_GESTURES = ['pointerdown', 'pointerup', 'mousedown', 'keydown', 'touchstart', 'touchend', 'wheel']
+// listens on `target` (the window) for every one of them, from the start; returns the remover
+export function listenForMusic(target) {
+  const on = () => {
+    wakeAudio()
+    startMusic()
+  }
+  const opts = { capture: true, passive: true }
+  for (const k of MUSIC_GESTURES) target.addEventListener(k, on, opts)
+  return () => {
+    for (const k of MUSIC_GESTURES) target.removeEventListener(k, on, opts)
+  }
 }
 
 // Every sound gets its own output gain; once its last voice ends it is
@@ -431,29 +454,4 @@ export function deepChord(volume = 0.45, seconds = 7) {
     last = osc
   }
   release(out, last)
-}
-
-// (Run 22) THE SPIDER'S SERVO WHIR at a step: a soft short rising square tone, filtered dull
-export function whir(volume = 0.03) {
-  if (volume <= 0.001) return
-  const c = audio()
-  if (!c) return
-  const t = c.currentTime + 0.005
-  const out = c.createGain()
-  out.gain.setValueAtTime(0.0001, t)
-  out.gain.exponentialRampToValueAtTime(volume, t + 0.03)
-  out.gain.exponentialRampToValueAtTime(0.0001, t + 0.2)
-  const lp = c.createBiquadFilter()
-  lp.type = 'lowpass'
-  lp.frequency.value = 900
-  lp.connect(out)
-  out.connect(masterOf(c))
-  const osc = c.createOscillator()
-  osc.type = 'square'
-  osc.frequency.setValueAtTime(240, t)
-  osc.frequency.linearRampToValueAtTime(330, t + 0.18)
-  osc.connect(lp)
-  osc.start(t)
-  osc.stop(t + 0.22)
-  release(out, osc)
 }

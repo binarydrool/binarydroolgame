@@ -7,6 +7,7 @@ import { finalShot, shotOn, skipShot, stepShot } from '../levels/finale.js'
 import { sandInto } from './drifts.js'
 import { createWalker, stepFlight, stepWalker } from '../engine/fly.js'
 import { START } from '../sectors/start.js'
+import { backOutSpot } from '../engine/backOut.js'
 
 // YOU, in first person: the camera is your eyes (player.eyeHeight up).
 // You start (Run 22) near the disc's far south wall (sectors/start.js
@@ -15,7 +16,9 @@ import { START } from '../sectors/start.js'
 // (App.jsx). Click to lock the mouse; the mouse looks around; W A S D or
 // the arrows walk (relative to where you look), Shift jogs. A close view
 // (live.reading: a puzzle machine's close view): the camera eases in to its
-// pose, and back out on E, Esc or a step; in it the mouse is free (free:
+// pose, and back out on E, Esc or a step (Run 28: straight back out along the
+// view's line to a free spot a little in front of the machine, facing it:
+// engine/backOut.js; the glide in is as before); in it the mouse is free (free:
 // true), so a click works the machine instead; E or a step back out locks
 // the mouse again. The gate column, the machines' posts (live.blockers)
 // and an invisible wall at the disc's edge stop you. While the full map is
@@ -61,6 +64,7 @@ export default function Player({ onLock }) {
     read: 0, // 0..1: eased into a close view
     readSeconds: config.switchboard.view.seconds,
     readPose: { x: 0, y: 0, z: 0, lookX: 0, lookY: 0, lookZ: -1 },
+    was: 0, // (Run 28) 1 while a close view is open (its end: you back straight out of it)
     foot: { x: 0.5, z: 0.5, y: 0.5 }, // (Run 18) the sand under you (drifts.js sandInto writes y)
   })
   const v = useMemo(() => ({ eye: new Vector3(), tmp: new Vector3(), at: new Vector3(), q0: new Quaternion(), q1: new Quaternion(), mat: new Matrix4(), up: new Vector3(0, 1, 0), down: new Quaternion().setFromEuler(new Euler(-Math.PI / 2, 0, 0, 'YXZ')) }), [])
@@ -172,7 +176,9 @@ export default function Player({ onLock }) {
     // walking, in your eyes
     const m = me.current
     // ?dev: a jump from the map (App.jsx), facing north; (Run 17) the "next step" button's, facing its machine (its own pitch, degrees)
+    let jumped = 0
     if (live.teleport) {
+      jumped = 1
       const j = live.teleport
       live.teleport = null
       m.x = j.x
@@ -187,6 +193,23 @@ export default function Player({ onLock }) {
       walker.vy = 0
       live.flight = null
     }
+    // (Run 28) A CLOSE VIEW JUST ENDED (Esc, E or a step): you stand straight back out along its line, a little in front
+    // of the machine, facing it (engine/backOut.js; its camera then eases back along that line to your eyes). Not when a
+    // jump or a flight took you somewhere this frame (the dev tools' next step, play the whole game).
+    if (m.was === 1 && !live.reading && jumped === 0 && !live.flight) {
+      const s = backOutSpot(m.readPose, live.blockers)
+      m.x = s.x
+      m.z = s.z
+      m.yaw = s.yaw
+      m.pitch = s.pitch
+      walker.x = s.x
+      walker.z = s.z
+      walker.vx = 0
+      walker.vz = 0
+      walker.alt = 0
+      walker.vy = 0
+    }
+    m.was = live.reading ? 1 : 0
     const flying = shotOn(finalShot) // (Run 15: the final shot flies the camera)
     if (live.mapOpen || live.codexOpen || live.reading || flying || live.flight) clearKeys() // the map or the Codex is open (or a close view, the final shot, a map flight): walking slows to a stop
     // (Run 16) walking, running and flying (engine/fly.js); a map flight flies you

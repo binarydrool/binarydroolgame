@@ -96,7 +96,7 @@ async function bundle() {
   process.on('exit', () => fs.rmSync(out, { recursive: true, force: true }))
   const entry = path.join(ROOT, 'src/world/World.jsx')
   const b = await rolldown({
-    input: { world: entry, quality: path.join(ROOT, 'src/engine/quality.js'), progress: path.join(ROOT, 'src/progress/progress.js'), store: path.join(ROOT, 'src/progress/store.js'), sectors: path.join(ROOT, 'src/sectors/sectors.js'), live: path.join(ROOT, 'src/engine/live.js'), loop: path.join(ROOT, 'src/engine/loop.js'), warmup: path.join(ROOT, 'src/engine/warmup.js'), finale: path.join(ROOT, 'src/levels/finale.js'), nextStep: path.join(ROOT, 'src/dev/nextStep.js'), env: path.join(ROOT, 'src/engine/env.js'), devTools: path.join(ROOT, 'src/dev/DevTools.jsx'), devPlay: path.join(ROOT, 'src/dev/devPlay.js') }, // (Run 27: the dev switch and the dev chunk, loaded on demand in a test)
+    input: { world: entry, quality: path.join(ROOT, 'src/engine/quality.js'), progress: path.join(ROOT, 'src/progress/progress.js'), store: path.join(ROOT, 'src/progress/store.js'), sectors: path.join(ROOT, 'src/sectors/sectors.js'), live: path.join(ROOT, 'src/engine/live.js'), loop: path.join(ROOT, 'src/engine/loop.js'), warmup: path.join(ROOT, 'src/engine/warmup.js'), finale: path.join(ROOT, 'src/levels/finale.js'), nextStep: path.join(ROOT, 'src/dev/nextStep.js'), env: path.join(ROOT, 'src/engine/env.js'), devTools: path.join(ROOT, 'src/dev/DevTools.jsx'), devPlay: path.join(ROOT, 'src/dev/devPlay.js'), cheats: path.join(ROOT, 'src/dev/cheats.js') }, // (Run 27: the dev switch and the dev chunk, loaded on demand in a test)
     platform: 'node',
     logLevel: 'silent',
     transform: { jsx: 'react-jsx' },
@@ -121,7 +121,7 @@ async function bundle() {
   await b.write({ dir: out, format: 'esm', entryFileNames: '[name].mjs', chunkFileNames: '[name]-[hash].mjs' })
   await b.close()
   const mods = {}
-  for (const n of ['world', 'quality', 'progress', 'store', 'sectors', 'live', 'loop', 'warmup', 'finale', 'nextStep', 'env', 'devPlay']) mods[n] = await import(pathToFileURL(path.join(out, `${n}.mjs`)).href)
+  for (const n of ['world', 'quality', 'progress', 'store', 'sectors', 'live', 'loop', 'warmup', 'finale', 'nextStep', 'env', 'devPlay', 'cheats']) mods[n] = await import(pathToFileURL(path.join(out, `${n}.mjs`)).href)
   // (Run 27) the dev chunk: imported only when a test asks (as the switch's dynamic import does)
   mods.loadDevTools = () => import(pathToFileURL(path.join(out, 'devTools.mjs')).href)
   bundled = mods

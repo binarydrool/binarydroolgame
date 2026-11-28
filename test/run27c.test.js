@@ -299,9 +299,9 @@ test('Run 27 C: the music starts only after your first click in the world (no el
   // no timers for the fade
   const src = read('src/engine/sound.js')
   assert.ok(!/setTimeout|setInterval/.test(src))
-  // App.jsx starts it on a click (pointerdown, a user gesture)
+  // App.jsx starts it on a gesture (Run 28: every kind, on the whole page from the start, and a try at landing: run28's tests)
   const app = read('src/App.jsx')
-  assert.ok(app.includes("window.addEventListener('pointerdown', startMusic)") && app.includes("window.removeEventListener('pointerdown', startMusic)"))
+  assert.ok(app.includes('listenForMusic(window)'))
 })
 
 test('Run 27 C: the mute toggle mutes all sound (the master gain 0: the music paused, every effect into the master gain, never the speakers directly), remembered in its own key', async () => {
@@ -320,9 +320,8 @@ test('Run 27 C: the mute toggle mutes all sound (the master gain 0: the music pa
   snd.ring(0.15)
   snd.deepTone(0.4, 4.5)
   snd.deepChord(0.45, 7)
-  snd.whir(0.03)
   assert.deepEqual(intoDestination(ctx), [master], 'every effect goes into the master gain')
-  assert.ok(ctx.made.filter((n) => n.outs.includes(master)).length >= 10, 'the music and every effect sound feed it')
+  assert.ok(ctx.made.filter((n) => n.outs.includes(master)).length >= 9, 'the music and every effect sound feed it (Run 28: the spider\'s whir gone)')
   assert.equal((read('src/engine/sound.js').match(/c\.destination/g) || []).length, 1, 'only the master gain connects to the speakers')
   // mute: silence, the music paused (no download), saved
   const heard = []

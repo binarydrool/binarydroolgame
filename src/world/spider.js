@@ -1186,7 +1186,7 @@ export function spiderGait(s, out) {
     out[k + 7] = 0
     out[k + 8] = tib * (1 - fold) - 2.7 * fold
   }
-  // its eyes (the whir's place; Run 26: its lenses' glow, in front of its head, which turns to you)
+  // its eyes (its lenses' glow and the laser dot's beam start here, in front of its head, which turns to you)
   const hy = s.yaw + s.headYaw
   const fr = C.lensGlow.front
   s.eyeX = s.x + Math.sin(s.yaw) * HEAD.z + Math.sin(hy) * fr

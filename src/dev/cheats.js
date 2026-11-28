@@ -24,6 +24,7 @@ export function registerCheat(owner, entry) {
   }
 }
 export const cheatOf = (owner) => REG.get(owner) ?? null
+export const cheatOwners = () => [...REG.keys()] // (Run 28: the tests open every machine's close view by its owner)
 
 // a kit's entry: its click handler (the scene's own `use`), its plan, solved once it says 'match'
 export function kitCheat(kit, use, solved) {

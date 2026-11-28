@@ -87,6 +87,10 @@ const config = {
     acceleration: 10, // how quickly you get up to speed and stop (bigger = snappier)
     mouseSensitivity: 0.0022, // radians of turn per pixel of mouse movement
     maxPitch: 80, // how far up or down you can look (degrees)
+    // (Run 28) BACKING OUT OF A CLOSE VIEW (engine/backOut.js): straight back out along the view's line, ending this far in
+    // front of what it looks at (meters), at eye height, facing it; on free sand this far off every machine, the column and
+    // every shut wall (meters), else on out along the same line this much at a time (meters), up to this far (meters)
+    backOut: { distance: 2.6, clear: 0.45, step: 0.25, far: 9 },
     startPitch: 4, // where you look when you start or jump (degrees; + = a little up toward the Gate)
     gateClearance: 0.7, // how close you can get to the gate column's surface (meters)
   },
@@ -2001,7 +2005,6 @@ const config = {
     radius: 1.1, // it keeps this far off the machines and the disc's wall (meters)
     start: { bearing: 0, distance: 150 }, // a fresh game: it starts far off (bearing degrees, meters from the middle), then pops in near you, out of view
     drawRange: 130, // drawn and walking its legs within this far (meters; farther it just moves)
-    whir: { reach: 30, volume: 0.03 }, // a soft servo whir at each step within this far (meters), this loud
     // (Run 24) THE SPY (spider.js stepSpider). (Run 26) Findable: nearer (15 to 30 m), lurking by the walls of light,
     // the machines and the hills, often beyond the jester (watching you both), its lenses glowing
     spy: {
