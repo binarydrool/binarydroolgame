@@ -37,6 +37,10 @@ test('the heap check (Part A): the spy spider (creeping, watching, still, scuttl
   const v8 = await import('node:v8')
   const vm = await import('node:vm')
   v8.setFlagsFromString('--expose-gc')
+  // (Run 27) V8 optimizes on this thread, so the reading never depends on how busy the machine is (the whole suite runs
+  // its files side by side: concurrent tier up then came late and a reading caught the creatures' code unoptimized)
+  v8.setFlagsFromString('--no-concurrent-recompilation')
+  v8.setFlagsFromString('--no-concurrent-osr')
   const gc = vm.runInNewContext('gc')
   const { createSpider, stepSpider, spiderGait, SPOSE } = await import('../src/world/spider.js')
   const { createRabbit, stepRabbit, rabbitPose, PLAYS } = await import('../src/world/critters.js')
@@ -98,7 +102,7 @@ test('the heap check (Part A): the spy spider (creeping, watching, still, scuttl
     stepRabbit(r, bl)
     rabbitPose(r, piece)
   }
-  const WARM = 300000 // (a long warm up: their rare branches tier up late, as the Run 18 to 23 checks found)
+  const WARM = 360000 // (a long warm up: their rare branches tier up late, as the Run 18 to 23 checks found; Run 27: 360,000, was 300,000: the spider no longer pops in your view, so the walk at it reaches the rabbit's rare plays later)
   for (let i = 0; i < WARM; i++) frame(i)
   let best = Infinity
   for (let k = 0; k < 3; k++) {
@@ -132,7 +136,8 @@ test('the spider keeps its look (gunmetal plates, 8 legs, the lenses\' cold blue
   assert.ok(!('laserGeometry' in parts) && !('spiderLaserMaterial' in parts))
   const jsx = read('src/world/Spider.jsx')
   assert.ok(jsx.includes('new SkinnedMesh(') && jsx.includes('mesh.position.set(0, -50, 0)'), 'one SkinnedMesh, drawn under the sand at the warm up')
-  assert.ok(!/\b(laser|lock|lives|ride|riding|tame)\b|registerCheat|addUsable/i.test(jsx.replace(/\/\/.*$/gm, '')), 'no laser, lock, lives, riding or use')
+  // (Run 27: its harmless laser dot is back, drawn on the laser's own shader: no lock, lives, riding or use)
+  assert.ok(!/\b(lock|lives|ride|riding|tame)\b|registerCheat|addUsable/i.test(jsx.replace(/\/\/.*$/gm, '')), 'no lock, lives, riding or use')
   for (const k of ['lock', 'ride', 'tame', 'detect', 'laser', 'toMe', 'rideSpot', 'huntSpeed', 'roamSpeed', 'path', 'backOff']) assert.equal(config.spider[k], undefined, `config.spider.${k} gone`)
   assert.equal(config.lives, undefined, 'no lives')
   // (Run 26: findable, nearer: 15 to 30 m, fleeing at 12 m; run26.test.js)

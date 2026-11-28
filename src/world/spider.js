@@ -4,11 +4,14 @@ import { START } from '../sectors/start.js'
 import { allBeamLegs } from '../beam/legs.js'
 import { finaleGeometry } from '../levels/finale.js'
 import { FOOTPRINTS, sandInto } from './drifts.js'
+import { WALL, wallHas, wallPush, wallsCrossed } from '../levels/gates/wallRule.js'
 
 // (Run 22) THE SPIDER ROBOT, in plain JavaScript (no three.js: the Node
 // tests walk it for a long while and run its frame 10,000 times for
-// garbage). (Run 24) A HARMLESS CREATURE THAT SPIES ON YOU: no laser, no
-// lock, no lives, no riding. It keeps spider.spy.keep (Run 26: 15 to 30 m) from
+// garbage). (Run 24) A HARMLESS CREATURE THAT SPIES ON YOU. (Run 27) Its
+// harmless red laser dot (spiderDot): a thin faint beam from its main lens to
+// a small soft red dot on the sand just ahead of your feet, all the time it is
+// out and drawn. It keeps spider.spy.keep (Run 26: 15 to 30 m) from
 // you, roaming near you so you can find it, often at the edge of your view.
 // (Run 26) It lurks by the walls of light, the machines and the hills, often
 // beyond the big jester as you see him (watching you both: its head turns to
@@ -30,6 +33,13 @@ import { FOOTPRINTS, sandInto } from './drifts.js'
 // start's view north, never in the Gate spot's (Run 26: a keep out of its own, past the area's edge).
 // Squeezed, it pops in elsewhere, out of your view; past spy.popFar from you
 // (a jump, a flight) it pops in spy.popDist (Run 26: 22 to 30 m) away, out of view.
+// (Run 27) IT NEVER VANISHES IN VIEW: a pop happens only when both the spot it
+// leaves and the spot it lands on are out of your view by spy.pop.margin past
+// your view cone's edge (s.vh: Spider.jsx sets it from the camera), or both lie
+// past spy.pop.fog of the fog (meters worked out from the fog's density in its
+// clearest water); otherwise it goes on foot (fleeing straight away from you if
+// it has to). It lands only on your side of every shut wall, and never steps
+// across one (levels/gates/wallRule.js: the rule you and the critters keep).
 // It pauses only while the big map or the Codex is open (s.frozen), is
 // hidden in the final shot and when switched off (s.on 0), is never saved,
 // and ignores the other creatures (they ignore it).
@@ -114,7 +124,7 @@ export function spyLines() {
 const MACHINES = FOOTPRINTS.filter((f) => f.kind === 'machine' || f.kind === 'stone')
 
 export function createSpider() {
-  const s = { x: 0.5, z: 0.5, y: 0.5, yaw: 0.5, wantYaw: 0.5, dyaw: 0.5, v: null, mode: 0, tx: 0.5, tz: 0.5, px: 0.5, pz: 0.5, pyaw: 0.5, lx: 0.5, lz: 0.5, dt: 0.5, now: 0.5, seed: 0.5, rnd: 0.5, pd: 0.5, off: 0.5, inView: 0, still: 0, watchT: 0.5, stuck: 0.5, lastD: 0.5, frozen: 0, on: 1, shown: 0, ox: 0.5, oz: 0.5, pad: 0.5, gk: 0.5, phase: 0.5, moved: 0.5, turned: 0.5, step: 0, steps: 0, bob: 0.5, feetOk: 0, pops: 0, flees: 0, peeks: 0, squeezed: 0, headYaw: 0.5, watchK: 0.5, eyeX: 0.5, eyeY: 0.5, eyeZ: 0.5, qx: 0.5, qz: 0.5, cover: 0, kind: 0, lpx: 0.5, lpz: 0.5, mvx: 0.5, mvz: 0.5, spx: 0.5, spz: 0.5, jx: 0.5, jz: 0.5, jOn: 0, k0: 0.5, k1: 0.5, p0: 0.5, p1: 0.5, walls: 0, beyonds: 0, glancing: 0, foot: null, fx: null, fz: null, fy: null, sx: null, sz: null, sy: null, swing: null, half: 0, hill: null }
+  const s = { x: 0.5, z: 0.5, y: 0.5, yaw: 0.5, wantYaw: 0.5, dyaw: 0.5, v: null, mode: 0, tx: 0.5, tz: 0.5, px: 0.5, pz: 0.5, pyaw: 0.5, lx: 0.5, lz: 0.5, dt: 0.5, now: 0.5, seed: 0.5, rnd: 0.5, pd: 0.5, off: 0.5, inView: 0, still: 0, watchT: 0.5, stuck: 0.5, lastD: 0.5, frozen: 0, on: 1, shown: 0, ox: 0.5, oz: 0.5, pad: 0.5, gk: 0.5, phase: 0.5, moved: 0.5, turned: 0.5, step: 0, steps: 0, bob: 0.5, feetOk: 0, pops: 0, flees: 0, peeks: 0, squeezed: 0, headYaw: 0.5, watchK: 0.5, eyeX: 0.5, eyeY: 0.5, eyeZ: 0.5, qx: 0.5, qz: 0.5, cover: 0, kind: 0, lpx: 0.5, lpz: 0.5, mvx: 0.5, mvz: 0.5, spx: 0.5, spz: 0.5, jx: 0.5, jz: 0.5, jOn: 0, k0: 0.5, k1: 0.5, p0: 0.5, p1: 0.5, walls: 0, beyonds: 0, glancing: 0, vh: 0.5, fogGone: 0.5, cut: 0, foot: null, fx: null, fz: null, fy: null, sx: null, sz: null, sy: null, swing: null, half: 0, hill: null }
   // (only constants in the literal, so its number fields stay unboxed doubles: a computed value in it, like a typed array, makes V8 keep every field tagged, and every store then makes a new heap number)
   s.foot = { x: 0.5, z: 0.5, y: 0.5 }
   s.hill = { x: 0.5, z: 0.5, y: 0.5 }
@@ -171,6 +181,8 @@ export function createSpider() {
   s.jx = 0 // (Run 26) the big jester (Spider.jsx copies live.jester): where he is, 1 while he is out
   s.jz = 0
   const Y = C.spy
+  s.vh = viewHalf(config.player.fov, 16 / 9) // (Run 27) your view cone's half width, on the sand (radians: Spider.jsx sets it from the camera)
+  s.fogGone = fogGone() // (Run 27) past this far from you (meters) it is spy.pop.fog lost in the fog, even in the clearest water
   s.k0 = Y.keep[0] // (Run 26) its keep and its spots' range this frame (they grow when you are in the Gate's area)
   s.k1 = Y.keep[1]
   s.p0 = Y.pick[0]
@@ -193,63 +205,83 @@ function lineHit(s, b, extra) {
   const r = b.r + extra
   s.cover = dx * dx + dz * dz < r * r ? 1 : 0
 }
-// (Run 25) A SHUT WALL OF LIGHT (levels/gates/fences.js wedgeZone: its whole wedge): the spider's own copies of the
-// zone's rules (one shape a function). Is (s.qx, s.qz) inside zone b, grown by its pad and extra?
+// (Run 25) A SHUT WALL OF LIGHT (levels/gates/fences.js wedgeZone: its whole wedge). (Run 27) Through the one wall
+// rule (levels/gates/wallRule.js, yours and the critters'), its numbers through the rule's scratch WALL.
+// Is (s.qx, s.qz) inside zone b, grown by its pad and extra?
 function wedgeHit(s, b, extra) {
-  const pad = s.pad + extra
-  const x = s.qx
-  const z = s.qz
-  const dx = x - b.x
-  const dz = z - b.z
-  const R = b.r + pad
-  if (dx * dx + dz * dz > R * R) return false
-  const lo = b.lo - pad
-  if (x * b.c0 + z * b.s0 <= lo) return false
-  if (-(x * b.c1 + z * b.s1) <= lo) return false
-  const rr = Math.sqrt(x * x + z * z)
-  return rr > b.rIn - pad && rr < b.rOut + pad
+  WALL.x = s.qx
+  WALL.z = s.qz
+  WALL.pad = s.pad
+  WALL.extra = extra
+  return wallHas(b)
 }
 // slides (s.x, s.z) out of zone b (grown by its pad) the shortest way: 1 if it moved
 function wedgePush(s, b) {
-  const pad = s.pad
-  const x = s.x
-  const z = s.z
-  const dx = x - b.x
-  const dz = z - b.z
-  const R = b.r + pad
-  if (dx * dx + dz * dz > R * R) return 0
-  const lo = b.lo - pad
-  const p0 = x * b.c0 + z * b.s0 - lo
-  if (p0 <= 0) return 0
-  const p1 = -(x * b.c1 + z * b.s1) - lo
-  if (p1 <= 0) return 0
-  const rr = Math.sqrt(x * x + z * z)
-  const pi = rr - (b.rIn - pad)
-  if (pi <= 0) return 0
-  const po = b.rOut + pad - rr
-  if (po <= 0) return 0
-  const e = 1e-4
-  if (p0 <= p1 && p0 <= pi && p0 <= po) {
-    s.x = x - b.c0 * (p0 + e)
-    s.z = z - b.s0 * (p0 + e)
-  } else if (p1 <= pi && p1 <= po) {
-    s.x = x + b.c1 * (p1 + e)
-    s.z = z + b.s1 * (p1 + e)
-  } else {
-    const k = rr > 1e-6 ? 1 / rr : 0
-    const d = pi <= po ? -(pi + e) : po + e
-    s.x = x + x * k * d
-    s.z = z + z * k * d
-  }
+  WALL.x = s.x
+  WALL.z = s.z
+  WALL.vx = 0
+  WALL.vz = 0
+  WALL.pad = s.pad
+  if (wallPush(b) === 0) return 0
+  s.x = WALL.x
+  s.z = WALL.z
   return 1
+}
+// (Run 27) does the line to (s.qx, s.qz) from its last spot (s.ox, s.oz: from 0), from you (1) or from where it stands
+// (s.x, s.z: 2) cross a shut wall?
+function crossesWall(s, blockers, from) {
+  WALL.ox = from === 1 ? s.px : from === 2 ? s.x : s.ox
+  WALL.oz = from === 1 ? s.pz : from === 2 ? s.z : s.oz
+  WALL.x = s.qx
+  WALL.z = s.qz
+  return wallsCrossed(blockers) === 1
+}
+// (Run 27) your view cone's half width across, on the sand (radians), from the camera's field of view (degrees, up and
+// down) and its aspect (width / height)
+export function viewHalf(fovDeg, aspect) {
+  return Math.atan(Math.tan((fovDeg * DEG) / 2) * aspect)
+}
+// (Run 27) how far from you (meters) the fog hides spy.pop.fog of what stands there, in its clearest water (between the
+// banks: world/shaders.js fogTau with no bank; the spider's lens glow fades out by then too)
+export function fogGone() {
+  const F = config.world.fog
+  const clear = 1 - F.banks.strength * F.banks.gaps
+  return Math.sqrt(-Math.log(1 - S().spy.pop.fog) / clear) / F.density
+}
+// (Run 27) is (s.qx, s.qz) hidden from you: out of your view cone by spy.pop.margin past its edge, or past fogGone?
+function hiddenAt(s) {
+  offView(s)
+  if (s.off > s.vh + S().spy.pop.margin * DEG) return true
+  const dx = s.qx - s.px
+  const dz = s.qz - s.pz
+  return dx * dx + dz * dz > s.fogGone * s.fogGone
+}
+// (Run 27) where it stands now hidden from you? (a pop may leave from here)
+function hiddenNow(s) {
+  s.qx = s.x
+  s.qz = s.z
+  return hiddenAt(s)
 }
 // OUT OF EVERYTHING: the column and the Gate's area, every keep out circle, every beam leg and the start's view (capsules),
 // you (spy.never round you), the disc's wall; a few rounds (out of one can be into the next). Still inside after them: s.squeezed 1
+// (Run 27) Then the wall rule's step check: a step from (s.ox, s.oz) across a shut wall is not taken (s.cut 1)
 function spiderKeep(s, blockers) {
+  spiderKeepOf(s, blockers)
+  s.qx = s.x
+  s.qz = s.z
+  s.cut = crossesWall(s, blockers, 0) ? 1 : 0
+  if (s.cut === 1) {
+    s.x = s.ox
+    s.z = s.oz
+  }
+}
+function spiderKeepOf(s, blockers) {
   const C = S()
   const pad = s.pad
   const L = spyLines()
   const never = C.spy.never + pad * 0
+  // (Run 27) a second pass without you: pinned between you and something, it slides along that rather than stay pinned
+  for (let pass = 0; pass < 2; pass++)
   for (let round = 0; round < 6; round++) {
     let moved = 0
     let r = Math.sqrt(s.x * s.x + s.z * s.z)
@@ -304,7 +336,7 @@ function spiderKeep(s, blockers) {
     const yx = s.x - s.px
     const yz = s.z - s.pz
     const y2 = yx * yx + yz * yz
-    if (y2 < never * never) {
+    if (pass === 0 && y2 < never * never) {
       const d = Math.sqrt(y2)
       s.x = s.px + (d > 1e-4 ? yx / d : 0) * never
       s.z = s.pz + (d > 1e-4 ? yz / d : 1) * never
@@ -321,11 +353,25 @@ function spiderKeep(s, blockers) {
       return
     }
   }
+  // (Run 27) not settled after every round (pinned between you and something): where it stood last, if that is free
+  // (it stops there, nearer you than spy.never for a moment, rather than be squeezed and pop away in your view)
+  s.qx = s.ox
+  s.qz = s.oz
+  if (!inAny(s, blockers, 0)) {
+    s.x = s.ox
+    s.z = s.oz
+    s.squeezed = 0
+    return
+  }
   // (Run 26) not settled after every round: one last pass out of the keep out circles (a machine's), so it is never left
-  // standing a few centimeters inside one
+  // standing a few centimeters inside one; (Run 27) and out of every shut wall's wedge. You no longer count then (pinned
+  // between you and something it may stand nearer you than spy.never: squeezed, it would have to pop, in your view)
   for (let i = 0; i < blockers.length; i++) {
     const b = blockers[i]
-    if (b.wedge === 1) continue
+    if (b.wedge === 1) {
+      wedgePush(s, b)
+      continue
+    }
     const R = b.r + pad
     const dx = s.x - b.x
     const dz = s.z - b.z
@@ -335,23 +381,13 @@ function spiderKeep(s, blockers) {
     s.x = b.x + (d > 1e-4 ? dx / d : 0) * R
     s.z = b.z + (d > 1e-4 ? dz / d : 1) * R
   }
-  // ...and out of your keep (you are a keep out to it)
-  const yx = s.x - s.px
-  const yz = s.z - s.pz
-  const y2 = yx * yx + yz * yz
-  if (y2 < never * never) {
-    const d = Math.sqrt(y2)
-    s.x = s.px + (d > 1e-4 ? yx / d : 0) * never
-    s.z = s.pz + (d > 1e-4 ? yz / d : 1) * never
-  }
   // still in something after every round: squeezed
   s.qx = s.x
   s.qz = s.z
   s.squeezed = inAny(s, blockers, -0.01) ? 1 : 0 // (Run 26: 1 cm, was 5: it is never left standing inside a keep out)
 }
-// is (s.qx, s.qz) inside anything it keeps off (grown by extra)? (the Gate's area, a circle, a capsule, you)
+// is (s.qx, s.qz) inside anything it keeps off (grown by extra)? (the Gate's area, a circle, a capsule; Run 27: not you)
 function inAny(s, blockers, extra) {
-  const C = S()
   const r = Math.sqrt(s.qx * s.qx + s.qz * s.qz)
   if (r < s.gk + extra) return true
   for (let i = 0; i < blockers.length; i++) {
@@ -370,10 +406,7 @@ function inAny(s, blockers, extra) {
     lineHit(s, L[i], extra)
     if (s.cover === 1) return true
   }
-  const yx = s.qx - s.px
-  const yz = s.qz - s.pz
-  const n = C.spy.never + extra
-  return yx * yx + yz * yz < n * n
+  return false
 }
 
 // ── ITS SPOTS (rare: a few times a minute) ─────────────────────────────
@@ -433,20 +466,14 @@ function spotOk(s, blockers, d0, d1, route) {
           return false
         }
       }
-      // (Run 25) nor through a shut wall of light
-      for (let i = 0; i < blockers.length; i++) {
-        const b = blockers[i]
-        if (b.wedge === 1 && wedgeHit(s, b, 0)) {
-          s.qx = x
-          s.qz = z
-          return false
-        }
-      }
     }
     s.qx = x
     s.qz = z
+    // (Run 25) nor through a shut wall of light (Run 27: the wall rule's exact step check, the whole way there)
+    if (crossesWall(s, blockers, 2)) return false
   }
-  return true
+  // (Run 27) and always on your side of every shut wall (seen from you without one between)
+  return !crossesWall(s, blockers, 1)
 }
 // the angle (radians, 0..π) between where you look and (s.qx, s.qz), as seen from you → s.off
 function offView(s) {
@@ -639,22 +666,27 @@ function spotScore(s, away) {
   return edge + s.rnd * 1.2 - near * 0.01 + ahead * Y.ahead
 }
 // it pops in out of your view (spy.popDist from you, behind or beside you), on a fine spot; false if none yet
+// (Run 27: out of your view cone by spy.pop.margin past its edge, on your side of every shut wall)
 export function spiderPop(s, blockers) {
   const C = S()
   const Y = C.spy
   // (Run 26) you in the Gate's area: it pops in at the area's edge (its spots' range there: stepSpider's s.p0, s.p1)
   const q0 = s.p0 > Y.popDist[0] ? s.p0 : Y.popDist[0]
   const q1 = s.p1 > Y.popDist[1] ? s.p1 : Y.popDist[1]
+  let out = s.vh / DEG + Y.pop.margin + 2
+  if (out < Y.popOut) out = Y.popOut
+  if (out > 176) out = 176
   for (let k = 0; k < 40; k++) {
     wob(s, 61 + k)
     const sg = s.rnd < 0.5 ? 1 : -1
     wob(s, 67)
-    const a = Math.atan2(s.lx, s.lz) + sg * (Y.popOut + (180 - Y.popOut) * s.rnd) * DEG
+    const a = Math.atan2(s.lx, s.lz) + sg * (out + (180 - out) * s.rnd) * DEG
     wob(s, 71)
     const d = q0 + (q1 - q0) * s.rnd
     s.qx = s.px + Math.sin(a) * d
     s.qz = s.pz + Math.cos(a) * d
     if (!spotOk(s, blockers, q0 - 0.5, q1 + 0.5, 0)) continue
+    if (!hiddenAt(s)) continue
     s.x = s.qx
     s.z = s.qz
     s.ox = s.x
@@ -673,6 +705,34 @@ export function spiderPop(s, blockers) {
     return true
   }
   return false
+}
+
+// (Run 27) it flees on foot, away from you (no spot fits, or it was squeezed in your view): straight away if that way is
+// clear, else the first clear way fanned out to either side (never into a wall or a keep out: pinned, it would stay near you)
+const FAN = new Float64Array([0, 35, -35, 70, -70, 95, -95])
+function awayFrom(s, blockers) {
+  const Y = S().spy
+  const k = Y.fleeTo[0] / (s.pd > 1e-3 ? s.pd : 1e-3)
+  const ux = (s.x - s.px) * k
+  const uz = (s.z - s.pz) * k
+  s.tx = s.x + ux
+  s.tz = s.z + uz
+  const pr = Y.fleeProbe / Y.fleeTo[0] // (each way tried over its first fleeProbe meters)
+  for (let i = 0; i < FAN.length; i++) {
+    const c = Math.cos(FAN[i] * DEG)
+    const sn = Math.sin(FAN[i] * DEG)
+    const vx = ux * c - uz * sn
+    const vz = ux * sn + uz * c
+    s.qx = s.x + vx * pr
+    s.qz = s.z + vz * pr
+    if (inAny(s, blockers, 0.3) || crossesWall(s, blockers, 2)) continue
+    s.tx = s.x + vx
+    s.tz = s.z + vz
+    break
+  }
+  s.stuck = 0
+  if (s.mode !== MODE.flee) s.flees++
+  s.mode = MODE.flee
 }
 
 // ONE FRAME: set s.px, s.pz (you), s.lx, s.lz (where you look: a unit vector on the sand), s.dt, s.now, s.frozen (1: the
@@ -715,14 +775,21 @@ export function stepSpider(s, blockers) {
     s.mvz += (uz / dt - s.mvz) * ke
   }
   // far from you (a jump, a flight, a fresh game) or squeezed: it pops in, out of your view (none yet: hidden, it tries again)
+  // (Run 27) only from where you can't see it (out of your view by the margin, or lost in the fog): never in your view;
+  // seen, it goes on foot (squeezed: straight away from you)
   if (s.pd > Y.popFar || s.squeezed === 1 || s.shown === 0) {
-    if (!spiderPop(s, blockers)) {
-      s.shown = 0
-      return
+    if (s.shown === 0 || hiddenNow(s)) {
+      if (!spiderPop(s, blockers)) {
+        s.shown = 0
+        return
+      }
+      dx = s.px - s.x
+      dz = s.pz - s.z
+      s.pd = Math.sqrt(dx * dx + dz * dz)
+    } else if (s.squeezed === 1) {
+      s.squeezed = 0
+      awayFrom(s, blockers)
     }
-    dx = s.px - s.x
-    dz = s.pz - s.z
-    s.pd = Math.sqrt(dx * dx + dz * dz)
   }
   s.shown = 1
   // where it stands in your view: in its middle (within spy.still of where you look) it goes still
@@ -734,14 +801,9 @@ export function stepSpider(s, blockers) {
   if (s.pd < Y.flee && s.mode !== MODE.flee) {
     // you come near: it scuttles away (Run 26: no spot that fits, straight away from you: never shoved along by you,
     // still, in the middle of your view)
-    if (!pickSpot(s, blockers, 1)) {
-      const k = Y.fleeTo[0] / (s.pd > 1e-3 ? s.pd : 1e-3)
-      s.tx = s.x + (s.x - s.px) * k
-      s.tz = s.z + (s.z - s.pz) * k
-      s.stuck = 0
-    }
+    if (!pickSpot(s, blockers, 1)) awayFrom(s, blockers)
+    if (s.mode !== MODE.flee) s.flees++
     s.mode = MODE.flee
-    s.flees++
   }
   const tx = s.tx - s.x
   const tz = s.tz - s.z
@@ -761,8 +823,9 @@ export function stepSpider(s, blockers) {
     const stale = s.pd > s.k1 + Y.slack || s.pd < s.k0 - Y.slack
     if ((stale || s.watchT <= 0) && s.inView === 0) {
       if (pickSpot(s, blockers, 0)) s.mode = s.pd > s.k1 || s.watchT <= 0 ? MODE.scuttle : MODE.creep
-      else if (stale && (s.off > Y.popOut * DEG || s.pd > s.k1 + Y.popFog) && spiderPop(s, blockers)) {
+      else if (stale && hiddenNow(s) && spiderPop(s, blockers)) {
         // (Run 24) no way to a spot (a beam leg between it and you: it never crosses one): out of your view, it pops past
+        // (Run 27: only where you can't see it go, nor where it lands)
       } else s.watchT = 1
     }
   } else if (s.mode === MODE.creep && s.pd > s.k1) s.mode = MODE.scuttle // (you pulled away: it hurries)
@@ -807,10 +870,16 @@ export function stepSpider(s, blockers) {
   }
   spiderKeep(s, blockers)
   if (s.squeezed === 1) {
-    // squeezed (between you and a keep out): it pops in elsewhere at once, out of your view (none: hidden, tried again next frame)
-    if (!spiderPop(s, blockers)) {
-      s.shown = 0
-      return
+    // squeezed (stuck in a keep out): it pops in elsewhere at once, out of your view (none: hidden, tried again next frame)
+    // (Run 27) only where you can't see it go: in your view it goes on, straight away from you
+    if (hiddenNow(s)) {
+      if (!spiderPop(s, blockers)) {
+        s.shown = 0
+        return
+      }
+    } else {
+      s.squeezed = 0
+      awayFrom(s, blockers)
     }
   }
   const mx = s.x - s.ox
@@ -821,10 +890,13 @@ export function stepSpider(s, blockers) {
   if (s.stuck > C.stuckSeconds) {
     s.stuck = 0
     if (!pickSpot(s, blockers, s.mode === MODE.flee ? 1 : 0)) {
-      s.tx = s.x
-      s.tz = s.z
-      s.mode = MODE.watch
-      s.watchT = 1
+      if (s.mode === MODE.flee) awayFrom(s, blockers) // (Run 27: fleeing, it never stops in front of you: the next clear way)
+      else {
+        s.tx = s.x
+        s.tz = s.z
+        s.mode = MODE.watch
+        s.watchT = 1
+      }
     }
   }
   s.foot.x = s.x
@@ -855,6 +927,80 @@ export function stepSpider(s, blockers) {
   s.headYaw += (ht - s.headYaw) * (1 - Math.exp(-Y.headRate * dt))
   const wk = s.mode === MODE.watch || s.still === 1 ? 1 : 0
   s.watchK += (wk - s.watchK) * (1 - Math.exp(-2 * dt))
+}
+
+// (Run 27) ITS HARMLESS LASER DOT (spider.dot), plain JS (the tests walk it): a beam from its main lens (s.eyeX, eyeY,
+// eyeZ: spiderGait works them out) to the sand dot.ahead in front of your feet (d.px, d.pz, your feet; d.yaw, where you
+// face: flying, the sand under you), cut short where a machine's circle, the Gate column or a shut wall (wallRule.js's
+// step check) stands in the way in plan: the dot sits on it. Writes d.ax..d.az (the lens), d.bx..d.bz (the dot), d.hit
+// (0 on the sand, 1 on something). No garbage: every number in d's fields; the sand through d.foot (the player's foot's shape).
+export function createDot() {
+  const d = { ax: 0.5, ay: 0.5, az: 0.5, bx: 0.5, by: 0.5, bz: 0.5, px: 0.5, pz: 0.5, yaw: 0.5, hit: 0, u: 0.5, foot: null }
+  d.foot = { x: 0.5, z: 0.5, y: 0.5 }
+  return d
+}
+const COLUMN_R = config.world.gate.radius
+export function spiderDot(s, d, blockers) {
+  const D = S().dot
+  const tx = d.px - Math.sin(d.yaw) * D.ahead
+  const tz = d.pz - Math.cos(d.yaw) * D.ahead
+  const f = d.foot
+  f.x = tx
+  f.z = tz
+  sandInto(f)
+  const ty = f.y
+  d.ax = s.eyeX
+  d.ay = s.eyeY
+  d.az = s.eyeZ
+  const ex = tx - d.ax
+  const ez = tz - d.az
+  const e2 = ex * ex + ez * ez
+  d.u = 1
+  d.hit = 0
+  if (e2 > 1e-8) {
+    // the column and every machine's circle (entering it: the first root)
+    for (let i = -1; i < blockers.length; i++) {
+      const b = i < 0 ? null : blockers[i]
+      if (b !== null && b.wedge === 1) continue
+      const cx = b === null ? 0 : b.x
+      const cz = b === null ? 0 : b.z
+      const r = b === null ? COLUMN_R : b.r
+      const qx = d.ax - cx
+      const qz = d.az - cz
+      const qb = 2 * (qx * ex + qz * ez)
+      const qc = qx * qx + qz * qz - r * r
+      if (qc <= 0) continue // (its lens inside one: never, but never blocked by it then)
+      const disc = qb * qb - 4 * e2 * qc
+      if (disc < 0) continue
+      const u = (-qb - Math.sqrt(disc)) / (2 * e2)
+      if (u >= 0 && u < d.u) {
+        d.u = u
+        d.hit = 1
+      }
+    }
+    // every shut wall (the wall rule's step check, the lens to the dot)
+    WALL.ox = d.ax
+    WALL.oz = d.az
+    WALL.x = tx
+    WALL.z = tz
+    if (wallsCrossed(blockers) === 1 && WALL.u < d.u) {
+      d.u = WALL.u
+      d.hit = 1
+    }
+  }
+  if (d.hit === 0) {
+    d.bx = tx
+    d.by = ty + D.lift
+    d.bz = tz
+    return
+  }
+  // on what stands in the way, a little back toward the spider
+  const el = Math.sqrt(e2) || 1
+  const back = D.lift / el
+  const u = d.u > back ? d.u - back : 0
+  d.bx = d.ax + ex * u
+  d.bz = d.az + ez * u
+  d.by = d.ay + (ty + D.lift - d.ay) * u
 }
 
 // its feet at their rests (it was far, or popped in)

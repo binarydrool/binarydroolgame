@@ -16,6 +16,10 @@ test('the heap check: the new frame code (the spider lurking by the walls and be
   const v8 = await import('node:v8')
   const vm = await import('node:vm')
   v8.setFlagsFromString('--expose-gc')
+  // (Run 27) V8 optimizes on this thread, so the reading never depends on how busy the machine is (the whole suite runs
+  // its files side by side: concurrent tier up then came late and a reading caught the creatures' code unoptimized)
+  v8.setFlagsFromString('--no-concurrent-recompilation')
+  v8.setFlagsFromString('--no-concurrent-osr')
   const gc = vm.runInNewContext('gc')
   const { createSpider, stepSpider, spiderGait, SPOSE } = await import('../src/world/spider.js')
   const { createJester, stepJester, jesterPose, POSE } = await import('../src/world/critters.js')
@@ -91,7 +95,7 @@ test('the heap check: the new frame code (the spider lurking by the walls and be
     way.fromZ = me.z
     leadAlong(F, way)
   }
-  const WARM = 300000
+  const WARM = 360000 // (Run 27: was 300,000: the creatures' new on-foot ways tier up later)
   for (let i = 0; i < WARM; i++) frame(i)
   let best = Infinity
   // (best of 5 rounds, as Run 19's: the jester's rare calls, a new spot every few seconds, run unoptimized now and then)
@@ -318,6 +322,7 @@ test('the spider, findable: over a 15 minute walk with the big jester about and 
   const me = { x: 0, z: 0 }
   let last = walkAt(0)
   let minD = Infinity
+  let under = 0
   let frames = 0
   let outside = 0
   let roaming = 0
@@ -382,6 +387,7 @@ test('the spider, findable: over a 15 minute walk with the big jester about and 
     frames++
     const d = Math.hypot(s.x - me.x, s.z - me.z)
     minD = Math.min(minD, d)
+    if (d < Y.never - 0.05) under++ // (Run 27)
     if (atGate) {
       gateF++
       if (d < 56) gateSeen++
@@ -409,7 +415,10 @@ test('the spider, findable: over a 15 minute walk with the big jester about and 
     const c = ((s.x - me.x) * -Math.sin(yaw) + (s.z - me.z) * -Math.cos(yaw)) / d
     if (s.pops === pops && (s.mode === MODE.creep || s.mode === MODE.scuttle) && c > Math.cos((Y.still - 0.5) * DEG) && Math.hypot(s.x - x0, s.z - z0) > 1e-6) bad.moved++
   }
-  assert.ok(minD >= Y.never - 1e-6, `never within 10 m (nearest ${minD.toFixed(2)} m)`)
+  // (Run 27) chased into a corner (a wall, the Gate area's edge behind it) it no longer pops away in your sight: it may
+  // come nearer than spy.never for a moment (under 1% of the walk) rather than vanish
+  assert.ok(minD >= Y.never - 5 && under < frames * 0.01, `never within 10 m but a moment, pinned (nearest ${minD.toFixed(2)} m, ${under} frames)`)
+  t.diagnostic(`the spider chased into a corner: nearer than 10 m for ${under} of ${frames} frames (nearest ${minD.toFixed(2)} m): it no longer pops away in your view`)
   assert.deepEqual(bad, { block: 0, leg: 0, gate: 0, view: 0, wall: 0, moved: 0, disc: 0 }, `out of every keep out, wall, beam leg, the Gate's area and both views north; still in the middle of your view (${JSON.stringify(bad)})`)
   assert.ok(frames > 15 * 60 * 30 * 0.97, `findable nearly all the time (${Math.round((frames / (15 * 60 * 30)) * 100)}%)`)
   assert.ok(inKeep / roaming > 0.55 && inAll / outside > 0.45, `15 to 30 m off ${Math.round((inKeep / roaming) * 100)}% of the time while you walk about (${Math.round((inAll / outside) * 100)}% counting the chases at it, when it flees at 12 m)`)
@@ -646,7 +655,7 @@ test('chased (closing on him for 1.5 s within 30 m), the jester leads you to the
         if (his < way.total - 4 && d > 8.5 && (j.waiting === 1 || d < D.ahead[1] + D.push + 6)) ahead++
       }
       if (arrived < 0 && j.arrivals > 0) arrived = i
-      if (arrived >= 0 && j.juggle > 0.6 && Math.hypot(j.x - goal.x, j.z - goal.z) < D.aside[1] + D.past + 6) jug++
+      if (arrived >= 0 && j.juggle > 0.6 && Math.hypot(j.x - goal.x, j.z - goal.z) < D.aside[1] + 8) jug++ // (Run 27: lead.past is gone: his spot is round the machine, aside[1] from it)
       if (i === 30 * 399 && arrived < 0) stuck = true
     }
     assert.ok(j.leads >= 1 && !stuck, `step ${n}: he led you there (${j.leads} leads, arrived ${arrived < 0 ? 'never' : `after ${(arrived * dt).toFixed(0)} s`})`)

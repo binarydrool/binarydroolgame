@@ -54,7 +54,21 @@ export function wedgeZone(w, inset, keep) {
   const rm = (w.r0 + (w.wall ? DISC.edge : w.r1)) / 2
   const c = pointAt(mid, rm)
   const far = Math.max(...[w.a0, w.a1].flatMap((a) => [pointAt(a, w.r0), pointAt(a, w.wall ? DISC.edge : w.r1)]).map((p) => Math.hypot(p.x - c.x, p.z - c.z)))
+  // (Run 27) the wall itself, for wallRule.js's step check: each slice line's ray from the middle along the wedge's
+  // side (a unit direction: its line has the normal (c, s); the ray is the half on the other line's inner side)
+  const c0 = Math.cos(w.a0)
+  const s0 = Math.sin(w.a0)
+  const c1 = Math.cos(w.a1)
+  const s1 = Math.sin(w.a1)
+  const k0 = -(-s0 * c1 + c0 * s1) > 0 ? 1 : -1
+  const k1 = -s1 * c0 + c1 * s0 > 0 ? 1 : -1
   return {
+    sIn: w.r0, // the wall's inner ring edge (meters from the middle)...
+    sOut: w.wall ? 1e9 : w.r1, // ...and its outer one (Ring 1: none, the disc's wall closes it)
+    d0x: -s0 * k0,
+    d0z: c0 * k0,
+    d1x: -s1 * k1,
+    d1z: c1 * k1,
     wedge: 1,
     x: c.x,
     z: c.z,

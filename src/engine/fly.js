@@ -5,6 +5,7 @@ import { middleOfSector } from '../beam/branch.js'
 import { GROUND_MAX } from '../world/ground.js'
 import { START } from '../sectors/start.js'
 import { closedFenceAt, fenceAt, fenceBlockers, fenceOfSector, inWedge } from '../levels/gates/fences.js'
+import { WALL, wallPush, wallsCrossed } from '../levels/gates/wallRule.js'
 
 // HOW YOU MOVE (Run 16), in plain JavaScript (no three.js, no React):
 // Player.jsx runs it every frame, the Node tests run it 10,000 times (no
@@ -26,7 +27,7 @@ import { closedFenceAt, fenceAt, fenceBlockers, fenceOfSector, inWedge } from '.
 const TAU = Math.PI * 2
 
 export function createWalker(x = START.x, z = START.z) {
-  const m = { x: 0.5, z: 0.5, vx: 0.5, vz: 0.5, yaw: 0.5, alt: 0.5, vy: 0.5, dt: 0.5, run: 0, fly: 0, hold: 0, jump: 0 }
+  const m = { x: 0.5, z: 0.5, vx: 0.5, vz: 0.5, yaw: 0.5, alt: 0.5, vy: 0.5, dt: 0.5, run: 0, fly: 0, hold: 0, jump: 0, ox: 0.5, oz: 0.5, cut: 0 }
   m.x = x
   m.z = z
   m.vx = 0
@@ -60,48 +61,20 @@ function pushOut(m, b) {
   }
 }
 
-// (Run 21) out of a shut fence's wedge (fences.js wedgeZone) the shortest way, your velocity into it gone.
-// The walker's own copy of fences.js wedgeOut: one shape of walker only (a shared one turns
-// megamorphic once the rabbit and the jester use it too, and then boxes its numbers every frame).
+// (Run 21) out of a shut wall's wedge (fences.js wedgeZone) the shortest way, your velocity into it gone.
+// (Run 27) THE ONE WALL RULE (levels/gates/wallRule.js), the same for the rabbit, the jester and the spider:
+// your numbers go through its one scratch (WALL), so the rule sees one shape only.
 function pushWedge(m, b) {
-  const x = m.x
-  const z = m.z
-  const dx = x - b.x
-  const dz = z - b.z
-  if (dx * dx + dz * dz > b.r * b.r) return
-  const p0 = x * b.c0 + z * b.s0 - b.lo
-  if (p0 <= 0) return
-  const p1 = -(x * b.c1 + z * b.s1) - b.lo
-  if (p1 <= 0) return
-  const rr = Math.sqrt(x * x + z * z)
-  const pi = rr - b.rIn
-  if (pi <= 0) return
-  const po = b.rOut - rr
-  if (po <= 0) return
-  let nx = 0
-  let nz = 0
-  let d = 0
-  if (p0 <= p1 && p0 <= pi && p0 <= po) {
-    nx = -b.c0
-    nz = -b.s0
-    d = p0
-  } else if (p1 <= pi && p1 <= po) {
-    nx = b.c1
-    nz = b.s1
-    d = p1
-  } else {
-    const k = rr > 1e-6 ? 1 / rr : 0
-    nx = pi <= po ? -x * k : x * k
-    nz = pi <= po ? -z * k : z * k
-    d = pi <= po ? pi : po
-  }
-  m.x = x + nx * (d + 1e-4)
-  m.z = z + nz * (d + 1e-4)
-  const inward = m.vx * nx + m.vz * nz
-  if (inward < 0) {
-    m.vx -= nx * inward
-    m.vz -= nz * inward
-  }
+  WALL.x = m.x
+  WALL.z = m.z
+  WALL.vx = m.vx
+  WALL.vz = m.vz
+  WALL.pad = 0
+  if (wallPush(b) === 0) return
+  m.x = WALL.x
+  m.z = WALL.z
+  m.vx = WALL.vx
+  m.vz = WALL.vz
 }
 
 // The highest your feet may be here (meters over the sand): the ceiling,
@@ -181,6 +154,8 @@ export function stepWalker(m, k, blockers) {
       m.vz -= nz * out * (1 - keep)
     }
   }
+  m.ox = m.x
+  m.oz = m.z
   m.x += m.vx * dt
   m.z += m.vz * dt
   pushOut(m, COLUMN)
@@ -189,6 +164,18 @@ export function stepWalker(m, k, blockers) {
   if (r > wall) {
     m.x *= wall / r
     m.z *= wall / r
+  }
+  // (Run 27) the wall rule's step check: a step whose line crosses a shut wall is not taken (you stop where you were)
+  WALL.ox = m.ox
+  WALL.oz = m.oz
+  WALL.x = m.x
+  WALL.z = m.z
+  m.cut = wallsCrossed(blockers)
+  if (m.cut === 1) {
+    m.x = m.ox
+    m.z = m.oz
+    m.vx = 0
+    m.vz = 0
   }
 }
 

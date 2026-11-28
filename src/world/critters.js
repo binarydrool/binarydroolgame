@@ -7,6 +7,7 @@ import { makeSectors } from '../sectors/sectors.js'
 import { allBeamLegs } from '../beam/legs.js'
 import { crystalPlan } from './crystals.js'
 import { buildLeadField, createLeadField, leadAlong } from './leadPath.js'
+import { WALL, wallHas, wallPush, wallsCrossed } from '../levels/gates/wallRule.js'
 
 // (Run 18) THE WHITE RABBIT AND THE CLOCKWORK JESTER, in plain JavaScript
 // (no three.js: the Node tests walk them for a long while and run their
@@ -61,8 +62,50 @@ function pushOut(w, b) {
 }
 // the walker's keep outs: the column, the blockers, the wall (a few rounds:
 // out of one circle can be into the next; still inside after them, it
-// stays where it was, w.ox, w.oz)
+// stays where it was, w.ox, w.oz). (Run 27) Then the wall rule's step check
+// (levels/gates/wallRule.js, the same as yours): a step from (w.ox, w.oz)
+// whose line crosses a shut wall is not taken: it stays where it was (w.cut 1).
 function keepOut(w, blockers) {
+  keepOutOf(w, blockers)
+  stepCut(w, blockers)
+}
+function stepCut(w, blockers) {
+  WALL.ox = w.ox
+  WALL.oz = w.oz
+  WALL.x = w.x
+  WALL.z = w.z
+  if (wallsCrossed(blockers) === 0) {
+    w.cut = 0
+    return
+  }
+  w.cut = 1
+  w.x = w.ox
+  w.z = w.oz
+}
+// (Run 27) are the lines from you (w.px, w.pz) and from the walker itself (w.x, w.z) to (sx, sz) clear of every shut
+// wall? (a spot on your side of every wall, reached without crossing one; rare: a spot's choice)
+let FROM_ME = 1 // (0 while the jester pops in: only your line counts, he is not walking there)
+function sameSide(w, sx, sz, blockers) {
+  WALL.x = sx
+  WALL.z = sz
+  WALL.ox = w.px
+  WALL.oz = w.pz
+  if (wallsCrossed(blockers) === 1) return false
+  if (FROM_ME === 0) return true
+  WALL.ox = w.x
+  WALL.oz = w.z
+  return wallsCrossed(blockers) === 0
+}
+// (Run 27) is q (its x, z) within lead.wallKeep of any shut wall? (the jester's lead keeps that far off every wall)
+function nearShutWall(q, blockers) {
+  WALL.x = q.x
+  WALL.z = q.z
+  WALL.pad = config.jester.lead.wallKeep - config.fences.keep
+  WALL.extra = 0
+  for (let i = 0; i < blockers.length; i++) if (blockers[i].wedge === 1 && wallHas(blockers[i])) return true
+  return false
+}
+function keepOutOf(w, blockers) {
   for (let round = 0; round < 4; round++) {
     let moved = pushOut(w, COLUMN)
     for (let i = 0; i < blockers.length; i++) moved += pushOut(w, blockers[i])
@@ -100,55 +143,26 @@ function isIn(w, b) {
   const dz = w.z - b.z
   return dx * dx + dz * dz < r * r
 }
-// (Run 25) A SHUT WALL OF LIGHT (levels/gates/fences.js wedgeZone: its whole wedge, a polar shape): the critters' own
-// copies of the zone's rules (the walker has its own in engine/fly.js), numbers never handed over.
+// (Run 25) A SHUT WALL OF LIGHT (levels/gates/fences.js wedgeZone: its whole wedge, a polar shape). (Run 27) Through
+// the one wall rule (levels/gates/wallRule.js: the same as yours), its numbers through its scratch WALL.
 // Is walker w (its x, z) inside zone b, grown by its pad?
 function hasWedge(b, w) {
-  const pad = w.pad
-  const x = w.x
-  const z = w.z
-  const dx = x - b.x
-  const dz = z - b.z
-  const R = b.r + pad
-  if (dx * dx + dz * dz > R * R) return false
-  const lo = b.lo - pad
-  if (x * b.c0 + z * b.s0 <= lo) return false
-  if (-(x * b.c1 + z * b.s1) <= lo) return false
-  const rr = Math.sqrt(x * x + z * z)
-  return rr > b.rIn - pad && rr < b.rOut + pad
+  WALL.x = w.x
+  WALL.z = w.z
+  WALL.pad = w.pad
+  WALL.extra = 0
+  return wallHas(b)
 }
 // Slides walker w out of zone b (grown by its pad) by the shortest way: 1 if it moved.
 function pushWedge(w, b) {
-  const pad = w.pad
-  const x = w.x
-  const z = w.z
-  const dx = x - b.x
-  const dz = z - b.z
-  const R = b.r + pad
-  if (dx * dx + dz * dz > R * R) return 0
-  const lo = b.lo - pad
-  const p0 = x * b.c0 + z * b.s0 - lo
-  if (p0 <= 0) return 0
-  const p1 = -(x * b.c1 + z * b.s1) - lo
-  if (p1 <= 0) return 0
-  const rr = Math.sqrt(x * x + z * z)
-  const pi = rr - (b.rIn - pad)
-  if (pi <= 0) return 0
-  const po = b.rOut + pad - rr
-  if (po <= 0) return 0
-  const e = 1e-4
-  if (p0 <= p1 && p0 <= pi && p0 <= po) {
-    w.x = x - b.c0 * (p0 + e)
-    w.z = z - b.s0 * (p0 + e)
-  } else if (p1 <= pi && p1 <= po) {
-    w.x = x + b.c1 * (p1 + e)
-    w.z = z + b.s1 * (p1 + e)
-  } else {
-    const k = rr > 1e-6 ? 1 / rr : 0
-    const d = pi <= po ? -(pi + e) : po + e
-    w.x = x + x * k * d
-    w.z = z + z * k * d
-  }
+  WALL.x = w.x
+  WALL.z = w.z
+  WALL.vx = 0
+  WALL.vz = 0
+  WALL.pad = w.pad
+  if (wallPush(b) === 0) return 0
+  w.x = WALL.x
+  w.z = WALL.z
   return 1
 }
 // (Run 24) the sand's height for the rabbit and the jester: a scratch of the player's foot's own shape ({ x, z, y }), so sandInto stays monomorphic
@@ -200,7 +214,7 @@ function turnTo(w) {
 export const PLAYS = ['sniff', 'chase', 'dig', 'loop', 'roll', 'groom', 'binky']
 export function createRabbit(px = START.x, pz = START.z) {
   // (only constants in the literal: a computed value in it makes V8 keep every number field tagged, each store then a new heap number)
-  const r = { skipSit: 0, hops: 0, x: 0.5, z: 0.5, y: 0.5, yaw: 0.5, state: 0, mode: 0, hop: 0.5, hopT: 0.5, hopK: 0.5, fromX: 0.5, fromZ: 0.5, toX: 0.5, toZ: 0.5, rest: 0.5, sit: 0.5, ear: 0.5, earT: 0.5, look: 0.5, lookT: 0.5, groom: 0.5, groomT: 0.5, groomK: 0.5, alert: 0.5, alertK: 0.5, side: 1, dt: 0.5, px: 0.5, pz: 0.5, pyaw: 0.5, eyeX: 0.5, eyeZ: 0.5, lookX: 0.5, lookZ: 0.5, alt: 0.5, now: 0.5, lastPX: 0.5, lastPZ: 0.5, still: 0.5, ax: 0.5, az: 0.5, sx: 0.5, sz: 0.5, aim: 0, pops: 0, seed: 0.5, rnd: 0.5, shown: 1, pad: 0.5, ox: 0.5, oz: 0.5, qx: 0.5, qz: 0.5, wantYaw: 0.5, dyaw: 0.5, flee: 0, view: 0, you: null, far: 0.5, hx: 0.5, hz: 0.5, rb: 0.5, rd: 0.5, spT: 0.5, stay: 0, pk: -1, pLast: -1, pT: 0.5, pDur: 0.5, pNext: 0.5, pPhase: 0, tgx: 0.5, tgz: 0.5, tgy: 0.5, tvx: 0.5, tvz: 0.5, cx: 0.5, cz: 0.5, ang: 0.5, lr: 0.5, lsg: 1, onYou: 0, binkT: 0.5, tw: 1, roll: 0.5, twist: 0.5, dig: 0.5, sniff: 0.5, puff: 0, mote: 0, puffX: 0.5, puffY: 0.5, puffZ: 0.5, mx: 0.5, my: 0.5, mz: 0.5, mroll: 0.5, myaw: 0.5, starts: 0, repeats: 0, plays: null }
+  const r = { cut: 0, skipSit: 0, hops: 0, x: 0.5, z: 0.5, y: 0.5, yaw: 0.5, state: 0, mode: 0, hop: 0.5, hopT: 0.5, hopK: 0.5, fromX: 0.5, fromZ: 0.5, toX: 0.5, toZ: 0.5, rest: 0.5, sit: 0.5, ear: 0.5, earT: 0.5, look: 0.5, lookT: 0.5, groom: 0.5, groomT: 0.5, groomK: 0.5, alert: 0.5, alertK: 0.5, side: 1, dt: 0.5, px: 0.5, pz: 0.5, pyaw: 0.5, eyeX: 0.5, eyeZ: 0.5, lookX: 0.5, lookZ: 0.5, alt: 0.5, now: 0.5, lastPX: 0.5, lastPZ: 0.5, still: 0.5, ax: 0.5, az: 0.5, sx: 0.5, sz: 0.5, aim: 0, pops: 0, seed: 0.5, rnd: 0.5, shown: 1, pad: 0.5, ox: 0.5, oz: 0.5, qx: 0.5, qz: 0.5, wantYaw: 0.5, dyaw: 0.5, flee: 0, view: 0, you: null, far: 0.5, hx: 0.5, hz: 0.5, rb: 0.5, rd: 0.5, spT: 0.5, stay: 0, pk: -1, pLast: -1, pT: 0.5, pDur: 0.5, pNext: 0.5, pPhase: 0, tgx: 0.5, tgz: 0.5, tgy: 0.5, tvx: 0.5, tvz: 0.5, cx: 0.5, cz: 0.5, ang: 0.5, lr: 0.5, lsg: 1, onYou: 0, binkT: 0.5, tw: 1, roll: 0.5, twist: 0.5, dig: 0.5, sniff: 0.5, puff: 0, mote: 0, puffX: 0.5, puffY: 0.5, puffZ: 0.5, mx: 0.5, my: 0.5, mz: 0.5, mroll: 0.5, myaw: 0.5, starts: 0, repeats: 0, plays: null }
   r.x = px + 2.5
   r.z = pz + 3.5
   r.y = 0
@@ -328,7 +342,8 @@ function rabbitFree(r, blockers) {
   spot.pad = r.pad + 0.05
   if (inside(spot, blockers)) return false
   const wall = DISC.edge - config.world.wallInset - spot.pad
-  return spot.x * spot.x + spot.z * spot.z < wall * wall
+  if (spot.x * spot.x + spot.z * spot.z >= wall * wall) return false
+  return sameSide(r, spot.x, spot.z, blockers) // (Run 27: on your side of every shut wall, reached without crossing one)
 }
 // where it sits once you stop: about sitDist from you, sitAngles to one side of where you look (its own side first; never under the dot), else beside you, else behind
 function pickSit(r, blockers) {
@@ -577,6 +592,10 @@ function endPlay(r) {
   r.spT = 0
 }
 
+// (Run 27) its pop's tries: behind you, then behind to either side, then nearer (shares of rabbit.popBehind and its side offset)
+const POP_BACK = new Float64Array([1, 1, 1, 0.5, 0.5, 0.5])
+const POP_SIDE = new Float64Array([1, -1, 0, 1, -1, 0])
+const POP_TRIES = POP_BACK.length
 export function stepRabbit(r, blockers) {
   if (!warmedAll) warmCritters(blockers)
   const R = config.jester.rabbit
@@ -615,13 +634,20 @@ export function stepRabbit(r, blockers) {
   let oz = r.z - r.pz
   let far = Math.sqrt(ox * ox + oz * oz)
   if ((far > R.popFar || moved > R.popJump) && r.alt < 0.5) {
-    // it pops back in behind you, out of view (on a free spot)
+    // it pops back in behind you, out of view (on a free spot; Run 27: on your side of every shut wall: the first of a
+    // few spots behind you whose line from you crosses none; none: right beside you)
     endPlay(r)
-    r.x = r.px - fx * R.popBehind + sx * R.side * r.side
-    r.z = r.pz - fz * R.popBehind + sz * R.side * r.side
-    r.ox = r.px
-    r.oz = r.pz
-    keepOut(r, blockers)
+    for (let k = 0; k < POP_TRIES; k++) {
+      // (the same ops every try, from tables: no branch V8 has not seen by the first)
+      const bk = R.popBehind * POP_BACK[k]
+      const sd = POP_SIDE[k] * R.side * r.side
+      r.x = r.px - fx * bk + sx * sd
+      r.z = r.pz - fz * bk + sz * sd
+      r.ox = r.px
+      r.oz = r.pz
+      keepOut(r, blockers)
+      if (r.cut === 0 && !inside(r, blockers)) break
+    }
     r.state = 0
     r.mode = 0
     r.hop = 0
@@ -723,8 +749,10 @@ export function stepRabbit(r, blockers) {
       // sniffing: to its crystal or lantern first, then its nose down
       const ex = r.tgx - r.x
       const ez = r.tgz - r.z
-      if (r.pPhase === 0 && ex * ex + ez * ez < (Q.playNear + 0.15) * (Q.playNear + 0.15)) r.pPhase = 1
-      if (r.pPhase === 0 && r.pDur - r.pT > Q.approach) r.pPhase = 1 // (taking too long: it sniffs where it got to)
+      const there = ex * ex + ez * ez < (Q.playNear + 0.15) * (Q.playNear + 0.15) ? 1 : 0 // (Run 27: worked out every sniff frame, so V8 has seen it: a rare first time deoptimized stepRabbit)
+      if (r.pPhase === 0 && there === 1) r.pPhase = 1
+      const slow = r.pDur - r.pT > Q.approach ? 1 : 0 // (Run 27: worked out every sniff frame too)
+      if (r.pPhase === 0 && slow === 1) r.pPhase = 1 // (taking too long: it sniffs where it got to)
       hopper = r.pPhase === 0 ? 1 : 0
       tx = r.tgx
       tz = r.tgz
@@ -1022,7 +1050,8 @@ const SHIN = 0.31 - 0.07
 // j.field (Critters.jsx: the way to the next step; null or not ready: he
 // never leads); then stepJester(j, blockers).
 export function createJester() {
-  const j = { check: 0.5, x: 0.5, z: 0.5, y: 0.5, yaw: 0.5, wantYaw: 0.5, dyaw: 0.5, state: 0, act: 0, tx: 0.5, tz: 0.5, faceX: 0.5, faceZ: 0.5, work: 0.5, skip: 0, crouch: 0.5, juggle: 0.5, jugT: 0.5, peek: 0.5, peekSide: 1, lean: 0.5, walkT: 0.5, speed: 0.5, gait: 0.5, stuck: 0.5, lastD: 0.5, key: 0.5, dt: 0.5, px: 0.5, pz: 0.5, pyaw: 0.5, lastPX: 0.5, lastPZ: 0.5, now: 0.5, seed: 0.5, tick: 0, ticks: 0.5, sparkOn: 0, sparkX: 0.5, sparkY: 0.5, sparkZ: 0.5, flees: 0, pops: 0, shown: 0, rnd: 0.5, pad: 0.5, ox: 0.5, oz: 0.5, flee: 0, view: 1, you: null, pd: 0.5, side: 1, lead: 0, chase: 0.5, lastPd: 0.5, cool: 0.5, waiting: 0, aside: 0, look: null, leadLen: 0.5, leads: 0, arrivals: 0, field: null, way: null }
+  const j = { cut: 0, retry: 0.5, check: 0.5, x: 0.5, z: 0.5, y: 0.5, yaw: 0.5, wantYaw: 0.5, dyaw: 0.5, state: 0, act: 0, tx: 0.5, tz: 0.5, faceX: 0.5, faceZ: 0.5, work: 0.5, skip: 0, crouch: 0.5, juggle: 0.5, jugT: 0.5, peek: 0.5, peekSide: 1, lean: 0.5, walkT: 0.5, speed: 0.5, gait: 0.5, stuck: 0.5, lastD: 0.5, key: 0.5, dt: 0.5, px: 0.5, pz: 0.5, pyaw: 0.5, lastPX: 0.5, lastPZ: 0.5, now: 0.5, seed: 0.5, tick: 0, ticks: 0.5, sparkOn: 0, sparkX: 0.5, sparkY: 0.5, sparkZ: 0.5, flees: 0, pops: 0, shown: 0, rnd: 0.5, pad: 0.5, ox: 0.5, oz: 0.5, flee: 0, view: 1, you: null, pd: 0.5, side: 1, lead: 0, chase: 0.5, lastPd: 0.5, cool: 0.5, waiting: 0, aside: 0, look: null, leadLen: 0.5, leads: 0, arrivals: 0, field: null, way: null }
+  j.retry = 0
   j.x = 1e4
   j.z = 1e4
   j.y = 0
@@ -1107,7 +1136,8 @@ function spotOk(j) {
   const dx = spot.x - j.px
   const dz = spot.z - j.pz
   const d2 = dx * dx + dz * dz
-  return d2 > (J.near + 1) * (J.near + 1) && d2 < (J.far - 2) * (J.far - 2)
+  if (d2 <= (J.near + 1) * (J.near + 1) || d2 >= (J.far - 2) * (J.far - 2)) return false
+  return sameSide(j, spot.x, spot.z, BLOCKERS) // (Run 27: on your side of every shut wall, reached without crossing one)
 }
 // at machine m: a fiddling spot at its side or back (never its front: its usable parts are there), facing it
 function fiddleSpot(j, m) {
@@ -1270,7 +1300,10 @@ function popIn(j, blockers) {
     const dist = J.popDist[0] + (J.popDist[1] - J.popDist[0]) * j.rnd
     spot.x = j.px - Math.sin(a) * dist
     spot.z = j.pz - Math.cos(a) * dist
-    if (!spotOk(j)) continue
+    FROM_ME = 0
+    const ok = spotOk(j)
+    FROM_ME = 1
+    if (!ok) continue
     j.x = spot.x
     j.z = spot.z
     j.ox = j.x
@@ -1301,7 +1334,13 @@ function actTime(j) {
 // on to a new spot: flee (skipping away: you are a keep out), leave (away from you, a light skip) or neither (ahead of you)
 function walkOn(j, away, leave = false) {
   const J = config.jester.walker
-  if (!pickSpot(j, away || leave)) return false
+  // (Run 27) no spot fitted a moment ago: he waits walker.retry seconds before he looks again (a skip away from you never waits),
+  // so a place where nothing fits never has him looking every frame
+  if (j.retry > 0 && !away) return false
+  if (!pickSpot(j, away || leave)) {
+    j.retry = J.retry
+    return false
+  }
   j.state = away ? 3 : 1
   wob(j, 61)
   j.skip = away || leave || j.rnd < J.skipChance ? 1 : 0
@@ -1411,6 +1450,33 @@ export function warmCritters(blockers) {
     spotAt(q)
     if (i % 4 === 0) pickSit(q, blockers)
   }
+  // (Run 27) every play run through to its end in stepRabbit (a sniff's approach to its crystal too): a play cut short at
+  // once in the walk above never reached its own frame code, and its first time later deoptimized stepRabbit
+  const sn = sniffSpots()
+  for (let k = 0; k < PLAYS.length * 4; k++) {
+    const c = sn[(k * 7) % sn.length]
+    const w = createRabbit(c.x + 1.2, c.z + 0.8)
+    WARM_KEEP.push(w)
+    for (let i = 0; i < 300; i++) {
+      // you stroll round it (never still, so it plays rather than sits)
+      const a = i * 0.006 + k
+      const px = c.x + Math.sin(a) * 7
+      const pz = c.z + Math.cos(a) * 7
+      w.dt = 1 / 30
+      w.now = i / 30
+      w.px = px
+      w.pz = pz
+      w.pyaw = a + Math.PI / 2
+      w.alt = 0
+      w.eyeX = px
+      w.eyeZ = pz
+      w.lookX = px - Math.sin(w.pyaw) * config.jester.rabbit.sight
+      w.lookZ = pz - Math.cos(w.pyaw) * config.jester.rabbit.sight
+      if (i > 2 && w.pk < 0 && w.state === 0 && w.mode === 0) startPlay(w, blockers, k % 2 === 0 ? 0 : k % PLAYS.length)
+      stepRabbit(w, blockers)
+      rabbitPose(w, POSE_SCRATCH)
+    }
+  }
 }
 // (Run 26) his lead's rare turns (chased, leading, you falling behind, waiting, arriving, stepping aside), once at load:
 // a stand-in chased to a machine across the disc with every wall shut
@@ -1517,15 +1583,22 @@ function arriveLead(j) {
   ux /= l
   uz /= l
   let ok = 0
-  for (let k = 0; k < 8 && ok === 0; k++) {
+  for (let k = 0; k < 24 && ok === 0; k++) {
     wob(j, 109 + k)
     const side = k % 2 === 0 ? 1 : -1
     const a = D.aside[0] + (D.aside[1] - D.aside[0]) * j.rnd
-    const along = k < 4 ? D.past : -D.past * 0.5
-    spot.x = F.gx - uz * a * side + ux * along
-    spot.z = F.gz + ux * a * side + uz * along
+    // (Run 27) round it from its far side (past it as you come: you never walk through him on your way to it) to beside
+    // it, either side, until one is wallKeep off every wall (a gate machine stands by its wall)
+    const t = k >> 1
+    const ang = (D.asideFrom - t * D.asideStep) * DEG
+    const cs = Math.cos(ang)
+    const sn = Math.sin(ang) * side
+    // (the way from it back toward you, −u, turned by ang to one side)
+    spot.x = F.gx + (-ux * cs + uz * sn) * a
+    spot.z = F.gz + (-ux * sn - uz * cs) * a
     spot.pad = J.radius + 0.05
     if (inView(spot) || nearLeg(spot, J.beamClear) || inside(spot, BLOCKERS)) continue
+    if (nearShutWall(spot, BLOCKERS) || !sameSide(j, spot.x, spot.z, BLOCKERS)) continue // (Run 27: wallKeep off every shut wall, on your side)
     const dx = spot.x - j.px
     const dz = spot.z - j.pz
     if (dx * dx + dz * dz < (J.flee + 2) * (J.flee + 2)) continue
@@ -1562,12 +1635,17 @@ function stepLead(j, blockers) {
     walkOn(j, false)
     return
   }
-  if (w.total < D.arrive) {
+  // (Run 27) near it: by the way's length, or straight (the way's cost counts the band along a wall many times over, and a
+  // gate machine stands by its wall)
+  const gx = j.field.gx - j.px
+  const gz = j.field.gz - j.pz
+  if (w.total < D.arrive || gx * gx + gz * gz < D.arrive * D.arrive) {
     arriveLead(j)
     return
   }
-  // not ahead of you along the way yet: he skips round you to that point; ahead: he follows the way on from where he
-  // stands, a few meters at a time (round every wall), never back toward you (lagging, you find him waiting)
+  // not ahead of you along the way yet: he skips on to get ahead (fast); ahead: at his pace. Either way (Run 27) he
+  // follows the way on from where he stands, a few meters at a time (smoothed: lead.look ahead along it, round every
+  // wall and wallKeep off it), never straight at a point across open sand (that could run him along a wall)
   const yours = w.total
   const ax = w.x
   const az = w.z
@@ -1576,8 +1654,8 @@ function stepLead(j, blockers) {
   w.ahead = D.look
   leadAlong(j.field, w)
   const behind = w.ok === 0 || w.total > yours - D.behind ? 1 : 0
-  j.tx = behind === 1 ? ax : w.x
-  j.tz = behind === 1 ? az : w.z
+  j.tx = w.ok === 0 ? ax : w.x
+  j.tz = w.ok === 0 ? az : w.z
   // fallen behind: he waits for you (juggling: come on), until you are near again
   if (j.pd > D.wait) j.waiting = 1
   else if (j.pd < D.resume) j.waiting = 0
@@ -1607,6 +1685,32 @@ function stepLead(j, blockers) {
     j.walkT += step * J.stride
   }
   jKeepOut(j, blockers, true)
+  // (Run 27) leading, he keeps lead.wallKeep off every shut wall even when you press him toward one: out of that band the
+  // shortest way (the wall rule's keep out, grown to it), then back out of anything that put him in
+  const ox = j.x
+  const oz = j.z
+  WALL.pad = config.jester.lead.wallKeep - config.fences.keep
+  let moved = 0
+  for (let i = 0; i < blockers.length; i++) {
+    const b = blockers[i]
+    if (b.wedge !== 1) continue
+    WALL.x = j.x
+    WALL.z = j.z
+    WALL.vx = 0
+    WALL.vz = 0
+    if (wallPush(b) === 1) {
+      j.x = WALL.x
+      j.z = WALL.z
+      moved = 1
+    }
+  }
+  if (moved === 1) {
+    // (out of the machines again; you no longer count here: pressed between you and a wall, he lets you nearer for a moment)
+    j.ox = ox
+    j.oz = oz
+    j.flee = 0
+    keepOut(j, blockers)
+  }
   // he glances back at you now and then (waiting: all the time)
   const G = D.glance
   const lk = j.look
@@ -1627,6 +1731,7 @@ export function stepJester(j, blockers) {
   BLOCKERS = blockers
   j.tick = 0
   j.sparkOn = 0
+  j.retry = j.retry > dt ? j.retry - dt : 0
   // where you are (a jump or a flight: he pops in again, out of view)
   const mx = j.px - j.lastPX
   const mz = j.pz - j.lastPZ

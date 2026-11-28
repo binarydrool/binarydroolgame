@@ -1822,6 +1822,7 @@ const config = {
       tickVolume: 0.035, // ...this loud
       sparkRange: 30, // his wrench's sparks are lit within this far of you (meters)
       stuckSeconds: 2.5, // held up this long, he picks another spot
+      retry: 0.5, // (Run 27) no spot fitted: he looks again after this long (seconds), never every frame
       keyTurns: 0.35, // his wind up key turns this many times a second
       crouch: 1.05, // fiddling he crouches: his hips bend this far (radians; the knees twice, the feet stay flat)...
       crouchLean: 0.3, // ...and his body leans in this far (radians)
@@ -1854,11 +1855,14 @@ const config = {
       glance: { every: 2.6, hold: 0.9, turn: 1.3 }, // he glances back at you every this many seconds, for this long, his head turning this far at most (radians)
       arrive: 16, // the way from you to the machine this short (meters): he steps aside and juggles...
       aside: [6, 10], // ...this far to the side of it, off your way to it (meters)...
-      past: 2, // ...a little past it as you come (meters)
+      asideFrom: 165, // (Run 27) ...its spot tried round the machine from this many degrees off the way back toward you (165: nearly straight past it)...
+      asideStep: 8, // ...then this many degrees nearer your side at a time (both sides), until one is wallKeep off every wall
       cool: 8, // after a lead he waits this long before he leads again (seconds)
-      cell: 3, // the way's grid (meters)
-      wallPad: 0.8, // ...a shut wall's wedge grown by this (meters)
-      seed: 7, // ...the way ends on the free cells this near the machine (meters: the machine may cover its own cell)
+      cell: 2, // the way's grid (meters; Run 27: 2, was 3)
+      wallPad: 0.8, // ...a shut wall's wedge grown by this (meters: blocked)...
+      wallKeep: 4, // (Run 27) ...and every cell within this far of a shut wall (meters, from the wall itself) costs wallCost times as much, so his way keeps this far off every wall wherever it can...
+      wallCost: 30, // ...(where there is no other way it squeezes past, nearer)
+      seed: 9, // ...the way ends on the free cells this near the machine (meters: the machine may cover its own cell; Run 27: only cells wallKeep off every wall, so 9, was 7)
     },
     // the harlequin band round every machine's carved stone base (drawn by the machines' shader: no vertices)
     inlay: {
@@ -1945,7 +1949,8 @@ const config = {
   },
   // ── (Run 22) THE SPIDER ROBOT (world/spider.js its walker, gait and pose; spiderParts.js its shape; Spider.jsx in 3D) ─
   // Modern and futuristic against the steampunk. (Run 24) A harmless creature that spies on you: it keeps its distance,
-  // peeks at you from behind cover, goes still when you look at it and scuttles off as you come near. No laser, no lives.
+  // peeks at you from behind cover, goes still when you look at it and scuttles off as you come near. (Run 27) Its
+  // harmless red laser dot on the sand just ahead of you (spider.dot), all the time it is out.
   spider: {
     height: 1.2, // how tall, its knees and all (meters)
     span: 2.4, // how wide across its legs (meters)
@@ -1958,7 +1963,20 @@ const config = {
     look: { gunmetal: '#2b3038', steel: '#9aa2ad', gunmetalRough: 0.72, panel: 0.15, eye: '#7fd8ff', eyeGlow: 1.5, rim: '#9fd4ff', rimK: 0.09 }, // its armored plates' dark gunmetal and their worn bright steel edges, how rough, its panel lines this far apart (meters); its lenses' cold blue glint and how bright; (Run 26) the faint cold rim light its plates catch at their edges, and how strong (0..1)
     // (Run 26) ITS LENSES' GLOW: a small soft cold blue glow in front of its head (one soft sprite, the laser's hit glow's
     // program: no light slot, nothing new to build), reading in the dark from 40 m (it sees the fog this much thinner)
-    lensGlow: { color: '#8fdcff', size: 0.34, strength: 1.25, watch: 1.35, fogLeft: 0.32, front: 0.12 }, // its color, how big (meters across), how bright, × this while it watches you, the fog it sees (share), how far in front of its head's middle (meters)
+    lensGlow: { color: '#8fdcff', size: 0.34, strength: 1.25, watch: 1.35, fogLeft: 0.32, front: 0.12, fade: 0.8 }, // its color, how big (meters across), how bright, × this while it watches you, the fog it sees (share), how far in front of its head's middle (meters); (Run 27) it fades out from this share of spy.pop's fog distance to all of it (so the spider is wholly lost in the fog there)
+    // (Run 27) ITS HARMLESS RED LASER DOT, all the time it is out and drawn: a thin faint red beam from its main lens (the laser's own
+    // shader, its own fixed strip and color) to a small soft red dot (the laser hit glow's sprite program) on the sand `ahead` meters in
+    // front of your feet (flying: on the sand under you); a machine, the column or a wall between: the beam stops there, the dot on it.
+    // No light slot, no sparks, no tone, never saved; hidden in the final shot and while the spider is off.
+    dot: {
+      ahead: 1.2, // the dot this far in front of your feet, the way you face (meters)
+      size: 0.16, // the dot's glow, across (meters)...
+      strength: 0.85, // ...how bright...
+      lift: 0.07, // ...lifted this far off the sand (or off what it sits on, toward the spider; meters)
+      color: '#ff2a1a', // ...and its red
+      fogLeft: 0.35, // the dot sees the fog this much thinner (share of its density)
+      beam: { color: '#ff3020', core: '#ff8a70', width: 0.03, coreWidth: 0.008, minPixels: 2, coreMinPixels: 1, strength: 0.32, glow: 0.55, fogLeft: 0.3, shaft: 0.25 }, // the beam: its red, its core's, its glow's and core's widths (meters), never thinner than these pixels, how bright (the lasers' core is 2.2), its glow's share, the fog it sees, its shaft in a fog bank (× the laser's: soft)
+    },
     gait: { stride: 0.5, strideGrow: 0.2, lift: 0.16, bob: 0.04, settle: 0.22, settleRate: 2.2, turnReach: 0.9 }, // its legs' step: a stride's length (meters, + this many per meter a second of speed), how high a foot lifts, how much its body bobs; standing still, a foot farther than settle (m) from its rest steps back (this many steps a second); turning counts as moving this far a radian
     turnRate: 2.4, // creeping, it turns this fast at most (radians a second)
     accel: 3, // how quickly it gets up to its creep (bigger = snappier)
@@ -2005,11 +2023,15 @@ const config = {
       watch: [5, 12], // at a spot it watches you this long (seconds, at random between), then scuttles to another (never while it is in the middle of your view)
       flee: 12, // as you reach this far it scuttles away (meters)...
       fleeTo: [20, 28], // ...to a spot this far from you
+      fleeProbe: 6, // (Run 27) ...on foot with no spot that fits: the first way clear over this many meters, straight away from you or fanned out to either side
       never: 10, // ...and you are a keep out to it: you never get within this far (meters)
       popFar: 62, // farther than this from you (a jump, a flight)...
       popDist: [22, 30], // ...or squeezed, it pops in this far from you (meters)...
-      popOut: 70, // ...at least this many degrees off where you look (out of view)
-      popFog: 10, // (with no way to a new spot it pops past only out of your view, or this far past its keep: lost in the fog; meters)
+      popOut: 70, // ...at least this many degrees off where you look (out of view; Run 27: and never less than your view cone's edge plus pop.margin)
+      // (Run 27) IT NEVER VANISHES IN VIEW: a pop (squeezed, cut off by a beam leg, far behind, a new spot) only when both the spot
+      // it leaves and the spot it lands on are this many degrees past the edge of your view cone (either side), or both lie where
+      // the fog hides this share of what stands there (its clearest water: about 46 m); otherwise it goes on foot
+      pop: { margin: 20, fog: 0.9 },
       headTurn: 1.2, // its head turns to track you up to this far off its body (radians)...
       headRate: 4, // ...this quickly (bigger = snappier)
       watchGlow: 1.35, // its lenses' glint while it watches you (times their rest glint)
