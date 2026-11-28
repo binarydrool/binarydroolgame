@@ -1,6 +1,7 @@
 # Test guide: playing the whole game, start to finish
 
-For a full play test on a 2018 MacBook Pro in Brave. Every answer below is
+For a full play test on a 2018 MacBook Pro in Brave, and (Run 29) on a
+phone and a tablet (section 1b). Every answer below is
 proven by the Node tests; how things look and feel is what this guide asks
 you to check. Compass directions: **north is straight ahead from the Gate
 spot** (the full map is north up). Distances are walking meters; at a walk
@@ -37,15 +38,17 @@ and with Run (after the Run Stone, 9 m/s) about 17 s.
    out with the black and **you stand near the disc's far south wall**
    (207 m south of the Gate, a little west of due south, on open sand),
    facing north toward the Gate's column of light. Click once to look
-   around (that click also starts the music). The first walk is long: the
+   around. The music fades in as the black lifts if the browser allows it,
+   else at your first click or key. The first walk is long: the
    Switchboard is about 400 m north, across the whole disc.
    **The Gate spot** (10 m south of the Gate's middle) keeps its name
    below: the jar lands beside it, the Workbench stands on its left.
 7. **Nothing can hurt you.** The white rabbit plays near you (click it for
    a hint), the clockwork jester roams 12 to 35 m off (chase him and he
    leads you to your next machine), and a dark spider robot spies on you
-   from 15 to 30 m, its harmless red laser dot on the sand just ahead of
-   your feet.
+   from 15 to 30 m, its lenses glowing soft red; while it watches you a
+   harmless soft red beam reaches from its main lens toward your chest,
+   ending a little short of you.
 8. **Seven sectors are walled from the start**: a thin sheet of light
    about eye height on every seam of Honeycomb, First Words, The Abacus,
    Doors, One Crystal, Light Jars and Loops, in the act's lamp color. You
@@ -58,11 +61,35 @@ and with Run (after the Run Stone, 9 m/s) about 17 s.
    sun is ahead of you (south of the Gate, between you and it), the full
    moon across the Gate to the north.
 
+## 1b. On a phone or a tablet (Run 29)
+
+1. The phone and the Mac on the **same Wi-Fi**. In Terminal, in the project
+   folder: **`npm run phone`**. It builds the game, serves it on the home
+   network and prints a line like **"open: http://192.168.1.20:4173/"**.
+   Leave that Terminal open; Ctrl+C stops it.
+2. On the phone or tablet, open that address in Safari or Chrome. (If it
+   doesn't load, the Mac's firewall may be asking to allow incoming
+   connections for node: allow it.)
+3. **What to try** (section 2b has every touch control; the checklist's
+   Run 29 group, section 8, has what to look for):
+   - Hold it in landscape, then portrait: the game fills the screen, the
+     page never scrolls, bounces or zooms (pinch the world, double tap it),
+     and the notch and the home bar never cover an icon.
+   - Walk with the left thumb's ring, look with the other thumb, tap a
+     machine to use it, work its parts with taps (and a long press on a
+     program machine's wheel), back out with the back arrow.
+   - Two fingers tap: the map; pinch and pan it; tap an opened sector with
+     Fly. The Codex icon: swipe its pages.
+   - The rabbit (tap it for a hint) and the jar's note by tapping.
+   - The music: lock the phone and unlock it, switch apps and back: it
+     pauses and plays on from where it was.
+   - It should feel smooth (it starts at 1x, medium quality).
+
 ## 2. The controls
 
 | Input | What it does |
 | --- | --- |
-| Click | lock the mouse and look around (the first click; it starts the music too) |
+| Click | lock the mouse and look around (the first click; if the music didn't start at landing, it does now) |
 | Mouse | look |
 | W A S D or the arrows | walk (a step also backs out of a close view) |
 | Shift | a light jog; with **Run** (the Run Stone) it runs |
@@ -74,8 +101,22 @@ and with Run (after the Run Stone, 9 m/s) about 17 s.
 | M, or a click on the corner map | the full map, titled Underboria (M, Esc or a click outside it closes it). The **mouse wheel zooms** (the whole disc down to 8×, round the point under the mouse) and **a drag pans**; with Fly, click an opened sector to fly there; its "the Codex (C)" button opens the Codex |
 | C | the Codex (C or Esc closes it; the arrow keys turn its pages) |
 | The brass button, bottom left | mute or unmute all sound (remembered) |
-| Shift and ? three times | the secret dev switch (section 7) |
+| Shift and ? three times | the secret dev switch (section 7; a keyboard only) |
 | F | with the dev switch on only: hide or show the frame meter |
+
+### 2b. The touch controls (phones and tablets only)
+
+| Touch | What it does |
+| --- | --- |
+| Left thumb, left half of the screen | a small brass ring with a glass knob appears under it: drag the knob to walk that way (slower near the middle; near the ring's edge a jog; with Run, a run); lift and it fades |
+| Drag anywhere else | look around |
+| A quick tap | use what is under it (a machine, the cradle, the jar, the rabbit), within 4.5 m; in a close view, work the part under it (a near miss still counts) |
+| A long press (about half a second) | in a close view: turn a wheel back (the right click) |
+| Two fingers tap | the map |
+| Icons top right | the Codex, the map, mute |
+| The back arrow, top left | only in a close view, the map or the Codex: back |
+| The arrow up, bottom right | with Fly: hold to rise (a press jumps) |
+| On the map / in the Codex | pinch to zoom, drag to pan, tap an opened sector to fly there / swipe to turn pages |
 
 ---
 
@@ -446,13 +487,18 @@ Everything you set is saved.
 
 ## 6. The Codex and the cheat sheet
 
-Press **C** (or the M map's "the Codex (C)" button). A brass bound book:
-tabs for Act 1 to 5 and the Gate; each solved lesson shows its name, its
-real name (e.g. "a half adder"), its Codex line and a small drawing (a
-truth table, the 8 4 2 1 weights, the opcodes, a ring's byte as lamps);
-each solved gate machine has its own entry with an ink circuit drawing;
-an unsolved one shows **???**. The foot shows the page, the entries
-earned and the gems. **"make a cheat sheet"** opens a one page sheet
+Press **C** (or the M map's "the Codex (C)" button). (Run 29) Dark smoked
+glass in a riveted brass frame (the hint card's look), its title in brass
+small caps; brass tabs for Act 1 to 5 and the Gate (the current one lit).
+**Every entry** shows its number in play order (1 to 44), its name and its
+place as the map has it ("Ring 1 · slice 1"); the extras say where to look
+("a carved stone near First Words", "a gate machine by the amber wall"
+...). A solved one adds its real name (e.g. "a half adder"), its Codex
+line and a small drawing in warm gold lines (a truth table, the 8 4 2 1
+weights, the opcodes, a ring's byte as lamps, a gate's circuit); an
+unsolved one says **"not yet solved"**, dimmed. The foot: the page arrows,
+"solved N of 44", "gems N of 7", "make a cheat sheet", "close"; the help
+line "C or Esc closes · arrows turn pages". **"make a cheat sheet"** opens a one page sheet
 (three columns) with every entry earned and the reference tables earned
 (place values, hex 0 to F, ASCII capitals, the gate tables, two's
 complement, the opcodes, "Circuits: Ohm's law" once any gate is solved,
@@ -610,7 +656,7 @@ and states, and you (a pulsing gold dot with your heading arrow).
 | next step | see above |
 | play the whole game | see above |
 | replay the finale | the cradle full, the processor solved, the cube shut: the word goes up again, the jar sinks, the note plays the final shot again |
-| spider off / spider on | the spider robot (and its red dot) gone from view, or back (on by default) |
+| spider off / spider on | the spider robot (and its beam) gone from view, or back (on by default) |
 | fire the laser | the laser on or off whatever the progress says |
 | aim the mirrors | A, B and C set to the loop's answers (or back to the first puzzles') |
 
@@ -695,14 +741,37 @@ step points at the gate machine.
 
 ## 8. The checklist (what to look for)
 
-Tick each line, or note what is wrong (section 9). Run 28's group first,
-then Run 27's, then the rest by topic.
+Tick each line, or note what is wrong (section 9). Run 29's group first,
+then Run 28's and Run 27's, then the rest by topic.
 
-### Run 28: silent spider, through the orbs, early music, backing out (check these first)
+### Run 29: the beams, the Codex, the music, phones and tablets (check these first)
+
+**The beams:**
+- [ ] **No red dot on the sand** any more. Find the spider (15 to 30 m off) and let it watch you: a **soft red beam** fades in from its main lens toward your chest (about 1.2 m up), ending a little short of you (about 0.8 m), never into your eyes; it fades out when it creeps, scuttles or flees. Walk, jog, run and fly: it follows your chest. A machine, the Gate column or a wall of light between: the beam stops there. Gone in the final shot and with "spider off".
+- [ ] **Its lenses** glow a soft red (no more cold blue), readable in the dark from about 40 m.
+- [ ] **The lasers in a fog bank**: the held loop, the branch and the finale beam each read clearly as a soft, full beam of light in the water where a bank lies along them (fuller and a little wider than before, about 1 m either side, still soft and round, brightest at the beam, no flicker, never a solid tube); in clear water only the thin core and glow. The finale beam stays warm white gold. The spider's beam has the same look, thinner and fainter.
+
+**The Codex:**
+- [ ] Its look (section 6): smoked glass in a riveted brass frame with filigree corners, a warm inner glow, the title in brass small caps, gold serif text, brass tabs with the current one lit, brass buttons with a soft hover, the drawings in warm gold lines. No parchment.
+- [ ] Every entry numbered 1 to 44 in play order, with its name and place ("Ring 1 · slice 1") matching the map; unsolved: "not yet solved", dim, nothing that gives the answer; solved: its real name, line and drawing. The gate machines say "a gate machine by the amber (green, violet, pale blue) wall", the same words as the rabbit's hints; the stones and Act 1's extras say where to look. The foot reads "solved N of 44" and "gems N of 7".
+- [ ] The cheat sheet's window and buttons match; the printed page is still dark ink on white, one page on A4 and Letter.
+
+**The music:**
+- [ ] It pauses whenever you leave: another tab, another app or window (click outside the browser), the window minimized, the screen locked; and plays on **exactly where it stopped** when you come back. Muted, it stays silent when you come back.
+- [ ] Reload after a few minutes: it starts again where it was (within about 10 s).
+- [ ] Let it play past a piece's end (about 21 minutes; or come back to it later): no gap, no click, no jump at the join.
+
+**Phones and tablets** (section 1b, `npm run phone`):
+- [ ] Landscape and portrait both play; no scroll, bounce or zoom; the icons clear of the notch and the home bar; close views pull back so the machine fits when held upright.
+- [ ] The move ring under the left thumb (walk; near its edge a jog), looking with the other thumb (smooth), tapping things, a long press turning a wheel back, the back arrow, two fingers for the map, pinch and pan on it, swiping the Codex, the rise arrow with Fly.
+- [ ] It feels smooth; the hint card, the notes and the Codex fit the screen; no "make the window bigger" note.
+- [ ] On the Mac nothing changed: the mouse, the keys, the dot and its ring, the mute button bottom left.
+
+### Run 28: silent spider, through the orbs, early music, backing out
 
 - [ ] **The spider is silent.** Stand within a few meters of it while it
-  walks, creeps and scuttles: no whir, no sound of any kind from it. Its red
-  dot and its look are as before.
+  walks, creeps and scuttles: no whir, no sound of any kind from it. (Run
+  29: its red dot replaced by its beam, its lenses red.)
 - [ ] **The sun and the moon never stop you.** With Fly, rise to the top
   and glide straight under and past the sun, then the moon (over Ring 2):
   nothing slows or stops you, nothing pushes you; the ceiling there is the
@@ -725,7 +794,7 @@ then Run 27's, then the rest by topic.
 - [ ] **The jar's note**: closing it the first time still plays the final
   shot; after it you end in front of the jar, facing it.
 
-### Run 27: the dev switch, the spider's dot, frosted crystals, the map, the music
+### Run 27: the dev switch, the spider, frosted crystals, the map, the music
 
 **The dev switch:**
 - [ ] A fresh load on localhost: no dev panel, no frame meter (F does nothing), no cheat button in any close view, no crosshair or exact jump on the big map, no "play the whole game". (A player's Fly map flight still works.)
@@ -735,8 +804,7 @@ then Run 27's, then the rest by topic.
 
 **The spider and the creatures:**
 - [ ] **It never vanishes while you can see it**: watch it for a while and chase it. It only pops away when both where it was and where it lands are well off your screen (20° past its edge) or deep in the fog (past about 46 m); otherwise it runs off on foot. Chased into a corner it may come a little nearer than 10 m for a moment rather than pop.
-- [ ] **Its red laser dot**: a thin faint red beam from its main lens to a small soft red dot on the sand about 1.2 m ahead of your feet, all the time it is out (look down for the dot; from the side you see the beam). It follows you walking, jogging, running, flying (then on the sand under you), and even running straight at the spider.
-- [ ] A machine, the Gate column or a wall of light between you and the spider: the beam stops there and the dot sits on it. No glow cast on anything, no tone, no damage. Gone in the final shot and with the dev panel's "spider off".
+- [ ] (Run 29: its laser dot is gone; its beam toward you is checked in the Run 29 group.) No glow cast on anything by it, no tone, no damage.
 - [ ] The rabbit, the jester and the spider never pass through a shut wall of light and never show up on its far side from you.
 - [ ] **The jester's lead** (chase him): his way keeps about 4 m off every shut wall; near the machine he steps aside from its far side, 4 m off any wall.
 
@@ -746,7 +814,7 @@ then Run 27's, then the rest by topic.
 - [ ] **Brass and smoked glass**: the big map's side panel, the Codex's "make a cheat sheet" button and the cheat sheet's window look like the hint card (a riveted brass frame, filigree corners, brass small caps titles, gold serif text, brass buttons with a soft hover). The printed page is still dark ink on white and fits one A4 or Letter page.
 
 **The music and the mute:**
-- [ ] The music starts only after your first click in the world (never on the loading screen), fades in over about 4 s to a soft volume, and loops. Switch to another tab: it pauses; come back: it plays on.
+- [ ] The music never plays on the loading screen; it starts at landing if the browser allows it, else at your first gesture (Run 28), fades in over about 4 s to a soft volume, and goes on from piece to piece, looping (Run 29). Switch to another tab: it pauses; come back: it plays on.
 - [ ] **The mute button**: a small round brass button (28 px) with a glass face and an engraved speaker, bottom left, never covering the corner map or a close view's note; a glow on hover. A click mutes everything (music and effects; a thin slash across the speaker); again unmutes. It is remembered after a reload. It can be clicked whenever the mouse is free (in close views, on the map, in the Codex), and clicking it never locks the mouse.
 
 ### Speed (with the dev switch on, watching the meter)
@@ -771,7 +839,7 @@ then Run 27's, then the rest by topic.
 - [ ] **Drifts and shadows**: sand banked softly against every machine's, lantern's and stone's base; darker sand round each machine; the harlequin band (red and black diamonds, or the act's lamp color, with brass lines) round every machine's stone base; small brass bells swinging on every lantern.
 - [ ] **The crystals** breathe slowly (never flash) and light the sand and machines near them; each sector has 2 or 3 extra clusters spread across it (never on a pad, in a beam, in a view north, on a machine or a wall). The world stays dark.
 - [ ] **Fog banks**: slow drifting banks across the disc, thicker low by the sand, thinning above about 6 m, thinner near the Gate; walk through one and the far machines fade sooner, then clear.
-- [ ] **The lasers in the fog**: where a bank lies across the held loop (1.92 m up) or the branch (2.9 m up), a red shaft of scattered light shows round the beam: brightest at the beam, a soft halo out to about 0.6 m, no flicker, a little stronger looking along the beam, visible from about 5 m to 120 m. Right under a beam, no red wash over your eyes. In clear water only the thin core and glow. The finale beam's shaft is warm. It must look real, never a solid tube.
+- [ ] **The lasers in the fog**: where a bank lies across the held loop (1.92 m up) or the branch (2.9 m up), a red shaft of scattered light shows round the beam: brightest at the beam, a soft halo out to about 1 m (Run 29: fuller), no flicker, a little stronger looking along the beam, visible from about 5 m to 120 m. Right under a beam, no red wash over your eyes. In clear water only the thin core and glow. The finale beam's shaft is warm white gold (one look for every beam). It must look real, never a solid tube.
 - [ ] **The map marker**: on the corner map and the big map you are a bright pulsing gold dot with a ring pulsing out and your heading arrow, on top of everything. The big map's zoom is smooth round the mouse to 8×, a drag pans, a short drag never counts as a click; names readable at every zoom; the loop and branch lines match the beams.
 
 ### The sun and the moon
@@ -795,7 +863,7 @@ then Run 27's, then the rest by topic.
 - [ ] **Its hints**: click it within 6 m: it stops, sits up, ears up, and the card shows (a brass small caps title, warm gold serif text) for 8 s or until you move or click. The hints in section 7b read well and never give an answer away.
 - [ ] **The jester**: about 1.5 m, a clockwork body with ball joints, worn red and black velvet, a porcelain face, a cap with three bouncing bells, his key turning; a real gait, a light skip now and then, smooth turns. Usually 12 to 35 m from you, often crossing ahead; he fiddles at a machine's side or back (sparks, a tiny tick near), juggles three brass balls, peeks from behind a machine. Walk at him: he skips away before you get within 8 m. Never in a beam, on a machine's front, through a machine or the column, or in the view north from the Gate spot; gone in the final shot.
 - [ ] **He leads you**: walk at him for about 1.5 s within 30 m: he skips off ahead toward your next machine (or its gate machine while its wall stands), 9 to 16 m ahead, glancing back, round the walls. Fall more than 25 m behind: he waits, juggling. Near the machine he steps aside (6 to 10 m off your way) and juggles. Once everything is done he only skips away. With every wall shut, follow him across the disc for a while: he never walks into a wall.
-- [ ] **The spider's look**: dark gunmetal plates with fine panel lines and worn bright edges, a faint cold rim light, 8 jointed legs with hip and knee drums and pistons, a cluster of lenses glowing a small soft cold blue (readable in the dark from about 40 m, fading out deep in the fog). About 1.2 m tall, 2.4 m across; clearly modern, not steampunk. Its gait: legs in two alternating sets, planted feet never sliding, the body bobbing a little; a soft servo whir near.
+- [ ] **The spider's look**: dark gunmetal plates with fine panel lines and worn bright edges, a faint cold rim light, 8 jointed legs with hip and knee drums and pistons, a cluster of lenses glowing a small soft red (Run 29; readable in the dark from about 40 m, fading out deep in the fog). About 1.2 m tall, 2.4 m across; clearly modern, not steampunk. Its gait: legs in two alternating sets, planted feet never sliding, the body bobbing a little; silent (Run 28).
 - [ ] **The spider spies**: usually 15 to 30 m from you, often at the edge of your view, peeking from beside a wall of light, a machine, a lantern or a hill, or beyond the jester as you see him (now and then it glances at him), its head turning to track you. In the middle of your view it stands still; walk at it and it scuttles off at about 12 m (never within 10 m). With you in the Gate's area it waits at the area's edge where you can see it. Never in a beam's way, on a machine's front, inside a wall or in the view north from the Gate spot. After a map jump or a flight it walks or pops in 22 to 30 m away, out of view.
 
 ### The Gate and the Gate spot
@@ -859,7 +927,7 @@ then Run 27's, then the rest by topic.
 - [ ] The Run Stone's strip reads as TURN to someone who knows ASCII; its plate lamps light one a turn (turn with the mouse while standing on the plate); 3 turns unlock Run; Shift then runs.
 - [ ] The Wing Stone's wings unfold; Space jumps, holding rises to 14 m, you glide and settle; you can't fly through the column, a machine or a wall (a machine's walk-round circle reaches up at every height, which may feel like an invisible wall in the air).
 - [ ] With Fly, an M map click on an opened sector flies you there in a smooth arc and lands you by its machine; a locked one does nothing.
-- [ ] The Codex: the book's look (old paper, brass corners, Caveat title, serif text), the "???" entries, the drawings, the page count and gems; C and Esc close it; walking stops while it is open.
+- [ ] The Codex: its brass and glass look, the numbered entries with their places, "not yet solved", the drawings, the page arrows, "solved N of 44" and the gems (Run 29 group); C and Esc close it; walking stops while it is open.
 - [ ] The cheat sheet fits one page in Brave's print preview on both A4 and Letter; "Save as PDF" gives one page.
 
 ### The testing tools (dev switch on)
@@ -882,7 +950,9 @@ For each problem, note:
 3. **What you saw**, and what you expected.
 4. **A screenshot**: Cmd+Shift+4 (it lands on the Desktop as "Screenshot
    …"); tell me its file name. With the dev switch on, the screenshot
-   also shows the frame meter.
+   also shows the frame meter. On a phone or a tablet: its own screenshot
+   (on an iPhone, the side button and volume up together), and say which
+   device, which browser and which way you held it.
 5. If it was slow: turn the dev switch on (Shift and ? three times) and
    copy the meter's lines.
 6. Whether the dev switch was on, and whether you used a skip button

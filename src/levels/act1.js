@@ -51,9 +51,9 @@ export function createMachine(spine = makeSpine()) {
     rang: 0, // the receivers that just lit this frame (for their soft ring)
     red: 0.5, // how red the machine is (0..1)
     dt: 0.5, // this frame's step (seconds): set it, then stepMachine(m)
-    end: '', // where the beam ends (for ?perf)
-    reaimed: 0, // (Run 19) times a locked loop was found not coming home and set back to its aimed settings (for ?perf: should stay 0)
-    devFire: false, // ?dev: the dev panel fires the laser whatever the progress says
+    end: '', // where the beam ends (for the frame meter)
+    reaimed: 0, // (Run 19) times a locked loop was found not coming home and set back to its aimed settings (for the frame meter: should stay 0)
+    devFire: false, // the dev panel fires the laser whatever the progress says
   }
   m.red = 0
   m.dt = 0
@@ -135,7 +135,7 @@ export function syncMachine(m, p) {
   if (a.loop) m.red = 1
 }
 
-// ?dev: Act 1 solved up to the laser firing (the Switchboard, A, B and C
+// the dev panel: Act 1 solved up to the laser firing (the Switchboard, A, B and C
 // solved with their codex entries, the second byte matched, the settings
 // as the first puzzles left them).
 export function skipToLaser(p) {

@@ -2,7 +2,7 @@
 
 This file is the source of truth for every run. If code and this file
 disagree, this file wins (or gets updated on purpose). It describes the game
-as it is; how it got here is in `SUMMARY.md` (Run 27) and
+as it is; how it got here is in `SUMMARY.md` (Runs 27 to 29) and
 `docs/history/SUMMARY_runs_1-26.md` (Runs 1 to 26).
 
 ---
@@ -14,7 +14,9 @@ as it is; how it got here is in `SUMMARY.md` (Run 27) and
   running program.
 - A **pre game to intro computer science**, for smart kids and curious adults.
 - **Challenging, not a quiz.**
-- **Web only, desktop, mouse and keyboard.** No phones.
+- **Web only, desktop and touch.** On a desktop: mouse and keyboard
+  (Chrome, Safari, Firefox). (Run 29) On phones and tablets: small touch
+  controls (section 11), landscape or portrait, at any size.
 - **Its own website**, separate from binarydrool.com. Later, clicking the man
   on binarydrool.com sends you here (that link is built in the binarydrool
   project, not this one).
@@ -130,23 +132,29 @@ as it is; how it got here is in `SUMMARY.md` (Run 27) and
   (`qualityLevels.*.fogSteps`, a uniform: no recompile).
 - **The lasers in the fog** (`config.beam.shaft`; `world/Laser.jsx` uShaft,
   uShaft2, uShaft3; `world/laserStrips.js` shaftAt is its JS twin for the
-  tests): the held loop's and the branch's red light shows as **real
-  scattered light** only where a fog bank lies along the beam: the light a
-  sight line gathers passing r meters from the beam, through the bank's
-  density **at the beam itself** (its own point and height: 1.92 m for the
-  held loop, 2.9 m for the branch), round and soft across (a soft core and
-  a halo out to 0.6 m: `shaft.core`, `soft`, `halo`), stronger looking
-  along the beam (up to 2.4 times), no flicker, seen through the fog
-  between you and it a little thinner (`shaft.fogLeft`), so it reads **from
-  5 to 120 m** (fading in from 1.5 to 5 m, never a red wash over your eyes
-  under the beam, and out from 115 to 150 m). In clear water: only the
-  core and its glow. The finale beam's shaft is warm (the same shader).
+  tests): a laser's light shows as **real scattered light** only where a
+  fog bank lies along the beam: the light a sight line gathers passing r
+  meters from the beam, through the bank's density **at the beam itself**
+  (its own point and height: 1.92 m for the held loop, 2.9 m for the
+  branch), round and soft across (a soft inner glow and a halo out to
+  1.05 m: `shaft.core` 0.2, `soft` 0.5, `coreShare` 0.45, `halo`; strength
+  1.75), stronger looking along the beam (up to 2.4 times), no flicker,
+  seen through the fog between you and it a little thinner
+  (`shaft.fogLeft` 0.2), so it reads clearly as **a soft beam of light in
+  the water from 5 to 120 m** (fading in from 1.5 to 5 m, never a wash of
+  light over your eyes under the beam, and out from 115 to 150 m); never a
+  solid tube. In clear water: only the thin core and its glow. (Run 29)
+  **One look for every beam** (`Laser.jsx` beamLook): the held loop, the
+  branch, the finale beam (warm white gold) and the spider's beam (section
+  6c, at its own share) all take this one shaft, the same shader and
+  uniforms.
 - **The hint card** (the rabbit's; there is no other in-world card): dark
   smoked glass in a riveted brass frame with small filigree corners and a
   thin warm inner glow; its title in brass small caps, its text a warm gold
   serif (the Codex's). The same look (`.brass-panel`, `.brass-button` in
-  `styles.css`) dresses the big map's side panel, the Codex's "make a cheat
-  sheet" button and the cheat sheet's window (section 9b).
+  `styles.css`) dresses the big map's side panel, (Run 29) the whole Codex
+  and the cheat sheet's window (section 9b), and on a touch screen the
+  brass icons and the move ring (section 11).
 - **The map marker**: on the corner map and the big map you are a bright
   pulsing gold dot with a ring pulsing out from it and your heading arrow,
   drawn on top of everything (`map/Maps.jsx` YouMark, CSS animations; the
@@ -335,7 +343,7 @@ view, hidden in the final shot.
   out at once). It keeps to the walker's rules (the column, every
   machine's circles, the disc's wall, every shut wall: section 6b) and off
   your sight line.
-- **Click it** (the center dot on it within 6 m, E or a click): it stops
+- **Click it** (the center dot on it within 6 m, E or a click; on touch a tap): it stops
   playing and sits up, its ears up, and its hint card (section 2b) shows at
   the bottom middle of the screen for 8 s, or until you move or click
   again (`src/progress/hintCard.js`, `src/codex/HintCard.jsx`).
@@ -987,8 +995,8 @@ shot; `finaleMachine` and `finalShot` are this visit's; jarReading,
   it, in sight), glowing softly. **Click it** (E or a click): a close view
   facing the Gate spot; **its lid lifts and the rolled note rises and
   opens: a hand drawn "♥"** in warm ink on old paper (drawn once into a
-  texture under the black; the font, Caveat, loaded under the black too:
-  `@fontsource/caveat`, SIL OFL, in `public/assets/LICENSES.md`).
+  texture under the black; no words, no font: `world/note.js`). On a touch
+  screen a tap opens it.
 - **The final shot** (`Player.jsx` flies it; `Sand.jsx` spreads and
   brightens the floor): when the note's close view is closed (the first
   time), **the camera rises smoothly from where it is to the top of the
@@ -1669,9 +1677,12 @@ forced in Node); no setting starts right:
 | Light Jars | The Little Lever | a transistor as a switch | a tiny base lever and small lamp, a big battery, a main switch, the big lamp's plug (the collector or, a decoy, the base: the fuse burns and the plug clacks back); a carved picture of both lamps lit | the base lever on, the plug in the collector, the main switch on |
 | Loops | The Charging Jar | a capacitor's charge time (R × C) | a resistor drum and a capacitor drum (1 to 8), a jar that fills and dumps every R × C beats, a beat lamp fed from the Gate every 9 beats | 3 and 3: it completes when the jar blinks with the beat lamp |
 
-- **The Codex**: each gate an entry on its act's page just after its
-  lesson's ("???", "a sector gate", until solved), with its real name and a
-  small ink circuit drawing (`levels/gates/figures.js`). **The cheat
+- **The Codex**: each gate an entry on its act's page just **before** its
+  lesson's (Run 29: play order; its wall stands until it is solved), with
+  its name, its place and "a gate machine by the amber wall" (its act's
+  wall color, the same words as the hints: `config.themes.*.word`); "not
+  yet solved" until then; solved, its real name and a small circuit drawing
+  in warm gold lines (`levels/gates/figures.js`). **The cheat
   sheet** gets one table once any gate is solved: Ohm's law (V = I × R) and
   the series and parallel rules in plain words.
 - **Hints** (`progress/hints.js` GATE_HINTS): at its gate machine (its wall
@@ -1696,15 +1707,15 @@ the final shot.
 
 **Its look**, a sharp contrast with the steampunk: a modern, futuristic
 **spider robot** (`world/spider.js` its walker, gait, IK pose and
-warmSpider; `spiderParts.js` its skinned shape and its dot's draw;
-`Spider.jsx`; `config.spider`), about 1.2 m tall and 2.4 m across. Dark
+warmSpider; `spiderParts.js` its skinned shape; `Spider.jsx` its draw and
+its beam's; `config.spider`), about 1.2 m tall and 2.4 m across. Dark
 **gunmetal armored plates** with fine panel lines and worn bright edges
 catching a faint cold rim light (PART.gunmetal, PART.lens; no brass), a
 flattened hull with a raised spine of plates and a rear pod with vents, **8
 jointed legs** (a hip drum, an armored upper leg with a hydraulic piston, a
 knee drum, a lower leg tapering to a hard foot), **a head cluster of camera
-lenses** (one big, five small, a cold blue glint in each: `uEye`, a little
-brighter while it watches you). ONE SkinnedMesh (27 bones built in code: a
+lenses** (one big, five small, (Run 29) a soft red glint in each: `uEye`,
+`look.eye`, a little brighter while it watches you). ONE SkinnedMesh (27 bones built in code: a
 root, its body, its head, each leg's three; the machine family's skinned
 look, drawn at the warm up). **Its gait**: two alternating sets of four
 legs, each standing foot planted where it landed, each swinging foot lifted
@@ -1713,7 +1724,7 @@ the ground it covers and its turning; standing still, a foot far from its
 rest steps back; the body bobs a little. Each leg reaches its foot by two
 bone IK (the knee up). (Run 28) It is **silent**: no whir, no sound of any
 kind.
-**Its lenses glow** a soft cold blue in front of its head (`spider.lensGlow`:
+**Its lenses glow** a soft red (Run 29) in front of its head (`spider.lensGlow`:
 one small soft sprite on the laser hit glow's program, no light slot),
 seeing the fog thinner so 81% of it shows at 40 m, brighter while it
 watches you, fading out from 80% of the pop's fog distance to all of it.
@@ -1757,16 +1768,19 @@ watches you, fading out from 80% of the pop's fog distance to all of it.
 - At a fresh game it starts far off (150 m north) and pops in near you, out
   of view.
 
-**Its harmless red laser dot** (`spider.js` createDot, spiderDot;
-`config.spider.dot`), all the time it is out and drawn: a thin faint red
-beam from its main lens to a small soft red dot on the sand 1.2 m ahead of
-your feet, the way you face (flying: on the sand under you). A machine, the
-Gate column or a wall in between stops it: the dot sits on that. Drawn with
-one fixed strip of the laser's strip geometry and its own instance of the
-laser material (the same shader program, warmed up; its own color, dimmer,
-its shaft in a fog bank soft) and the laser hit glow's sprite program; no
-light slot, no sparks, no tone, never saved, hidden in the final shot and
-while the spider is off.
+**Its harmless soft red beam** (Run 29: `spider.js` createBeam,
+spiderBeam; `config.spider.beam`; no dot any more): only **while it watches
+you** (fading in and out with its watching, no pop: `beam.watch`,
+`fadeRate`), from its main lens **toward your chest** (1.2 m over your
+feet, flying too: `beam.chest`), **ending 0.8 m short of it** (`beam.short`),
+never into your eyes. A machine, the Gate column or a shut wall in between
+stops it there. A little stronger than Run 27's thin beam (0.46, 4.5 cm).
+Drawn with one fixed strip of the laser's strip geometry and its own
+instance of the laser material (the same shader program, warmed up; its
+own red; the main lasers' shaft at its own share: `beam.shaft` 0.5 of their
+strength, `shaftWidth` 0.45 of their width, section 2b); no light slot, no
+sparks, no tone, never saved, hidden in the final shot and while the
+spider is off. Its rare branches run once in the warm up (warmSpider).
 
 The dev panel has "spider off / spider on"; the frame meter a short
 "spider:" line (its mode: creeping, watching, scuttling, fleeing, still,
@@ -1801,13 +1815,13 @@ paused, hidden or off; how far from you). A fresh game's spider is on.
   have walked 6 m. Each has its own red spot, hot glow and sparks where it
   ends (the particle pool's slots 0 and 1). The branch grows from where it
   was to its new end. A later beam extends the branch, never a third laser
-  (the finale beam and the spider's dot are their own material instances
-  with fixed strips, lighting nothing).
+  (the finale beam and the spider's beam are their own material instances
+  with fixed strips, lighting nothing; one shaft look for all: section 2b).
 - **Drawn** (`src/world/Laser.jsx`) as straight pieces (one per bounce),
   one mesh, one shared material: **a thick glowing red beam you can see
   across the whole disc**: a bright core 4 cm wide with a soft red glow
   round it (42 cm), never thinner than a few pixels (the core 3, the glow
-  16), seeing very little of the fog. The shaft strips are 1.2 m wide, drawn
+  16), seeing very little of the fog. The shaft strips are 2.1 m wide (twice `beam.shaft.halo`), drawn
   only while a shaft can show (section 2b).
 - **Its light**: red light falls on the sand under it (a soft glow by
   distance to each piece) and on the machines it passes (capped:
@@ -1882,13 +1896,15 @@ paused, hidden or off; how far from you). A fresh game's spider is on.
   gates of its solved sectors open; a version 11 save drops The Vault's old
   gate; old creature fields ignored); older, broken or odd saves (or
   storage switched off) fall back to a fresh game. Never saved: the
-  creatures, the dev switch. The mute toggle keeps its own key (section
-  11).
+  creatures, the dev switch. The mute toggle keeps its own key, and (Run
+  29) so does the music's place (`binarydroolgame.music`: its piece and the
+  time in it; section 11).
 
 ## 9b. The Codex and the cheat sheet
 
 - **One data table** (`src/progress/codex.js`): **33 entries, one per
-  sector** (the 32 lessons and the Gate), each tied to its sector: its
+  sector** (the 32 lessons and the Gate; 44 with the extras below, all
+  numbered 1 to 44 in play order), each tied to its sector: its
   name, its real name (e.g. "a half adder"), the Codex line its solve writes
   (its id in the save's codex list) and, where it helps, a small drawing of
   its rule (rows of bytes as lamps, or a small table: a truth table, the 8 4
@@ -1900,12 +1916,23 @@ paused, hidden or off; how far from you). A fresh game's spider is on.
   world costs anything while it is closed): **C** opens it, or the "the
   Codex (C)" button on the big map; the mouse is freed, walking stops
   (`live.codexOpen`) and the ladder is held (`hold('codex')`); **C or Esc
-  closes it** (a click outside it closes it and looks around). A brass
-  bound book: old paper, brass corners, **Caveat only for its title**, a
-  clear serif for the text. **Pages by act** (Act 1 to 5, the Gate: tabs,
-  ‹ › or the arrow keys): each solved lesson's name, real name, line and
-  drawing; an unsolved one shows **"???"**. At its foot: the page count, the
-  entries earned and the gems.
+  closes it** (a click outside it closes it and looks around). (Run 29)
+  **In the game's own style, no parchment**: dark smoked glass in a
+  riveted brass frame with filigree corners and a thin warm inner glow
+  (`.brass-panel`, the hint card's), its title in brass small caps, its
+  text the warm gold serif, brass tabs (the current one lit), brass buttons
+  with a soft hover, the drawings in warm gold lines. **Pages by act** (Act
+  1 to 5, the Gate: tabs, ‹ › or the arrow keys; on touch a swipe): **every
+  entry always shows its number in play order, its own name and its place
+  as the map has it** ("Ring 1 · slice 1", "the Gate": `placeOf`); the
+  extras say where to look ("a carved stone near First Words", "a carved
+  stone by The Vault", "the Switchboard's second byte", "the held loop", "a
+  gate machine by the amber wall"); solved, its real name, its line and its
+  drawing; unsolved, **"not yet solved"** (dim) and nothing of its lesson
+  (`entryView`: tested against the real answers). At its foot: the page
+  arrows, **"solved N of 44"**, **"gems N of 7"**, "make a cheat sheet",
+  "close"; a help line "C or Esc closes · arrows turn pages" (on touch:
+  "the back arrow closes · swipe to turn pages").
 - **"Make a cheat sheet"** (a brass button: `.brass-button`;
   `src/codex/CheatSheet.jsx`, its content `src/progress/cheatSheet.js`):
   opens the sheet in a window of smoked glass and brass (`.brass-panel`);
@@ -2019,6 +2046,13 @@ paused, hidden or off; how far from you). A fresh game's spider is on.
   - **With Fly**, a click on an opened sector flies you there (section 8);
     locked ones do nothing. Without Fly a click on the disc does nothing
     (zoom and pan still work).
+  - (Run 29) **On a touch screen**: a two finger tap on the world (or the
+    map icon, top right) opens it; **two fingers pinch to zoom** round
+    their middle, one finger pans, a tap picks (with Fly, a flight); a third
+    finger is ignored; the back arrow or a tap outside closes it; its help
+    text in touch words. Its disc is never wider than 92% of the screen
+    (`map.fullWidth`; a desktop's 900 px minimum never reaches it), its side
+    panel under the disc on a phone held upright.
   - **With the dev tools on** (section 13): a thin crosshair follows the
     mouse with the world x and z under it (to 0.1 m), and **a click jumps
     you to exactly that spot of sand, facing north**, pushed to the nearest
@@ -2029,7 +2063,9 @@ paused, hidden or off; how far from you). A fresh game's spider is on.
     (Node tested).
   - It is redrawn only when something changes (`bigMap.js` tickMap, drawMap):
     a pan, a zoom or the crosshair on the next frame; the progress; your
-    dot, the live beams and the pulse about 15 times a second (`map.big.hz`).
+    the live beams and the pulse about 15 times a second (`map.big.hz`);
+    your marker (an SVG layer) moves on the frame, its transform written
+    only when you have moved or turned.
     No 3D cost, no garbage in a redraw (Node tested).
 
 ## 11. Controls
@@ -2047,7 +2083,38 @@ paused, hidden or off; how far from you). A fresh game's spider is on.
 | Right click (or Shift click) | In a program machine's, the processor's or the Workbench's close view: turns a drum (or its crystal) back a face (a close view never shows the browser's menu) |
 | M | Open or close the big map (a click on the corner map opens it too; the wheel zooms to 8×, a drag pans; with Fly: click an unlocked sector to fly there; its button opens the Codex) |
 | The mute button | Bottom left: all sound off or on |
-| Shift + ? three times within 2 s | The secret dev switch (section 13); then F shows or hides the frame meter |
+| Shift + ? three times within 2 s | The secret dev switch (section 13); then F shows or hides the frame meter (a keyboard only: not on a phone) |
+
+### (Run 29) Phones and tablets
+
+Only on a touch screen (a coarse pointer with touch points: `engine/touch.js`
+TOUCH, decided at load; a laptop with a touch screen keeps the desktop's
+controls). The desktop's controls and look are unchanged. No mouse lock, no
+center dot. The gestures are plain JS (`engine/touch.js`, `config.touch`;
+Node tested with no garbage); the icons and the ring are HTML
+(`codex/TouchControls.jsx`).
+
+| Touch | Action |
+| --- | --- |
+| The left thumb (left half of the screen) | A small floating brass ring with a glass knob (96 px) appears where it lands; drag its knob for the way and the speed (walking, slower near the middle; past 82% of the way to its edge a jog, with Run a run); it fades away when lifted (the walker's tf, ts, tk) |
+| A drag anywhere else | Look (0.0058 rad a pixel, smoothed over a few frames, never lost) |
+| A short tap (under 250 ms, under 12 px) | Use what is under it within reach, as E does (Interact.jsx `live.tapUse`; the nearest within 22 px counts: `nearestPick`), the rabbit and the jar too; in a close view, work the part under it (the same tolerance); in a close view with nothing to work, back out; in the final shot, skip it |
+| A long press (450 ms) | In a close view: the right click (a wheel turned back) |
+| A two finger tap | Open the map |
+| Icons top right | The Codex, the map, mute (32 px brass, in the mute button's style; inside the safe area) |
+| The back arrow, top left | Only in a close view, the map or the Codex: back (the cheat sheet to the Codex, the Codex or the map closed, a close view backed out of) |
+| The rise arrow, bottom right above the corner map | With Fly: Space (press: a jump; hold: rise) |
+| In the big map / the Codex | Pinch to zoom, drag to pan, tap to fly / swipe to turn pages |
+
+- **Screens**: landscape and portrait; a close view narrower than 3:2
+  (`touch.fitAspect`) pulls back along its line so its machine still fits;
+  the page never scrolls, bounces or zooms (the viewport meta with
+  `viewport-fit=cover`, `touch-action: none`, Safari's gesture events);
+  the notch and the home bar kept clear (`env(safe-area-inset-*)`); the
+  hint card, the notes and the Codex scale to the screen. "Make the window
+  bigger" only on a desktop.
+- A keyboard on a tablet still works (the ring and the rise arrow set the
+  jog and Space only while in use).
 
 ### You: first person
 
@@ -2059,21 +2126,32 @@ paused, hidden or off; how far from you). A fresh game's spider is on.
 
 - Every sound is made in code (Web Audio) except the music, and all of it
   goes through **one master gain** (`engine/sound.js`).
-- **The music** (`config.sound.music`): one looping file,
-  `public/audio.m4a` (kept out of git), (Run 28) **as early as the browser
-  allows**: App.jsx tries to start it the moment the black lifts after
-  loading; a browser that blocks sound until a gesture refuses that, and
-  then the very first gesture of any kind starts it (`sound.js`
-  MUSIC_GESTURES: a click, any key including the walking keys, a touch, the
-  wheel; listenForMusic, on the whole page from the start, so the first
-  click to look round starts it too). Its audio element is made only then
-  (preload none, so loading never waits on it); one element only, never two
-  copies; muted, nothing starts. It fades in over 4 s to 0.3 through a Web
-  Audio gain into the master gain; paused while the tab is hidden and while
-  muted.
+- **The music** (`config.sound.music`), (Run 29) **in pieces**: 10 pieces
+  of about 20 minutes (20.9), AAC 80 kb/s stereo, about 12.9 MB each, in
+  `public/audio/` (`underboria-01.m4a` to `-10`, tracked in git), listed in
+  `engine/musicList.js` (written by `tools/cut-music.mjs`, which cuts
+  `media/original/audio.m4a`, git ignored and out of `public/`, with
+  `ffmpeg-static`; each piece runs 0.5 s into the next). **The player**
+  (`engine/music.js`, plain JS): the pieces in order, looping back to the
+  first; two audio elements take turns: the next piece starts loading
+  20 s before the end (`music.ahead`) and a **0.5 s cross fade**
+  (`music.crossfade`, each element's own gain) hides the join; only the
+  playing piece and the next are fetched; never two playing but for that
+  half second. (Run 28) **As early as the browser allows**: App.jsx tries
+  to start it the moment the black lifts; a browser that blocks sound
+  until a gesture refuses that, and then the very first gesture of any
+  kind starts it (`sound.js` MUSIC_GESTURES, listenForMusic). Its elements
+  are made only then (preload none); muted, nothing starts. It fades in
+  over 4 s to 0.3 (once a visit) into the master gain. **It pauses whenever
+  you leave** (the tab hidden, the window losing focus, minimized, the
+  screen locked, pagehide) **and resumes exactly where it stopped** when
+  you come back (focus, pageshow or visible), unless muted. **Its place**
+  (the piece and the time) is saved every 10 s while it plays and whenever
+  it pauses (`music.placeKey`, try/catch), and a new visit starts there.
 - **The mute toggle** (`src/codex/MuteButton.jsx`, `config.sound.mute`): a
   28 px round brass button with a glass face and an engraved speaker (a
-  slash when muted), bottom left, above every overlay, shown in close
+  slash when muted), bottom left (on touch: 32 px, top right with the map
+  and the Codex), above every overlay, shown in close
   views, the map and the Codex (hidden only in the final shot). It mutes
   all sound (the master gain to 0, the music paused), remembered in its own
   localStorage key (`binarydroolgame.muted`). Its press never reaches the
@@ -2093,7 +2171,7 @@ paused, hidden or off; how far from you). A fresh game's spider is on.
   leaves the page (App.jsx hideLoader).
 - **The loads start together** (World.jsx startLoads): the desktop
   picture (the Gate column's painted clouds), the textures and the HDR,
-  the note's font and the digits' font.
+  and the digits' font (the note is drawn, no font).
 - Under the black the 3D world loads, builds and warms up (section 13),
   with the camera already at the start. Then the black **fades away (about
   1 s, `start.fadeSeconds`)** and you are in first person.
@@ -2106,7 +2184,8 @@ paused, hidden or off; how far from you). A fresh game's spider is on.
   panel's "reset progress" set you here.
 - Browsers only lock the mouse after a click, so a soft "click to look
   around" note (with the controls) shows until the first click; a click or
-  a key during the fade is fine.
+  a key during the fade is fine. (Run 29) On a touch screen: "drag to look
+  around · your left thumb walks · tap to use ..." until your first touch.
 
 ## 13. Performance and testing
 
@@ -2132,6 +2211,13 @@ paused, hidden or off; how far from you). A fresh game's spider is on.
   the strong GPU (powerPreference 'high-performance'). Intel and other
   built-in graphics start at 1x, unknown GPUs (Safari says "Apple GPU";
   Brave hides the name) at 1x, strong GPUs at 1.5x (`performance.gpuStart`).
+- (Run 29) **A touch device starts at 1x and medium** whatever its GPU
+  (never the phone's full pixel ratio: `config.touch.start`, `buildLadder`
+  with it, `startStepFor` 0), and every level there takes the lightest fog
+  steps (1) and at most 0.45 of the props (`quality.js` levelSettings(level,
+  true): uniforms and counts only, made once a level); the same ladder steps
+  down from there (0.85x medium, 0.85x low, 0.7x low, 30 fps). Tested in the
+  real World on the touch path (`test/run29d.test.js`, its own process).
 - **Stepping down: only many missed beats over time; a stall or a long
   task alone never does.** A second is slow when more than 15% of its
   frames missed their beat **and** at least 6 did, or when its *typical*
@@ -2146,15 +2232,19 @@ paused, hidden or off; how far from you). A fresh game's spider is on.
   up sooner once you leave (section 2c).
 - Quality steps change only uniforms and instance counts (the grass, rocks,
   crystals, props, particles, the binary rain), the texture detail (a mip
-  bias, `uTexBias`) and the draw size, never shader code. The glow (bloom)
+  bias, `uTexBias`) and the draw size, never shader code, and (Run 29) never
+  geometry: the sand's cut, the floating bits' count and the column's sides
+  are fixed at the starting quality (tested: no geometry rebuilt across the
+  quality steps). The glow (bloom)
   is never rebuilt: its strength is set on the effect object, and at "low"
   it is only switched off (strength 0, its blur skipped).
 - Every moving thing runs on real elapsed time; the animation clock is
   wrapped back by whole 300 s loops so nothing loses precision in a long
   session. Fog hides distance; only nearby sectors are fully drawn, far
   things are culled. Beams are math plus glowing lines (no physics engine).
-  The render loop stops when the tab is hidden; below a 900 × 600 window a
-  "make the window bigger" note shows and nothing draws.
+  The render loop stops when the tab is hidden; on a desktop, below a 900 ×
+  600 window a "make the window bigger" note shows and nothing draws
+  (phones and tablets play at any size).
 
 **Nothing compiles or uploads after the black lifts.**
 - Every texture and the HDR are loaded, decoded and uploaded under the
@@ -2343,6 +2433,8 @@ then `SUMMARY.md`):
 | 25 | The walls of light from the start, the crystals' light and garden, fog banks, the sun and the moon |
 | 26 | The speed regression fixed, the warm up checked against the real World, the shafts, the jester leads; feature complete |
 | 27 | The dev tools hidden behind the secret switch; one wall rule for every walker, the spider never vanishing in view and its red dot, the jester's lead on a finer grid; frosted prism crystals, the big map's title and closing, the brass panels, the music and the mute toggle; dead exports and tools trimmed |
+| 28 | The spider silent, flying through the orbs, the music as early as the browser allows, backing out of a close view straight along its line |
+| 29 | The spider's soft red beam toward you and its red lenses, one shaft look for every laser; the Codex in brass and glass, numbered with places; the music in 10 pieces, pausing whenever you leave; phones and tablets; the full scan before GitHub |
 
 ## Milestone checklist
 
@@ -2358,19 +2450,28 @@ then `SUMMARY.md`):
       rabbit, the jester and the spider (the keep out and the step check;
       every spot, pop and pop in on your side of every shut wall); the
       spider never vanishing in view (pops only out of your view cone or
-      deep in the fog; on foot otherwise) and its harmless red laser dot;
+      deep in the fog; on foot otherwise) and its harmless red laser dot
+      (Run 29: replaced by its beam toward you);
       the jester's lead on a 2 m grid, 4 m off every wall, arriving and
       stepping aside round the machine's far side.
 - [x] **Run 27 C**: the crystals as frosted prism glass; the big map titled
       Underboria, closed by a click outside its disc and panel; the brass
-      and smoked glass panels and buttons; the music (`public/audio.m4a`,
-      from your first click) and the mute toggle.
+      and smoked glass panels and buttons; the music (then one file; Run 29:
+      in pieces in `public/audio/`) and the mute toggle.
 - [x] **Run 27 D**: trimmed: the dead exports, `tools/build-man.mjs`,
       `tools/gate-counts.mjs`, gltfpack, the unused config; `artifacts/`
       out of git (on disk only); this document rewritten to describe only
       the game as it is.
+- [x] **Run 28**: the spider silent; nothing that moves you reads the sun
+      or the moon; the music at landing or the first gesture; backing out
+      of a close view along its line.
+- [x] **Run 29**: the spider's beam (no dot) and red lenses, one beam look;
+      the Codex restyled and making sense; the music in pieces (pause on
+      leave, its place kept); phones and tablets (`npm run phone`); a full
+      scan of every file.
 - [ ] **Next**: testing from `TEST_GUIDE.md` on the 2018 MacBook Pro in
-      Brave, and fixes from what it finds. After launch: Master layers, the
+      Brave and on a phone and a tablet (section 1 of the guide), and fixes
+      from what it finds. After launch: Master layers, the
       bonus puzzles (section 8), a hex save code.
 
 ## 15. Standing rules for every run
@@ -2380,9 +2481,11 @@ then `SUMMARY.md`):
 - Work only inside this folder. `artifacts/` is a reference shelf (on disk
   only, out of git): the game never imports from it.
 - All npm commands use `--cache /Users/pat/projects/binarydroolgame/.cache/npm`. No npx.
-- Desktop web only. 60 fps cap (evenly paced: every other frame on 120 Hz),
-  auto quality ladder (30 fps only as the last step), render loop stops when
-  the tab is hidden, nothing draws below 900 × 600.
+- Web, desktop and touch (Run 29: phones and tablets with their own small
+  controls; the desktop's unchanged). 60 fps cap (evenly paced: every other
+  frame on 120 Hz), auto quality ladder (30 fps only as the last step),
+  render loop stops when the tab is hidden, on a desktop nothing draws
+  below 900 × 600.
 - Every look and feel number lives in `src/game.config.js` with a comment.
 - First person only.
 - A puzzle gets a carved picture sign (no words) only if it needs one.

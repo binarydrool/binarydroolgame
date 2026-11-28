@@ -64,7 +64,7 @@ test('the loads start together: the textures, the HDR, the note and the digits\'
   for (const k of ['useLoader.preload(TextureLoader, cleanUrl)', 'loadAssets()', 'loadNote()', 'loadDigitFont()']) assert.ok(body.includes(k), k)
 })
 
-test('the start: on open sand near the far south wall (200 to 210 m out), at least 20 m from every pad, beam leg, surge path and installation, far from every gated sector\'s seams, facing north toward the Gate; its view kept clear; the Gate spot\'s rules, the jar, the Workbench and the processor unchanged', async () => {
+test('the start: on open sand near the far south wall (200 to 210 m out), at least 20 m from every pad, beam leg and surge path, far from every gated sector\'s seams, facing north toward the Gate; its view kept clear; the Gate spot\'s rules, the jar, the Workbench and the processor unchanged', async () => {
   const { START, inStartView } = await import('../src/sectors/start.js')
   const { keepOffLegs, propPlan } = await import('../src/world/props.js')
   const { legDistance } = await import('../src/beam/legs.js')
@@ -95,7 +95,7 @@ test('the start: on open sand near the far south wall (200 to 210 m out), at lea
   const f = { x: -Math.sin(START.yaw), z: -Math.cos(START.yaw) }
   assert.ok(f.z < -0.95, 'facing north')
   assert.ok(Math.abs(f.x * START.z - f.z * START.x) < 1e-9 && f.x * -START.x + f.z * -START.z > 0, 'straight at the Gate')
-  // its own view: no prop and no installation in it
+  // its own view: no prop in it
   const props = Object.values(propPlan().kinds).flatMap((k) => k.list)
   assert.ok(!props.some((p) => inStartView(p.x, p.z)), 'no prop in its view')
   // you, the rabbit and the world start there

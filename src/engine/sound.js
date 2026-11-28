@@ -3,13 +3,11 @@ import { track } from './busy.js'
 import { live } from './live.js'
 import { createMusic, musicAway, musicBack, musicMuted, playMusic, playingCount } from './music.js'
 
-// Soft sounds made on the spot with Web Audio (no sound files). Browsers
-// only allow sound after a click or key. The sound system starts on the
-// first sound that's wanted (a stone flip is always a click or a key), not
-// on the first click of the page: starting it can take a moment, and the
-// first click is the one that lands you in the world. (Run 27: the music,
-// the one sound file, below, starts it at your first click in the world,
-// once the black has gone; every sound goes out through one master gain.)
+// Soft sounds made on the spot with Web Audio (no sound files but the
+// music). Browsers only allow sound after a gesture. The sound system
+// starts with the music (below: at landing if the browser allows it, else
+// the first gesture; Run 29: in pieces, engine/music.js) or the first sound
+// that's wanted; every sound goes out through one master gain.
 let ctx = null
 let noise = null // the click's short noise, made once
 let thud = null // the clack's longer, heavier noise, made once
@@ -32,7 +30,7 @@ function audio() {
   })
 }
 
-// Kept for older callers: wakes the sound only if it already started.
+// Wakes the sound only if it already started (a gesture: listenForMusic).
 export function wakeAudio() {
   if (ctx && ctx.state === 'suspended') ctx.resume()
 }

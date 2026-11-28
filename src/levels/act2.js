@@ -99,7 +99,7 @@ export function solveLevel(p, key) {
   return q
 }
 
-// ?dev: Act 1 solved and the loop locked (the machines aimed, the gem, the
+// the dev panel: Act 1 solved and the loop locked (the machines aimed, the gem, the
 // codex), so the prism rises and the branch fires toward Honeycomb.
 export function skipToAct2(p) {
   let q = skipToLaser(p)
@@ -107,7 +107,7 @@ export function skipToAct2(p) {
   q = lockLoop(q)
   return addCodex(q, CODEX_IDS.loop)
 }
-// ?dev (Run 11): "skip to Act 3 end": everything through Mirror Rails
+// the dev panel (Run 11): "skip to Act 3 end": everything through Mirror Rails
 // solved (Act 1, the loop, lessons 5 to 10), so the branch reaches The
 // Multiplier (Ring 2's first) and the rest of Ring 2 is left to play.
 export function skipToRing2(p) {
@@ -116,7 +116,7 @@ export function skipToRing2(p) {
   return q
 }
 
-// ?dev (Run 12): "skip to Act 4": everything through Ring Lock O solved
+// the dev panel (Run 12): "skip to Act 4": everything through Ring Lock O solved
 // (Act 1, the loop, lessons 5 to 16: 3 gems), so the branch reaches Doors
 // and all of Act 4 is left to play.
 export function skipToAct4(p) {
@@ -125,7 +125,7 @@ export function skipToAct4(p) {
   return q
 }
 
-// ?dev (Run 13): "skip to Act 4 end": everything through Full Adder solved
+// the dev panel (Run 13): "skip to Act 4 end": everything through Full Adder solved
 // (lessons 5 to 22: 3 gems), so the branch reaches The Cipher, and Ring
 // Lock V and Act 5's first three are left to play.
 export function skipToAct4End(p) {
@@ -134,7 +134,7 @@ export function skipToAct4End(p) {
   return q
 }
 
-// ?dev (Run 14): "skip to Act 5": everything through Addresses solved
+// the dev panel (Run 14): "skip to Act 5": everything through Addresses solved
 // (lessons 5 to 27: 4 gems), so the branch reaches Instructions, and the
 // rest of Act 5 (lessons 28 to 32) is left to play.
 export function skipToAct5(p) {
@@ -143,7 +143,7 @@ export function skipToAct5(p) {
   return q
 }
 
-// ?dev (Run 15): "skip to the Gate": everything through Ring Lock E solved
+// the dev panel (Run 15): "skip to the Gate": everything through Ring Lock E solved
 // (lessons 1 to 32: 7 gems), so the branch lands in the Gate's receiver,
 // sector 33 is new, the processor's hologram rises and the cradle shows.
 export function skipToGate(p) {
@@ -264,7 +264,7 @@ export function stepBranch(m) {
   return 0
 }
 
-// (Run 17, ?dev's "next step" button) The branch as it is about to be, at
+// (Run 17, the dev panel's "next step" button) The branch as it is about to be, at
 // once: every solved stop's mirror turned (or its door open), the prism
 // up, the beam grown all the way to its end. Its next frame (stepBranch)
 // then lands on that receiver as usual: the sector's veil lifts, the

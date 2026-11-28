@@ -7,8 +7,8 @@ import { sectorIdOf } from '../sectors/geometry.js'
 
 // THE RINGS' BYTES ON THE GATE (Run 10: Ring Lock L; Run 11: all four
 // planned). When a Ring Lock's sector opens, its ring's byte shows on the
-// Gate column as 8 tall bands of light, top to bottom (lit = 1, dark = 0:
-// a dark band is only a faint thin outline, so you can count 8). THE BANDS
+// Gate column as 8 tall bands of light, top to bottom (lit = 1, dark = 0;
+// Run 19: a dark bit is the ray's own light, a faint seam between bits). THE BANDS
 // PLAN (config.gateBands.rings): each ring has its own height range up the
 // column, in the order they open, L at the bottom (13 to 43 m, as Run 10
 // had it), then O, V and E above it, each shorter than the one below (you
@@ -19,7 +19,7 @@ import { sectorIdOf } from '../sectors/geometry.js'
 // (Run 18) They are no longer a shell round the column: THE COLUMN'S OWN
 // SHADER draws them as light inside its clouds (GateColumn.jsx reads
 // BAND_UNIFORMS), lit ones a soft warm glow with soft top and bottom
-// edges, dark ones a faint thin outline. No draw of their own; this
+// edges (Run 19: as the ray of light below). No draw of their own; this
 // component only fades each ring's bands in (uRise).
 // (Run 19) THE RAY OF LIGHT: far away the column reads as one tall ray of
 // light (config.gateBands.ray); a dark bit is that light, a lit bit a
@@ -41,8 +41,7 @@ export const BAND_RINGS = [
 // lowest band's bottom, y a band's height, z how bright; its 8 bits, the
 // top band the high bit). (Run 18: drawn by the column's shader too.)
 // (Run 19: x the top pulse's middle, y between pulses, z how bright; uFlashK: a pulse's soft height, a dark bit's share, where the train fades in and out)
-export { FLASH_UNIFORMS } from './flashUniforms.js' // (Run 23: in plain JS)
-import { FLASH_UNIFORMS } from './flashUniforms.js'
+import { FLASH_UNIFORMS } from './flashUniforms.js' // (Run 23: in plain JS)
 // All 32 bands' bits (ring r's 8 in [8r, 8r + 8), top to bottom).
 export const BAND_BITS = BAND_RINGS.flatMap((r) => [...byteOf(r.letter)].map(Number))
 

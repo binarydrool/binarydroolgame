@@ -284,7 +284,7 @@ export function createPinch() {
 const spread = (p) => Math.hypot(p.x[0] - p.x[1], p.y[0] - p.y[1])
 export function pinchDown(p, id, x, y) {
   let i = p.id[0] === id ? 0 : p.id[1] === id ? 1 : p.id[0] < 0 ? 0 : p.id[1] < 0 ? 1 : -1
-  if (i < 0) return p.n
+  if (i < 0) return -1 // (a third finger: ignored, the pinch goes on as it was)
   p.id[i] = id
   p.x[i] = x
   p.y[i] = y

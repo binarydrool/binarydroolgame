@@ -68,7 +68,12 @@ export default function Holograms({ sectors, progress, near, veiled = [], water 
 function Hologram({ sector, solid, isNew, rise, real, water }) {
   const H = config.hologram
   const { geo, height } = geometryFor(sector.level)
-  const holo = useMemo(() => holoMaterial(water, isNew ? H.newColor : H.color), [water, isNew, H])
+  // (Run 29) made once a hologram; a new sector turning open only changes its color (a re-render never remakes it)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const holo = useMemo(() => holoMaterial(water, isNew ? H.newColor : H.color), [water, H])
+  useEffect(() => {
+    holo.uniforms.uColor.value.set(isNew ? H.newColor : H.color)
+  }, [holo, isNew, H])
   const stone = useMemo(() => solidMaterial(water, H.solidColor), [water, H])
   useEffect(
     () => () => {

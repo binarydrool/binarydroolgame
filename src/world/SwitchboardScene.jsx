@@ -171,7 +171,7 @@ export default function SwitchboardScene({ sector, sectors, progress, veiled, wa
   const fx = useRef({ now: 0, dissolve: solid ? 1 : 0, lampAt: game.current.solved ? -1e9 : Infinity, stepBackAt: -1, surgeAt: -1, landed: false, hoverPanel: false, hoverLever: -1, shown: false })
 
   // the phase changed: it wakes for the second byte (the levers drop), or
-  // the save changed from outside (?dev reset, solve or skip): start again from it
+  // the save changed from outside (the dev panel's reset, solve or skip): start again from it
   useEffect(() => {
     const from = phaseRef.current
     if (from === phase) return
@@ -417,7 +417,7 @@ export default function SwitchboardScene({ sector, sectors, progress, veiled, wa
         surgeRef.current.visible = false
       }
     }
-    note('world: switchboard', performance.now() - t0) // (for ?perf's long frame causes)
+    note('world: switchboard', performance.now() - t0) // (for the frame meter's long frame causes)
   })
 
   // the scene faces the Gate (+z toward it); it stands on the sand pad (layout.js)

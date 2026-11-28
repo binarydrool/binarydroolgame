@@ -6,6 +6,7 @@ import { DISC, MAP_R, mapArrowDegrees, mapPoint, mapScale, wedgePath, worldToMap
 import BigMap from './BigMap.jsx'
 import { inDisc } from './bigMap.js'
 import { getProgress } from '../progress/store.js'
+import { TOUCH } from '../engine/touch.js'
 import { finaleCue, finaleMachine } from '../levels/finale.js'
 import { FENCED, fenceAt, fenceOpen, fenceUp } from '../levels/gates/fences.js'
 
@@ -173,7 +174,7 @@ export function LegendMap({ sectors, hidden, onOpen }) {
       className={`legend-map ${hidden ? 'is-hidden' : ''}`}
       style={{ width: M.legendSize, height: M.legendSize, right: M.legendMargin, bottom: M.legendMargin }}
       onClick={hidden ? undefined : onOpen}
-      title="the map (M)"
+      title={TOUCH ? 'the map' : 'the map (M)'}
     >
       <Disc sectors={sectors} />
     </div>
@@ -213,10 +214,6 @@ export function FullMap({ sectors, gems = 0, onClose, onLook, onPick, canFly = f
               </dd>
             </div>
             <div>
-              <dt>clues</dt>
-              <dd>0</dd>
-            </div>
-            <div>
               <dt>sectors lit</dt>
               <dd>
                 {solved} / {DISC.rings * DISC.slices}
@@ -240,31 +237,46 @@ export function FullMap({ sectors, gems = 0, onClose, onLook, onPick, canFly = f
               <i className="chip bit-0" /> solved 0
             </li>
           </ul>
-          <p className="full-map-help">
-            scroll to zoom · drag to pan
-            <br />
-            {dev && (
-              <>
-                click: jump to that spot
-                <br />
-              </>
-            )}
-            {canFly && (
-              <>
-                {dev ? 'Shift click' : 'click'} a sector you have opened to fly there
-                <br />
-              </>
-            )}
-            M or Esc closes the map
-            <br />
-            click outside it to look around
-          </p>
+          {TOUCH ? (
+            // (Run 29) a touch screen's own words
+            <p className="full-map-help">
+              pinch to zoom · drag to pan
+              <br />
+              {canFly && (
+                <>
+                  tap a sector you have opened to fly there
+                  <br />
+                </>
+              )}
+              the back arrow or a tap outside closes it
+            </p>
+          ) : (
+            <p className="full-map-help">
+              scroll to zoom · drag to pan
+              <br />
+              {dev && (
+                <>
+                  click: jump to that spot
+                  <br />
+                </>
+              )}
+              {canFly && (
+                <>
+                  {dev ? 'Shift click' : 'click'} a sector you have opened to fly there
+                  <br />
+                </>
+              )}
+              M or Esc closes the map
+              <br />
+              click outside it to look around
+            </p>
+          )}
           <button type="button" className="full-map-close brass-button" onClick={onClose}>
             close
           </button>
           {onCodex && (
             <button type="button" className="full-map-codex brass-button" onClick={onCodex}>
-              the Codex (C)
+              {TOUCH ? 'the Codex' : 'the Codex (C)'}
             </button>
           )}
         </aside>

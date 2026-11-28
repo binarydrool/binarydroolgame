@@ -196,10 +196,15 @@ test('Run 29 A: one look for every beam: the held loop, the branch, the finale b
   const at = (r, d = 20, sinA = 1, b = 0.7) => shaftAt(r, d, sinA, b)
   const now0 = at(0)
   const now5 = at(0.5)
-  Object.assign(S, { strength: 1.1, halo: 0.6, core: 0.13, soft: 0.3, coreShare: 0.6, fogLeft: 0.22 })
-  const was0 = at(0)
-  const was5 = at(0.5)
-  Object.assign(S, old)
+  let was0 = 0
+  let was5 = 0
+  try {
+    Object.assign(S, { strength: 1.1, halo: 0.6, core: 0.13, soft: 0.3, coreShare: 0.6, fogLeft: 0.22 })
+    was0 = at(0)
+    was5 = at(0.5)
+  } finally {
+    Object.assign(S, old)
+  }
   assert.ok(now0 > was0 * 1.3, `brighter at the beam in a bank (${was0.toFixed(2)} → ${now0.toFixed(2)})`)
   assert.ok(now5 > was5 * 3, `fuller half a meter off it (${was5.toFixed(3)} → ${now5.toFixed(3)})`)
   // still soft and round: falling smoothly from the beam, no hard tube edge
@@ -267,8 +272,11 @@ test('Run 29 B: every entry numbered in play order (1 to 44), with its own name 
   }
   assert.equal(placeOf(1), 'Ring 1 · slice 1')
   // where to look: the gates by their act's colored wall, the stones, the second byte, the held loop
-  const words = { 2: 'amber', 3: 'emerald', 4: 'violet', 5: 'ice blue' }
+  const words = { 2: 'amber', 3: 'green', 4: 'violet', 5: 'pale blue' }
   for (const g of GATE_ENTRIES) assert.equal(g.where, `a gate machine by the ${words[g.page + 1]} wall`)
+  // the same words as the rabbit's hints for the same gate machines (one name a wall)
+  const H = read('src/progress/hints.js')
+  for (const g of GATE_ENTRIES) assert.ok(H.includes(`gate machine by the ${words[g.page + 1]} wall`), `${g.name}: the hints say it the same way`)
   assert.equal(GATE_ENTRIES.find((g) => g.gate === 'H').where, 'a gate machine by the amber wall')
   const where = (name) => ALL.find((e) => e.name === name).where
   assert.equal(where('The Run Stone'), 'a carved stone near First Words')
@@ -519,7 +527,7 @@ test('Run 29 C: the pieces play in order and loop back to the first; the next is
   assert.ok(ramps[0].some((e) => e[1] === 0) && ramps[1].some((e) => e[1] === 1), 'the two gains cross')
   // only ever the playing piece and the next were fetched (the third only once the second played)
   assert.equal(early, 0)
-  assert.ok(order.every((n) => n <= 3))
+  assert.equal(order[0], 2, 'the first two only, while the first plays')
 })
 
 test('Run 29 C: it pauses whenever you leave (the tab hidden, the window losing focus, minimized or the screen locked, pagehide) and resumes exactly where it stopped when you come back (focus or visible); muted it stays silent', async () => {
@@ -807,6 +815,8 @@ test('Run 29 D: the big map pinches and pans; the Codex swipes', async () => {
   assert.equal(T.pinchDown(p, 2, 200, 100), 2)
   assert.equal(T.pinchMove(p, 2, 300, 100), 2)
   assert.ok(Math.abs(p.scale - 2) < 1e-9 && p.mx === 200 && p.my === 100, `pinched apart: ×${p.scale}`)
+  assert.equal(T.pinchDown(p, 3, 500, 500), -1, 'a third finger is ignored')
+  assert.ok(Math.abs(p.scale - 2) < 1e-9, '...and the pinch goes on as it was')
   T.pinchMove(p, 1, 150, 100)
   assert.ok(Math.abs(p.scale - 1.5) < 1e-9)
   assert.equal(T.pinchUp(p, 1), 1)
@@ -827,6 +837,9 @@ test('Run 29 D: the touch gesture frame makes no garbage (10,000 frames of the r
   const v8 = await import('node:v8')
   const vm = await import('node:vm')
   v8.setFlagsFromString('--expose-gc')
+  // (V8 optimizes on this thread, as run24, 26 and 27's heap checks: a busy machine never skews the reading)
+  v8.setFlagsFromString('--no-concurrent-recompilation')
+  v8.setFlagsFromString('--no-concurrent-osr')
   const gc = vm.runInNewContext('gc')
   const T = await import('../src/engine/touch.js')
   const { createWalker, stepWalker } = await import('../src/engine/fly.js')
@@ -962,7 +975,7 @@ test('Run 29 D: the icons (the map, the Codex, mute top right; back top left onl
   const html = read('index.html')
   assert.match(html, /width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover/)
   const css = read('src/styles.css')
-  assert.match(css, /overscroll-behavior: none;/)
+  assert.match(css, /@media \(pointer: coarse\) \{\s*html,\s*body,\s*#root,\s*\.game \{\s*overscroll-behavior: none;/, 'no bounce on touch (a desktop keeps its swipe back)')
   assert.match(css, /\.world-canvas canvas \{\s*touch-action: none;/)
   assert.match(css, /\.codex-page \{\s*touch-action: pan-y;/)
   // a close view on a narrow screen pulls back along its line (touch only)

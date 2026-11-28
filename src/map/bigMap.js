@@ -215,7 +215,7 @@ export function createMapState(size = 600) {
     fontZoom: -1,
     sea: null,
     seaVer: -1,
-    fenceOpen: new Uint8Array(FENCED.length), // (Run 20) each sector gate's fence open (dashed on the map)
+    fenceOpen: new Uint8Array(FENCED.length), // (Run 20) each sector gate's wall open (Run 22: an open wall is gone from the map)
     p: { x: 0.5, y: 0.5 }, // scratch
     w: { x: 0.5, z: 0.5 },
   }

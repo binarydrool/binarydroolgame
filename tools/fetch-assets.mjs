@@ -167,7 +167,11 @@ async function main() {
     'Poly Haven: https://polyhaven.com/license · ambientCG: https://docs.ambientcg.com/license/',
     '',
   ]
-  fs.writeFileSync(path.join(OUT, 'LICENSES.md'), lines.join('\n'))
+  // (Run 29) the hand written sections below the table (the fonts, the music) are kept as they are
+  const file = path.join(OUT, 'LICENSES.md')
+  const old = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : ''
+  const keep = old.indexOf('## The fonts')
+  fs.writeFileSync(file, lines.join('\n') + (keep >= 0 ? old.slice(keep) : ''))
   let total = 0
   for (const f of made) {
     const kb = fs.statSync(f).size / 1024

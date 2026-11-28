@@ -1305,14 +1305,17 @@ button.brass-button:hover,
 
 /* ── (Run 29) PHONES AND TABLETS: the page never scrolls, bounces or zooms (the viewport meta, touch-action, no
    double tap zoom); the notch and the safe areas kept clear; the touch controls (codex/TouchControls.jsx) ── */
-html,
-body,
-#root,
-.game {
-  overscroll-behavior: none;
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
-  -webkit-tap-highlight-color: transparent;
+/* (only on a touch screen: a desktop browser keeps its own two finger back and forward swipe) */
+@media (pointer: coarse) {
+  html,
+  body,
+  #root,
+  .game {
+    overscroll-behavior: none;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
 }
 .game,
 .world-canvas,

@@ -1,5 +1,5 @@
 // (Run 21) Every program's name, from the SHADERS lists (the shader check's
-// own), so the warm up names each material after its program and ?perf's
+// own), so the warm up names each material after its program and the frame meter's
 // late guard can say which program was ever built late. Browser side only
 // (it imports the scenes' modules).
 import { SHADERS as backdrop } from './Backdrop.jsx'

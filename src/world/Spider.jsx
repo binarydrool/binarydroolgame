@@ -177,7 +177,7 @@ export default function Spider({ water }) {
       u.uShaft.value[0] = config.beam.shaft.strength * Bm.shaft * d.k
     }
     if (ray.beam) ray.beam.visible = m.visible && ray.d.k > 0.004
-    // for ?perf
+    // for the frame meter
     const sp = live.spider
     sp.state = s.on === 0 ? 'off' : s.frozen === 1 ? 'paused' : s.shown === 0 ? 'hidden' : s.still === 1 ? 'still' : MODES[s.mode]
     sp.dist = s.pd

@@ -283,7 +283,7 @@ test("the player's cues, no words: once the processor is solved the Gate pulses 
   assert.ok(src('world/Finale.jsx').includes('success(F.cue.chime, F.cue.chimeDelay)') && src('world/Finale.jsx').includes('F.cue.jarPulse'))
 })
 
-test("?perf shows the game's own WebGL renderer string; the ladder has one more step (0.7x low at 60 fps) before 30 fps", async () => {
+test("the frame meter shows the game's own WebGL renderer string; the ladder has one more step (0.7x low at 60 fps) before 30 fps", async () => {
   assert.ok(src('dev/PerfMeter.jsx').includes('webgl renderer:') && src('world/World.jsx').includes('rendererOf(gl.getContext())'))
   assert.ok(src('engine/gpu.js').includes('UNMASKED_RENDERER_WEBGL'))
   const { buildLadder } = await import('../src/engine/ladder.js')

@@ -20,7 +20,7 @@ export function rippleTo(r, value, now, carries = 0) {
   r[2] = now
   r[3] = carries
 }
-// Snaps it (a load, ?dev).
+// Snaps it (a load, the dev panel).
 export function rippleSet(r, value) {
   r[0] = r[1] = r[4] = value
   r[2] = -1e9

@@ -7,7 +7,7 @@ import { allObstacles } from '../sectors/obstacles.js'
 import { cheatOf } from './cheats.js'
 import { standFor } from './walkthrough.js'
 
-// (Run 23) THE 3D SIDE'S WORLD FOR "PLAY THE WHOLE GAME" (?dev): how
+// (Run 23) THE 3D SIDE'S WORLD FOR "PLAY THE WHOLE GAME" (the dev tools): how
 // dev/playthrough.js moves you and works the machines in the real game.
 // A glide is a map flight (engine/fly.js createFlight: round the column,
 // rising play.rise, 2 to 4 s at 1x) that turns you to face the machine as

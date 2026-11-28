@@ -93,22 +93,7 @@ export function inWedge(b, x, z, pad) {
   const rr = Math.sqrt(x * x + z * z)
   return rr > b.rIn - pad && rr < b.rOut + pad
 }
-// (the frame's walkers: numbers never handed over, V8 would box them) is walker w (its x, z) inside zone b, grown by its pad (w.pad, 0 if it has none)?
-export function wedgeHas(b, w) {
-  const pad = w.pad === undefined ? 0 : w.pad
-  const x = w.x
-  const z = w.z
-  const dx = x - b.x
-  const dz = z - b.z
-  const R = b.r + pad
-  if (dx * dx + dz * dz > R * R) return false
-  const lo = b.lo - pad
-  if (x * b.c0 + z * b.s0 <= lo) return false
-  if (-(x * b.c1 + z * b.s1) <= lo) return false
-  const rr = Math.sqrt(x * x + z * z)
-  return rr > b.rIn - pad && rr < b.rOut + pad
-}
-// (the rabbit and the jester: critters.js; you have your own copy in engine/fly.js) Slides walker w (its x, z; vx, vz if it has them) out of zone b (grown by its pad, w.pad: 0 if it has none) by the shortest way: 1 if it moved.
+// (Run 27: the walkers use levels/gates/wallRule.js wallPush; this stays for the tests) Slides walker w (its x, z; vx, vz if it has them) out of zone b (grown by its pad, w.pad: 0 if it has none) by the shortest way: 1 if it moved.
 export function wedgeOut(w, b) {
   const pad = w.pad === undefined ? 0 : w.pad
   const x = w.x

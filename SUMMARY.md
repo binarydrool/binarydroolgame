@@ -4,6 +4,166 @@ Runs 1 to 26 are in [docs/history/SUMMARY_runs_1-26.md](docs/history/SUMMARY_run
 
 ---
 
+## Run 29: the beams, the Codex, the music, phones and tablets, the full scan
+
+**Model:** Claude Opus 5.5 (`claude-opus-5-5`). Helper agents (the same model): five read-only scan agents for Part E, one slice of the code or the docs each. I verified each finding before fixing it.
+
+**Not seen in a browser or on a phone:** everything here is proven by Node tests or by reading the code.
+
+### Part A: the beams (commit `31f5072`)
+
+- **The spider's red dot is gone**: its sprite, `config.spider.dot`, createDot and spiderDot.
+- **Its soft red beam** (`spider.js` createBeam, spiderBeam; `config.spider.beam`):
+  - It shows only while the spider watches you, fading in and out (no pop).
+  - It runs from its main lens toward your chest (1.2 m over your feet, flying too) and ends 0.8 m short of it, never into your eyes.
+  - It is a little stronger than Run 27's beam (0.46 against 0.32; 4.5 cm against 3 cm wide).
+  - A machine, the Gate column or a shut wall between stops it.
+  - No light slot, no sparks, no tone, never saved. Hidden in the final shot and when the spider is off. Its branches run in the warm up.
+- **Its lenses** (the glow sprite and the glint) are soft red, not cold blue.
+- **One look for every beam** (`Laser.jsx` beamLook): the held loop, the branch, the finale beam (still warm white gold) and the spider's beam all take `config.beam.shaft`, the spider's at its own share.
+  - The shaft is stronger and fuller: strength 1.1 → 1.75, halo 0.6 → 1.05 m, inner glow 0.13 → 0.2, outer 0.3 → 0.5.
+  - It is still soft and round, with no flicker. Clear water is unchanged.
+  - The beam engine, its heights and the light slots are unchanged.
+- **Tested:** the beam's end point at a walk, jog, run and fly; never within 0.75 m of your eyes; the fade; every kind of stop; the red colors; the shaft brighter at its middle (×1.3) and fuller half a meter out (×3) against Run 26's numbers, still falling smoothly. run27's heap check now walks the beam.
+
+### Part B: the Codex (commit `16e4eb4`)
+
+- **Its look**: the hint card's smoked glass in a riveted brass frame (`.brass-panel`), filigree corners, the title in brass small caps, warm gold serif text, brass tabs (the current one lit), brass buttons, and the drawings in warm gold lines. No parchment and no Caveat.
+- **It makes sense** (`progress/codex.js` entryView; Codex.jsx draws only that):
+  - Every entry always shows its number in play order (1 to 44), its own name and its place as the map has it ("Ring 1 · slice 1").
+  - Unsolved: "not yet solved", dim. Solved: its real name, its line and its drawing.
+  - The gate machines now sit just before their lesson (play order) and read "a gate machine by the amber wall", in the same color words as the rabbit's hints (the scan caught "emerald" against the hints' "green", so the Codex now says green and pale blue).
+  - The extras say where to look, as you asked.
+- **The foot**: the page arrows, "solved N of 44", "gems N of 7", "make a cheat sheet", "close". The help line reads "C or Esc closes · arrows turn pages".
+- **Tested against the real answers**: every lesson's saved answer, every gate's answer and every entry's own line and drawing, in decimal, hex and 4 and 8 bit binary. None shows before its entry is solved.
+
+### Part C: the music (commit `03ebcf0`)
+
+- **The pieces.** `tools/cut-music.mjs` (ffmpeg from the new `ffmpeg-static` dev package) cut the 203 MB original into **10 pieces of 20.9 minutes**: AAC 80 kb/s stereo, **12.85 to 12.87 MB each, 128.6 MB in all**, with the moov atom first.
+  - They live in `public/audio/underboria-01.m4a` to `-10.m4a` and are tracked in git.
+  - Each piece runs the cross fade's 0.5 s into the next.
+  - The list the game reads is `src/engine/musicList.js`.
+  - The original moved to `media/original/audio.m4a` (git ignored), so the build never copies it.
+- **The player** (`src/engine/music.js`, plain JS): the pieces play in order and loop back to the first. Two audio elements take turns: the next piece loads 20 s before the end, and a 0.5 s cross fade through each element's own gain hides the join. Only the playing piece and the next are fetched.
+- **Pausing**: it pauses whenever you leave (the tab hidden, the window losing focus, minimized, the screen locked, pagehide). It resumes exactly where it stopped when you come back, unless muted.
+- **Its place** is saved every 10 s while it plays and whenever it pauses (`binarydroolgame.music`, try/catch), and a reload starts there.
+- **Unchanged**: the fade in, volume, mute and first gesture rule.
+- **Tested with stand-in elements and a stand-in page:** every leave and return; the place to within a second across a reload and through a piece change; muted stays silent; two elements playing only inside each 0.5 s fade; nothing fetched early; the pieces' sizes and rate.
+
+### Part D: phones and tablets (commit `8dd7b94`)
+
+Only on a touch screen (a coarse pointer with touch points). The desktop is unchanged; that is tested: the walker without touch fields moves exactly as before, and the desktop ladder and levels are the same objects.
+
+**The touch controls:**
+- **Moving.** A 96 px brass ring with a glass knob appears where the left thumb lands. The knob sets the way and the speed: a walk, a jog past 82% of the way to the edge, with Run a run. It fades when you lift.
+- **Looking.** A drag elsewhere looks, smoothed over a few frames and never lost.
+- **A tap** (under 250 ms, under 12 px) uses what is under it within reach, the rabbit and the jar too. In a close view it works the part under it, counting the nearest part within 22 px.
+- **A long press** (450 ms) turns a wheel back.
+- **Two fingers** tapped open the map. On the map, pinch zooms, one finger pans and a tap flies (with Fly). The Codex turns pages with a swipe.
+- **The icons** are 32 px brass and kept inside the safe areas: top right the Codex, the map and mute; top left a back arrow, only in a close view, the map or the Codex; with Fly, a rise arrow above the corner map.
+- **Screens.** Landscape and portrait both play, and close views pull back below a 3:2 aspect. The page never scrolls, bounces or zooms. The "make the window bigger" note shows only on a desktop.
+- **Speed.** A touch device starts at 1x medium, every level with the lightest fog steps and at most 0.45 of the props, and then the same ladder down. No pointer lock and no dot on touch.
+- **`npm run phone`** (`tools/phone.mjs`) builds, serves on the home network and prints the address. It was written and never run.
+- **Tested:**
+  - The gestures, the tolerance, the start quality, the desktop path and the page rules.
+  - A heap check of 10,000 frames of the ring, the look and the walker.
+  - `test/run29d.test.js`: the real World on the touch path, in its own process. The ring walks you, a drag looks, and every quality step, the map and the Codex build, release and upload nothing late and rebuild no geometry.
+
+### Part E: the full scan, the fixes, the check (the final commit)
+
+Five read-only agents read every file in src/, test/, tools/ and the docs. I checked every finding before acting on it.
+
+**Bugs found and fixed:**
+1. **A quality step rebuilt GPU geometry mid-game.** The sand's 40,000-vertex plane, the floating bits and the Gate column were remade when the ladder stepped. They are now fixed at the starting quality, and run29d checks that no geometry is rebuilt across the steps.
+2. **Garbage every frame:** the bloom wrapper's rest arguments made an array every frame; SectorLod made arrays, a closure and a string four times a second; the big map rewrote your mark's transform string every frame. All three are now garbage free.
+3. **A hologram's material was remade** when its sector turned from new to open. It is made once now, and only its color changes.
+4. **A moving particle emitter** (the rabbit's chase bubble) only moved 10 times a second, so its bubbles jumped. Its slot now follows it every frame (`particles.js` slotOf).
+5. **Touch overrode a tablet keyboard's** Shift and Space every frame. The ring and the rise arrow now set them only while in use.
+6. **The rise arrow could stick on** if it disappeared while held (a view or the map opening). It now lets go.
+7. **A third finger during a pinch made the zoom jump.** It is now ignored.
+8. **A finger could stay tracked** if the page hid mid-touch. It is now cleared on hide.
+9. **A close view's part stayed lit** after a tap. A finger no longer hovers.
+10. **The map's help said "scroll", "M", "click"** on a phone. It is now in touch words.
+11. **The Codex and the hints named the same wall twice** ("emerald" against "green"). It is now one word, and tested.
+12. **`tools/fetch-assets.mjs` would wipe LICENSES.md's hand-written sections** on a rerun. It now keeps them.
+13. **LICENSES.md** said Caveat draws the note (since Run 25 the note is only a heart), left out the three Noto fonts, and had no line for the music. All corrected.
+14. **The spider's beam was not warmed up.** It now runs in warmSpider.
+15. **The Charging Jar's beat lamp** used a literal 9 where the answer check uses `BEAT`. It now uses `BEAT`.
+16. **A 0.5 s cross fade join**, the place saving and every leave event were reviewed: no bug found.
+
+**Dead code removed:**
+- `wedgeHas`.
+- The Switchboard's and the Pulley's duplicate `CODEX_TEXT`, and the unused `flame`.
+- loop.js `after()` (a second rAF loop nobody called) and `pace.holdRebase`.
+- The GateBands re-export of `FLASH_UNIFORMS`.
+- The gate look's unused fields and `void glow`, circuitParts' voided imports, the wall look's `upSince` and `wasUp`.
+- The spider's always-zero `fold` and its `pad * 0`.
+- Two unused `lk` locals and the empty LONG branch.
+- `RUN_CODEX` and `FLY_CODEX` now come from the stones' own ids.
+- The map panel's "clues 0" row (no feature behind it).
+- I left about 80 exports that are used only inside their own file: they run, so they are not dead code.
+
+**Stale comments fixed:**
+- About 60 comments still named the removed `?perf` and `?dev` switches. They now say the frame meter, the dev tools or the dev panel.
+- "The landing spot" and "the glide" wording, the lenses' cold blue, the note's "you won ♥", the old band outlines, World.jsx's draw order, sound.js's "one file", env.js and App.jsx.
+
+**Tests fixed:**
+- run27's jester "rebuild under 60 ms" was a wall-clock check that read 251 ms once under load. It is now a loose 500 ms bound; alone it reads about 8 ms.
+- The touch heap check now runs V8's optimizer on its own thread.
+- I removed an always-true assert, put a config change inside try/finally, and fixed eleven stale test titles (the dot, `?perf`, installations, "loops", "the little jester").
+
+**Docs:**
+- **GAME_DESIGN.md:** "web, desktop and touch"; the beams; the spider's beam and red lenses; the Codex; the music pieces and pausing; a phones and tablets controls table; the touch start; the map on touch; Runs 28 and 29 in the table and the checklist.
+- **TEST_GUIDE.md:** a Run 29 group checked first, a new section 1b (on a phone: `npm run phone`, what to try), a touch controls table, and the Codex, music and spider lines corrected.
+- **CLAUDE.md:** a Run 29 entry, the stack, the scripts, the rules (desktop and touch) and the Run 28 and 29 tests.
+
+### Test results and sizes
+
+- `npm run build`: no warnings or errors. `npm test`: **304 tests, 304 pass, 0 fail** (about 47 s for the final run).
+  - Heap checks per 10,000 frames: run15 2.4 kB, run16 2.4, run17 16.8, run18 6.6, run19 5.2, run24 4.7, run25 2.5, run26 7.9, run27 4.8; the touch check under 8 kB.
+  - Two earlier full runs had one failure each, and both passed alone: run27's jester timing (fixed, above) and run15's heap check, which read 36 kB once while five agents and the suite ran together and reads 2.4 kB alone. Both times the machine was heavily loaded.
+- Covered by that suite:
+  - Play the whole game at 1x to won; next step's 47 steps; every cheat; every wall drained; the held loop home and locked after every step.
+  - Saves of versions 10 to 16; the warm up against the real World on desktop (run26, run27) and touch (run29d).
+  - The dev switch, the music and the mute.
+
+| Build output | Before (Run 28) | After |
+| --- | --- | --- |
+| Main chunk | 2,031.30 kB | **2,050.88 kB** (623.26 kB gzip) |
+| Dev chunk | 13.37 kB | **13.37 kB** (5.44 kB gzip) |
+| CSS | 21.52 kB | **24.45 kB** (6.25 kB gzip) |
+| dist/ in all | 214 MB (with the 203 MB file) | **137 MB** (131 MB of it the 10 music pieces) |
+
+- **The repo:** **281 tracked files, 135.6 MB.** The largest are the 10 music pieces at 12.85 to 12.87 MB each, then env.hdr at 1.71 MB. **No file is over 25 MB.**
+  - Git's loose objects take 141.7 MB.
+  - `.gitignore` covers .cache, dist, node_modules, artifacts/, media/ and .claude/worktrees/ (each checked with git check-ignore).
+
+### The commits (five)
+
+`31f5072` Part A · `16e4eb4` Part B · `03ebcf0` Part C · `8dd7b94` Part D · the final Part E commit. All are local, with the existing identity.
+
+Parts B, C and D shared a few files (the config, styles.css, the Codex, the tests). Each part's exact file contents were staged with `git hash-object` and `git update-index`, so each commit holds its own part only.
+
+### Weak or unseen
+
+- **Nothing was seen in a browser, and nothing on a real phone.** The touch controls' feel (the ring's size, the look speed, the tap tolerance) is tuned from numbers, not by hand. Try section 1b of the guide first.
+- **The music's rights.** LICENSES.md says the pieces are the owner's own, not CC0. Confirm before the repo goes public: about 129 MB of audio will be public on GitHub.
+- **The repo is about 136 MB.** That is fine for GitHub (no file over 25 MB), but each music change adds another ~129 MB to the history.
+- **The cross fade's two copies of the overlap** may line up up to a timeupdate late (about 0.25 s). The overlap is the same audio, so at worst it sounds like a brief echo for half a second. On the loop back from the last piece to the first, up to 0.5 s of the first piece's start is skipped.
+- **A long press is read on lift** (it works the moment you let go after 450 ms), never while you are still holding.
+- **iOS Safari** may ignore `user-scalable=no`. The game also blocks Safari's own gesture events and sets `touch-action: none`, but a pinch on the page may still zoom it on some iOS versions.
+- **The jar's spot** blocks you from the moment the cube takes the word, about 7.5 s before the jar starts to sink. That is harmless, so I corrected the comment and left the behavior.
+- **One scan agent ran `git status` and `git diff` once** (read-only) while checking for changes, against my instruction to it. Nothing was changed.
+
+### Confirmations
+
+- No push and no remote: `.git/config` has no `[remote]` section. No GitHub, Vercel or keychain use, and no git config was read or changed apart from reading `.git/config` for the remote check.
+- No password, keychain or approval prompts appeared that I saw.
+- Nothing outside this folder was changed or read, except the session's scratch folder (the background task logs). npm reached the network once, to install `ffmpeg-static`, whose install script fetched its ffmpeg binary.
+- No dev server, preview, `npm run phone` or browser was started. Nothing I started is still running (checked for vite, ffmpeg and the tools).
+
+---
+
 ## Run 28: silent spider, through the orbs, early music, backing out
 
 **Model:** Claude Opus 5.5 (`claude-opus-5-5`), no helper agents.

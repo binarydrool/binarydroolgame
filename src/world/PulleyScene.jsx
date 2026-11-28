@@ -138,7 +138,7 @@ export default function PulleyScene({ sector, progress, veiled, water }) {
   const leverHits = useRef([])
   const fx = useRef({ dissolve: solid ? 1 : 0, hover: false, hoverWeight: -1, hoverLever: -1, stepBackAt: -1, now: 0, shown: false })
 
-  // the save changed from outside (?dev reset, solve or skip): start again from it
+  // the save changed from outside (the dev panel's reset, solve or skip): start again from it
   useEffect(() => {
     if (game.current.solved === solvedNow) return
     game.current = createPulley(machine.s.weights, solvedNow)
@@ -146,7 +146,6 @@ export default function PulleyScene({ sector, progress, veiled, water }) {
 
   useEffect(() => {
     const f = fx.current
-    const lk = look.current
     // (Run 23) its clicks: plain JS (act1Clicks.js), shared with its cheat
     const c = { game, dial, look, f, id, surge: startSurge }
     const hangOrLift = (i) => pulleyWeight(c, i)
@@ -194,7 +193,7 @@ export default function PulleyScene({ sector, progress, veiled, water }) {
     }
     if (!root.current.visible) return
 
-    // the settings changed from outside (?dev aim, skip or reset): follow them
+    // the settings changed from outside (the dev panel's aim, skip or reset): follow them
     const s = machine.s
     if (s.weights !== lk.pulley.target) {
       game.current = createPulley(s.weights, game.current.solved)

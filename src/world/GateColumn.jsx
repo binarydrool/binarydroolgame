@@ -271,12 +271,14 @@ export default function GateColumn({ quality, water, image }) {
   const g = config.world.gate
   const o = config.world.orb
   const ref = useRef()
+  // (Run 29) its sides fixed at the starting quality: a quality step never rebuilds or re-uploads it mid-game
+  const sides = useRef(quality.detail >= 2 ? 96 : 64).current
   const geometry = useMemo(() => {
     // thetaStart = PI: the texture's seam sits at the back, its middle faces the start
-    const geo = new CylinderGeometry(g.radius, g.radius, g.height, quality.detail >= 2 ? 96 : 64, 24, true, Math.PI, Math.PI * 2)
+    const geo = new CylinderGeometry(g.radius, g.radius, g.height, sides, 24, true, Math.PI, Math.PI * 2)
     geo.translate(0, g.height / 2, 0)
     return geo
-  }, [g.radius, g.height, quality.detail])
+  }, [g.radius, g.height, sides])
   useEffect(() => () => geometry.dispose(), [geometry])
 
   // the painted clouds cover this many meters up: their shape in the

@@ -8,7 +8,7 @@ import { sandInto } from './drifts.js'
 import { createWalker, stepFlight, stepWalker } from '../engine/fly.js'
 import { START } from '../sectors/start.js'
 import { backOutSpot } from '../engine/backOut.js'
-import { LONG, TAP, TOUCH, TWO_TAP, stepTouch, touch, touchCancel, touchClear, touchEnd, touchMove, touchStart } from '../engine/touch.js'
+import { TAP, TOUCH, TWO_TAP, stepTouch, touch, touchCancel, touchClear, touchEnd, touchMove, touchStart } from '../engine/touch.js'
 
 // YOU, in first person: the camera is your eyes (player.eyeHeight up).
 // You start (Run 22) near the disc's far south wall (sectors/start.js
@@ -72,6 +72,8 @@ export default function Player({ onLock }) {
     readSeconds: config.switchboard.view.seconds,
     readPose: { x: 0, y: 0, z: 0, lookX: 0, lookY: 0, lookZ: -1 },
     was: 0, // (Run 28) 1 while a close view is open (its end: you back straight out of it)
+    tj: 0, // (Run 29) 1 while the touch ring sets the jog...
+    tr: 0, // ...and while the rise button sets Space
     foot: { x: 0.5, z: 0.5, y: 0.5 }, // (Run 18) the sand under you (drifts.js sandInto writes y)
   })
   const v = useMemo(() => ({ eye: new Vector3(), tmp: new Vector3(), at: new Vector3(), q0: new Quaternion(), q1: new Quaternion(), mat: new Matrix4(), up: new Vector3(0, 1, 0), down: new Quaternion().setFromEuler(new Euler(-Math.PI / 2, 0, 0, 'YXZ')) }), [])
@@ -210,9 +212,7 @@ export default function Player({ onLock }) {
       else if (ev === TAP) {
         if (live.reading && !live.reading.free) setReading(null) // (a close view with nothing to work: a tap backs out)
         else if (!live.reading) live.tapUse?.(touch.ex, touch.ey)
-      } else if (ev === LONG) {
-        // (a long press in the world does nothing; in a close view it turns a wheel back: closeView.js)
-      }
+      } // (a long press in the world does nothing; in a close view it turns a wheel back: closeView.js)
     }
     const cancel = (e) => {
       if (!isTouch(e)) return
@@ -223,17 +223,22 @@ export default function Player({ onLock }) {
       touchClear(touch)
       touch.view?.()
     }
+    const hide = () => {
+      if (document.hidden) gone() // (the page hidden mid touch: no finger left walking you on return)
+    }
     canvas.addEventListener('pointerdown', down)
     canvas.addEventListener('pointermove', move)
     canvas.addEventListener('pointerup', up)
     canvas.addEventListener('pointercancel', cancel)
     window.addEventListener('blur', gone)
+    document.addEventListener('visibilitychange', hide)
     return () => {
       canvas.removeEventListener('pointerdown', down)
       canvas.removeEventListener('pointermove', move)
       canvas.removeEventListener('pointerup', up)
       canvas.removeEventListener('pointercancel', cancel)
       window.removeEventListener('blur', gone)
+      document.removeEventListener('visibilitychange', hide)
     }
   }, [gl])
 
@@ -241,7 +246,7 @@ export default function Player({ onLock }) {
     const cam = state.camera
     // walking, in your eyes
     const m = me.current
-    // ?dev: a jump from the map (App.jsx), facing north; (Run 17) the "next step" button's, facing its machine (its own pitch, degrees)
+    // the dev tools: a jump from the map (App.jsx), facing north; (Run 17) the "next step" button's, facing its machine (its own pitch, degrees)
     let jumped = 0
     if (live.teleport) {
       jumped = 1
@@ -288,8 +293,16 @@ export default function Player({ onLock }) {
       k.tf = touch.mf
       k.ts = touch.ms
       k.tk = touch.mk
-      k.jog = touch.jog === 1
-      k.fly = touch.rise === 1
+      // (the ring's jog and the rise button only while they are in use, and once as they let go: a keyboard's
+      // Shift and Space, on a tablet with one, keep working)
+      if (touch.ring >= 0 || m.tj === 1) {
+        k.jog = touch.jog === 1
+        m.tj = touch.ring >= 0 ? 1 : 0
+      }
+      if (touch.rise === 1 || m.tr === 1) {
+        k.fly = touch.rise === 1
+        m.tr = touch.rise === 1 ? 1 : 0
+      }
       if (touch.jump === 1) {
         touch.jump = 0
         if (live.power.fly && !live.reading && !live.flight) walker.jump = 1

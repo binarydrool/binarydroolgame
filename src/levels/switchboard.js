@@ -20,8 +20,7 @@ import { byteOf } from '../sectors/sectors.js'
 
 export const SWITCHES = 8
 export const BYTE = byteOf('I') // 01001001
-export const CODEX_ENTRY = 'lantern-byte'
-export const CODEX_TEXT = 'You just read a byte: 8 bits, each one on or off.'
+export const CODEX_ENTRY = 'lantern-byte' // (its line: levels/act1.js CODEX)
 // THE SECOND BYTE (Run 8): once B and C are solved the Switchboard wakes
 // again: its levers drop, its lamp goes dark and the orb shows a second,
 // faster byte (switchboard.secondSlotBeats a slot, with the same green
@@ -108,8 +107,7 @@ export function readByte(seq, from = 0, samplesPerBeat = 16) {
 }
 
 // ── THE FRAME UPDATE (no garbage: every number lives in fx) ─────────────
-// The flame's wobble: a fixed sum of waves (−1..1), never random.
-export const flame = (t) => 0.55 * Math.sin(t * 11.3) + 0.3 * Math.sin(t * 17.9 + 1.3) + 0.15 * Math.sin(t * 29.1 + 0.4)
+// (The flame's wobble: a fixed sum of waves (−1..1), never random, written out in stepSwitchboardFx.)
 
 // The look of the machine right now: the orb's color ('start', 'one',
 // 'zero'; it changes only when a new slot lights) and how lit it is (0..1),
@@ -178,7 +176,7 @@ export function stepSwitchboardFx(fx, state, seq) {
   if (lit) fx.color = fx.light // the color changes only when a new one lights (never inside a slot)
   const k = 1 - Math.exp((-3 * dt) / Math.max(0.01, B.edgeSeconds))
   fx.level += ((lit ? 1 : 0) - fx.level) * k
-  const ft = now * B.orb.flickerSpeed // (the flame's waves, written out: see flame above)
+  const ft = now * B.orb.flickerSpeed // (the flame's waves, written out: 0.55 sin 11.3t + 0.3 sin(17.9t + 1.3) + 0.15 sin(29.1t + 0.4))
   fx.wob = 1 + B.orb.flicker * (0.55 * Math.sin(ft * 11.3) + 0.3 * Math.sin(ft * 17.9 + 1.3) + 0.15 * Math.sin(ft * 29.1 + 0.4))
   // the levers: they start slow (heavy), snap over and rebound a little
   const fs = Math.max(0.01, V.flipSeconds)

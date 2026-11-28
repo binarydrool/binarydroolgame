@@ -5,7 +5,7 @@ import { live } from './live.js'
 import { TOUCH } from './touch.js'
 
 // THE FRAME LOOP: one requestAnimationFrame loop for the whole page. Every
-// 3D canvas (the painted frame, the world) registers here and is drawn on the
+// 3D canvas (the world) and the big map's 2D canvas register here and is drawn on the
 // same beat. Never setTimeout: frames follow the display's own refresh.
 //
 // Pacing. The loop measures the screen's refresh (60 Hz, 120 Hz ProMotion,
@@ -28,11 +28,11 @@ import { TOUCH } from './touch.js'
 // left out of the numbers, and the second it falls in and the next
 // (stallQuietSeconds) are never counted as slow. dropAfterSeconds slow
 // seconds in a row → one step down. Before landing (App.jsx holds it until
-// the glide is done and things have settled) and while the full map is
+// the black has lifted and things have settled) and while the full map is
 // open, nothing is judged at all. A step up only after a long smooth
 // stretch, on trial: if it gets slow again soon, it is undone and that step
 // waits much longer next time (and after a few failures it is never tried
-// again). The last change and its reason are kept for ?perf (pace.lastDrop).
+// again). The last change and its reason are kept for the frame meter (pace.lastDrop).
 // (Run 4's false step downs: a long task of 150 to 250 ms is under the
 // stall limit, so it counted as a frame, and the rate worked out over the
 // whole second fell under 52: two such seconds in a row stepped down with
@@ -65,7 +65,7 @@ const removeFrom = (list, x) => {
   if (i >= 0) list.splice(i, 1)
 }
 
-// Live numbers (read by the ?perf meter; plain object, no React renders).
+// Live numbers (read by the frame meter; plain object, no React renders).
 export const pace = {
   time: 0, // the animation clock (seconds)
   refreshMs: 1000 / 60,
@@ -88,14 +88,13 @@ export const pace = {
   jitterMs: 0, // how uneven the gaps between frames are (standard deviation)
   even: 1, // share of frames that arrived right on their beat
   running: false,
-  holdRebase: false, // set during the glide (it times itself on the clock)
   contextLosses: 0,
   drift: 0, // seconds the clock was wrapped back, in total
   held: false, // the ladder is held (not judging): before landing, the map open (hold())
   typicalFps: 0, // the median frame's rate, last second (no single long task moves it)
   lastDrop: null, // the last step down: { at (s since the page opened), from, to, why }
   lastUp: null, // ...and the last step up (or an undone trial)
-  landedAt: 0, // when the glide landed (performance.now() ms; App.jsx), so ?perf can split long tasks into before and after
+  landedAt: 0, // when you landed: the black lifting (performance.now() ms; App.jsx), so the frame meter can split long tasks into before and after
 }
 
 let raf = 0
@@ -399,7 +398,6 @@ export function wake() {
 // (only after rebaseForceSeconds; the gate pulse, orb and caustics still
 // loop seamlessly, slow noise drifts may shift once).
 export function rebase(force = false) {
-  if (pace.holdRebase) return
   if (pace.time < (force ? P.rebaseForceSeconds : P.rebaseAfterSeconds)) return
   const shift = Math.floor(pace.time / LOOP_SECONDS) * LOOP_SECONDS
   pace.time -= shift
@@ -426,36 +424,6 @@ export function onFrame(fn) {
 export function onStep(fn) {
   stepListeners.add(fn)
   return () => stepListeners.delete(fn)
-}
-
-// Runs fn after `seconds` of visible time, counted on the loop's frames
-// (so it waits while the tab is hidden). Returns a cancel function.
-export function after(seconds, fn) {
-  let left = seconds * 1000
-  let prev = -1
-  let raf2 = 0
-  const step = (now) => {
-    raf2 = 0
-    if (prev >= 0) left -= Math.min(100, now - prev)
-    prev = now
-    if (left <= 0) return fn()
-    raf2 = requestAnimationFrame(step)
-  }
-  const onVis = () => {
-    if (document.hidden) {
-      cancelAnimationFrame(raf2)
-      raf2 = 0
-    } else if (!raf2 && left > 0) {
-      prev = -1
-      raf2 = requestAnimationFrame(step)
-    }
-  }
-  document.addEventListener('visibilitychange', onVis)
-  if (!document.hidden) raf2 = requestAnimationFrame(step)
-  return () => {
-    cancelAnimationFrame(raf2)
-    document.removeEventListener('visibilitychange', onVis)
-  }
 }
 
 if (typeof document !== 'undefined') {

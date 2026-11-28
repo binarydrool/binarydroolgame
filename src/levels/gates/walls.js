@@ -185,10 +185,9 @@ export function wallPlan() {
 // gone), L.sunk (its studs: 0 standing .. 1 sunk). A gate already open at
 // load: gone at once.
 export function createWallLook(open, up = true) {
-  const L = { open: open ? 1 : 0, up: up ? 1 : 0, near: 1, now: 0.5, since: 0.5, upSince: 0.5, was: open ? 1 : 0, wasUp: up ? 1 : 0, done: open ? 1 : 0, rise: up ? 1 : 0, front: open ? 9 : 0, sunk: open ? 1 : 0 }
+  const L = { open: open ? 1 : 0, up: up ? 1 : 0, near: 1, now: 0.5, since: 0.5, was: open ? 1 : 0, done: open ? 1 : 0, rise: up ? 1 : 0, front: open ? 9 : 0, sunk: open ? 1 : 0 }
   L.now = 0
   L.since = -1e9
-  L.upSince = -1e9 // (Run 25: standing from the start: never seen rising)
   return L
 }
 export function stepWallLook(L) {
@@ -258,7 +257,7 @@ export function nearLiveRing(fc, open, o) {
   if (open) return
   const x = o.x
   const z = o.z
-  // (inside its wedge grown by the reach: its own copy of fences.js wedgeHas, one shape only, so it never turns megamorphic)
+  // (inside its wedge grown by the reach: its own copy of fences.js inWedge's test, one shape only, so it never turns megamorphic)
   const b = fc.closed
   const pad = o.pad
   const qx = x - b.x

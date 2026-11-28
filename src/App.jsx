@@ -27,10 +27,11 @@ import { hideLoader } from './engine/loader.js'
 // The whole page, in two phases (Run 8: no painting, no glide):
 //  'loading' — the page is black. Under the black the 3D world loads,
 //              builds every shader and draws a few hidden warm-up frames
-//              (World.jsx), with the camera already at the landing spot.
+//              (World.jsx), with the camera already at the start.
 //  'world'   — the black fades away (start.fadeSeconds) and you are in
-//              first person at the landing spot, eyes player.eyeHeight up,
-//              facing north at the Gate. "click to look around" shows until
+//              first person at the start near the far south wall
+//              (sectors/start.js), eyes player.eyeHeight up, facing north
+//              toward the Gate. "click to look around" (on touch: how to play) shows until
 //              the first click (browsers lock the mouse only after a click;
 //              a click or a key during the fade is fine). The legend map
 //              sits bottom right; M opens the full map.
@@ -334,7 +335,7 @@ export default function App() {
     return (
       <div className="note">
         <p>This game needs 3D graphics (WebGL), which this browser has turned off.</p>
-        <p className="note-small">Try a current Chrome, Safari or Firefox on a desktop computer.</p>
+        <p className="note-small">Try a current Chrome, Safari or Firefox, on a computer, a phone or a tablet.</p>
       </div>
     )
   }

@@ -15,7 +15,7 @@ import PerfMeter from './PerfMeter.jsx'
 // downloads it. It is all HTML (and plain JS run on the frame loop): the
 // world's programs are already built, so loading it compiles nothing.
 //  • DevPanel (next step, play the whole game, the skips, the solves ...)
-//  • PerfMeter (the full ?perf view; F hides or shows it)
+//  • PerfMeter (the frame meter's full view; F hides or shows it)
 //  • CheatButton (a close view's "cheat": its machine's click script)
 //  • devJump (the big map's exact jumps)
 //  • its frame's work (devState.step: World.jsx's DevDriver calls it while the switch is on)

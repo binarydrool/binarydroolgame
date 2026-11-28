@@ -124,7 +124,7 @@ export function stepWalker(m, k, blockers) {
   let fx = (k.f ? 1 : 0) - (k.b ? 1 : 0)
   let sx = (k.r ? 1 : 0) - (k.l ? 1 : 0)
   // (Run 29) a touch screen's move ring (engine/touch.js): its way (k.tf forward, k.ts right) and how fast (k.tk, 0 .. 1:
-  // walking speed at 1; k.jog past the ring's edge); the keys' object has no tk on a desktop: exactly as before
+  // walking speed at 1; k.jog past the ring's edge); on a desktop tk is 0 (or missing): exactly as before
   let amt = 1
   if (k.tk > 0) {
     fx = k.tf

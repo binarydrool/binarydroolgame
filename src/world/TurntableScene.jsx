@@ -119,7 +119,7 @@ export default function TurntableScene({ sector, which, progress, veiled, water 
   const leverHits = useRef([])
   const fx = useRef({ dissolve: solid ? 1 : 0, hover: false, hoverLever: -1, stepBackAt: -1, now: 0, shown: false })
 
-  // the save changed from outside (?dev reset, solve or skip): start again from it
+  // the save changed from outside (the dev panel's reset, solve or skip): start again from it
   useEffect(() => {
     if (dial.current.solved === solvedNow) return
     dial.current = createDial(machine.s[key], ARROW_TURNS[which], solvedNow)
@@ -127,7 +127,6 @@ export default function TurntableScene({ sector, which, progress, veiled, water 
 
   useEffect(() => {
     const f = fx.current
-    const lk = look.current
     // (Run 23) its lever click: plain JS (act1Clicks.js), shared with its cheat
     const c = { dial, look, f, id, key, which, other, surge: startSurge }
     const flipLever = (i) => turntableLever(c, i)
@@ -174,7 +173,7 @@ export default function TurntableScene({ sector, which, progress, veiled, water 
     }
     if (!root.current.visible) return
 
-    // the setting changed from outside (?dev aim, skip or reset): follow it
+    // the setting changed from outside (the dev panel's aim, skip or reset): follow it
     const v = machine.s[key]
     if (v !== dial.current.value) {
       dial.current = createDial(v, ARROW_TURNS[which], dial.current.solved)

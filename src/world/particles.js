@@ -58,6 +58,7 @@ export const particleFx = {
   camZ: 0.5,
   now: 0.5,
   next: -1, // when the slots are next refilled (seconds)
+  slotOf: new Int32Array(SLOTS).fill(-1), // (Run 29) which emitter (its place in the list) each slot holds, till the next refill (-1: none)
   spark: { on: false, x: 0.5, y: 0.5, z: 0.5, nx: 0.5, ny: 0.5, nz: 0.5 },
   spark2: { on: false, x: 0.5, y: 0.5, z: 0.5, nx: 0.5, ny: 0.5, nz: 0.5 }, // Run 10: where the branch hits (slot 1)
 }
@@ -106,14 +107,28 @@ export const SPARK_SLOTS = 2
 // One frame: set P.now, P.camX, P.camZ, then stepEmitters(P, u). Slots 0
 // and 1 follow the two lasers' sparks every frame; the other slots are
 // refilled with the nearest emitters that are on (within particles.range)
-// ten times a second.
+// ten times a second, and (Run 29) follow their emitter's place every frame.
 export function stepEmitters(P, u = PARTICLE_UNIFORMS) {
   const A = u.uEmitA.value
   const B = u.uEmitB.value
   const C = u.uEmitC.value
   writeSpark(P.spark, 0, A, B, C)
   writeSpark(P.spark2, 4, A, B, C)
-  if (P.now < P.next && P.next - P.now < 1) return // (the second test: the clock was wrapped back)
+  if (P.now < P.next && P.next - P.now < 1) {
+    // (Run 29) between refills, an emitter that moves (the rabbit's chase bubble) is followed every frame: its slot takes
+    // its place now (the list is unchanged since the refill: a change sets P.next to −1, which refills first)
+    const list = P.list
+    for (let slot = SPARK_SLOTS; slot < SLOTS; slot++) {
+      const i = P.slotOf[slot]
+      if (i < 0 || i >= list.length) continue
+      const e = list[i]
+      const j = slot * 4
+      A[j] = e.x
+      A[j + 1] = e.y
+      A[j + 2] = e.z
+    }
+    return // (the second test: the clock was wrapped back)
+  }
   P.next = P.now + 0.1
   const list = P.list
   const n = Math.min(list.length, P.taken.length)
@@ -136,6 +151,7 @@ export function stepEmitters(P, u = PARTICLE_UNIFORMS) {
       best = i
     }
     const j = slot * 4
+    P.slotOf[slot] = best
     if (best < 0) {
       A[j + 3] = 0
       C[j + 3] = 0

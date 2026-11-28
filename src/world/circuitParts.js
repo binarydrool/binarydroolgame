@@ -1,10 +1,9 @@
-import { BoxGeometry, CatmullRomCurve3, CylinderGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector3 } from 'three'
+import { CatmullRomCurve3, CylinderGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector3 } from 'three'
 import config from '../game.config.js'
 import { PART, tag } from './switchboardParts.js'
-import { ball, box, crest, cyl, gauge, lantern, rivets, scroll, stoneBase } from './ornate.js'
+import { ball, box, crest, gauge, lantern, rivets, scroll, stoneBase } from './ornate.js'
 import { asPiece, at, carveText, faceFrame, finish, lever, stroke } from './act2Parts.js'
 import { PIECE, boardOf } from '../levels/gates/specs.js'
-import { CONTROL_LOOK } from '../levels/gates/look.js'
 
 // (Run 20) THE GATE MACHINES' SHAPES, ONE draw each (the pieces material):
 // a carved stone base, an upright dark iron board in a brass frame (the
@@ -278,8 +277,5 @@ export function buildCircuit(key, lay) {
   }
   for (const w of spec.wires) wire(parts, w.pts, z, PIECE.wire + w.group)
   for (const l of lay.lanterns) lantern(parts, l.lx, l.y - lay.center.y, l.lz)
-  void CONTROL_LOOK
   return { geo: finish(parts), picks }
 }
-void BoxGeometry
-void cyl

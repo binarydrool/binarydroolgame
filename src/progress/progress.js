@@ -12,6 +12,8 @@ import * as Loops from '../levels/loops.js'
 import * as Choices from '../levels/choices.js'
 import * as Broken from '../levels/brokenProgram.js'
 import * as Processor from '../levels/processor.js'
+import * as RunStone from '../levels/runStone.js'
+import * as WingStone from '../levels/wingStone.js'
 import { FENCED, FENCE_SECTORS, PUZZLES, fenceKeyOf, settingsCount } from '../levels/gates/index.js'
 const FENCE_ID = (key) => FENCE_SECTORS[key]
 // (Run 21) Codex lines a save may hold that the game no longer has: The Vault's gate (The Divider)
@@ -162,8 +164,8 @@ export function openFence(p, key) {
 export function freshPower() {
   return { run: false, fly: false, wing: 0 }
 }
-export const RUN_CODEX = 'run-stone'
-export const FLY_CODEX = 'wing-stone'
+export const RUN_CODEX = RunStone.CODEX_ID // (Run 29: the stones' own ids, never a copy that could drift)
+export const FLY_CODEX = WingStone.CODEX_ID
 export function setPower(p, change) {
   const out = copy(p)
   for (const k of ['run', 'fly']) if (typeof change[k] === 'boolean') out.power[k] = change[k]
@@ -174,7 +176,7 @@ export function setPower(p, change) {
 export const unlockRun = (p) => addCodex(setPower(p, { run: true }), RUN_CODEX)
 // The Wing Stone done: Fly unlocks (its stones keep 0111; its codex line).
 export const unlockFly = (p) => addCodex(setPower(p, { fly: true, wing: 0b0111 }), FLY_CODEX)
-// ?dev: both power ups.
+// the dev panel:both power ups.
 export const unlockPowers = (p) => unlockFly(unlockRun(p))
 
 // THE WORKBENCH (Run 16, save version 10): its tools as you left them.
@@ -225,13 +227,13 @@ export function setCradleGem(p) {
 export function solveProcessor(p) {
   return addCodex(setGate(p, { processor: Processor.GOAL, ran: true }), Processor.CODEX_ID)
 }
-// ?dev: every gem the cradle still lacks set (the gems you have spent; never below none).
+// the dev panel:every gem the cradle still lacks set (the gems you have spent; never below none).
 export function fillCradle(p) {
   const out = setGate(p, { cradle: 7 })
   out.gems = Math.max(0, p.gems - (7 - p.gate.cradle))
   return out
 }
-// ?dev: the finale again: the cradle full, the processor solved, the cube shut (sector 33 open), the shot to play.
+// the dev panel:the finale again: the cradle full, the processor solved, the cube shut (sector 33 open), the shot to play.
 export function replayFinale(p) {
   const out = setGate(p, { cradle: 7, processor: Processor.GOAL, ran: true, won: false, shot: false })
   out.sectors[GATE_ID] = { ...p.sectors[GATE_ID], state: 'open', solid: true, layers: {} }
@@ -383,7 +385,7 @@ export function addCodex(p, entry) {
   return out
 }
 
-// ?dev: every locked sector opens (nothing is marked solved).
+// the dev panel:every locked sector opens (nothing is marked solved).
 export function unlockAll(p) {
   let out = p
   for (const id of ALL_IDS) if (out.sectors[id].state === 'locked') out = withSector(out, id, { state: 'open' })

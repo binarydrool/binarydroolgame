@@ -7,7 +7,7 @@ import { jarSpot } from '../levels/gateLayout.js'
 import { SPINE_IDS } from '../beam/spine.js'
 import { makeSectors } from '../sectors/sectors.js'
 
-// (Run 23) PLAY THE WHOLE GAME (?dev), in plain JavaScript: a slide show
+// (Run 23) PLAY THE WHOLE GAME (the dev tools), in plain JavaScript: a slide show
 // of the whole game from the first step not done, every machine solved by
 // its own cheat (dev/cheats.js: the real click handlers), at 1x, 2x or 4x.
 // Each step is a short list of beats:

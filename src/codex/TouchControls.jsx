@@ -89,6 +89,10 @@ export default function TouchControls({ back, onBack, onMap, onCodex, canRise, h
       touch.rise = 0
     }
   }, [])
+  // (Run 29 scan) the rise arrow gone while held (a view or the map opened, the final shot): its hold lets go too
+  useEffect(() => {
+    if (!canRise || hidden) touch.rise = 0
+  }, [canRise, hidden])
   const I = config.touch.icon
   const R = config.touch.ring
   const top = `calc(env(safe-area-inset-top, 0px) + ${I.margin}px)`

@@ -391,12 +391,15 @@ export default function Sand({ quality, water, sectors }) {
   const g = config.world.gate
   const L = config.world.sectors
   const ref = useRef()
-  const cell = s.size / quality.sand
+  // (Run 29) its cut fixed at the starting quality (as Post.jsx's bloom levels): a quality step never rebuilds or re-uploads
+  // the sand's 40,000 vertices mid-game; the steps change only its uniforms
+  const segs = useRef(quality.sand).current
+  const cell = s.size / segs
   const geometry = useMemo(() => {
-    const geo = new PlaneGeometry(s.size, s.size, quality.sand, quality.sand)
+    const geo = new PlaneGeometry(s.size, s.size, segs, segs)
     geo.rotateX(-Math.PI / 2)
     return geo
-  }, [s.size, quality.sand])
+  }, [s.size, segs])
   useEffect(() => () => geometry.dispose(), [geometry])
 
   const uniforms = useMemo(

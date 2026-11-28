@@ -41,7 +41,7 @@ import { WALL, wallHas, wallPush, wallsCrossed } from '../levels/gates/wallRule.
 // across one (levels/gates/wallRule.js: the rule you and the critters keep).
 // It pauses only while the big map or the Codex is open (s.frozen), is
 // hidden in the final shot and when switched off (s.on 0), is never saved,
-// and ignores the other creatures (they ignore it).
+// watches the big jester now and then, and minds no other creature (none of them minds it).
 // THE GAIT: 8 legs in two alternating sets of four (left 1, right 2, left
 // 3, right 4; and the others): a set swings while the other stands, each
 // standing foot planted on the sand where it landed; a phase goes round
@@ -96,7 +96,7 @@ export function restAngles() {
 // the pose array: 3 angles a bone (x, y, z), then the body's height, the lenses' glow (1: at rest; brighter while it watches you)
 export const SPOSE = { bodyY: SPIDER_BONES * 3, glow: SPIDER_BONES * 3 + 1, length: SPIDER_BONES * 3 + 2 }
 
-// its modes (?perf: MODES): creeping to its spot, watching you from it, scuttling to a new one, fleeing from you
+// its modes (the frame meter: MODES): creeping to its spot, watching you from it, scuttling to a new one, fleeing from you
 export const MODE = { creep: 0, watch: 1, scuttle: 2, flee: 3 }
 export const MODES = ['creeping', 'watching', 'scuttling', 'fleeing']
 
@@ -278,7 +278,7 @@ function spiderKeepOf(s, blockers) {
   const C = S()
   const pad = s.pad
   const L = spyLines()
-  const never = C.spy.never + pad * 0
+  const never = C.spy.never
   // (Run 27) a second pass without you: pinned between you and something, it slides along that rather than stay pinned
   for (let pass = 0; pass < 2; pass++)
   for (let round = 0; round < 6; round++) {
@@ -944,7 +944,8 @@ export function createBeam() {
 const COLUMN_R = config.world.gate.radius
 export function spiderBeam(s, d, blockers) {
   const D = S().beam
-  // its light: eased toward how much it watches you (none while it roams, flees or creeps)
+  // its light: eased toward how much it watches you (watchK: watching from its spot, or gone still in the middle of your
+  // view, its head on you; none while it creeps, scuttles or flees)
   const w = (s.watchK - D.watch[0]) / (D.watch[1] - D.watch[0])
   const wt = w <= 0 ? 0 : w >= 1 ? 1 : w * w * (3 - 2 * w)
   d.k += (wt - d.k) * (1 - Math.exp(-D.fadeRate * d.dt))
@@ -1044,7 +1045,8 @@ export function warmSpider(blockers) {
   warmed = true
   const s = createSpider()
   const out = new Float32Array(SPOSE.length)
-  WARM_KEEP.push(s, out)
+  const beam = createBeam() // (Run 29: its beam too, every branch: lit and dark, stopped by a machine, the column or a wall)
+  WARM_KEEP.push(s, out, beam)
   const b = blockers.find((o) => o.wedge !== 1) ?? { x: 80, z: 80, r: 1 } // (Run 25: a machine, never a wall's wedge)
   let px = b.x + 30
   let pz = b.z
@@ -1079,6 +1081,27 @@ export function warmSpider(blockers) {
     s.on = i % 1100 > 1090 ? 0 : 1
     stepSpider(s, blockers)
     spiderGait(s, out)
+    beam.px = px
+    beam.pz = pz
+    beam.alt = i % 700 > 600 ? 3 : 0
+    beam.dt = 1 / 30
+    spiderBeam(s, beam, blockers)
+    if (i % 50 === 0) {
+      // its rarer stops: across the column, and through every machine and wall in turn
+      const b2 = blockers[(i / 50) % blockers.length | 0]
+      if (b2) {
+        s.eyeX = b2.x + 25
+        s.eyeZ = b2.z
+        beam.px = b2.x - 25
+        beam.pz = b2.z
+      } else {
+        s.eyeX = 0
+        s.eyeZ = 60
+        beam.px = 0
+        beam.pz = -60
+      }
+      spiderBeam(s, beam, blockers)
+    }
   }
 }
 // ITS LEGS (only near you: drawn). The gait's phase goes round with the ground it covers and its turning;
@@ -1149,16 +1172,15 @@ export function spiderGait(s, out) {
     s.bob = G.bob * (0.5 - 0.5 * Math.cos(ph * TAU * 2))
   }
   // the body: its height over the sand; its lenses' glint (a little brighter while it watches you)
-  const fold = 0
   const bodyY = C.bodyHeight + s.bob
   out[SPOSE.bodyY] = bodyY
   out[SPOSE.glow] = 1 + (C.spy.watchGlow - 1) * s.watchK
   out[BONE.root * 3] = 0
   out[BONE.root * 3 + 1] = 0
   out[BONE.root * 3 + 2] = 0
-  out[BONE.body * 3] = 0.03 * Math.sin(s.phase * TAU * 2) * (1 - fold) - (0.05 * (s.v[0] < C.spy.fleeSpeed ? s.v[0] : C.spy.fleeSpeed)) / C.spy.fleeSpeed
+  out[BONE.body * 3] = 0.03 * Math.sin(s.phase * TAU * 2) - (0.05 * (s.v[0] < C.spy.fleeSpeed ? s.v[0] : C.spy.fleeSpeed)) / C.spy.fleeSpeed
   out[BONE.body * 3 + 1] = 0
-  out[BONE.body * 3 + 2] = 0.025 * Math.sin(s.phase * TAU) * (1 - fold)
+  out[BONE.body * 3 + 2] = 0.025 * Math.sin(s.phase * TAU)
   out[BONE.head * 3] = 0
   out[BONE.head * 3 + 1] = s.headYaw // (its head and lenses tracking you)
   out[BONE.head * 3 + 2] = 0
@@ -1192,10 +1214,10 @@ export function spiderGait(s, out) {
     out[k + 2] = 0
     out[k + 3] = 0
     out[k + 4] = 0
-    out[k + 5] = fem * (1 - fold) + 1.35 * fold
+    out[k + 5] = fem
     out[k + 6] = 0
     out[k + 7] = 0
-    out[k + 8] = tib * (1 - fold) - 2.7 * fold
+    out[k + 8] = tib
   }
   // its eyes (its lenses' glow and its beam start here, in front of its head, which turns to you)
   const hy = s.yaw + s.headYaw

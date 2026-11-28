@@ -1,4 +1,4 @@
-// WHAT MADE A FRAME LATE (for the ?perf meter). Known jobs are timed where
+// WHAT MADE A FRAME LATE (for the frame meter). Known jobs are timed where
 // they run (track / note): drawing a canvas (and whether that frame built
 // a shader, uploaded a texture or made new geometry: gl.info), saving the
 // progress, starting the sound, a quality step, the map opening ... The
@@ -8,7 +8,7 @@
 // no timed job was big (React and the browser do the rest), or, when our
 // own code ran only a little in it, to the browser or the GPU (it was
 // waiting on drawing it had been handed, compositing, or garbage
-// collection: the browser's own long animation frame list in ?perf says
+// collection: the browser's own long animation frame list in the frame meter says
 // which). Plain JS, no React; nothing is made per frame.
 // Known jobs inside the world's frame are noted by name too:
 // "world: switchboard" (SwitchboardScene.jsx) and "world: laser" (Laser.jsx).

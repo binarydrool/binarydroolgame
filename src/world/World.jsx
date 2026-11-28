@@ -75,15 +75,16 @@ import { devState } from '../engine/env.js'
 // Switchboard's panel, levers, orb, cables and surge, Act 1's mirror cubes,
 // the laser and the glow pass), then a few hidden warm-up frames are drawn,
 // all under the black, so nothing compiles later. Only then is it "ready"
-// (App.jsx fades the black away: you are already standing at the landing
-// spot in first person, facing north). Act 1's machines (the Pulley, the
-// two turntables) and their surges are built at load too, and only shown
-// once their sectors unlock.
+// (App.jsx fades the black away: you are already standing at the start
+// near the far south wall in first person, facing north toward the Gate:
+// sectors/start.js). Act 1's machines (the Pulley, the two turntables) and
+// their surges are built at load too, and only shown once their sectors
+// unlock.
 // The draw resolution comes from the quality ladder (scale: device pixels
 // per CSS pixel). Draw order (renderOrder): water backdrop, sand (with the
 // sector seams and looks), orb, lighthouse beam, gate column, binary, rays,
-// holograms, surges, the laser, floating bits. You are first person
-// (Player.jsx).
+// floating bits (40), the sun and the moon (44), holograms (45), surges
+// (46), the lasers (48), particles (50). You are first person (Player.jsx).
 export default function World({ quality, scale, sectors, progress, veiled, running, onReady, onLock }) {
   const [compiled, setCompiled] = useState(false)
   useState(startLoads) // (Run 22) every download at once, before the scene first suspends
@@ -98,7 +99,7 @@ export default function World({ quality, scale, sectors, progress, veiled, runni
       gl={GL_OPTIONS}
       onCreated={({ gl }) => {
         gl.setClearColor(config.world.water.bottom)
-        pace.webglRenderer = rendererOf(gl.getContext()) // (Run 19) for ?perf: which GPU really draws
+        pace.webglRenderer = rendererOf(gl.getContext()) // (Run 19) for the frame meter: which GPU really draws
       }}
     >
       <ContextWatch />
@@ -225,33 +226,42 @@ function Scene({ quality, sectors, progress, veiled, compiled, onCompiled, onRea
 }
 
 // Which sectors are near enough for detail (sectors/nearby.js), four times
-// a second: kept in live.near for ?perf, and handed to the holograms (a new
-// set only when it really changes). Also where you are for the progress:
-// stepping into a new sector opens it; walking into its hologram (its
-// middle) turns it solid.
+// a second: kept in live.near for the frame meter, and handed to the
+// holograms (a new set only when it really changes). Also where you are for
+// the progress: stepping into a new sector opens it; walking into its
+// hologram (its middle) turns it solid. (Run 29) Garbage free: the near
+// lists are kept and refilled, which sectors are near is one number (a bit
+// a sector), and a new Set is made only when that changes.
+const BIT = Array.from({ length: 40 }, (_, i) => 2 ** i)
 function SectorLod({ sectors, onNear }) {
   const next = useRef(0)
-  const last = useRef('')
+  const last = useRef(-1)
+  const near = useMemo(() => ({ full: [], cheap: [] }), [])
   useFrame((state) => {
     const t = state.clock.elapsedTime
     if (t < next.current && next.current - t < 1) return // (the second test: the clock was wrapped back)
     next.current = t + 0.25
-    const n = { full: [], cheap: [] }
-    for (const s of sectors) {
+    near.full.length = 0
+    near.cheap.length = 0
+    let key = 0
+    for (let i = 0; i < sectors.length; i++) {
+      const s = sectors[i]
       const d = detailOf(s, live.x, live.z)
-      if (d !== 'none') n[d].push(s.id)
+      if (d === 'none') continue
+      near[d].push(s.id)
+      key += BIT[s.id]
     }
-    live.near = n
-    const key = [...n.full, ...n.cheap].sort((a, b) => a - b).join(',')
+    live.near = near
     if (key !== last.current) {
       last.current = key
-      onNear(new Set([...n.full, ...n.cheap]))
+      onNear(new Set([...near.full, ...near.cheap]))
     }
     const id = sectorIdAt(live.x, live.z)
     const st = id ? getProgress().sectors[id] : null
     if (!st || st.state === 'locked') return
     if (st.state === 'new') updateProgress((p) => visit(p, id))
-    const s = sectors.find((x) => x.id === id)
+    let s = null
+    for (let i = 0; i < sectors.length && !s; i++) if (sectors[i].id === id) s = sectors[i]
     const mid = middleOfSector(id) ?? s.center // (Take Away's machine stands off its sector's middle)
     if (!st.solid && s.ring > 0 && Math.hypot(live.x - mid.x, live.z - mid.z) < config.hologram.enterRadius) updateProgress((p) => makeSolid(p, id))
   })
@@ -266,7 +276,7 @@ function SectorLod({ sectors, onNear }) {
 // props' kinds...), every texture the
 // materials hold and every skeleton's bone texture is uploaded, and it is
 // all drawn once, culling off, before the first frame is drawn: nothing
-// compiles or uploads after the black lifts (?perf's late guard counts it).
+// compiles or uploads after the black lifts (the frame meter's late guard counts it).
 // The big map's shaded hills (40,000 heights) are worked out here too.
 function WarmUp({ water, compiled, onCompiled }) {
   const gl = useThree((s) => s.gl)
@@ -345,7 +355,7 @@ function Lights() {
   return null
 }
 
-// The world's real drawn size, for ?perf.
+// The world's real drawn size, for the frame meter.
 function DrawSize() {
   const size = useThree((s) => s.size)
   const dpr = useThree((s) => s.viewport.dpr)

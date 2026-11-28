@@ -9,7 +9,7 @@ import { landGuard, lastProgramId, late, programsSince, stepGuard } from './warm
 // is hidden). This canvas draws only while `running` is on, plus `warmup`
 // frames before that (so its shaders compile early). Each frame notes how
 // long its drawing took, and whether it had to build a shader, upload a
-// texture or make new geometry (gl.info), for ?perf's long task causes.
+// texture or make new geometry (gl.info), for the frame meter's long task causes.
 export default function FrameDriver({ running, warmup = 0, name = 'canvas' }) {
   const get = useThree((s) => s.get)
   const store = useStore()

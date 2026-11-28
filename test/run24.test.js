@@ -124,7 +124,7 @@ test('the heap check (Part A): the spy spider (creeping, watching, still, scuttl
 })
 
 // ── PART A: THE SPIDER, A SPY ───────────────────────────────────────────
-test('the spider keeps its look (gunmetal plates, 8 legs, the lenses\' cold blue glint, one SkinnedMesh) and its gait; no laser, no emitter, no lock, no lives, no riding, no map marker', async () => {
+test('the spider keeps its look (gunmetal plates, 8 legs, the lenses\' glint (Run 29: soft red), one SkinnedMesh) and its gait; no laser emitter in its shape, no lock, no lives, no riding, no map marker', async () => {
   const { buildSpider } = await import('../src/world/spiderParts.js')
   const parts = await import('../src/world/spiderParts.js')
   const { PART } = await import('../src/world/switchboardParts.js')
@@ -136,7 +136,7 @@ test('the spider keeps its look (gunmetal plates, 8 legs, the lenses\' cold blue
   assert.ok(!('laserGeometry' in parts) && !('spiderLaserMaterial' in parts))
   const jsx = read('src/world/Spider.jsx')
   assert.ok(jsx.includes('new SkinnedMesh(') && jsx.includes('mesh.position.set(0, -50, 0)'), 'one SkinnedMesh, drawn under the sand at the warm up')
-  // (Run 27: its harmless laser dot is back, drawn on the laser's own shader: no lock, lives, riding or use)
+  // (Run 27: a harmless laser dot, Run 29: a soft beam toward you instead, drawn on the laser's own shader: no lock, lives, riding or use)
   assert.ok(!/\b(lock|lives|ride|riding|tame)\b|registerCheat|addUsable/i.test(jsx.replace(/\/\/.*$/gm, '')), 'no lock, lives, riding or use')
   for (const k of ['lock', 'ride', 'tame', 'detect', 'laser', 'toMe', 'rideSpot', 'huntSpeed', 'roamSpeed', 'path', 'backOff']) assert.equal(config.spider[k], undefined, `config.spider.${k} gone`)
   assert.equal(config.lives, undefined, 'no lives')
@@ -267,7 +267,7 @@ test('a 15 minute walk: the spider never comes within 15 m, keeps out of every k
   t.diagnostic(`the spider over 15 minutes: nearest ${minD.toFixed(1)} m, ${Y.keep[0]} to ${Y.keep[1]} m off ${Math.round((inKeep / frames) * 100)}% of the time, ${s.peeks} spots, ${s.flees} flights (each as you reached under ${Y.flee} m), ${s.pops} pops in`)
 })
 
-test('the spider peeks from cover and tracks you: its spots beside or behind a machine, a lantern, an installation or a hill, never on a machine\'s front; its head and lenses turn to you; it ignores the rabbit and the jester; hidden in the final shot, never saved', async () => {
+test('the spider peeks from cover and tracks you: its spots beside or behind a machine, a lantern, a wall or a hill, never on a machine\'s front; its head and lenses turn to you; it ignores the rabbit and the jester; hidden in the final shot, never saved', async () => {
   const { createSpider, stepSpider, spiderGait, SPOSE, BONE, MODE } = await import('../src/world/spider.js')
   const { FOOTPRINTS } = await import('../src/world/drifts.js')
   const bl = await keepOuts()
@@ -313,7 +313,7 @@ test('the spider peeks from cover and tracks you: its spots beside or behind a m
       if (Math.abs(h) < 1.2 && Math.abs(out[BONE.head * 3 + 1] - h) < 0.35) headOk++
     }
   }
-  assert.ok(covered.all > 10 && covered.near / covered.all > 0.9, `its spots by cover (a machine, a lantern, an installation or a hill) ${covered.near} of ${covered.all}`)
+  assert.ok(covered.all > 10 && covered.near / covered.all > 0.9, `its spots by cover (a machine, a lantern, a wall or a hill) ${covered.near} of ${covered.all}`)
   assert.equal(front, 0, "never on a machine's front")
   assert.ok(headOk / watched > 0.8, `watching, its head turned to you ${Math.round((headOk / watched) * 100)}% of the time`)
   const jsx = read('src/world/Spider.jsx')

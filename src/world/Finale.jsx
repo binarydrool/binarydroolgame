@@ -30,23 +30,23 @@ import { useBlockers } from './useBlockers.js'
 //    spinning; when it has taken the whole word, a deep chord: it slows
 //    to a stop and its faces open like petals, its core glowing. ONE draw.
 //  • THE JAR: it sinks slowly through the water (bubbles from the particle
-//    pool), swaying a little, and lands on the sand at the landing spot's
+//    pool), swaying a little, and lands on the sand at the Gate spot's
 //    side of the Gate, glowing softly. Click it: a close view; its lid
-//    lifts and the rolled note rises and opens: "you won ♥". ONE draw (and
+//    lifts and the rolled note rises and opens: a hand drawn ♥, no words. ONE draw (and
 //    the note's own, only in its close view).
 //  • THE FINAL SHOT: when the note's close view is closed (the first time),
 //    the camera rises to the top of the dome and looks straight down
 //    (Player.jsx flies it; Sand.jsx and the fog follow how far up it is).
 // Nothing is made per frame.
 
-// (the jar's close view: levels/finale.js jarReading, owner JAR_OWNER; no words: only the note's)
+// (the jar's close view: levels/finale.js jarReading, owner JAR_OWNER; no words: the note is a heart)
 
 export default function Finale({ progress, water }) {
   const F = config.finale
   const g = finaleGeometry()
   const f = finaleMachine
   const camera = useThree((s) => s.camera)
-  // the save: at load all at once, later live (a gem set, the processor solved, ?dev's replay)
+  // the save: at load all at once, later live (a gem set, the processor solved, the dev panel's replay)
   const first = useRef(true)
   const ran = useRef(progress.gate.ran)
   useEffect(() => {
@@ -103,7 +103,7 @@ export default function Finale({ progress, water }) {
     return { s, b }
   }, [g, F])
   useEffect(() => addEmitters([em.s, em.b]), [em])
-  // you walk round the jar once it is down
+  // you walk round the jar's spot from the moment the cube takes the word (so you are never where it lands)
   const jarBlock = useMemo(() => [{ x: F.jar.at[0], z: F.jar.at[1], r: F.jar.block }], [F])
   useBlockers(jarBlock, F.jar.height, progress.gate.won)
 
@@ -148,7 +148,7 @@ export default function Finale({ progress, water }) {
       setReading(jarReading(performance.now()))
       if (document.pointerLockElement) document.exitPointerLock?.()
     }
-    live.openNote = openNote // (Run 17: ?dev's "next step" button opens it too)
+    live.openNote = openNote // (Run 17: the dev panel's "next step" button opens it too)
     const off = addUsable({
       object: jarAimRef.current,
       enabled: () => f.landed && !live.reading && !shotOn(finalShot),

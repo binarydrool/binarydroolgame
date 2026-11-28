@@ -57,7 +57,7 @@ export function bindPicking({ gl, camera, owner, targets, hover, use, clickDelay
   }
   let last = null
   const onMove = (e) => {
-    if (!inView()) return
+    if (!inView() || e.pointerType === 'touch') return // (a finger never hovers: no part left lit after a tap)
     const b = pick(e)
     if (b !== last) {
       last = b

@@ -49,11 +49,19 @@ test('Run 29 D: the real World on a touch device (mounted in Node): 1x medium wi
   bt.touchEnd(t, 2, 1000, 300, 4000)
   assert.equal(typeof live.tapUse, 'function', 'a tap uses what is under it (Interact.jsx)')
   assert.doesNotThrow(() => live.tapUse(640, 360))
-  // every quality step of the touch ladder, the map and the Codex open, back
-  for (const lv of ['low', 'medium']) {
+  // every quality step of the touch ladder, the map and the Codex open, back: (Run 29 scan) no geometry rebuilt either
+  const geos = () => {
+    const s = new Set()
+    W.state().scene.traverse((o) => o.geometry && s.add(o.geometry.id))
+    return s
+  }
+  const g0 = geos()
+  for (const lv of ['low', 'medium', 'high', 'medium']) {
     await W.rerender({ level: lv })
     await W.frames(20)
   }
+  const g1 = geos()
+  assert.deepEqual([...g0].filter((id) => !g1.has(id)), [], 'a quality step rebuilds no geometry (the sand, the bits, the column)')
   await W.act(() => (live.mapOpen = true))
   await W.frames(10)
   await W.act(() => (live.mapOpen = false))

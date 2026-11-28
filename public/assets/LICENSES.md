@@ -18,14 +18,25 @@ https://creativecommons.org/publicdomain/zero/1.0/). Made by `tools/fetch-assets
 
 Poly Haven: https://polyhaven.com/license · ambientCG: https://docs.ambientcg.com/license/
 
-## The font (Run 15)
+## The fonts
 
-The note in the jar ("you won ♥", the game's only words) is drawn in **Caveat**, a
-handwriting font, under the **SIL Open Font License 1.1** (https://openfontlicense.org).
-It is not in this folder: it comes from the npm package `@fontsource/caveat` (5.3.0)
-and Vite bundles its files into the build (`src/styles.css` imports `latin-400.css`).
-The note is drawn into a texture once, under the black (`src/world/note.js`).
+Every font is under the **SIL Open Font License 1.1** (https://openfontlicense.org).
+None is in this folder: they come from the npm `@fontsource` packages and Vite bundles
+their files into the build (`src/styles.css` imports them). (Run 29: the jar's note has
+been a hand drawn heart with no words since Run 25, so Caveat now sets only the printed
+cheat sheet's title.)
 
 | Font | What | Source | Page | License |
 | --- | --- | --- | --- | --- |
-| Caveat (latin, 400) | the note's handwriting | Fontsource `@fontsource/caveat` (Copyright 2014 The Caveat Project Authors, https://github.com/googlefonts/caveat) | https://fontsource.org/fonts/caveat | SIL OFL 1.1 |
+| Caveat (latin, 400) | the printed cheat sheet's title | Fontsource `@fontsource/caveat` (Copyright 2014 The Caveat Project Authors, https://github.com/googlefonts/caveat) | https://fontsource.org/fonts/caveat | SIL OFL 1.1 |
+| Noto Serif Display (latin, 400 and 400 italic) | the display face: names, titles | Fontsource `@fontsource/noto-serif-display` (Google, https://github.com/notofonts) | https://fontsource.org/fonts/noto-serif-display | SIL OFL 1.1 |
+| Noto Sans (latin, 400) | the hints and notes | Fontsource `@fontsource/noto-sans` (Google) | https://fontsource.org/fonts/noto-sans | SIL OFL 1.1 |
+| Noto Sans Mono (latin, 400 and 600) | bits, digits, the loading ring's 0s and 1s | Fontsource `@fontsource/noto-sans-mono` (Google) | https://fontsource.org/fonts/noto-sans-mono | SIL OFL 1.1 |
+
+## The music (Run 29)
+
+`public/audio/underboria-01.m4a` to `-10.m4a` are the game's own music, cut by
+`tools/cut-music.mjs` from the owner's original (`media/original/audio.m4a`, kept out of
+git). It is **not** one of the CC0 assets above: its rights are the owner's. (The cut is
+made with ffmpeg from the `ffmpeg-static` dev package, a build tool only: nothing of
+ffmpeg is in the game.)

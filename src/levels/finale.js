@@ -221,7 +221,7 @@ export function snapWon(f) {
   f.jarY = jarGround()
   f.jarTilt = 0
 }
-// Replays it (?dev): the cube shut and spinning, no jar, the word to send again.
+// Replays it (the dev panel): the cube shut and spinning, no jar, the word to send again.
 export function unWin(f) {
   f.won = false
   f.t = -1
@@ -235,7 +235,7 @@ export function unWin(f) {
 // the sand's height where the jar lands
 // Brings the finale to a saved progress (snap: at load, the crown at its
 // notch at once; later it rides there). A won save snaps to the end; a
-// replay (?dev: won no longer set) starts it again.
+// replay (the dev panel: won no longer set) starts it again.
 export function syncFinale(f, gate, snap = false) {
   f.crownGoal = notchOf(gate.cradle)
   if (snap) {
@@ -324,7 +324,7 @@ export function stepFinale(f) {
 }
 
 // (Run 19) THE JAR'S CLOSE VIEW (the note): its reading, for live.reading
-// (Finale.jsx opens it on a click; ?dev's "next step" opens it at step 37
+// (Finale.jsx opens it on a click; the dev panel's "next step" opens it at step 37
 // wherever you stand, without waiting for the scene). Its owner is JAR_OWNER.
 export const JAR_OWNER = 'gate jar'
 let jarFrame = null

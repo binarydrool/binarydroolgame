@@ -318,7 +318,7 @@ uniform float uWorldTime; // (Run 18) seconds (wrapped by whole 300 s loops): th
 uniform vec3 uVelvetA;    // (Run 20) the motley's two velvets (the big jester's red and black)
 uniform vec3 uVelvetB;
 uniform vec3 uCopper;     // (Run 20) copper's tint
-uniform vec3 uEye;        // (Run 22) the spider's lenses' cold glint (Run 24: a little brighter while it watches you)
+uniform vec3 uEye;        // (Run 22) the spider's lenses' glint (Run 29: soft red; Run 24: a little brighter while it watches you)
 uniform vec3 uHot;        // (Run 20) a shorted wire's hot glow
 uniform mat4 modelMatrix;
 varying vec3 vWorld;
@@ -597,7 +597,7 @@ void main() {
     // (Run 26) a faint cold rim light at the plates' edges, so its shape reads in the dark
     glow += ${vec3s(config.spider.look.rim, config.spider.look.rimK)} * pow(1.0 - facing, 3.0);
   } else if (part == 35.0) {
-    // (Run 22) a camera lens: black coated glass with a cold blue glint in it (uEye: dark once powered down)
+    // (Run 22) a camera lens: black coated glass with a soft red glint in it (Run 29; was cold blue) (uEye: dark once powered down)
     glass = true;
     albedo = vec3(0.004, 0.005, 0.008);
     metal = 0.0;

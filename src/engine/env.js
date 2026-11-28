@@ -6,8 +6,8 @@ import config from '../game.config.js'
 // old ?play, ?perf, ?dev and ?states do nothing).
 // The secret: hold Shift and press ? three times within dev.secret.seconds
 // (the key "?", or "/" with Shift held, for other layouts). It toggles every
-// dev tool on, and again off: the dev panel, the frame meter (F) with its
-// full ?perf view, the close views' cheat buttons, the big map's crosshair
+// dev tool on, and again off: the dev panel, the frame meter (F, its full
+// view), the close views' cheat buttons, the big map's crosshair
 // and exact jumps, "play the whole game". Never while typing in a field.
 // The dev code itself (src/dev/DevTools.jsx) is its own chunk, downloaded
 // by a dynamic import only the first time the switch turns on.

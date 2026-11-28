@@ -3,7 +3,7 @@ import { createCheatRun, stepCheatRun } from './cheats.js'
 import { createPlay, playLabel, skipPlay, startPlay, stepPlay, stopPlay } from './playthrough.js'
 import { createBrowserEnv } from './playEnv.js'
 
-// (Run 23) ?dev's cheat button and "play the whole game": their one state,
+// (Run 23) the dev tools' cheat button and "play the whole game": their one state,
 // stepped every frame by World.jsx's DevDriver (on the frame loop's beat).
 export const devPlay = { play: null, cheat: null }
 const turn = (rad) => (live.turnBy += rad)

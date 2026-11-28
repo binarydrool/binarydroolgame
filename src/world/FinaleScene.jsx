@@ -26,7 +26,8 @@ import { lightsOn, useLanterns } from './useLanterns.js'
 // ONE RUN 15 MACHINE, in 3D (like BranchScene.jsx): the gem cradle at the
 // Pulley (with the crown mirror on the Pulley's frame) or the Gate's
 // processor (`which`: gateKits.js); (Run 16) or the Run Stone, the Wing
-// Stone or the Workbench (powerKits.js). Its kit holds where it stands, its one
+// Stone or the Workbench (powerKits.js); (Run 20) or a sector gate's machine
+// ('fence:K', fenceKits.js). Its kit holds where it stands, its one
 // merged geometry and its puzzle; this mounts it:
 //  • ONE draw (the pieces material), shown while the Gate's sector is
 //    open (the branch has landed in the Gate's receiver) and near; the

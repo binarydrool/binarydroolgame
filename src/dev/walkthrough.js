@@ -13,7 +13,7 @@ import { solveLevel } from '../levels/act2.js'
 import { addCodex, fillCradle, finishLayer, fireLaser, lockLoop, makeSolid, openFence, setAct1, setGate, solveProcessor, unlockFly, unlockRun, winGate } from '../progress/progress.js'
 import { FENCED, fenceAt, fenceBlockers, fenceOpen } from '../levels/gates/fences.js'
 
-// THE WALKTHROUGH (Run 17, ?dev's "next step" button), in plain JavaScript
+// THE WALKTHROUGH (Run 17, the dev panel's "next step" button), in plain JavaScript
 // (no React, no three.js): the whole game as 40 steps, in TEST_GUIDE.md
 // section 3's order (steps 1 to 38: the Switchboard through the final
 // shot), then 39 the Run Stone and 40 the Wing Stone (its section 4).

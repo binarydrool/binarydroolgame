@@ -148,7 +148,7 @@ function measure(frame, n = 10000, warm = 3 * n) {
 // (Run 25: the light installations are gone, and their three tests with them: their place, their keep outs and their
 // one light each. The light slot count and the crystals' lights that took the installations' slots: test/run25.test.js)
 
-test('?perf: Brave\'s hidden renderer string reads as hidden, not as a GPU named "Brave"', async () => {
+test('the frame meter: Brave\'s hidden renderer string reads as hidden, not as a GPU named "Brave"', async () => {
   const { rendererOf } = await import('../src/engine/gpu.js')
   const fake = (name) => ({ getExtension: () => ({ UNMASKED_RENDERER_WEBGL: 1 }), getParameter: (k) => (k === 1 ? name : 'WebKit WebGL'), RENDERER: 2 })
   assert.ok(rendererOf(fake('Brave')).startsWith('hidden by Brave'))

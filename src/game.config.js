@@ -1461,12 +1461,12 @@ const config = {
   // Each act has a theme and a crystal color; thin obelisk crystals grow in
   // clusters round each sector's pad in its act's color (world/Crystals.jsx).
   themes: {
-    // (Run 29) word: the act's color as the Codex says it ("a gate machine by the amber wall")
+    // (Run 29) word: the act's wall color as the Codex says it ("a gate machine by the amber wall"), the same words as the rabbit's hints (progress/hints.js)
     act1: { theme: 'a sunken power station', crystal: '#ff3b2f', word: 'red' }, // red
     act2: { theme: 'a hive and telegraph works', crystal: '#ffb238', word: 'amber' }, // amber (Signal)
-    act3: { theme: 'a clockwork counting house', crystal: '#2fdc8c', word: 'emerald' }, // emerald (Arithmetic)
+    act3: { theme: 'a clockwork counting house', crystal: '#2fdc8c', word: 'green' }, // emerald (Arithmetic)
     act4: { theme: 'a glass and optics observatory', crystal: '#a46bff', word: 'violet' }, // violet (Logic and Light)
-    act5: { theme: 'an organ and engine hall', crystal: '#90dcff', word: 'ice blue' }, // ice blue (The Machine)
+    act5: { theme: 'an organ and engine hall', crystal: '#90dcff', word: 'pale blue' }, // ice blue (The Machine)
     gate: { theme: 'the Gate', crystal: '#e8c47a', word: 'pale gold' }, // pale gold (Run 18: was '#fff1cc', which read as flat white)
   },
   crystals: {
@@ -1609,8 +1609,9 @@ const config = {
   },
 
   // ── THE CODEX AND THE CHEAT SHEET (Run 16): HTML overlays (no 3D cost) ─
-  // C opens the Codex (a brass bound book: pages by act, each solved
-  // lesson's entry; "???" for the rest); "make a cheat sheet" opens a one
+  // C opens the Codex (Run 29: smoked glass in a riveted brass frame; pages
+  // by act, every entry numbered in play order with its name and place, a
+  // solved one's line and drawing, "not yet solved" for the rest); "make a cheat sheet" opens a one
   // page sheet to print (the browser's print dialog saves it as a PDF).
   codex: {
     key: 'c', // opens and closes the Codex (Esc closes it too)

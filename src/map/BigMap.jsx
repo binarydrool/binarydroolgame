@@ -64,12 +64,19 @@ export default function BigMap({ sectors, dev = false, onPick = null }) {
   // (Run 25) you: an SVG mark over the canvas (on top of everything), moved on the beat (its pulse is CSS: no redraw)
   useEffect(() => {
     const ctx = canvas.current.getContext('2d')
-    const p = { x: 0.5, y: 0.5 }
+    const p = { x: 0.5, y: 0.5, lx: NaN, ly: NaN, la: NaN }
     return onFrame((now) => {
       st.now = now
       if (you.current) {
         toScreen(st.view, live.x, live.z, p)
-        you.current.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${mapArrowDegrees(live.yaw).toFixed(1)})`)
+        const a = mapArrowDegrees(live.yaw)
+        // (Run 29 scan) its transform string only when it moved or turned (the map open, you stand still: no garbage)
+        if (Math.abs(p.x - p.lx) > 0.05 || Math.abs(p.y - p.ly) > 0.05 || Math.abs(a - p.la) > 0.05) {
+          p.lx = p.x
+          p.ly = p.y
+          p.la = a
+          you.current.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${a.toFixed(1)})`)
+        }
       }
       if (!tickMap(st)) return
       const t0 = performance.now()
@@ -92,7 +99,9 @@ export default function BigMap({ sectors, dev = false, onPick = null }) {
     const down = (e) => {
       if (e.button !== 0) return
       at(e)
-      if (e.pointerType === 'touch' && pinchDown(pinch, e.pointerId, d.mx, d.my) === 2) {
+      const fingers = e.pointerType === 'touch' ? pinchDown(pinch, e.pointerId, d.mx, d.my) : 1
+      if (fingers < 0) return // (a third finger)
+      if (fingers === 2) {
         d.z0 = st.view.zoom
         d.pinched = true // (no pan, no pick until every finger is up)
         c.setPointerCapture?.(e.pointerId)

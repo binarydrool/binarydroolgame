@@ -38,8 +38,9 @@ export default function Post({ quality }) {
       e.setSize = (w, h) => original(Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale)))
       e.__scaled = scale
       const update = e.update.bind(e)
-      e.update = (...a) => {
-        if (e.__on !== false) update(...a)
+      // (Run 29: its three arguments by name: a rest parameter made an array every frame)
+      e.update = (renderer, input, dt) => {
+        if (e.__on !== false) update(renderer, input, dt)
       }
       const v = gl.getDrawingBufferSize(new Vector2())
       e.setSize(v.x, v.y)

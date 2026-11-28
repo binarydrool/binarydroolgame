@@ -15,8 +15,7 @@ import config from '../game.config.js'
 
 export const WEIGHTS = [8, 4, 2, 1]
 export const GOAL = 11
-export const CODEX_ENTRY = 'pulley-scale'
-export const CODEX_TEXT = 'You just weighed a number in binary: each weight is twice the next (8, 4, 2, 1), and 11 is 8 + 2 + 1, or 1011.'
+export const CODEX_ENTRY = 'pulley-scale' // (its line: levels/act1.js CODEX)
 
 // The notch the hung weights make (0..15).
 export function totalOf(hung) {

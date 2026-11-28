@@ -222,7 +222,7 @@ test('7 gates; each fence runs round its whole sector (its wedge\'s outline, Run
   }
 })
 
-test('the arch where the branch comes in (clear of every beam), the gate machine and its jester outside it beside the arch, 3 m off the held loop; the beams\' traces unchanged and the held loop home and locked', async () => {
+test('the arch where the branch comes in (clear of every beam), the gate machine and its seat (fc.seat: the side it stands on) outside it beside the arch, 3 m off the held loop; the beams\' traces unchanged and the held loop home and locked', async () => {
   const { FENCED, fenceAt, fenceLegs, inWedge, wedgeZone, wedgeOf } = await import('../src/levels/gates/fences.js')
   const { branchLayouts, branchLegs } = await import('../src/beam/branch.js')
   const { legDistance, beamLegs } = await import('../src/beam/legs.js')
@@ -250,7 +250,7 @@ test('the arch where the branch comes in (clear of every beam), the gate machine
       assert.ok(legDistance(legs.loop, b.x, b.z) - b.r > F.clearLoop - 0.6, `${k}: its gate machine off the held loop`)
     }
     for (const q of [fc.seat]) { // (Run 26: the little jester's old spot gone; the seat the plan keeps clear)
-      assert.ok(!zones.some((z) => inWedge(z, q.x, q.z, 0.3)), `${k}: the little jester outside`)
+      assert.ok(!zones.some((z) => inWedge(z, q.x, q.z, 0.3)), `${k}: its seat outside`)
       assert.ok(legDistance(legs.loop, q.x, q.z) > F.clearLoop, `${k}: never in the held loop`)
       assert.ok(Math.hypot(q.x - fc.arch.x, q.z - fc.arch.z) < 3.5, `${k}: by the arch`)
     }

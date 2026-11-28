@@ -11,7 +11,7 @@ import { sandAt } from '../world/drifts.js'
 import { allObstacles } from '../sectors/obstacles.js'
 import { nextStep, standFor } from './walkthrough.js'
 
-// THE "NEXT STEP" BUTTON'S CLICK (Run 17, ?dev only), the 3D side of
+// THE "NEXT STEP" BUTTON'S CLICK (Run 17, the dev tools only), the 3D side of
 // src/dev/walkthrough.js. A click's work, never a frame's:
 //  1. a branch still growing toward its next receiver grows there at once
 //     (its next frame lands: that sector's veil lifts, the landing cue)

@@ -464,7 +464,7 @@ test("the spider's lenses glow softly and read from 40 m (one small sprite on th
   assert.ok(config.spider.look.rimK > 0 && config.spider.look.rimK < 0.2, 'faint')
 })
 
-test("the lasers' shafts in the fog: real scattered light, read from the bank's density at the beam's own height (1.92 m, 2.9 m), round and soft across (brightest at the beam, a halo to 0.6 m), stronger looking along the beam, no flicker, from 5 to 120 m; in clear water only the core", async () => {
+test("the lasers' shafts in the fog: real scattered light, read from the bank's density at the beam's own height (1.92 m, 2.9 m), round and soft across (brightest at the beam, a halo to beam.shaft.halo: Run 29 1.05 m), stronger looking along the beam, no flicker, from 5 to 120 m; in clear water only the core", async () => {
   const L = read('src/world/Laser.jsx')
   const { shaftAt } = await import('../src/world/laserStrips.js')
   const { bankAt } = await import('../src/world/fog.js')

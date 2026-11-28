@@ -59,7 +59,7 @@ export default function BranchScene({ stop, sector, progress, veiled, water }) {
 
   const kit = useMemo(() => makeKit(stop), [stop])
   const lay = kit.lay
-  // the puzzle starts from the save once; later the save only changes it from outside (?dev)
+  // the puzzle starts from the save once; later the save only changes it from outside (the dev panel)
   const started = useRef(false)
   if (!started.current) {
     started.current = true

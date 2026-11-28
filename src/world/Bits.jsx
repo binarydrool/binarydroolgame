@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color } from 'three'
 import config from '../game.config.js'
@@ -88,9 +88,11 @@ export default function Bits({ quality, water }) {
   const atlas = useMemo(() => makeDigitAtlas(), [])
   useEffect(() => () => atlas.dispose(), [atlas])
 
+  // (Run 29) how many, fixed at the starting quality: a quality step never rebuilds or re-uploads them mid-game
+  const share = useRef(quality.bits).current
   const geometry = useMemo(() => {
-    const motes = Math.round(s.motes * quality.bits)
-    const digits = Math.round(s.digits * quality.bits)
+    const motes = Math.round(s.motes * share)
+    const digits = Math.round(s.digits * share)
     const n = motes + digits
     const r = rand(777)
     const pos = new Float32Array(n * 3)
@@ -109,7 +111,7 @@ export default function Bits({ quality, water }) {
     geo.setAttribute('position', new BufferAttribute(pos, 3))
     geo.setAttribute('aSeed', new BufferAttribute(seed, 4))
     return geo
-  }, [s, quality.bits])
+  }, [s, share])
   useEffect(() => () => geometry.dispose(), [geometry])
 
   const uniforms = useMemo(

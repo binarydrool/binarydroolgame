@@ -20,7 +20,7 @@
 // warmScene(gl, scene, camera, nameOf?) → { promise (the compile is done),
 // draw() (the one hidden draw), restore() }. nameOf(material) gives an
 // unnamed material its program's name (the SHADERS lists), so a program
-// that is ever built late is named in ?perf.
+// that is ever built late is named in the frame meter.
 
 const isHelper = (o) => !o.visible && !!o.material && !Array.isArray(o.material) && o.material.isMeshBasicMaterial === true
 
@@ -53,7 +53,7 @@ export function warmScene(gl, scene, camera, nameOf = null) {
     }
     if (!o.material) return
     if (isHelper(o)) {
-      // (Run 26) three's compile builds a program for hidden things too: name it ("unnamed" in ?perf was these and
+      // (Run 26) three's compile builds a program for hidden things too: name it ("unnamed" in the frame meter was these and
       // what was built after the warm up)
       if (nameOf && !o.material.name) o.material.name = 'an aim or hit box (never drawn)'
       return
@@ -97,7 +97,7 @@ export function warmScene(gl, scene, camera, nameOf = null) {
   }
 }
 
-// THE LATE GUARD (for ?perf): from landing on, every program three builds
+// THE LATE GUARD (for the frame meter): from landing on, every program three builds
 // and every new texture it uploads is counted (renderer.info: its programs
 // against the warm up's, its textures over the most there have been since
 // landing, so a resize that drops and remakes a render target is not one).
@@ -106,7 +106,7 @@ export function warmScene(gl, scene, camera, nameOf = null) {
 // numbers them in order): counting by the list's length missed a frame that
 // released one program and built another (Run 25's props did that). A late
 // one is named by nameOf(program) (World.jsx: the material drawing with it,
-// by its SHADERS name), so ?perf never says just "unnamed".
+// by its SHADERS name), so the frame meter never says just "unnamed".
 export const late = { on: 0, compiles: 0, uploads: 0, texHigh: 0, names: [], nameOf: null }
 export function landGuard(L, textures) {
   L.on = 1

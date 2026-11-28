@@ -23,7 +23,7 @@ import { driven, gearAt, needle, setAngle } from './motion.js'
 // its living parts, and its puzzle (the plain-JS rules and look in
 // src/levels/), started from the save. Made once per machine.
 //  start(p)          (re)starts the puzzle and its look from the progress
-//  sync(p)           ...only if the save changed it from outside (?dev)
+//  sync(p)           ...only if the save changed it from outside (the dev panel)
 //  click(pick, now)  a click on a pick: '' (nothing), 'move' or 'match' (solved)
 //  frame(now, dt, m) the per-frame look (no garbage): fills piece / sel and the motion targets
 //  poll()            (Run 13, if it has one) 'match' once, the frame it completes without a click

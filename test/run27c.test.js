@@ -253,7 +253,7 @@ globalThis.document = fakeDocument
 // every node that reaches the speakers
 const intoDestination = (ctx) => ctx.made.filter((n) => n.outs.includes(ctx.destination))
 
-test('Run 27 C: the music starts only after your first click in the world (no element before it, preload none), loops, fades in over 4 s to its soft volume through its own gain into the master gain; paused while the tab is hidden, playing again after', async () => {
+test('Run 27 C: the music starts only once you are in the world (no element before it, preload none; Run 28: at landing if the browser allows, else the first gesture; Run 29: in pieces, the list looping), fades in over 4 s to its soft volume through its own gain into the master gain; paused while the tab is hidden, playing again after', async () => {
   const { live } = await import('../src/engine/live.js')
   const snd = await import('../src/engine/sound.js?music')
   const { PIECES } = await import('../src/engine/musicList.js')

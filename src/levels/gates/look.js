@@ -2,6 +2,7 @@ import config from '../../game.config.js'
 import { decode } from './circuit.js'
 import { PUZZLES } from './index.js'
 import { PIECE, boardOf } from './specs.js'
+import { BEAT } from './capacitor.js' // (Run 29: the beat lamp's count, the same number the answer checks)
 
 // (Run 20) A GATE MACHINE'S LOOK, in plain JavaScript (the Node heap test
 // runs its frame): its controls ease to their states (knife blades swing,
@@ -31,7 +32,6 @@ export function createGateLook(key, piece) {
     key,
     piece,
     n,
-    kinds: P.KINDS.map((k) => (k === 'switch' ? 0 : k === 'plug' ? 1 : k === 'lever' || k === 'cells' ? 2 : k === 'tiny' ? 3 : k === 'drum' ? 4 : k === 'diode' ? 5 : 6)),
     want: new Float64Array(n * 3), // each control's pose it eases to
     pose: new Float64Array(n * 3), // ...and where it is now
     to: new Float64Array(6), // (Light Jars' plug: its three spots, x and y)
@@ -45,14 +45,12 @@ export function createGateLook(key, piece) {
     liftNow: 0.5,
     burn: 0,
     period: 1,
-    solved: 0,
     now: 0.5,
     dt: 0.5,
     burnAt: -1e9,
     jamAt: -1e9,
     lastDump: -1,
     dumps: 0,
-    beats: 0,
   }
   L.liftNow = 0
   L.now = 0
@@ -105,7 +103,6 @@ export function stepGateLook(L) {
     p[j + 2] = L.pose[i * 3 + 2]
     p[j + 3] = 0
   }
-  const glow = config.circuit.litGlow
   // the lamps (lit by their share of full brightness); a shorted circuit flickers them dark
   for (let i = 0; i < 3; i++) p[(PIECE.lamp + i) * 4 + 3] = L.lamps[i] > 0.02 ? Math.min(1, 0.25 + L.lamps[i]) : 0
   // the wires: their current as running light; hot when shorted (2 and over)
@@ -127,13 +124,12 @@ export function stepGateLook(L) {
   const ph = b / per - Math.floor(b / per)
   const since = ph * per * beat
   p[PIECE.jar * 4 + 3] = 0.12 + 0.55 * ph * ph + (since < K.blinkSeconds ? 1.6 : 0)
-  const bp = b / 9 - Math.floor(b / 9)
-  p[PIECE.beat * 4 + 3] = bp * 9 * beat < K.blinkSeconds ? 1.4 : 0.08
+  const bp = b / BEAT - Math.floor(b / BEAT)
+  p[PIECE.beat * 4 + 3] = bp * BEAT * beat < K.blinkSeconds ? 1.4 : 0.08
   // (the count of the jar's dumps, for the kit: its blink keeping time with the beat lamp)
   const dump = Math.floor(b / per)
   if (dump !== L.lastDump) {
     L.lastDump = dump
     L.dumps++
   }
-  void glow
 }

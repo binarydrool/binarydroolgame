@@ -200,7 +200,7 @@ function workbench() {
 
 const noted = (make) => () => {
   const k = make()
-  k.note = 'world: power ups' // (?perf: its frame time)
+  k.note = 'world: power ups' // (the frame meter: its frame time)
   return k
 }
 export const POWER_KITS = { runStone: noted(runStone), wingStone: noted(wingStone), workbench: noted(workbench) }

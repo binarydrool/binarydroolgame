@@ -13,7 +13,7 @@ import { BONE, HEAD, LEGS, SPIDER_BONES, legRest, restAngles } from './spider.js
 // worn bright edges), a flattened hull with a raised spine of plates and a
 // rear pod with vents, 8 jointed legs with joint drums at the hip and the
 // knee and a hydraulic piston along each upper leg, a head cluster of
-// camera lenses (one big, five small: PART.lens, a cold blue glint in
+// camera lenses (one big, five small: PART.lens, a soft red glint (Run 29) in
 // each). About 1.2 m tall, 2.4 m across. (Run 24: no laser emitter.)
 // Facing +z, standing on y = 0. Every piece rides one bone (weight 1).
 
