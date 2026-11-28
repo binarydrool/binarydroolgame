@@ -20,7 +20,6 @@ import { cheating, startCheat } from './dev/devPlay.js'
 import Codex from './codex/Codex.jsx'
 import HintCard from './codex/HintCard.jsx'
 import CheatSheet from './codex/CheatSheet.jsx'
-import Lives from './codex/Lives.jsx'
 import { flightTo } from './engine/fly.js'
 import { freeSpot } from './sectors/jump.js'
 import { allObstacles } from './sectors/obstacles.js'
@@ -214,7 +213,6 @@ export default function App() {
   // click, always facing north (pushed to the nearest free spot only if that
   // is inside the Gate column, a machine or past the wall: sectors/jump.js)
   const jump = useCallback((p) => {
-    if (live.ride.on) live.ride.on = false // (Run 23) a map jump gets you off the spider first
     // (Run 20) inside a shut fence: outside its arch instead (and never inside one)
     const q = getProgress()
     const o = outsideFences(q, p.x, p.z, config.dev.jumpClearance)
@@ -232,7 +230,7 @@ export default function App() {
   // (Run 16) with Fly, a click on an unlocked sector of the full map flies you there in a smooth arc (locked ones do nothing)
   const flyTo = useCallback(
     (s) => {
-      if (!live.power.fly || !s || s.state === 'locked' || live.ride.on) return false // (Run 23: no map flights while you ride the spider)
+      if (!live.power.fly || !s || s.state === 'locked') return false
       const f = flightTo(live.x, live.z, live.alt, s, JUMP_OBSTACLES, getProgress())
       if (!f) return false
       live.flight = f
@@ -297,7 +295,6 @@ export default function App() {
       )}
       {inWorld && locked && !shot && <div className="crosshair" aria-hidden="true" style={RING_STYLE} />}
       {inWorld && <LegendMap sectors={sectors} hidden={mapOpen || codexOpen || shot} onOpen={openMap} />}
-      {inWorld && <Lives lives={progress.lives ?? config.lives.count} hidden={mapOpen || codexOpen || shot || progress.spider?.tame} />}
       {inWorld && mapOpen && <FullMap sectors={sectors} gems={progress.gems} onClose={() => setMapOpen(false)} onLook={closeMapAndLook} onPick={DEV || progress.power?.fly ? pickOnFullMap : null} canFly={!!progress.power?.fly} dev={DEV} onCodex={openCodex} />}
       {inWorld && codexOpen && !sheetOpen && <Codex progress={progress} onClose={() => setCodexOpen(false)} onLook={closeCodexAndLook} onSheet={() => setSheetOpen(true)} />}
       {inWorld && codexOpen && sheetOpen && <CheatSheet progress={progress} onClose={() => setSheetOpen(false)} />}

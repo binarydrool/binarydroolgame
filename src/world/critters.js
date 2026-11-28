@@ -1,10 +1,11 @@
 import config from '../game.config.js'
-import { wedgeHas, wedgeOut } from '../levels/gates/fences.js'
 import { DISC } from '../sectors/geometry.js'
 import { FOOTPRINTS, sandInto } from './drifts.js'
 import { keepOffLegs } from './props.js'
 import { START } from '../sectors/start.js'
-import { buildGrid, createGrid, fieldTo, lineClear, steerOn } from './gridPath.js'
+import { makeSectors } from '../sectors/sectors.js'
+import { allBeamLegs } from '../beam/legs.js'
+import { crystalPlan } from './crystals.js'
 
 // (Run 18) THE WHITE RABBIT AND THE CLOCKWORK JESTER, in plain JavaScript
 // (no three.js: the Node tests walk them for a long while and run their
@@ -12,15 +13,16 @@ import { buildGrid, createGrid, fieldTo, lineClear, steerOn } from './gridPath.j
 // close view's way; both stand on the sand (sandAt: the hills and the
 // drifts) and keep to the walker's rules (the Gate column, every machine's
 // circles, the wall).
-//  THE RABBIT (Run 19) keeps you company: while you walk it hops alongside
-//    you, 2 to 4 m away, a little ahead or to one side (never straight
-//    behind). When you stop it hops to a spot about 3 m from you inside a
-//    cone 100° wide round where you look (else beside you) and sits facing
-//    you, ears twitching, now and then looking round or grooming, until you
-//    have moved 1.5 m. Never under the center dot while you aim at a
-//    machine. Left far behind (a jump, a flight) it pops in near you, out
-//    of view. Click it (Critters.jsx): it sits up, its ears up, and its hint
-//    card shows (progress/hints.js).
+//  THE RABBIT (Run 19; Run 24: it plays) keeps you company: while you
+//    walk it stays anywhere 3 to 15 m from you, mostly behind or beside
+//    you, on spots of its own, and every few seconds it plays a little
+//    (sniffs, chases a bubble, digs, hops a loop, rolls on its back, grooms,
+//    a binky). When you stop it plays on near you, or hops to a spot about
+//    3 m from you inside a cone 100° wide round where you look and sits
+//    facing you until you have moved 1.5 m. Never under the center dot
+//    while you aim at a machine. Left far behind (a jump, a flight) it pops
+//    in near you, out of view. Click it (Critters.jsx): it sits up, its
+//    ears up, and its hint card shows (progress/hints.js).
 //  THE JESTER (Run 19) is a real walking character (critterParts.js: one
 //    SkinnedMesh, a small skeleton built in code): he roams near you and
 //    stays findable, 12 to 35 m from you, often crossing ahead of you where
@@ -43,7 +45,6 @@ for (let z = -38; z <= 9; z += 3.5) VIEW_KEEP.push({ x: 0, z, r: config.furnitur
 
 // slide w out of circle b (grown by w.pad): the walker's rule; 1 if it moved
 function pushOut(w, b) {
-  if (b.wedge === 1) return wedgeOut(w, b) // (Run 21) a shut fence: its whole wedge (grown by w.pad)
   const r = b.r + w.pad
   const dx = w.x - b.x
   const dz = w.z - b.z
@@ -104,7 +105,6 @@ function insideMachines(w, blockers) {
   return false
 }
 function isIn(w, b) {
-  if (b.wedge === 1) return wedgeHas(b, w)
   const r = b.r + w.pad - 1e-9
   const dx = w.x - b.x
   const dz = w.z - b.z
@@ -125,14 +125,39 @@ function turnTo(w) {
 }
 
 // ── THE RABBIT ──────────────────────────────────────────────────────────
-// state: 0 resting, 1 a hop. mode: 0 alongside you, 1 hopping to its sit
-// spot, 2 sitting. Set r.dt, r.px, r.pz (you), r.pyaw (where you face),
-// r.eyeX, r.eyeZ → r.lookX, r.lookZ (your sight line: from your eyes along
-// the center dot, rabbit.sight meters, or a close view's camera to what it
-// looks at), r.alt (your feet over the sand), r.now; then
-// stepRabbit(r, blockers). rabbitAlert(r): clicked (it sits up).
+// (Run 24) THE RABBIT PLAYS (rabbit.play). While you walk it stays
+// anywhere play.area (3 to 15 m) from you, mostly behind or beside you,
+// never straight ahead in your path. It picks its own spots in that area:
+// each one is a bearing off your back and a distance, kept in the frame of
+// the way you are going, so it keeps its place as you walk. Every few
+// seconds it plays a little: one kind from the list (seeded, never the same
+// one twice in a row, 1 to 4 s):
+//  0 sniff  at a crystal cluster or a lantern's foot near it (else the sand)
+//  1 chase  a drifting bubble for a few hops (Critters.jsx: a bubble
+//           emitter of the particle pool rides it)
+//  2 dig    a little: its forepaws scrabble and sand puffs up (another emitter)
+//  3 loop   a quick loop of hops round you (if you stand still), else
+//           round a prop near it, else a little circle of its own
+//  4 roll   on its back in the sand
+//  5 groom  sitting up
+//  6 binky  a twisting jump
+// More than play.area away it bounds back with long hops. Past popFar (a
+// jump, a flight) it pops in near you, out of view.
+// When you stop it may keep playing near you (play.stillDist), or hop to a
+// spot about 3 m from you inside a cone 100° wide round where you look and
+// sit facing you, as in Run 19. Either way it is never under the center dot
+// while you aim at a machine. Click it (Critters.jsx): it sits up, its ears
+// up, and its hint card shows (progress/hints.js).
+// state: 0 resting, 1 a hop. mode: 0 with you (playing: r.pk ≥ 0), 1
+// hopping to its sit spot, 2 sitting. Set r.dt, r.px, r.pz (you), r.pyaw
+// (where you face), r.eyeX, r.eyeZ → r.lookX, r.lookZ (your sight line:
+// from your eyes along the center dot, rabbit.sight meters, or a close
+// view's camera to what it looks at), r.alt (your feet over the sand),
+// r.now; then stepRabbit(r, blockers). rabbitAlert(r): clicked (it sits up).
+export const PLAYS = ['sniff', 'chase', 'dig', 'loop', 'roll', 'groom', 'binky']
 export function createRabbit(px = START.x, pz = START.z) {
-  const r = { skipSit: 0, hops: 0, x: 0.5, z: 0.5, y: 0.5, yaw: 0.5, state: 0, mode: 0, hop: 0.5, hopT: 0.5, hopK: 0.5, fromX: 0.5, fromZ: 0.5, toX: 0.5, toZ: 0.5, rest: 0.5, sit: 0.5, ear: 0.5, earT: 0.5, look: 0.5, lookT: 0.5, groom: 0.5, groomT: 0.5, groomK: 0.5, alert: 0.5, alertK: 0.5, side: 1, dt: 0.5, px: 0.5, pz: 0.5, pyaw: 0.5, eyeX: 0.5, eyeZ: 0.5, lookX: 0.5, lookZ: 0.5, alt: 0.5, now: 0.5, lastPX: 0.5, lastPZ: 0.5, still: 0.5, ax: 0.5, az: 0.5, sx: 0.5, sz: 0.5, aim: 0, pops: 0, seed: 0.5, rnd: 0.5, shown: 1, pad: 0.5, ox: 0.5, oz: 0.5, qx: 0.5, qz: 0.5, wantYaw: 0.5, dyaw: 0.5, flee: 0, view: 0, you: null }
+  // (only constants in the literal: a computed value in it makes V8 keep every number field tagged, each store then a new heap number)
+  const r = { skipSit: 0, hops: 0, x: 0.5, z: 0.5, y: 0.5, yaw: 0.5, state: 0, mode: 0, hop: 0.5, hopT: 0.5, hopK: 0.5, fromX: 0.5, fromZ: 0.5, toX: 0.5, toZ: 0.5, rest: 0.5, sit: 0.5, ear: 0.5, earT: 0.5, look: 0.5, lookT: 0.5, groom: 0.5, groomT: 0.5, groomK: 0.5, alert: 0.5, alertK: 0.5, side: 1, dt: 0.5, px: 0.5, pz: 0.5, pyaw: 0.5, eyeX: 0.5, eyeZ: 0.5, lookX: 0.5, lookZ: 0.5, alt: 0.5, now: 0.5, lastPX: 0.5, lastPZ: 0.5, still: 0.5, ax: 0.5, az: 0.5, sx: 0.5, sz: 0.5, aim: 0, pops: 0, seed: 0.5, rnd: 0.5, shown: 1, pad: 0.5, ox: 0.5, oz: 0.5, qx: 0.5, qz: 0.5, wantYaw: 0.5, dyaw: 0.5, flee: 0, view: 0, you: null, far: 0.5, hx: 0.5, hz: 0.5, rb: 0.5, rd: 0.5, spT: 0.5, stay: 0, pk: -1, pLast: -1, pT: 0.5, pDur: 0.5, pNext: 0.5, pPhase: 0, tgx: 0.5, tgz: 0.5, tgy: 0.5, tvx: 0.5, tvz: 0.5, cx: 0.5, cz: 0.5, ang: 0.5, lr: 0.5, lsg: 1, onYou: 0, binkT: 0.5, tw: 1, roll: 0.5, twist: 0.5, dig: 0.5, sniff: 0.5, puff: 0, mote: 0, puffX: 0.5, puffY: 0.5, puffZ: 0.5, mx: 0.5, my: 0.5, mz: 0.5, mroll: 0.5, myaw: 0.5, starts: 0, repeats: 0, plays: null }
   r.x = px + 2.5
   r.z = pz + 3.5
   r.y = 0
@@ -180,6 +205,39 @@ export function createRabbit(px = START.x, pz = START.z) {
   r.qz = r.z
   r.wantYaw = 0
   r.dyaw = 0
+  r.far = 0
+  // the way you are going (a unit vector: north to begin with) and its spot off your back
+  r.hx = 0
+  r.hz = -1
+  r.rb = 0.6
+  r.rd = 5
+  r.spT = 0
+  r.pT = 0
+  r.pDur = 1
+  r.pNext = config.jester.rabbit.play.every[0]
+  r.tgx = r.x
+  r.tgz = r.z
+  r.tgy = 0
+  r.tvx = 0
+  r.tvz = 0
+  r.cx = r.x
+  r.cz = r.z
+  r.ang = 0
+  r.lr = 1
+  r.binkT = 0
+  r.roll = 0
+  r.twist = 0
+  r.dig = 0
+  r.sniff = 0
+  r.puffX = r.x
+  r.puffY = 0
+  r.puffZ = r.z
+  r.mx = r.x
+  r.my = 0
+  r.mz = r.z
+  r.mroll = 0
+  r.myaw = 0
+  r.plays = new Uint32Array(PLAYS.length) // (how often each play has begun: the tests read it)
   return r
 }
 // is (r.qx, r.qz) under the center dot (or a close view's look): near your sight line?
@@ -204,7 +262,6 @@ function aiming(r, blockers) {
   r.aim = 0
   for (let i = 0; i < blockers.length; i++) {
     const b = blockers[i]
-    if (b.wedge === 1) continue // (a shut fence is no machine to aim at)
     const dx = b.x - r.eyeX
     const dz = b.z - r.eyeZ
     const reach = R.aimRange + b.r
@@ -261,17 +318,227 @@ function pickSit(r, blockers) {
   r.sx = r.px + Math.sin(r.pyaw) * R.besideDist
   r.sz = r.pz + Math.cos(r.pyaw) * R.besideDist
 }
-// clicked: it sits up, its ears up
+// (Run 24) its landing (r.x, r.z) under the center dot while you aim at a machine: out to the line's side it is on (by
+// sightClear and a little more), else the other side, kept to the walker's rules
+function clearSight(r, blockers) {
+  const R = config.jester.rabbit
+  const vx = r.lookX - r.eyeX
+  const vz = r.lookZ - r.eyeZ
+  let t = ((r.x - r.eyeX) * vx + (r.z - r.eyeZ) * vz) / (vx * vx + vz * vz || 1)
+  t = t < 0 ? 0 : t > 1 ? 1 : t
+  const cx = r.eyeX + vx * t
+  const cz = r.eyeZ + vz * t
+  let nx = r.x - cx
+  let nz = r.z - cz
+  let nl = Math.sqrt(nx * nx + nz * nz)
+  if (nl < 1e-3) {
+    // right on the line: to its own side
+    const l = Math.sqrt(vx * vx + vz * vz) || 1
+    nx = (-vz / l) * r.side
+    nz = (vx / l) * r.side
+    nl = 1
+  }
+  nx /= nl
+  nz /= nl
+  const k = R.sightClear + 0.15
+  for (let s = 0; s < 2; s++) {
+    const sg = s === 0 ? 1 : -1
+    r.x = cx + nx * k * sg
+    r.z = cz + nz * k * sg
+    keepOut(r, blockers)
+    r.qx = r.x
+    r.qz = r.z
+    if (!inSight(r)) return
+  }
+}
+// clicked: it sits up, its ears up (and stops playing)
 export function rabbitAlert(r) {
   r.alert = config.jester.rabbit.alertSeconds
   r.groom = 0
+  endPlay(r)
+}
+
+// (Run 24) ITS OWN SPOT while it is with you: a bearing off your back (within play.behind either side: mostly behind or
+// beside you, never ahead in your path) and a distance (walking: play.walkDist; you stopped: play.stillDist), free, off the
+// dot while you aim at a machine (none: it keeps the old one and tries again soon)
+function rabbitSpot(r, blockers) {
+  const Q = config.jester.rabbit.play
+  const stopped = r.still > config.jester.rabbit.settleAfter ? 1 : 0
+  const d0 = stopped === 1 ? Q.stillDist[0] : Q.walkDist[0]
+  const d1 = stopped === 1 ? Q.stillDist[1] : Q.walkDist[1]
+  const b0 = r.rb
+  const dd0 = r.rd
+  for (let k = 0; k < 10; k++) {
+    wob(r, 103 + k)
+    r.rb = (2 * r.rnd - 1) * Q.behind * DEG
+    wob(r, 107)
+    r.rd = d0 + (d1 - d0) * r.rnd
+    spotAt(r)
+    if (!rabbitFree(r, blockers) || (r.aim === 1 && inSight(r))) continue
+    wob(r, 109)
+    r.spT = Q.spotEvery[0] + (Q.spotEvery[1] - Q.spotEvery[0]) * r.rnd
+    return
+  }
+  r.rb = b0 // (none: the old one, tried again soon)
+  r.rd = dd0
+  r.spT = 0.5
+}
+// its spot's world point (r.qx, r.qz): r.rb off your back (+: to the right of the way you go), r.rd meters from you (read from its fields: numbers handed to a call are boxed)
+function spotAt(r) {
+  const c = Math.cos(r.rb)
+  const s = Math.sin(r.rb)
+  r.qx = r.px - r.hx * c * r.rd - r.hz * s * r.rd
+  r.qz = r.pz - r.hz * c * r.rd + r.hx * s * r.rd
+}
+// is (r.qx, r.qz) ahead of you in your path while you walk? (within play.ahead degrees of the way you go)
+function inPath(r) {
+  const dx = r.qx - r.px
+  const dz = r.qz - r.pz
+  const d = Math.sqrt(dx * dx + dz * dz)
+  if (d < 1e-3) return false
+  return (dx * r.hx + dz * r.hz) / d > Math.cos(config.jester.rabbit.play.ahead * DEG)
+}
+
+// (Run 24) A PLAY BEGINS: its kind (seeded; never the one before; `force` ≥ 0 picks it: the warm up), its length, its target
+let SNIFF = null // the crystal clusters and the lanterns' feet it may sniff at (worked out once)
+function sniffSpots() {
+  if (SNIFF) return SNIFF
+  const out = []
+  for (const c of crystalPlan(makeSectors(), allBeamLegs()).clusters) out.push({ x: c.x, z: c.z, r: config.crystals.spread + 0.3, f: null })
+  for (const f of FOOTPRINTS) if (f.kind === 'lantern') out.push({ x: f.x, z: f.z, r: f.hw + 0.2, f })
+  SNIFF = out
+  return out
+}
+function startPlay(r, blockers, force) {
+  const Q = config.jester.rabbit.play
+  let k = force
+  if (k < 0) {
+    wob(r, 113)
+    if (r.pLast < 0) k = Math.floor(r.rnd * PLAYS.length)
+    else {
+      k = Math.floor(r.rnd * (PLAYS.length - 1))
+      if (k >= r.pLast) k++ // (never the one before)
+    }
+    if (k >= PLAYS.length) k = PLAYS.length - 1
+  }
+  if (k === r.pLast) r.repeats++
+  r.pk = k
+  r.pLast = k
+  r.starts++
+  r.plays[k]++
+  const S = Q.seconds[k]
+  wob(r, 127)
+  r.pDur = S[0] + (S[1] - S[0]) * r.rnd
+  r.pT = r.pDur
+  r.pPhase = 0
+  r.tgx = r.x
+  r.tgz = r.z
+  r.tgy = r.y
+  r.binkT = 0
+  if (k === 0) {
+    // sniff: the nearest crystal cluster or lantern foot within its reach (and still in its area of you, not in your path); else the sand right here
+    const L = sniffSpots()
+    let best = -1
+    let bd = Q.sniffReach * Q.sniffReach
+    for (let i = 0; i < L.length; i++) {
+      const s = L[i]
+      if (s.f !== null && s.f.k < 0.99) continue // (a lantern not drawn now)
+      const dx = s.x - r.x
+      const dz = s.z - r.z
+      const d2 = dx * dx + dz * dz
+      if (d2 >= bd) continue
+      r.qx = s.x
+      r.qz = s.z
+      const yx = s.x - r.px
+      const yz = s.z - r.pz
+      const yd = yx * yx + yz * yz
+      if (yd > Q.abort * Q.abort * 0.8 || (r.still <= config.jester.rabbit.settleAfter && inPath(r))) continue
+      bd = d2
+      best = i
+    }
+    if (best >= 0) {
+      const s = L[best]
+      const dx = r.x - s.x
+      const dz = r.z - s.z
+      const d = Math.sqrt(dx * dx + dz * dz) || 1
+      r.tgx = s.x + (dx / d) * s.r
+      r.tgz = s.z + (dz / d) * s.r
+      r.cx = s.x
+      r.cz = s.z
+    } else {
+      r.pPhase = 1 // (nothing near: it sniffs the sand where it is)
+      r.cx = r.x + Math.sin(r.yaw)
+      r.cz = r.z + Math.cos(r.yaw)
+    }
+  } else if (k === 1) {
+    // chase: a bubble drifting off just in front of it, away from your path
+    wob(r, 131)
+    const a = r.yaw + (r.rnd - 0.5) * 2.4
+    r.tgx = r.x + Math.sin(r.yaw) * Q.mote.start
+    r.tgz = r.z + Math.cos(r.yaw) * Q.mote.start
+    r.tvx = Math.sin(a) * Q.mote.speed
+    r.tvz = Math.cos(a) * Q.mote.speed
+    r.tgy = r.y + Q.mote.height
+  } else if (k === 3) {
+    // loop: round you (you stand still), else round a prop near it, else a little circle of its own
+    r.onYou = 0
+    let best = -1
+    let bd = Q.loopReach * Q.loopReach
+    for (let i = 0; i < blockers.length; i++) {
+      const b = blockers[i]
+      if (b.r < Q.propSize[0] || b.r > Q.propSize[1]) continue
+      const dx = b.x - r.x
+      const dz = b.z - r.z
+      const d2 = dx * dx + dz * dz
+      if (d2 < bd) {
+        bd = d2
+        best = i
+      }
+    }
+    const yx = r.x - r.px
+    const yz = r.z - r.pz
+    const yd = Math.sqrt(yx * yx + yz * yz)
+    if (r.still > config.jester.rabbit.settleAfter && yd < Q.youLoop[1] + 1) {
+      r.onYou = 1
+      r.cx = r.px
+      r.cz = r.pz
+      r.lr = yd < Q.youLoop[0] ? Q.youLoop[0] : yd > Q.youLoop[1] ? Q.youLoop[1] : yd
+    } else if (best >= 0) {
+      const b = blockers[best]
+      r.cx = b.x
+      r.cz = b.z
+      r.lr = b.r + Q.propGap
+    } else {
+      r.cx = r.x + Math.cos(r.yaw) * Q.ownLoop
+      r.cz = r.z - Math.sin(r.yaw) * Q.ownLoop
+      r.lr = Q.ownLoop
+    }
+    r.ang = Math.atan2(r.x - r.cx, r.z - r.cz)
+    wob(r, 137)
+    r.lsg = r.rnd < 0.5 ? 1 : -1
+  } else if (k === 6) {
+    r.binkT = 0.05 // (its first jump straight away)
+  }
+}
+// the play is over (or cut short): back with you, a new spot soon, the next play in a few seconds
+function endPlay(r) {
+  if (r.pk < 0) return
+  const Q = config.jester.rabbit.play
+  r.pk = -1
+  r.pPhase = 0
+  r.puff = 0
+  r.mote = 0
+  wob(r, 139)
+  r.pNext = Q.every[0] + (Q.every[1] - Q.every[0]) * r.rnd
+  r.spT = 0
 }
 
 export function stepRabbit(r, blockers) {
   if (!warmedAll) warmCritters(blockers)
   const R = config.jester.rabbit
+  const Q = R.play
   const dt = r.dt
-  // (Run 21) a fence rose on it (or a machine turned solid): out the shortest way first
+  // a machine turned solid on it: out the shortest way first
   if (r.state === 0 && inside(r, blockers)) {
     r.ox = r.x
     r.oz = r.z
@@ -283,18 +550,29 @@ export function stepRabbit(r, blockers) {
   const fz = -Math.cos(r.pyaw) // forward (north at yaw 0)
   const sx = Math.cos(r.pyaw)
   const sz = -Math.sin(r.pyaw) // right
-  // you moved? (a stop makes it sit; a jump or a flight leaves it behind)
+  // you moved? (a stop: it plays near you or sits; a jump or a flight leaves it behind)
   const mx = r.px - r.lastPX
   const mz = r.pz - r.lastPZ
   const moved = Math.sqrt(mx * mx + mz * mz)
   r.lastPX = r.px
   r.lastPZ = r.pz
   r.still = moved < R.stillSpeed * dt ? r.still + dt : 0
-  const ox = r.x - r.px
-  const oz = r.z - r.pz
-  const far = Math.sqrt(ox * ox + oz * oz)
+  if (r.still === 0) r.stay = 0
+  // (Run 24) the way you are going (eased; kept while you stand)
+  if (r.still === 0 && moved > 1e-4 && moved < R.popJump) {
+    const k = dt * Q.heading < 1 ? dt * Q.heading : 1
+    r.hx += (mx / moved - r.hx) * k
+    r.hz += (mz / moved - r.hz) * k
+    const hl = Math.sqrt(r.hx * r.hx + r.hz * r.hz) || 1
+    r.hx /= hl
+    r.hz /= hl
+  }
+  let ox = r.x - r.px
+  let oz = r.z - r.pz
+  let far = Math.sqrt(ox * ox + oz * oz)
   if ((far > R.popFar || moved > R.popJump) && r.alt < 0.5) {
     // it pops back in behind you, out of view (on a free spot)
+    endPlay(r)
     r.x = r.px - fx * R.popBehind + sx * R.side * r.side
     r.z = r.pz - fz * R.popBehind + sz * R.side * r.side
     r.ox = r.px
@@ -306,22 +584,32 @@ export function stepRabbit(r, blockers) {
     r.fromX = r.toX = r.x
     r.fromZ = r.toZ = r.z
     r.rest = 0.3
+    r.spT = 0
     r.pops++
+    ox = r.x - r.px
+    oz = r.z - r.pz
+    far = Math.sqrt(ox * ox + oz * oz)
   }
+  r.far = far
   aiming(r, blockers)
-  // its mode: alongside you while you walk; once you stop, to its sit spot, then sitting until you have moved sitMove
+  // its mode: with you while you walk; once you stop, it plays on near you or hops to its sit spot, then sits until you have moved sitMove
   if (r.mode !== 0) {
     const ax = r.px - r.ax
     const az = r.pz - r.az
     if (ax * ax + az * az > R.sitMove * R.sitMove) r.mode = 0
   }
-  if (r.mode === 0 && r.still > R.settleAfter && r.alt < 0.5) {
-    r.ax = r.px
-    r.az = r.pz
-    r.skipSit = 0
-    r.hops = 0
-    pickSit(r, blockers)
-    r.mode = 1
+  if (r.mode === 0 && r.still > R.settleAfter && r.alt < 0.5 && r.stay === 0) {
+    r.stay = 1
+    wob(r, 101)
+    if (r.rnd < Q.sitChance) {
+      endPlay(r)
+      r.ax = r.px
+      r.az = r.pz
+      r.skipSit = 0
+      r.hops = 0
+      pickSit(r, blockers)
+      r.mode = 1
+    } else r.spT = 0 // (it plays on near you: a spot nearer you)
   }
   // can't get to its spot (a machine in the way)? the next one; none left: it sits where it is (off the dot), or beside you
   if (r.mode === 1 && r.hops > R.sitHops) {
@@ -358,15 +646,81 @@ export function stepRabbit(r, blockers) {
       r.mode = 1
     }
   }
+  // (Run 24) WITH YOU: its own spot now and then, its plays
+  r.qx = r.x
+  r.qz = r.z
+  const underDot = r.aim === 1 && inSight(r) ? 1 : 0
+  if (r.mode === 0) {
+    if (r.pk >= 0) {
+      r.pT -= dt
+      // over, too far from you, clicked, under the dot while you aim at a machine, or (walking) in your path: cut short
+      if (r.pT <= 0 || far > Q.abort || r.alert > 0 || underDot === 1 || (r.still === 0 && (far < Q.area[0] - 0.5 || (far < Q.pathClear && inPath(r))))) endPlay(r)
+    } else if (r.state === 0 && r.alt < 0.5) {
+      r.pNext -= dt
+      if (r.pNext <= 0 && far < Q.startMax && far > Q.area[0] - 0.5 && underDot === 0 && r.alert <= 0) startPlay(r, blockers, -1)
+    }
+    r.spT -= dt
+    spotAt(r)
+    if (r.spT <= 0 || (r.aim === 1 && inSight(r))) rabbitSpot(r, blockers)
+  }
   let tx = r.sx
   let tz = r.sz
-  if (r.mode === 0) {
-    tx = r.px + fx * R.ahead + sx * R.side * r.side
-    tz = r.pz + fz * R.ahead + sz * R.side * r.side
+  let near = r.mode === 1 ? R.sitNear : R.near
+  let hopper = 1 // (it hops toward its target)
+  if (r.mode === 0 && r.pk < 0) {
+    spotAt(r)
+    tx = r.qx
+    tz = r.qz
+  } else if (r.mode === 0) {
+    // the play's own target, by its kind
+    const k = r.pk
+    near = Q.playNear
+    if (k === 0) {
+      // sniffing: to its crystal or lantern first, then its nose down
+      const ex = r.tgx - r.x
+      const ez = r.tgz - r.z
+      if (r.pPhase === 0 && ex * ex + ez * ez < (Q.playNear + 0.15) * (Q.playNear + 0.15)) r.pPhase = 1
+      if (r.pPhase === 0 && r.pDur - r.pT > Q.approach) r.pPhase = 1 // (taking too long: it sniffs where it got to)
+      hopper = r.pPhase === 0 ? 1 : 0
+      tx = r.tgx
+      tz = r.tgz
+    } else if (k === 1) {
+      // the bubble drifts on (a wobbling line), a little faster when the rabbit is right under it
+      const wv = Math.sin(r.now * Q.mote.wobble) * Q.mote.turn * dt
+      const c = Math.cos(wv)
+      const s = Math.sin(wv)
+      const vx = r.tvx * c - r.tvz * s
+      r.tvz = r.tvx * s + r.tvz * c
+      r.tvx = vx
+      const ex = r.tgx - r.x
+      const ez = r.tgz - r.z
+      const boost = ex * ex + ez * ez < 0.36 ? Q.mote.boost : 1
+      r.tgx += r.tvx * dt * boost
+      r.tgz += r.tvz * dt * boost
+      r.tgy = r.y + Q.mote.height + 0.08 * Math.sin(r.now * 2.3)
+      r.mote = 1
+      tx = r.tgx
+      tz = r.tgz
+    } else if (k === 3) {
+      // round and round: its next point on the circle
+      if (r.onYou === 1) {
+        r.cx = r.px
+        r.cz = r.pz
+      }
+      r.ang += (r.lsg * TAU * Q.loopTurns * dt) / r.pDur
+      tx = r.cx + Math.sin(r.ang + r.lsg * Q.loopLead) * r.lr
+      tz = r.cz + Math.cos(r.ang + r.lsg * Q.loopLead) * r.lr
+      near = Q.playNear * 0.5
+    } else {
+      // in place: dig, roll, groom, binky (its own jumps)
+      hopper = 0
+      tx = r.x
+      tz = r.z
+    }
   }
   if (r.state === 1) {
     // a hop: an arc from `from` to `to`
-    r.hopT += dt / R.hopSeconds
+    r.hopT += dt / (r.pk === 6 ? Q.binkySeconds : R.hopSeconds)
     const t = Math.min(1, r.hopT)
     const e = t * t * (3 - 2 * t)
     r.ox = r.x
@@ -379,33 +733,61 @@ export function stepRabbit(r, blockers) {
       r.state = 0
       r.hop = 0
       wob(r, 3)
-      r.rest = R.restSeconds * (0.5 + r.rnd)
+      r.rest = (far > Q.boundAt ? Q.boundRest : R.restSeconds) * (0.5 + r.rnd)
+    }
+  } else if (r.mode === 0 && r.pk === 6) {
+    // binky: a high jump, twisting in the air, now and then
+    r.binkT -= dt
+    if (r.binkT <= 0) {
+      wob(r, 149)
+      const a = r.yaw + (r.rnd - 0.5) * 2
+      r.fromX = r.x
+      r.fromZ = r.z
+      r.ox = r.x
+      r.oz = r.z
+      r.x += Math.sin(a) * Q.binkyLength
+      r.z += Math.cos(a) * Q.binkyLength
+      keepOut(r, blockers)
+      r.toX = r.x
+      r.toZ = r.z
+      r.x = r.fromX
+      r.z = r.fromZ
+      r.yaw = a
+      r.hopK = Q.binkyHop
+      r.state = 1
+      r.hopT = 0
+      wob(r, 151)
+      r.tw = r.rnd < 0.5 ? 1 : -1
+      r.binkT = Q.binkySeconds + Q.binkyEvery
     }
   } else {
     r.rest -= dt
     const dx = tx - r.x
     const dz = tz - r.z
     const d = Math.sqrt(dx * dx + dz * dz)
-    const near = r.mode === 1 ? R.sitNear : R.near
-    if (r.mode === 1 && d <= near) r.mode = 2 // arrived: it sits
     r.qx = r.x
     r.qz = r.z
-    const away = r.mode === 0 && r.aim === 1 && inSight(r) // under the dot while you aim at a machine: out of it
-    if (r.rest <= 0 && (d > near || away) && r.alt < 0.5 && r.mode !== 2) {
-      if (away && d <= R.near) {
-        r.side = -r.side // the other side of you
-        tx = r.px + fx * R.ahead + sx * R.side * r.side
-        tz = r.pz + fz * R.ahead + sz * R.side * r.side
+    const away = ((r.mode === 0 && r.pk < 0) || r.mode === 1) && r.aim === 1 && inSight(r) // under the dot while you aim at a machine: out of it (Run 24: on its way to its sit spot too)
+    if (r.mode === 1 && d <= near && !away) r.mode = 2 // arrived: it sits (Run 24: never under the dot: it hops on to its spot)
+    if ((r.rest <= 0 || away) && hopper === 1 && (d > near || away) && r.alt < 0.5 && r.mode !== 2) { // (Run 24: under the dot it hops out at once, its rest cut short)
+      if (away && d <= R.near && r.mode === 0) {
+        rabbitSpot(r, blockers) // (another spot of its own, off the dot)
+        spotAt(r)
+        tx = r.qx
+        tz = r.qz
       }
       const ex = tx - r.x
       const ez = tz - r.z
       const el = Math.sqrt(ex * ex + ez * ez) || 1
       wob(r, 1)
-      // a hop covers part of the way: short when it is near, long bounds when it has ground to make up
+      // a hop covers part of the way: short when it is near, long bounds when it has ground to make up (Run 24: past its area, longer still)
+      const cap = far > Q.boundAt ? Q.bound : R.hopMax
       let len = Math.max(R.hopLength * (0.75 + 0.5 * r.rnd), el * R.hopGain)
-      if (len > R.hopMax) len = R.hopMax
+      if (far > Q.boundAt) len = el
+      if (len > cap) len = cap
       if (len > el) len = el
       r.hopK = 0.8 + 0.5 * (len / R.hopMax)
+      if (r.hopK > 1.6) r.hopK = 1.6
       r.fromX = r.x
       r.fromZ = r.z
       // the landing, kept to the walker's rules (and out of your sight line while you aim at a machine)
@@ -435,11 +817,7 @@ export function stepRabbit(r, blockers) {
       }
       r.qx = r.x
       r.qz = r.z
-      if (r.aim === 1 && inSight(r)) {
-        r.x += sx * R.sightClear * r.side
-        r.z += sz * R.sightClear * r.side
-        keepOut(r, blockers)
-      }
+      if (r.aim === 1 && inSight(r)) clearSight(r, blockers) // (Run 24: clear of the line on its own side, else the other)
       r.toX = r.x
       r.toZ = r.z
       r.x = save
@@ -450,15 +828,33 @@ export function stepRabbit(r, blockers) {
       if (r.mode === 1) r.hops++
     }
   }
-  // sitting: it turns to face you
-  const sitting = r.state === 0 && (r.mode === 2 || r.rest < 0) ? 1 : 0
-  if (r.mode === 2 && r.state === 0) {
-    r.wantYaw = Math.atan2(r.px - r.x, r.pz - r.z)
+  // sitting (or grooming, sniffing, digging): it turns to face you, its sniff or its dig
+  const groomPlay = r.mode === 0 && r.pk === 5 ? 1 : 0
+  const sitting = r.state === 0 && (r.mode === 2 || groomPlay === 1 || (r.rest < 0 && r.pk !== 4)) ? 1 : 0
+  if (r.state === 0 && (r.mode === 2 || groomPlay === 1 || (r.pk === 0 && r.pPhase === 1) || r.pk === 2)) {
+    if (r.mode === 2 || groomPlay === 1) r.wantYaw = Math.atan2(r.px - r.x, r.pz - r.z)
+    else r.wantYaw = Math.atan2(r.cx - r.x, r.cz - r.z)
+    if (r.pk === 2) r.wantYaw = r.yaw // (digging: it keeps facing its hole)
     turnTo(r)
     const k = R.turnRate * dt
     r.yaw += r.dyaw > k ? k : r.dyaw < -k ? -k : r.dyaw
   }
   r.sit += (sitting - r.sit) * Math.min(1, dt * 4)
+  r.sniff += ((r.pk === 0 && r.pPhase === 1 && r.state === 0 ? 1 : 0) - r.sniff) * Math.min(1, dt * 6)
+  r.dig += ((r.pk === 2 && r.state === 0 ? 1 : 0) - r.dig) * Math.min(1, dt * 6)
+  r.puff = r.pk === 2 && r.dig > 0.6 ? 1 : 0
+  // rolling on its back: over and back (eased in and out), wriggling
+  let rollTo = 0
+  if (r.pk === 4 && r.state === 0) {
+    const u = 1 - r.pT / r.pDur
+    let w = u * 4
+    if (w > 1) w = 1
+    let w2 = (1 - u) * 4
+    if (w2 > 1) w2 = 1
+    rollTo = (w < w2 ? w : w2) * (Q.rollAngle + 0.18 * Math.sin(r.now * 9))
+  }
+  r.roll += (rollTo - r.roll) * Math.min(1, dt * 8)
+  r.twist = r.pk === 6 && r.state === 1 ? Math.sin(Math.PI * (r.hopT < 1 ? r.hopT : 1)) * Q.binkyTwist * r.tw : r.twist * (1 - Math.min(1, dt * 10))
   // its ears twitch now and then, it looks round, and sitting it grooms; clicked it sits up
   r.earT -= dt
   if (r.earT <= 0) {
@@ -480,38 +876,54 @@ export function stepRabbit(r, blockers) {
     r.groomT = R.groomEvery * (0.6 + 0.8 * r.rnd)
     r.groom = R.groomSeconds
   }
-  r.groom = r.mode === 2 && r.alert <= 0 ? Math.max(0, r.groom - dt) : 0
+  if (groomPlay === 1 && r.groom <= 0) r.groom = R.groomSeconds
+  r.groom = (r.mode === 2 || groomPlay === 1) && r.alert <= 0 ? Math.max(0, r.groom - dt) : 0
   r.groomK += ((r.groom > 0 ? 1 : 0) - r.groomK) * Math.min(1, dt * 6)
   r.alert = Math.max(0, r.alert - dt)
   r.alertK += ((r.alert > 0 ? 1 : 0) - r.alertK) * Math.min(1, dt * 7)
   sandInto(r)
   r.y += r.hop * R.hopHeight
   r.shown = r.alt < 0.5 ? 1 : 0
+  // its puff of sand (digging: at its forepaws), its mesh's place and turn (Critters.jsx): rolled round its middle, twisted in a binky
+  r.puffX = r.x + Math.sin(r.yaw) * Q.puffAhead
+  r.puffZ = r.z + Math.cos(r.yaw) * Q.puffAhead
+  r.puffY = r.y + 0.04
+  const h = Q.rollPivot * (R.size / 0.35)
+  const th = r.roll
+  r.myaw = r.yaw + r.twist
+  r.mroll = th
+  const rs = Math.sin(th)
+  r.mx = r.x + h * rs * Math.cos(r.myaw)
+  r.my = r.y + h * (1 - Math.cos(th))
+  r.mz = r.z - h * rs * Math.sin(r.myaw)
 }
 
 // The rabbit's moving pieces into its pieces array (world/Critters.jsx:
 // angle, slide, slide2, glow a piece): 0 its body (a tilt in the hop; up
-// when it sits up), 1 its hind legs, 2 its forelegs, 3 and 4 its ears, 5
-// its head (looking round; it and the ears rise when it sits up), 6 its tail.
+// when it sits up; nose down sniffing and digging), 1 its hind legs, 2 its
+// forelegs (scrabbling as it digs), 3 and 4 its ears, 5 its head (looking
+// round; it and the ears rise when it sits up, dip as it sniffs), 6 its tail.
 export function rabbitPose(r, piece) {
   const R = config.jester.rabbit
   const h = r.hop
   const up = r.state === 1 ? Math.sin(TAU * r.hopT) : 0
   const a = r.alertK
   const g = r.groomK
-  piece[0] = -0.25 * up * (1 - r.sit) - R.alertTilt * a - 0.12 * g
-  piece[4] = 0.9 * h - 0.2 * r.sit // hind legs push out
-  piece[8] = -0.8 * h + 0.15 * r.sit - 0.7 * a - (1.25 + 0.15 * Math.sin(r.now * 14)) * g // forelegs reach; up to its face grooming
+  const sn = r.sniff
+  const dg = r.dig
+  piece[0] = -0.25 * up * (1 - r.sit) - R.alertTilt * a - 0.12 * g + 0.32 * sn + 0.42 * dg
+  piece[4] = 0.9 * h - 0.2 * r.sit + 0.25 * r.roll * Math.sin(r.now * 11) // hind legs push out (kicking, on its back)
+  piece[8] = -0.8 * h + 0.15 * r.sit - 0.7 * a - (1.25 + 0.15 * Math.sin(r.now * 14)) * g + dg * (-0.55 + 0.65 * Math.sin(r.now * 26)) // forelegs reach; up to its face grooming; scrabbling as it digs
   // the ears turn with the head, and flick; up when it sits up
-  const lift = R.alertUp * a + 0.02 * g - 0.012 * (1 - a)
-  const look = r.look * (1 - g) + 0.12 * Math.sin(r.now * 9) * g
+  const lift = R.alertUp * a + 0.02 * g - 0.012 * (1 - a) - 0.02 * sn
+  const look = r.look * (1 - g) * (1 - sn) + 0.12 * Math.sin(r.now * 9) * g + 0.1 * Math.sin(r.now * 17) * sn
   piece[12] = look + 0.35 * r.ear * Math.sin(r.now * 31)
   piece[13] = lift
   piece[16] = look - 0.3 * r.ear * Math.sin(r.now * 27)
   piece[17] = lift
   piece[20] = look
-  piece[21] = R.alertUp * a + 0.02 * g
-  piece[24] = 0.3 * Math.sin(r.now * 9) * r.ear
+  piece[21] = R.alertUp * a + 0.02 * g - 0.03 * sn + 0.006 * Math.sin(r.now * 23) * sn // (a sniff: its nose bobbing)
+  piece[24] = 0.3 * Math.sin(r.now * 9) * r.ear + 0.4 * Math.sin(r.now * 13) * dg
 }
 
 // ── THE JESTER ──────────────────────────────────────────────────────────
@@ -558,7 +970,7 @@ const SHIN = 0.31 - 0.07
 // j.dt, j.px, j.pz (you), j.pyaw (where you face), j.now; then
 // stepJester(j, blockers).
 export function createJester() {
-  const j = { check: 0.5, x: 0.5, z: 0.5, y: 0.5, yaw: 0.5, wantYaw: 0.5, dyaw: 0.5, state: 0, act: 0, tx: 0.5, tz: 0.5, faceX: 0.5, faceZ: 0.5, work: 0.5, skip: 0, crouch: 0.5, juggle: 0.5, jugT: 0.5, peek: 0.5, peekSide: 1, lean: 0.5, walkT: 0.5, speed: 0.5, gait: 0.5, stuck: 0.5, lastD: 0.5, key: 0.5, dt: 0.5, px: 0.5, pz: 0.5, pyaw: 0.5, lastPX: 0.5, lastPZ: 0.5, now: 0.5, seed: 0.5, tick: 0, ticks: 0.5, sparkOn: 0, sparkX: 0.5, sparkY: 0.5, sparkZ: 0.5, flees: 0, pops: 0, shown: 0, rnd: 0.5, pad: 0.5, ox: 0.5, oz: 0.5, flee: 0, view: 1, you: null, pd: 0.5, side: 1, chase: 0.5, lastPd: 0.5, ti: -1, all: 0, look: 0.5, lookYaw: 0.5, glance: 0.5, present: 0.5, point: 0.5, pathT: 0.5, leads: 0, shows: 0, eyeX: 0.5, eyeZ: 0.5, lookX: 0.5, lookZ: 0.5, alt: 0.5, still: 0.5, wx: 0.5, wz: 0.5, lon: null, lx: null, lz: null, grid: null }
+  const j = { check: 0.5, x: 0.5, z: 0.5, y: 0.5, yaw: 0.5, wantYaw: 0.5, dyaw: 0.5, state: 0, act: 0, tx: 0.5, tz: 0.5, faceX: 0.5, faceZ: 0.5, work: 0.5, skip: 0, crouch: 0.5, juggle: 0.5, jugT: 0.5, peek: 0.5, peekSide: 1, lean: 0.5, walkT: 0.5, speed: 0.5, gait: 0.5, stuck: 0.5, lastD: 0.5, key: 0.5, dt: 0.5, px: 0.5, pz: 0.5, pyaw: 0.5, lastPX: 0.5, lastPZ: 0.5, now: 0.5, seed: 0.5, tick: 0, ticks: 0.5, sparkOn: 0, sparkX: 0.5, sparkY: 0.5, sparkZ: 0.5, flees: 0, pops: 0, shown: 0, rnd: 0.5, pad: 0.5, ox: 0.5, oz: 0.5, flee: 0, view: 1, you: null, pd: 0.5, side: 1 }
   j.x = 1e4
   j.z = 1e4
   j.y = 0
@@ -598,29 +1010,6 @@ export function createJester() {
   j.oz = j.z
   j.pd = 0
   j.you = { x: 0.5, z: 0.5, r: config.jester.walker.flee + config.jester.walker.fleeMargin - 0.2 - config.jester.walker.radius } // you: a keep out to him (he never runs into you)
-  // (Run 23) leading you to the little jesters left (set j.lon[i] 1 for each one not collected, at j.lx[i], j.lz[i]); all 7: j.all 1 (the parade)
-  j.chase = 0
-  j.lastPd = 0
-  j.look = 0
-  j.lookYaw = 0
-  j.glance = 0
-  j.present = 0
-  j.point = 0
-  j.pathT = 0
-  j.eyeX = 0
-  j.eyeZ = 0
-  j.lookX = 0
-  j.lookZ = 0
-  j.alt = 0
-  j.still = 0
-  j.wx = 0
-  j.wz = 0
-  j.lon = new Uint8Array(7)
-  j.lx = new Float64Array(7)
-  j.lz = new Float64Array(7)
-  const L = config.jester.walker.lead
-  j.grid = createGrid(L.cell, config.world.gate.radius + config.player.gateClearance, config.jester.walker.radius + 0.3)
-  j.grid.ahead = 4
   return j
 }
 // the machines he may visit: every machine and stone footprint shown
@@ -863,6 +1252,11 @@ function walkOn(j, away, leave = false) {
 // recompile mid game. Once, at load (under the black), a stand-in rabbit
 // and jester go through every one: walking, stopping, aiming at a machine,
 // a jump, a flight, a click, and many choices of a spot.
+// (Run 24) The stand-ins are kept for good (WARM_KEEP): the optimized code holds their object shapes (maps) weakly,
+// and once they died the first full collection cleared those shapes and threw away every optimized critter
+// function at once ("embedded weak objects cleared"); the big stepRabbit then ran unoptimized for thousands of
+// frames, every number a new heap number (megabytes of garbage).
+const WARM_KEEP = []
 let warmedAll = false
 export function warmCritters(blockers) {
   if (warmedAll) return
@@ -870,6 +1264,7 @@ export function warmCritters(blockers) {
   warmJester(blockers)
   const r = createRabbit(40, 40)
   const j = createJester()
+  WARM_KEEP.push(r, j)
   const b = blockers.length ? blockers[0] : { x: 30, z: 30, r: 1 }
   for (let i = 0; i < config.jester.walker.warmFrames; i++) {
     const phase = Math.floor(i / 300) % 6 // walk, stop, aim at a machine, a jump, a flight, walk on
@@ -889,7 +1284,9 @@ export function warmCritters(blockers) {
     r.lookX = px - Math.sin(yaw) * config.jester.rabbit.sight
     r.lookZ = pz - Math.cos(yaw) * config.jester.rabbit.sight
     if (i % 450 === 200) rabbitAlert(r)
+    if (i % 150 === 75 && r.mode === 0 && r.state === 0) startPlay(r, blockers, (i / 150) % PLAYS.length | 0) // (Run 24: every play, often)
     stepRabbit(r, blockers)
+    rabbitPose(r, POSE_SCRATCH)
     j.dt = 1 / 30
     j.now = t
     j.px = px
@@ -897,39 +1294,7 @@ export function warmCritters(blockers) {
     j.pyaw = yaw
     stepJester(j, blockers)
   }
-  // (Run 23) leading: a stand-in jester chased toward little ones left, pointing and juggling by one; then the parade
-  const lj = createJester()
-  for (let i = 0; i < 7; i++) {
-    lj.lon[i] = 1
-    lj.lx[i] = b.x + 40 + i * 25
-    lj.lz[i] = b.z + 30 - i * 12
-  }
-  let cx = b.x + 30
-  let cz = b.z
-  for (let i = 0; i < 2400; i++) {
-    lj.dt = 1 / 30
-    lj.now = i / 30
-    const chase = i % 600 < 450
-    if (chase && lj.state !== 0) {
-      const dx = lj.x - cx
-      const dz = lj.z - cz
-      const d = Math.sqrt(dx * dx + dz * dz) || 1
-      cx += (dx / d) * 4.8 / 30
-      cz += (dz / d) * 4.8 / 30
-    }
-    lj.px = cx
-    lj.pz = cz
-    lj.pyaw = Math.atan2(-(lj.x - cx), -(lj.z - cz))
-    lj.eyeX = cx
-    lj.eyeZ = cz
-    lj.lookX = cx - Math.sin(lj.pyaw) * 7
-    lj.lookZ = cz - Math.cos(lj.pyaw) * 7
-    lj.all = i > 2000 ? 1 : 0
-    if (i === 1500) lj.lon[0] = 0
-    stepJester(lj, blockers)
-    jesterPose(lj, POSE_SCRATCH)
-  }
-  // the rabbit's rare turns: standing in front of machines, facing them (aiming), it starting behind or beside each one: it wedges, goes round, gives up a spot, sits, hops out from under the dot
+  // the rabbit's rare turns: standing in front of machines, facing them (aiming), it starting behind or beside each one: it gets stuck, goes round, gives up a spot, sits, hops out from under the dot
   const W = config.jester.walker
   const step = Math.max(1, Math.floor(blockers.length / W.warmMachines))
   for (let m = 0, n = 0; m < blockers.length && n < W.warmMachines; m += step, n++) {
@@ -939,6 +1304,7 @@ export function warmCritters(blockers) {
       const px = b.x + (b.r + 2.6) * s0
       const pz = b.z + 0.7 * s0
       const q = createRabbit(b.x - (b.r + 0.8) * s0, b.z - 0.4 * s0)
+      WARM_KEEP.push(q)
       for (let i = 0; i < 150; i++) {
         const yaw = Math.atan2(-(b.x - px), -(b.z - pz)) + Math.sin(i * 0.11) * 0.5
         q.dt = 1 / 30
@@ -956,6 +1322,30 @@ export function warmCritters(blockers) {
       }
     }
   }
+  // (Run 24) its rare calls on their own, many times (a play beginning and ending, a new spot of its own, a sit spot):
+  // in the game they come only every few seconds, too seldom for V8 to optimize them, and unoptimized every number they
+  // touch is a new heap number
+  const q = createRabbit(b.x + 6, b.z + 6)
+  WARM_KEEP.push(q)
+  for (let i = 0; i < W.warmPlays; i++) {
+    const a = i * 0.37
+    q.px = b.x + Math.sin(a) * 6
+    q.pz = b.z + Math.cos(a) * 6
+    q.pyaw = a
+    q.x = q.px + Math.sin(a * 1.7) * 4
+    q.z = q.pz + Math.cos(a * 1.7) * 4
+    q.still = i % 2 === 0 ? 0 : 3
+    q.aim = i % 3 === 0 ? 1 : 0
+    q.eyeX = q.px
+    q.eyeZ = q.pz
+    q.lookX = q.px - Math.sin(a) * config.jester.rabbit.sight
+    q.lookZ = q.pz - Math.cos(a) * config.jester.rabbit.sight
+    startPlay(q, blockers, i % 2 === 0 ? i % PLAYS.length : -1)
+    endPlay(q)
+    rabbitSpot(q, blockers)
+    spotAt(q)
+    if (i % 4 === 0) pickSit(q, blockers)
+  }
 }
 const POSE_SCRATCH = new Float32Array(160)
 let warmed = false
@@ -963,6 +1353,7 @@ function warmJester(blockers) {
   if (warmed) return
   warmed = true
   const w = createJester()
+  WARM_KEEP.push(w)
   const keep = BLOCKERS
   BLOCKERS = blockers
   for (let i = 0; i < config.jester.walker.warmPicks; i++) {
@@ -982,207 +1373,6 @@ function warmJester(blockers) {
   BLOCKERS = keep
 }
 
-// ── (Run 23) LEADING YOU TO THE LITTLE ONES, AND THE PARADE ────────────
-// the nearest little jester left (to him) → j.ti (−1: none left)
-function nearestLeft(j) {
-  let best = -1
-  let bd = 1e18
-  for (let i = 0; i < 7; i++) {
-    if (j.lon[i] === 0) continue
-    const dx = j.lx[i] - j.x
-    const dz = j.lz[i] - j.z
-    const d = dx * dx + dz * dz
-    if (d < bd) {
-      bd = d
-      best = i
-    }
-  }
-  j.ti = best
-}
-// steer for (j.tx, j.tz) round the keep outs: straight when the line is clear, else down his grid path → (j.wx, j.wz)
-function jSteer(j, blockers) {
-  const g = j.grid
-  buildGrid(g, blockers)
-  g.qx = j.x
-  g.qz = j.z
-  g.wx = j.tx
-  g.wz = j.tz
-  lineClear(g)
-  if (g.clear === 1) {
-    j.wx = j.tx
-    j.wz = j.tz
-    return
-  }
-  if (j.pathT <= 0 || g.goal < 0) {
-    j.pathT = config.jester.walker.lead.path
-    g.gx = j.tx
-    g.gz = j.tz
-    fieldTo(g)
-  }
-  g.qx = j.x
-  g.qz = j.z
-  steerOn(g)
-  j.wx = g.ok === 1 ? g.wx : j.tx
-  j.wz = g.ok === 1 ? g.wz : j.tz
-}
-// he turns toward j.wantYaw (at most his turn rate, a bit quicker) and steps j.speed along the way he faces
-function jWalk(j, blockers, quick) {
-  const J = config.jester.walker
-  turnTo(j)
-  const k = J.turnRate * j.dt * quick
-  j.yaw += j.dyaw > k ? k : j.dyaw < -k ? -k : j.dyaw
-  const c = Math.cos(j.dyaw)
-  const step = j.speed * j.dt * (c > 0.2 ? c : 0.2)
-  j.ox = j.x
-  j.oz = j.z
-  j.x += Math.sin(j.yaw) * step
-  j.z += Math.cos(j.yaw) * step
-  jKeepOut(j, blockers, j.state !== 6)
-  j.walkT += step * J.stride
-}
-// state 4: skipping toward the nearest little jester left, 9 to 16 m ahead of you, glancing back, waiting if you fall behind
-function leadJester(j, blockers) {
-  const J = config.jester.walker
-  const L = J.lead
-  const dt = j.dt
-  if (j.ti < 0 || j.lon[j.ti] === 0) {
-    nearestLeft(j)
-    j.grid.goal = -1
-    if (j.ti < 0) {
-      j.state = 1
-      walkOn(j, false)
-      return
-    }
-  }
-  j.tx = j.lx[j.ti]
-  j.tz = j.lz[j.ti]
-  let ex = j.tx - j.x
-  let ez = j.tz - j.z
-  if (ex * ex + ez * ez < (L.there + 4) * (L.there + 4)) {
-    // nearly there: he steps aside, off your way to the little one (L.aside to its side of the line from you to him)
-    let ux = j.tx - j.px
-    let uz = j.tz - j.pz
-    const ul = Math.sqrt(ux * ux + uz * uz) || 1
-    ux /= ul
-    uz /= ul
-    const side = (j.x - j.tx) * -uz + (j.z - j.tz) * ux >= 0 ? 1 : -1
-    j.tx += -uz * L.aside * side
-    j.tz += ux * L.aside * side
-    ex = j.tx - j.x
-    ez = j.tz - j.z
-    if (ex * ex + ez * ez < 2.25 || j.stuck > 1.5) {
-      // there: he stops by him, points at him and juggles in turn
-      j.stuck = 0
-      j.state = 5
-      j.present = 0
-      j.shows++
-      return
-    }
-  }
-  const want = j.pd < L.ahead[0] ? L.fast : j.pd < L.ahead[1] ? L.steady : j.pd < L.wait ? L.slow : 0
-  j.skip = want >= L.steady ? 1 : 0
-  j.speed += (want - j.speed) * Math.min(1, dt * 3)
-  jSteer(j, blockers)
-  if (want === 0 && j.speed < 0.3) j.wantYaw = Math.atan2(j.px - j.x, j.pz - j.z) // (waiting for you: facing you)
-  else j.wantYaw = Math.atan2(j.wx - j.x, j.wz - j.z)
-  const d0 = Math.sqrt(ex * ex + ez * ez)
-  jWalk(j, blockers, 1.4)
-  const e1x = j.tx - j.x
-  const e1z = j.tz - j.z
-  j.stuck = j.speed > 0.5 && d0 - Math.sqrt(e1x * e1x + e1z * e1z) < j.speed * dt * 0.2 ? j.stuck + dt : 0
-  if (j.pathT > 0) j.pathT -= dt
-  // a glance back at you now and then
-  j.glance -= dt
-  if (j.glance < -L.glanceSeconds) j.glance = L.glanceEvery
-  j.crouch = Math.max(0, j.crouch - dt * 3)
-}
-// state 5: by the little one: pointing at him, then juggling, in turn (he skips off as you come near: the flee rule)
-function presentJester(j, blockers) {
-  const L = config.jester.walker.lead
-  const dt = j.dt
-  j.speed = 0
-  j.present += dt
-  if (j.ti < 0 || j.lon[j.ti] === 0) {
-    // (collected meanwhile) on his way
-    j.state = 1
-    walkOn(j, false)
-    return
-  }
-  const ph = j.present % (L.pointSeconds + L.juggleSeconds)
-  const pointing = ph < L.pointSeconds ? 1 : 0
-  j.point += (pointing - j.point) * Math.min(1, dt * 4)
-  j.wantYaw = pointing === 1 ? Math.atan2(j.lx[j.ti] - j.x, j.lz[j.ti] - j.z) : Math.atan2(j.px - j.x, j.pz - j.z)
-  jWalk(j, blockers, 1)
-}
-// state 6: the parade (all 7 collected): beside you and the rabbit, behind you to your left, never under the center dot
-function paradeJester(j, blockers) {
-  const P = config.jester.walker.parade
-  const dt = j.dt
-  const fx = -Math.sin(j.pyaw)
-  const fz = -Math.cos(j.pyaw)
-  let gx = j.px - fx * P.back - Math.cos(j.pyaw) * P.side
-  let gz = j.pz - fz * P.back + Math.sin(j.pyaw) * P.side
-  // never under the center dot: his place off its line
-  const vx = j.lookX - j.eyeX
-  const vz = j.lookZ - j.eyeZ
-  const L2 = vx * vx + vz * vz || 1
-  let t = ((gx - j.eyeX) * vx + (gz - j.eyeZ) * vz) / L2
-  t = t < 0 ? 0 : t > 1 ? 1 : t
-  const ox = gx - (j.eyeX + vx * t)
-  const oz = gz - (j.eyeZ + vz * t)
-  const od = Math.sqrt(ox * ox + oz * oz)
-  const clear = config.dwarves.sightClear + 0.4
-  if (od < clear) {
-    const L = Math.sqrt(L2)
-    gx += (-vz / L) * (clear - od) * 1.5
-    gz += (vx / L) * (clear - od) * 1.5
-  }
-  const ex = gx - j.x
-  const ez = gz - j.z
-  const far = Math.sqrt(ex * ex + ez * ez)
-  if (far > P.popFar || j.stuck > 1) {
-    // left behind (a jump, a flight, a ride) or held up behind something a moment: he pops in at his place, out of view behind you
-    j.stuck = 0
-    j.x = gx
-    j.z = gz
-    j.ox = j.px
-    j.oz = j.pz
-    jKeepOut(j, blockers, false)
-    j.pops++
-    j.speed = 0
-  } else if (far > P.near) {
-    // straight for his place (as the little ones walk), turning to face the way he goes
-    let v = far * P.gain
-    if (v > P.maxSpeed) v = P.maxSpeed
-    let step = v * dt
-    if (step > far) step = far
-    j.speed = v
-    j.skip = v > 3 ? 1 : 0
-    j.ox = j.x
-    j.oz = j.z
-    j.x += (ex / far) * step
-    j.z += (ez / far) * step
-    jKeepOut(j, blockers, false)
-    const mx = j.x - j.ox
-    const mz = j.z - j.oz
-    const got = Math.sqrt(mx * mx + mz * mz)
-    j.walkT += got * P.stride
-    j.stuck = got < step * 0.3 ? j.stuck + dt : 0
-    if (got > 0.2 * dt) j.wantYaw = Math.atan2(mx, mz)
-    turnTo(j)
-    const k = config.jester.walker.turnRate * dt * 2.5
-    j.yaw += j.dyaw > k ? k : j.dyaw < -k ? -k : j.dyaw
-  } else {
-    j.speed = 0
-    j.stuck = 0
-    j.wantYaw = Math.atan2(j.px - j.x, j.pz - j.z)
-    turnTo(j)
-    const k = config.jester.walker.turnRate * dt
-    j.yaw += j.dyaw > k ? k : j.dyaw < -k ? -k : j.dyaw
-  }
-  j.still = j.speed < 0.2 ? j.still + dt : 0
-}
-
 export function stepJester(j, blockers) {
   if (!warmedAll) warmCritters(blockers)
   const J = config.jester.walker
@@ -1199,35 +1389,7 @@ export function stepJester(j, blockers) {
   let dx = j.x - j.px
   let dz = j.z - j.pz
   j.pd = Math.sqrt(dx * dx + dz * dz)
-  // (Run 23) all 7 collected: he walks in the parade (no fleeing)
-  if (j.all === 1) {
-    if (j.state !== 6) {
-      j.state = 6
-      j.still = 0
-    }
-    j.shown = 1
-    paradeJester(j, blockers)
-    jesterTail(j)
-    return
-  }
-  if (j.state === 6) j.state = 0 // (a reset: back to roaming)
-  // (Run 23) chased (closing on him within lead.chaseRange for lead.chaseSeconds) while a little one is left: he leads you to him
-  const LD = J.lead
-  if (j.state >= 1 && j.state <= 3 && j.pd < LD.chaseRange && dt > 0 && (j.lastPd - j.pd) / dt > LD.closing) j.chase += dt
-  else if (j.chase > 0) j.chase -= dt
-  j.lastPd = j.pd
-  if (j.chase >= LD.chaseSeconds && j.state >= 1 && j.state <= 3 && !jumped) {
-    j.chase = 0
-    nearestLeft(j)
-    if (j.ti >= 0) {
-      j.state = 4
-      j.leads++
-      j.pathT = 0
-      j.grid.goal = -1
-    }
-  }
   if (j.state === 0 || jumped || j.pd > J.popFar) {
-    j.chase = 0
     if (!popIn(j, blockers)) {
       j.shown = 0
       j.state = 0
@@ -1238,9 +1400,8 @@ export function stepJester(j, blockers) {
     j.pd = Math.sqrt(dx * dx + dz * dz)
   }
   j.shown = 1
-  // you come near: he skips away (as you reach flee + fleeMargin, so you never get within flee: you are a keep out to him; Run 23: leading, he skips on fast and breaks off only nearer)
-  if (j.pd < (j.state === 4 ? J.flee + 0.4 : J.flee + J.fleeMargin) && j.state !== 3) {
-    j.chase = 0
+  // you come near: he skips away (as you reach flee + fleeMargin, so you never get within flee: you are a keep out to him)
+  if (j.pd < J.flee + J.fleeMargin && j.state !== 3) {
     if (!walkOn(j, true)) {
       j.state = 3 // (nowhere to go: he still keeps you out)
       j.tx = j.x
@@ -1260,9 +1421,7 @@ export function stepJester(j, blockers) {
       if (g2 > (J.far - 2) * (J.far - 2) || g2 < J.near * J.near) walkOn(j, false)
     }
   }
-  if (j.state === 4) leadJester(j, blockers)
-  else if (j.state === 5) presentJester(j, blockers)
-  else if (j.state === 1 || j.state === 3) {
+  if (j.state === 1 || j.state === 3) {
     const hurry = j.pd > J.prefer[1] ? 1 : 0 // (you are pulling away: he skips to catch up)
     const speed = j.state === 3 ? J.skipAway : hurry === 1 ? J.catchUp : j.skip === 1 ? J.skip : J.walk
     if (hurry === 1) j.skip = 1
@@ -1336,23 +1495,9 @@ export function stepJester(j, blockers) {
   const cx = j.x - j.px
   const cz = j.z - j.pz
   if (inView(j) || cx * cx + cz * cz < J.flee * J.flee) popIn(j, blockers)
-  jesterTail(j)
-}
-// (Run 23) the end of every frame: his acts' blends, his key, the sand under him, his wrench's sparks' place
-function jesterTail(j) {
-  const J = config.jester.walker
-  const dt = j.dt
-  const jug = (j.state === 2 && j.act === 1) || (j.state === 5 && j.point < 0.5) || (j.state === 6 && j.still > J.parade.juggleAfter) ? 1 : 0
-  j.juggle += (jug - j.juggle) * Math.min(1, dt * 4)
+  j.juggle += ((j.state === 2 && j.act === 1 ? 1 : 0) - j.juggle) * Math.min(1, dt * 4)
   j.peek += ((j.state === 2 && j.act === 2 ? 1 : 0) - j.peek) * Math.min(1, dt * 3)
-  const walking = j.state === 1 || j.state === 3 || ((j.state === 4 || j.state === 6) && j.speed > 0.25) ? 1 : 0
-  j.gait += (walking - j.gait) * Math.min(1, dt * 5)
-  if (j.state !== 5) j.point += (0 - j.point) * Math.min(1, dt * 4)
-  // a glance back at you (leading), his head turned to you (never past his shoulder)
-  let a = Math.atan2(j.px - j.x, j.pz - j.z) - j.yaw
-  a = Math.atan2(Math.sin(a), Math.cos(a))
-  j.lookYaw = a > 1.3 ? 1.3 : a < -1.3 ? -1.3 : a
-  j.look += ((j.state === 4 && j.glance < 0 ? 1 : 0) - j.look) * Math.min(1, dt * 6)
+  j.gait += ((j.state === 1 || j.state === 3 ? 1 : 0) - j.gait) * Math.min(1, dt * 5)
   j.jugT += dt
   j.key += dt * J.keyTurns * TAU
   sandInto(j)
@@ -1438,9 +1583,6 @@ export function jesterPose(j, out) {
   out[I.elbowR + 1] = 0
   out[I.elbowR + 2] = 0
   out[I.wristR] = 0.3 * cr
-  // (Run 23) pointing at the little jester (his right arm up and out, straight)
-  out[I.shoulderR] += (-1.45 - out[I.shoulderR]) * j.point
-  out[I.elbowR] += (-0.05 - out[I.elbowR]) * j.point
   out[I.wristR + 1] = 0
   out[I.wristR + 2] = 0
   // the head: bobbing a little with the steps, down at his work, up after the balls, turned to you peeking
@@ -1448,7 +1590,7 @@ export function jesterPose(j, out) {
   out[I.neck + 1] = 0
   out[I.neck + 2] = 0
   out[I.head] = -0.06 * c * g - 0.15 * ju
-  out[I.head + 1] = 0.25 * Math.sin(j.now * 0.7) * (1 - g) * (1 - pk) - pk * 0.5 * ps + j.look * j.lookYaw // (Run 23: a glance back at you, leading)
+  out[I.head + 1] = 0.25 * Math.sin(j.now * 0.7) * (1 - g) * (1 - pk) - pk * 0.5 * ps
   out[I.head + 2] = -pk * 0.25 * ps
   // his cap's three points bounce with every step (and sway when still)
   const bo = (0.12 + 0.2 * skip) * g

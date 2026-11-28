@@ -13,8 +13,7 @@ import { standFor } from './walkthrough.js'
 // rising play.rise, 2 to 4 s at 1x) that turns you to face the machine as
 // you go (Player.jsx); a close view opens as a click on the machine does
 // (its scene's cheat entry: open); its cheat is its scene's own click; the
-// light is followed by easing the camera (live.lookAt); a little jester and
-// the spider are clicked through their own use.
+// light is followed by easing the camera (live.lookAt).
 const DEG = Math.PI / 180
 export function createBrowserEnv() {
   const C = config.dev.play
@@ -57,22 +56,7 @@ export function createBrowserEnv() {
       L.on = 1
     },
     turn: (rad) => (live.turnBy += rad),
-    collect: (key) => cheatOf(`dwarf ${key}`)?.use(0),
     awake: () => !getVeiled().includes('wake'),
-    spider: (on) => (live.walkthrough = !on),
-    spiderTo: (x, z) => (live.spiderTo = { x, z }),
-    mount: () => cheatOf('spider')?.use(0),
-    ride: (f, turn, fast) => {
-      const A = live.rideAuto
-      A.on = f || turn ? 1 : 0
-      A.f = f
-      A.turn = turn
-      A.fast = fast
-    },
-    dismount: () => {
-      live.rideAuto.on = 0
-      if (live.ride.on) live.ride.off = true
-    },
     jarLanded: () => finaleMachine.landed,
     openNote: () => live.openNote?.(),
     solve: (step) => updateProgress(step.solve),

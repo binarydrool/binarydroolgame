@@ -33,7 +33,7 @@ export default function Interact() {
     next.current = t + 1 / Math.max(1, I.hz)
     let best = null
     let bestD = Infinity
-    if (live.started && !live.mapOpen && !live.codexOpen && !live.reading?.free && !live.ride.on && usables.length) {
+    if (live.started && !live.mapOpen && !live.codexOpen && !live.reading?.free && usables.length) {
       ray.setFromCamera(center, state.camera)
       ray.far = Math.max(I.reach, config.jester.rabbit.useReach) // from your eyes (Run 19: a usable may reach farther: the rabbit, 6 m)
       let n = 0
@@ -75,11 +75,6 @@ export default function Interact() {
 
   useEffect(() => {
     const use = () => {
-      // (Run 23) riding the spider: E (or a click) gets you off beside it, and nothing else is used meanwhile (no close views)
-      if (live.ride.on) {
-        live.ride.off = true
-        return
-      }
       // a close view: E (or a click, reading a sign) eases back out; after
       // the Switchboard's free-mouse view, the mouse locks again
       if (live.reading) {

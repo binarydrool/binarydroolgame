@@ -320,10 +320,10 @@ uniform vec4 uContact;    // (Run 18) the sand under the machine (world y), how 
 uniform vec4 uInlay;      // (Run 18) the harlequin band: its foot and top over the sand (m), a diamond's width (m), its brass lines (m)
 uniform vec3 uInlayCol;   // (Run 18) ...its colored diamonds (the others black lacquer)
 uniform float uWorldTime; // (Run 18) seconds (wrapped by whole 300 s loops): the embers' breath
-uniform vec3 uVelvetA;    // (Run 20) the motley's two velvets (the big jester's red and black; each little jester's own)
+uniform vec3 uVelvetA;    // (Run 20) the motley's two velvets (the big jester's red and black)
 uniform vec3 uVelvetB;
 uniform vec3 uCopper;     // (Run 20) copper's tint
-uniform vec3 uEye;        // (Run 22) the spider's lenses' cold glint (0: dark, powered down)
+uniform vec3 uEye;        // (Run 22) the spider's lenses' cold glint (Run 24: a little brighter while it watches you)
 uniform vec3 uHot;        // (Run 20) a shorted wire's hot glow
 uniform mat4 modelMatrix;
 ${INSTALL_TINTS}
@@ -549,7 +549,7 @@ void main() {
     rough = 0.95;
   } else if (part == 24.0 || part == 25.0) {
     // (Run 18) worn velvet (the jester's motley): red or black, a soft sheen at its edges
-    albedo = part < 24.5 ? uVelvetA : uVelvetB; // (Run 20: uniforms, so each little jester wears his own motley)
+    albedo = part < 24.5 ? uVelvetA : uVelvetB; // (Run 20: uniforms)
     albedo *= 0.8 + 0.35 * vnoise(vLocal.xy * 30.0 + vLocal.z * 20.0);
     metal = 0.0;
     rough = 0.95;

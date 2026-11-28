@@ -57,8 +57,7 @@ import { START } from './sectors/start.js'
 //  its mirror turns, or its door opens, and the branch reaches on to the
 //  next sector; Run 15: in the Gate's area it solves the processor, and at
 //  the Pulley, once the cradle shows, it sets every gem it lacks)
-//  spider on / off (Run 22): the spider robot switched off (it stands still, hidden) and on again, for testing
-//  spider to me (Run 23): it comes in 40 m from you, out of your view, hunting (and on, if it was off)
+//  spider on / off (Run 22): the spider switched off (hidden) and on again, for testing (Run 24: a harmless spy)
 //  play the whole game (Run 23): the whole game as a slide show from the first
 //    step not done (dev/playthrough.js): a glide to each machine, its close
 //    view, its own cheat, its completion, the light followed; pause / resume
@@ -209,7 +208,7 @@ export default function DevPanel({ sectors }) {
         </span>
       )}
       {play && <span className="dev-step">{play}</span>}
-      <button type="button" onClick={() => (unveil(), resetProgress(), (live.teleport = { x: START.x, z: START.z, yaw: START.yaw }), (live.spiderAway = true))}>
+      <button type="button" onClick={() => (unveil(), resetProgress(), (live.teleport = { x: START.x, z: START.z, yaw: START.yaw }))}>
         reset progress
       </button>
       <button type="button" onClick={solveHere}>
@@ -247,9 +246,6 @@ export default function DevPanel({ sectors }) {
       </button>
       <button type="button" onClick={() => setSpider((live.spiderOn = !live.spiderOn))}>
         {spider ? 'spider off' : 'spider on'}
-      </button>
-      <button type="button" onClick={() => ((live.spiderToMe = true), setSpider((live.spiderOn = true)))}>
-        spider to me
       </button>
       <button type="button" onClick={fire}>
         {laser ? 'stop the dev laser' : 'fire the laser'}

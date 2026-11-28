@@ -52,7 +52,7 @@ const config = {
     eyeHeight: 1.7, // meters
     startDistance: 10, // THE GATE SPOT: 10 m south of the gate's center, facing north at it (Runs 8 to 21 began here; Run 22: the Gate's look from here, its view north kept clear, the jar's facing, a flight to the Gate's area land here)
     // (Run 22) WHERE YOU START (src/sectors/start.js): on open sand near the disc's far south wall, facing north toward the Gate
-    // (a fresh game, "reset progress", and losing your 3 lives set you here). At least 20 m from every pad, beam leg, surge path and installation (tested)
+    // (a fresh game and "reset progress" set you here). At least 20 m from every pad, beam leg, surge path and installation (tested)
     start: {
       bearing: 190, // its bearing from the Gate's middle (degrees clockwise from north: 180 is due south, a little west of it here, off Ring 1 slice 5's pad)
       distance: 207, // ...and its distance (meters; the wall is at 219)
@@ -1641,12 +1641,11 @@ const config = {
   jester: {
     // the small brass bells on every lantern's top (moving pieces of its machine's draw)
     bells: { count: 2, out: 0.055, y: 0.79, size: 1, swing: 0.22, swingSeconds: 3.2 }, // how many, how far out from the finial on their little arms (meters, × the lantern's size), how high, their size, how far they swing (radians), one swing (seconds)
-    // (Run 18) THE WHITE RABBIT (world/critters.js): never saved. (Run 19) It keeps you company: alongside while you walk, sitting in front of you when you stop; click it for a hint (progress/hints.js)
+    // (Run 18) THE WHITE RABBIT (world/critters.js): never saved. (Run 19) It keeps you company: sitting in front of you when you stop; click it for a hint (progress/hints.js)
+    // (Run 24) it plays: anywhere 3 to 15 m from you while you walk, mostly behind or beside you (`play` below)
     rabbit: {
       size: 0.35, // how tall it sits (meters)
       look: { self: 0.2, rim: 0.5 }, // (Run 19) its own small brightness (share of its white: readable in the dark water, not a light slot) and its faint cool rim light
-      ahead: 0.9, // (Run 19) while you walk it hops alongside you, this far ahead of you...
-      side: 2.5, // ...and this far to one side (meters: 2 to 4 m from you, never straight behind)
       near: 0.9, // it hops only when its spot is farther than this (meters)...
       sitNear: 0.3, // (Run 19) ...but to its sit spot it hops until this near (so it sits where it meant to: off the dot)
       hopLength: 0.75, // a hop's length (meters; Run 19: the shortest)...
@@ -1671,6 +1670,7 @@ const config = {
       popFar: 25, // left farther behind than this (or you jumped)...
       popJump: 6, // (meters in one frame)...
       popBehind: 5, // ...it pops back in this far behind you, out of view
+      side: 2.5, // ...and this far to one side (meters)
       earEvery: 3.5, // it twitches its ears about this often (seconds)
       lookEvery: 2.6, // ...and looks round about this often
       lookTurn: 0.45, // ...this far (radians)
@@ -1684,6 +1684,47 @@ const config = {
       cardSeconds: 8, // (Run 19) its hint card stays this long (or until you move or click again)...
       cardMove: 0.6, // ...you moving this far (meters) puts it away
       cardChime: 0.1, // ...a tiny chime as it shows (0 = silent)
+      // (Run 24) THE RABBIT PLAYS (critters.js): its own spots in an area round you, and little plays every few seconds
+      play: {
+        area: [3, 15], // while you walk it stays this far from you (meters); farther and it bounds back with long hops (past popFar it pops in near you)
+        walkDist: [4, 10], // ...its own spots, while you walk, this far from you (meters, at random between)...
+        stillDist: [3, 6], // ...and nearer once you stop and it plays on near you
+        behind: 110, // its spots are within this many degrees either side of straight behind you (mostly behind or beside: never ahead in your path)
+        ahead: 35, // "in your path": within this many degrees of the way you are going (a play there, near you, is cut short)
+        pathClear: 8, // ...within this far of you (meters)
+        heading: 3, // how quickly its sense of the way you are going follows a turn (bigger = quicker)
+        spotEvery: [3, 7], // it picks a new spot of its own this often (seconds, at random between)
+        every: [2.5, 6], // a new play this long after the last one ends (seconds, at random between)
+        // how long each play lasts (seconds, at random between), in PLAYS' order: sniff, chase, dig, loop, roll, groom, binky
+        seconds: [[1.5, 3], [2, 3.5], [1.5, 3], [3, 4], [1.5, 2.5], [2, 3.5], [1, 2]],
+        startMax: 10, // a play only begins within this far of you (meters)...
+        abort: 12, // ...and is cut short past this (so it never strays past the area's edge)
+        playNear: 0.3, // it hops after a play's target until this near (meters)
+        approach: 2.5, // sniffing: it hops to its crystal cluster or lantern for at most this long (seconds), then sniffs where it got to
+        sniffReach: 7, // ...one within this far of it (meters)
+        mote: { start: 0.7, speed: 1.1, height: 0.32, wobble: 1.7, turn: 2.2, boost: 1.8 }, // chasing: the bubble starts this far in front of it (meters), drifts this fast (meters a second) this high over the sand (meters), weaving (its turn swings this often, radians a second, this far), and slips away this much faster when the rabbit is right under it
+        loopReach: 6, // a loop goes round a prop (a lantern, a post, a small installation) within this far of it (meters)...
+        propSize: [0.12, 1.6], // ...one this big (its keep out's radius, meters)...
+        propGap: 0.7, // ...this far out from it (meters)
+        youLoop: [3, 3.5], // ...or (you stopped, near it) round you, this far out (meters)
+        ownLoop: 1.2, // ...else a little circle of its own this big (meters)
+        loopTurns: 1, // ...once round in the play's time
+        loopLead: 0.5, // ...it hops for a point this far ahead on the circle (radians)
+        rollAngle: 2.7, // rolling, it turns over this far onto its back (radians)...
+        rollPivot: 0.12, // ...round its body's middle this high (meters, at its size)
+        binkyHop: 2.6, // a binky: a jump this many times a hop's height...
+        binkyTwist: 1.1, // ...twisting this far in the air (radians)...
+        binkySeconds: 0.42, // ...this long in the air...
+        binkyEvery: 0.25, // ...a pause this long between jumps (seconds)...
+        binkyLength: 0.7, // ...landing this far off (meters)
+        boundAt: 12, // farther than this from you it bounds back with hops this long (meters: inside its area's edge, so it never strays past it)...
+        bound: 3.4,
+        boundRest: 0.05, // ...resting only this long between them (seconds)
+        sitChance: 0.5, // you stop: this often it hops in front of you and sits (else it plays on near you)
+        puffAhead: 0.18, // digging: its puff of sand this far in front of it (meters)
+        puff: { color: '#cdb790', size: 0.5, strength: 0.45 }, // ...the puff (the particle pool's steam, in the sand's color: its size and strength as a share of a steam puff's)
+        bubble: { size: 1.2, strength: 0.9 }, // the bubble it chases (the pool's bubble: its size and strength)
+      },
     },
     // (Run 18) THE CLOCKWORK JESTER (world/critters.js): never changes a puzzle, never saved. (Run 19) a real walking character:
     // one SkinnedMesh with a small skeleton built in code (critterParts.js); he roams near you and stays findable
@@ -1726,14 +1767,10 @@ const config = {
       peekLean: 0.38, // peeking, he leans out this far (radians)
       popFar: 60, // farther than this from you (a jump, a flight) he pops in again...
       popDist: [20, 28], // ...this far away, out of your view (meters)
-      // (Run 23) LEADING YOU: chase him (closing on him for chaseSeconds while within chaseRange) while a little jester is left and he
-      // skips toward the nearest one left (a grid path round the keep outs), keeping ahead of you, glancing back, waiting if you fall behind
-      lead: { chaseRange: 30, chaseSeconds: 1.5, closing: 0.6, ahead: [9, 16], wait: 25, fast: 5.4, steady: 3.1, slow: 1.4, glanceEvery: 2.6, glanceSeconds: 0.9, path: 2, cell: 2, there: 10, aside: 10, pointSeconds: 1.6, juggleSeconds: 2.2 }, // closing: at least this fast (meters a second); ahead: he keeps this far ahead (meters): nearer he skips fast, farther he slows; beyond wait he waits for you; his speeds (meters a second); he glances back this often for this long (seconds); his way worked out again this often (seconds) on a grid this fine (meters); near the little one he steps `aside` (meters) off your way to him and stops within `there` of him, points at him and juggles in turn (seconds each), and skips off as you come near
-      // (Run 23) THE PARADE: at all 7 he walks with you beside the rabbit (no fleeing), like the little ones: this far behind and to your left (meters)
-      parade: { back: 1.6, side: 2.7, near: 0.6, gain: 2.2, maxSpeed: 10, popFar: 22, stride: 5.5, juggleAfter: 2.5 }, // he walks only past near, at gain meters a second a meter off (at most maxSpeed); left farther than popFar (a jump, a flight) he pops in behind you; stopped this long he juggles
       warmPicks: 300, // at load he tries this many choices of a spot, so V8 optimizes them before he walks (rare calls run unoptimized: every number boxed)...
       warmMachines: 16, // ...and the stand-in rabbit stands in front of this many machines (its rare turns: wedged, going round, giving up a spot)...
-      warmFrames: 2000, // ...and a stand-in rabbit and jester walk this many frames through every situation (a stop, aiming at a machine, a jump, a flight, a click)
+      warmFrames: 2000, // ...and a stand-in rabbit and jester walk this many frames through every situation (a stop, aiming at a machine, a jump, a flight, a click)...
+      warmPlays: 1500, // ...(Run 24) and the rabbit's rare calls run this many times on their own (a play beginning and ending, a new spot, a sit spot)
     },
     // the harlequin band round every machine's carved stone base (drawn by the machines' shader: no vertices)
     inlay: {
@@ -1810,54 +1847,9 @@ const config = {
     needleSeconds: 0.5, // a meter's needle eases to its reading over this long
     chime: 0.2, // solved: a chime this loud
   },
-  // the 8 little dwarf jesters, one at each gate (world/dwarves.js their walkers and poses, dwarfParts.js their shapes):
-  // the big jester's skeleton family, scaled down and restyled; drawn only within `range`
-  dwarves: {
-    height: 0.9, // how tall, cap and all (meters)
-    range: 40, // drawn only within this far of you (meters)
-    look: 12, // he turns his head to you within this far (meters)...
-    wave: 7, // ...and waves a little once as you come within this far
-    wake: 6, // the napping one wakes as you come within this far
-    tapEvery: 0.55, // tapping a foot (seconds a tap)
-    bowSeconds: 2.2, // solved: he bows this long...
-    walkSeconds: 1.6, // ...steps aside over this long...
-    sitSeconds: 1.1, // ...and sits down on the sand over this long, legs out (Run 21: no stool)
-    seatDrop: 0.25, // ...his hips this much lower than standing (meters, in his own size: on the sand)
-    sitLean: 0.22, // ...leaning back this much on his hands (radians)
-    // (Run 22) THE PARADE: once his gate is open, click him (the center dot on him within interact.reach, E or a click): he hops up, waves and follows you
-    hopSeconds: 1.4, // he hops up and waves this long, then follows
-    hop: 0.16, // ...his hop's height (meters)
-    follow: { back: 2.4, row: 1.1, side: 1.05, spread: 0.3 }, // his place in the parade: this far behind you, each next pair a row farther back, this far to one side (and a little more each row) (meters)
-    near: 0.45, // he walks only when his place is farther than this (meters)
-    gain: 2.2, // ...at this many meters a second per meter he is off (meters a second, at most maxSpeed)
-    maxSpeed: 10, // ...never faster (he keeps up with your run)
-    stride: 9, // his little steps (radians of stride a meter)
-    sitAfter: 0.6, // you stop this long and he sits down on the sand (seconds)
-    sightClear: 0.7, // he keeps this far off the line from your eyes along the center dot (meters)...
-    sight: 7, // ...along its first this many meters
-    popFar: 22, // left farther behind than this (a jump, a flight) he pops in again near his place, out of view (meters)
-    radius: 0.22, // he keeps this far off the column, the machines, the walls and the wall (meters)
-    hintNear: 30, // (Run 22) within this far of a little jester not yet collected (Run 23: at his hangout), the rabbit's next hint is about him (once a visit)
-    // (Run 23) THEIR HANGOUTS (world/hangouts.js): each little jester hangs out on his own spot of open sand, no longer at his gate.
-    // A seeded plan: spread round the disc (one near each of 7 bearings, turned by `turn`), between `ring` meters from the middle,
-    // at least `apart` apart and `startClear` from the start, never inside a gated sector's wedge (nor within wallClear of a wall's seam),
-    // off every pad (padClear past its edge), beam leg and surge path (legClear), installation and machine (clear), and the start's and the Gate spot's views
-    hangouts: { seed: 2323, turn: 20, ring: [60, 205], apart: 60, startClear: 80, padClear: 6, legClear: 5, wallClear: 4, clear: 4, keep: 0.6 }, // keep: a jump never lands on him (meters)
-    styles: {
-      H: { a: '#c46a10', b: '#2b1a0c', cap: 'three', prop: 'drum' }, // amber and black, a three point cap, a little drum
-      W: { a: '#b8862a', b: '#1d3a3a', cap: 'two', prop: 'lute' }, // gold and teal, a two point cap, a lute
-      A: { a: '#1f8a54', b: '#d9b44a', cap: 'floppy', prop: 'bell' }, // green and gold, a floppy single point, a hand bell
-      G: { a: '#6a3aa8', b: '#b8b8c8', cap: 'three', prop: 'keys' }, // violet and silver, a three point cap, a big brass key ring
-      N: { a: '#2a4ea8', b: '#d8742a', cap: 'two', prop: 'juggle' }, // blue and orange, a two point cap, juggling
-      J: { a: '#1c2a4a', b: '#e8e2d4', cap: 'floppy', prop: 'nap' }, // navy and cream, a floppy cap, napping against the arch
-      Lp: { a: '#9a1c24', b: '#efe6d6', cap: 'crown', prop: 'book' }, // red and cream, a crown of bells, reading a tiny book
-    },
-  },
-
   // ── (Run 22) THE SPIDER ROBOT (world/spider.js its walker, gait and pose; spiderParts.js its shape; Spider.jsx in 3D) ─
-  // One enemy: modern and futuristic against the steampunk. It roams the disc and hunts you when it sees you; it never
-  // hurts you with its laser (purely visual). It catches you: one of your 3 lives (the brass bulbs by the corner map).
-  // Each little jester you collect slows it and shortens its sight; with all 7 it powers down for good.
+  // Modern and futuristic against the steampunk. (Run 24) A harmless creature that spies on you: it keeps its distance,
+  // peeks at you from behind cover, goes still when you look at it and scuttles off as you come near. No laser, no lives.
   spider: {
     height: 1.2, // how tall, its knees and all (meters)
     span: 2.4, // how wide across its legs (meters)
@@ -1868,60 +1860,51 @@ const config = {
     reach: 0.95, // a foot rests this far out from its hip, along the sand (meters)
     splay: [52, 18, -18, -52], // the legs' rest angles, front to back, toward the front (degrees off straight out)
     look: { gunmetal: '#2b3038', steel: '#9aa2ad', gunmetalRough: 0.72, panel: 0.15, eye: '#7fd8ff', eyeGlow: 1.5 }, // its armored plates' dark gunmetal and their worn bright steel edges, how rough, its panel lines this far apart (meters); its lenses' cold blue glint and how bright
-    gait: { stride: 0.5, strideGrow: 0.2, strideMax: 2.6, rateMax: 8.5, lift: 0.16, bob: 0.04, settle: 0.22, settleRate: 2.2, turnReach: 0.9 }, // its legs' step: a stride's length (meters, + this many per meter a second of speed, at most strideMax: Run 23, so a planted foot stays in reach), the stride rate at most rateMax (strides a second; faster still, the stride grows), how high a foot lifts, how much its body bobs; standing still, a foot farther than settle (m) from its rest steps back (this many steps a second); turning counts as moving this far a radian
-    turnRate: 2.4, // it turns this fast at most (radians a second)
-    accel: 3, // how quickly it gets up to speed (bigger = snappier)
-    // (Run 23) ITS SPEED is the same at every jester count: hunting faster than your walk (3.2) and slower than the jog (4.8): Shift outruns it, Run easily
-    huntSpeed: 4.1, // hunting you (or heading for where it guesses you are) (meters a second)
-    roamSpeed: 2.3, // roaming, searching (meters a second)
-    // (Run 23) ITS SENSORS get worse with each little jester you collect (they throw them off), 0 to 7:
-    detect: {
-      range: [1e4, 140, 100, 70, 50, 35, 22, 0], // it finds you within this far (meters; 0 jesters: the whole disc, no line of sight needed; from 1 on, a clear line past the machines too; 7: never)
-      rescan: [0, 2, 2.5, 3, 3.5, 4, 4.5, 0], // it looks for you this often (seconds; 0: always)
-      error: [0, 1.5, 3, 4.5, 6, 8, 10, 0], // its guess of your spot is off by this much (meters; a new seeded guess each rescan)
-      wobble: [0, 0.02, 0.04, 0.06, 0.09, 0.12, 0.16, 0], // its laser's dot wobbles this much (radians, as seen from it)
-    },
-    searchSeconds: 6, // it reached its guess and has no fresh sight of you: it searches round there this long, then roams
-    searchRadius: 9, // ...within this far of its guess (meters)
-    sightCheck: 0.25, // it checks its line to you (past the machines) this often (seconds)
-    // (Run 23) THE LASER LOCK (it replaces the touch catch): it has you within lockRange with a clear line: it stops about stand away and aims
-    lock: {
-      range: 18, // it aims at you within this far (meters, a clear line past the machines)
-      stand: 8, // ...stopping about this far from you
-      climb: 7, // its dot climbs onto you this fast (meters a second along the sand, then up you)
-      on: 0.5, // the dot is on you within this far of you (meters, after the wobble)
-      seconds: 3, // on you this long in all: a life lost
-      drainSeconds: 1, // off you (or out of range, behind a machine, in the Gate's area): a full lock drains away over this long
-      chest: 1.15, // the dot rides up to this high on you (meters over the sand)
-      glow: { color: '#ff1e10', max: 0.85, steps: 32 }, // the red glow at the screen's edges: its color, how strong at a full lock (0 to 1), in this many steps (a fixed table of strings: no garbage)
-      tone: { from: 220, to: 660, volume: 0.05 }, // a rising tone while it builds: from this pitch to this (Hz) at a full lock, this loud
-    },
-    path: { cell: 2, every: 1, ahead: 5 }, // (Run 23) its way round long walls of light: a grid of this size (meters), worked out again at most this often (seconds), steering for the cell this many down the way
-    tame: { eye: '#dff0ff', eyeGlow: 1.1, reach: 4.5 }, // (Run 23) all 7 collected: tame (never powered down): its lenses a calm cold white (and how bright); you can climb on within this far (the dot on it)
-    // (Run 23) RIDING IT (tame): your eyes this high over the sand under its back (meters), its speeds (meters a second: Shift the faster), how fast it gets up to speed and turns (radians a second)
-    ride: { eye: 2.3, speed: 15, fast: 22, accel: 2.2, turnRate: 3, grip: 14, offSide: 2.4, stopped: 0.6 }, // it turns at most grip ÷ its speed (meters a second², so its planted feet keep up: a slower turn the faster it goes); E gets you off this far to its side (meters); the rabbit, the parade and the big jester pop in behind you once it goes slower than stopped (meters a second)
-    rideSpot: { north: 9 }, // (Run 23) the walkthrough's last step: the tame spider waits this far north of the start for you to ride it (meters)
-    toMe: 40, // (Run 23) the dev panel's "spider to me": it comes in this far from you (meters), out of your view, hunting
-    roam: [35, 75], // roaming, its next spot is this far away (meters, between)
-    stuckSeconds: 2.2, // held up this long it takes a detour
-    backOff: [130, 175], // a life lost: it backs off and comes back this far away (meters, out of your view: at least 120)
-    calmSeconds: 5, // ...and leaves you alone this long
-    gateKeep: 42.5, // it never comes within this far of the Gate's middle (meters: the Gate area is 40)
-    radius: 1.1, // it keeps this far off the machines, the walls of light, the installations and the disc's wall (meters)
-    start: { bearing: 0, distance: 150 }, // a fresh game: it starts far from you, on the north side (bearing degrees, meters from the middle)
+    gait: { stride: 0.5, strideGrow: 0.2, lift: 0.16, bob: 0.04, settle: 0.22, settleRate: 2.2, turnReach: 0.9 }, // its legs' step: a stride's length (meters, + this many per meter a second of speed), how high a foot lifts, how much its body bobs; standing still, a foot farther than settle (m) from its rest steps back (this many steps a second); turning counts as moving this far a radian
+    turnRate: 2.4, // creeping, it turns this fast at most (radians a second)
+    accel: 3, // how quickly it gets up to its creep (bigger = snappier)
+    stuckSeconds: 2.2, // held up this long it picks another spot
+    gateKeep: 42.5, // it never comes within this far of the Gate's middle (meters: the Gate area is 40; the Gate spot's view north lies inside it)
+    radius: 1.1, // it keeps this far off the machines, the installations and the disc's wall (meters)
+    start: { bearing: 0, distance: 150 }, // a fresh game: it starts far off (bearing degrees, meters from the middle), then pops in near you, out of view
     drawRange: 130, // drawn and walking its legs within this far (meters; farther it just moves)
-    whir: { reach: 16, volume: 0.03 }, // a soft servo whir at each step within this far (meters), this loud
-    // its thin red laser from a small emitter on top, always pointing where it is heading (purely visual: never in the beam engine)
-    laser: { color: '#ff2a18', width: 0.006, ahead: 6.5, sweep: 0.32, sweepSeconds: 2.8, dot: 0.075, strength: 1.5, fogLeft: 0.75 }, // its half width (meters: thinner than the puzzle beams), where it meets the sand ahead (meters), its slow scan side to side (radians, one scan in seconds), the dot's size (meters), how bright, the fog it sees
-  },
-  // (Run 22) YOUR 3 LIVES: three small brass bulbs beside the corner map (no words)
-  lives: {
-    count: 3, // how many
-    bulb: 15, // a bulb's size (CSS pixels)
-    gap: 6, // between them (CSS pixels)
-    flashSeconds: 0.7, // caught: a short red flash at the screen's edge this long...
-    zapVolume: 0.12, // ...a sound this loud
-    dimSeconds: 1.8, // all 3 lost: the screen dims this long, then you are set back at the start (your progress kept, the bulbs refilled)
+    whir: { reach: 30, volume: 0.03 }, // a soft servo whir at each step within this far (meters), this loud
+    // (Run 24) THE SPY (spider.js stepSpider)
+    spy: {
+      keep: [25, 50], // it keeps this far from you (meters), roaming near you so you can find it...
+      pick: [28, 42], // ...its new spots this far from you (meters: inside its keep, with room to drift as you walk)
+      slack: 3, // ...a spot it watches from goes stale this far outside its keep (meters): it picks a new one
+      lead: 4, // ...picking its spots round where you will be this long from now, as you are going (seconds)
+      leadEase: 1.5, // ...your pace as it reads it: eased over about this long (seconds)
+      ahead: 1, // ...favoring spots ahead of the way you are going by this much (a score: 2 is a spot at the edge of your view)
+      edge: [28, 50], // ...its spots often at the edge of your view: this many degrees off where you look
+      coverMin: 0.2, // its cover: a machine, a lantern or an installation (a keep out circle at least this big, meters), or a hill...
+      peek: [80, 150], // ...it peeks from beside or behind it as you see it: this many degrees round from the side facing you (either side)
+      spotRoom: 0.3, // ...a spot this much clear of every keep out (meters, past its own radius)
+      hillTries: 10, // ...and it tries this many spots on open sand for a hill between it and you...
+      hillRise: 0.35, // ...one where the sand rises at least this much (meters)...
+      hillAhead: 4, // ...this far toward you
+      front: 4, // a spot is never on a machine's front (its usable side) within this far past its footprint (meters)
+      legPad: 0.4, // it keeps off every beam leg (the held loop, the branch, the finale beam: in plan) by its radius and this (meters; it never crosses one: it pops past)...
+      legClear: 2.5, // ...and its spots by this (meters)
+      still: 20, // within this many degrees of where you look (the middle of your view) it goes still
+      creep: 1.6, // it creeps this fast while you look away (meters a second)...
+      scuttle: 5, // ...scuttles to a new hiding spot this fast...
+      fleeSpeed: 6, // ...and away from you this fast
+      dash: 7, // ...getting up to a scuttle this quickly (bigger = snappier)...
+      dashTurn: 6, // ...and turning this fast while it does (radians a second)
+      watch: [5, 12], // at a spot it watches you this long (seconds, at random between), then scuttles to another (never while it is in the middle of your view)
+      flee: 18, // as you reach this far it scuttles away (meters)...
+      fleeTo: [35, 50], // ...to a spot this far from you
+      never: 15, // ...and you are a keep out to it: you never get within this far (meters)
+      popFar: 80, // farther than this from you (a jump, a flight)...
+      popDist: [35, 50], // ...or squeezed, it pops in this far from you (meters)...
+      popOut: 70, // ...at least this many degrees off where you look (out of view)
+      popFog: 10, // (with no way to a new spot it pops past only out of your view, or this far past its keep: lost in the fog; meters)
+      headTurn: 1.2, // its head turns to track you up to this far off its body (radians)...
+      headRate: 4, // ...this quickly (bigger = snappier)
+      watchGlow: 1.35, // its lenses' glint while it watches you (times their rest glint)
+    },
   },
 
   // ── (Run 20) THE LIGHT INSTALLATIONS (world/installs.js the plan, installParts.js the shapes, Installs.jsx the draws) ─
@@ -1982,7 +1965,7 @@ const config = {
     cheat: { every: 0.45, settle: 1.5, replans: 4, giveUp: 40 },
     // (Run 23) PLAY THE WHOLE GAME (dev/playthrough.js): a glide to each step (rising `rise` meters, between `glide` seconds at 1x),
     // a hold on the unsolved machine (`look`), the cheat, a hold on its completion (`done`), then up to `follow` seconds following the light
-    play: { rise: 6, glide: [2, 4], glideSpeed: 26, look: 1.5, done: 2, follow: 6, maxSolve: 90, ride: 15, rideSpeedKey: 1, noteHold: 4, speeds: [1, 2, 4] },
+    play: { rise: 6, glide: [2, 4], glideSpeed: 26, look: 1.5, done: 2, follow: 6, maxSolve: 90, noteHold: 4, speeds: [1, 2, 4] },
     jumpClearance: 0.45, // a map jump lands you exactly under the click, but at least this far from a machine, the Gate column or the wall (meters)
     stoneReach: 6, // "solve this sector" solves a power up's stone when you stand this near it (meters)
     // (Run 17) the "next step" button (src/dev/walkthrough.js): where it stands you, in front of the step's machine, facing it
@@ -1997,7 +1980,7 @@ const config = {
   // ── SAVING ──────────────────────────────────────────────────────────
   save: {
     key: 'binarydroolgame.save', // the browser storage key (localStorage)
-    version: 14, // (Run 23: 14 = the spider tame (not gone) once all 7 are collected, the little jesters collected anywhere (their hangouts); a version 13, 12, 11 or 10 save carries over) (Run 22: 13 = the little jesters collected, your lives, the spider gone or not; a version 12, 11 or 10 save carries over with none collected and 3 lives) (Run 21: 12 = 7 sector gates, The Vault's dropped; a version 11 save loads without it, a version 10 save as in Run 20) (Run 20: 11 = the sector gates: each fence open or not, each gate machine as left; a version 10 save loads with every gate of a solved sector open) (Run 16: 10 = the power ups (Run, Fly, the two stones) and the Workbench's tools) bump when the save's shape changes: an old save then starts a fresh game (3 = Run 8's Act 1 settings and the loop; 4 = Run 10's Act 2 and 3 machines; 5 = Run 11's Ring 2 machines; 6 = Run 12's Act 4 machines; 7 = Run 13's Cipher, Ring Lock V, Clock, Light Jars and Addresses; 8 = Run 14's Instructions, Loops, Choices, The Broken Program and Ring Lock E; 9 = Run 15's gems set in the cradle, the processor's wheels, won)
+    version: 15, // (Run 24: 15 = no little jesters, no lives, no spider fields (crew, lives, spider are dropped); a version 14, 13, 12, 11 or 10 save carries over, its progress kept) (Run 23: 14 = the spider tame (not gone) once all 7 are collected, the little jesters collected anywhere (their hangouts); a version 13, 12, 11 or 10 save carries over) (Run 22: 13 = the little jesters collected, your lives, the spider gone or not; a version 12, 11 or 10 save carries over with none collected and 3 lives) (Run 21: 12 = 7 sector gates, The Vault's dropped; a version 11 save loads without it, a version 10 save as in Run 20) (Run 20: 11 = the sector gates: each fence open or not, each gate machine as left; a version 10 save loads with every gate of a solved sector open) (Run 16: 10 = the power ups (Run, Fly, the two stones) and the Workbench's tools) bump when the save's shape changes: an old save then starts a fresh game (3 = Run 8's Act 1 settings and the loop; 4 = Run 10's Act 2 and 3 machines; 5 = Run 11's Ring 2 machines; 6 = Run 12's Act 4 machines; 7 = Run 13's Cipher, Ring Lock V, Clock, Light Jars and Addresses; 8 = Run 14's Instructions, Loops, Choices, The Broken Program and Ring Lock E; 9 = Run 15's gems set in the cradle, the processor's wheels, won)
   },
 
   // ── THE MAPS ─────────────────────────────────────────────────────────
@@ -2053,7 +2036,6 @@ const config = {
       branchColor: 'rgba(255, 150, 90, 0.95)', // the branch's legs (as far as it has grown)
       beamWidth: 2, // their line (CSS pixels)
       youSize: 9, // your arrow's length (CSS pixels)
-      spider: { size: 7, color: '#ff3a24', tame: '#9aa2ad', edge: 'rgba(30, 4, 2, 0.9)' }, // (Run 23) the spider's marker: its length (CSS pixels), its red (grey once tame), its edge
       youHalo: 'rgba(255, 241, 207, 0.18)', // the soft disc round you
       youArrow: '#fffaf0', // your arrow
       youDot: '#ffd27a', // your dot

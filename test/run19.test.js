@@ -253,18 +253,18 @@ test("the next step at step 37: the cube open, the jar landed and its note's clo
   const { JAR_OWNER, finaleMachine, stepFinale } = await import('../src/levels/finale.js')
   const { nextStep, stepLabel } = await import('../src/dev/walkthrough.js')
   resetProgress()
-  for (let n = 1; n <= 50; n++) doNextStep() // (Run 20: the gate steps before it; Run 21: 7 of them: the word goes up is step 44; Run 23: and the 7 little jesters: step 51)
+  for (let n = 1; n <= 43; n++) doNextStep() // (Run 20: the gate steps before it; Run 21: 7 of them: the word goes up is step 44)
   setReading(null)
   live.x = 150 // (far off: wherever you stand)
   live.z = -120
-  assert.equal(nextStep(getProgress()).n, 51)
+  assert.equal(nextStep(getProgress()).n, 44)
   doNextStep()
   finaleMachine.dt = 1 / 60
   stepFinale(finaleMachine)
   assert.ok(finaleMachine.won && finaleMachine.open === 1 && finaleMachine.landed, 'the cube open, the jar on the sand')
   assert.equal(live.reading?.owner, JAR_OWNER, "its note's close view open")
   assert.ok(getProgress().gate.won)
-  assert.equal(stepLabel(nextStep(getProgress())), 'step 52 of 55: The final shot: close the note')
+  assert.equal(stepLabel(nextStep(getProgress())), 'step 45 of 47: The final shot: close the note')
   setReading(null)
   resetProgress()
 })
@@ -427,7 +427,7 @@ test('his behavior over a long walk: 12 to 35 m from you, often ahead of you; ne
 })
 
 // ── PART 4: THE RABBIT AND ITS HINTS ────────────────────────────────────
-test('the rabbit: clearly white (its own small brightness and a rim, not a light slot), pink inner ears, dark eyes; alongside you as you walk (2 to 4 m, never straight behind)', async (t) => {
+test('the rabbit: clearly white (its own small brightness and a rim, not a light slot), pink inner ears, dark eyes; (Run 24: it plays) 3 to 15 m from you as you walk, never straight ahead in your path', async (t) => {
   const mat = src('world/switchboardMaterials.js')
   assert.ok(mat.includes('config.jester.rabbit.look.self') && mat.includes('part == 29.0'), 'its fur glows a little of its own, its inner ears and nose pink')
   assert.ok(src('world/critterParts.js').includes('PART.skin') && src('world/critterParts.js').includes('PART.lamp, 1, 1.1, 0.7'), 'pink skin, dark eyes')
@@ -457,15 +457,17 @@ test('the rabbit: clearly white (its own small brightness and a rim, not a light
     if (p.still || t % 40 < 3) continue
     walking++
     const d = Math.hypot(r.x - p.x, r.z - p.z)
-    if (d >= 1.6 && d <= 4.2) near++
-    const fx = -Math.sin(p.yaw)
-    const fz = -Math.cos(p.yaw)
-    if (((r.x - p.x) * fx + (r.z - p.z) * fz) / d > -0.6) notBehind++
+    if (d >= 2.5 && d <= 15) near++ // (Run 24: was 2 to 4 m alongside)
+    const q = walkAt(t - 0.5) // (Run 24: your path: the way you are walking)
+    const ml = Math.hypot(p.x - q.x, p.z - q.z) || 1
+    const fx = (p.x - q.x) / ml
+    const fz = (p.z - q.z) / ml
+    if (d > 8 || ((r.x - p.x) * fx + (r.z - p.z) * fz) / d < Math.cos((35 * Math.PI) / 180)) notBehind++ // (Run 24: never straight ahead in your path near you; was: never straight behind)
   }
   allFootprintsOn(false)
-  assert.ok(near / walking > 0.8, `2 to 4 m from you ${Math.round((near / walking) * 100)}% of the time`)
-  assert.ok(notBehind / walking > 0.85, `beside or ahead, not straight behind, ${Math.round((notBehind / walking) * 100)}% of the time`)
-  t.diagnostic(`the rabbit walking: 2 to 4 m from you ${Math.round((near / walking) * 100)}% of the time, beside or ahead ${Math.round((notBehind / walking) * 100)}%`)
+  assert.ok(near / walking > 0.9, `3 to 15 m from you ${Math.round((near / walking) * 100)}% of the time`)
+  assert.ok(notBehind / walking > 0.95, `not straight ahead in your path ${Math.round((notBehind / walking) * 100)}% of the time`)
+  t.diagnostic(`the rabbit walking (Run 24: playing): 3 to 15 m from you ${Math.round((near / walking) * 100)}% of the time, out of your path ${Math.round((notBehind / walking) * 100)}%`)
 })
 
 test('the rabbit sits within the 100° cone round where you look when it can (about 3 m, facing you), never under the dot while you aim at a machine; it stays until you move 1.5 m; clicked it sits up', async (t) => {
@@ -476,6 +478,8 @@ test('the rabbit sits within the 100° cone round where you look when it can (ab
   allFootprintsOn(true)
   const blockers = allObstacles().filter((o) => o.r < 20 && Math.hypot(o.x, o.z) > 0.1)
   const R = config.jester.rabbit
+  const sitChance = R.play.sitChance
+  R.play.sitChance = 1 // (Run 24: when you stop it sits only some of the time, else it plays on near you: here it always sits)
   const stand = (r, x, z, yaw, n) => {
     for (let i = 0; i < n; i++) {
       r.dt = 1 / 30
@@ -560,6 +564,7 @@ test('the rabbit sits within the 100° cone round where you look when it can (ab
   assert.ok(C.includes('reach: R.useReach') && config.jester.rabbit.useReach === 6, 'usable within 6 m')
   assert.ok(C.includes('rabbit.current.visible = !shot && r.shown === 1 && !RD'), 'never in a close view or the final shot')
   allFootprintsOn(false)
+  R.play.sitChance = sitChance
 })
 
 // The answers, from the levels themselves (and TEST_GUIDE.md section 3): no hint may say them.
@@ -616,7 +621,7 @@ test('the hints: one entry for every step (40: each sector, the aiming, the seco
   assert.equal(hintFor(p, sb.x, sb.z, seen).text, HINTS[0].strong)
   // every step: standing at its machine it gives its own hint; anywhere else a way to it; and it is free (the progress never changes)
   const obs = allObstacles()
-  for (let n = 1; n <= STEPS.length; n++) { // (Run 20: 48, the gates too; Run 21: 47; Run 23: 55, the little jesters and the ride)
+  for (let n = 1; n <= STEPS.length; n++) { // (Run 20: 48, the gates too; Run 21: 47)
     const before = JSON.stringify(p)
     const st = STEPS[n - 1]
     const c = st.machine().center

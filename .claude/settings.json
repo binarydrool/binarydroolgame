@@ -45,7 +45,8 @@
       "Bash(cp:*)",
       "Bash(mkdir:*)",
       "Bash(git log --oneline:*)",
-      "Bash(date)"
+      "Bash(date)",
+      "Bash(git rm:*)"
     ],
     "deny": [
       "Bash(git push:*)",

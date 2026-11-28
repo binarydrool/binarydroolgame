@@ -1,36 +1,34 @@
 import config from '../game.config.js'
 import { DISC, pointAt } from '../sectors/geometry.js'
-import { sandInto } from './drifts.js'
-import { buildGrid, createGrid, fieldTo, lineClear, steerOn } from './gridPath.js'
+import { START } from '../sectors/start.js'
+import { allBeamLegs } from '../beam/legs.js'
+import { finaleGeometry } from '../levels/finale.js'
+import { FOOTPRINTS, sandInto } from './drifts.js'
 
 // (Run 22) THE SPIDER ROBOT, in plain JavaScript (no three.js: the Node
 // tests walk it for a long while and run its frame 10,000 times for
-// garbage). One enemy. It keeps to the walker's keep outs (the column,
-// every machine, every shut wall of light, every installation, the disc's
-// wall) and never enters the Gate's area (spider.gateKeep): the Gate is a
-// safe spot. (Run 23) Its speed is the same at every jester count
-// (spider.huntSpeed, roamSpeed); ITS SENSORS get worse with each little
-// jester you collect (spider.detect, 0 to 7):
-//  0      it always knows where you are (no line of sight needed) and walks
-//         straight at you, round the keep outs (gridPath.js: a grid path
-//         round long walls of light)
-//  1..6   it finds you only within its range, with a clear line past the
-//         machines, looking again each rescan; it heads for its guess of
-//         your spot (off by its error), and searches round there if it
-//         finds nobody (spider.searchSeconds), then roams
-//  7      TAME: it roams aimlessly, its lenses a calm white, its laser
-//         scanning the sand; it ignores you. You can climb on and ride it
-//         (s.ridden: s.inF, inB, inL, inR, inFast and s.pyaw steer it)
-// THE LASER LOCK (it replaces Run 22's touch catch): it has you within
-// lock.range with a clear line: it stops about lock.stand away and aims;
-// its dot climbs onto you (wobbling by detect.wobble). Only while the dot
-// is on you (lock.on) the lock builds (s.lk[0], seconds); off you, out of
-// range, behind a machine or in the Gate's area it drains (lock.drainSeconds
-// for a full lock). A full lock (lock.seconds) sets s.caught for the frame
-// (Spider.jsx: a life lost) and it backs off far away, out of your view.
-// It freezes in place (laser and all) only while the big map or the Codex
-// is open (s.frozen: a pause; Run 23: no more in close views or hint
-// cards), and is hidden in the final shot.
+// garbage). (Run 24) A HARMLESS CREATURE THAT SPIES ON YOU: no laser, no
+// lock, no lives, no riding. It keeps spider.spy.keep (25 to 50 m) from
+// you, roaming near you so you can find it, often at the edge of your view:
+//  PEEKING  it picks a spot beside or behind a machine, a lantern, an
+//           installation or a hill (the sand rising between it and you), on
+//           your side of it, creeps there and watches you, its head and lenses
+//           turning to track you (their glint a little brighter while it watches)
+//  STILL    it creeps only while you look away: within spy.still (20°) of where
+//           you look it goes still (its head still tracks you)
+//  NOW AND THEN it scuttles to a new hiding spot (out of the middle of your view)
+//  FLEEING  as you reach spy.flee (18 m) it scuttles away fast (spy.fleeSpeed),
+//           and you are a keep out to it (spy.never: you never get within 15 m)
+// Never in a beam's way (it keeps off every leg of the held loop, the branch
+// and the finale beam: it never crosses one, only pops past), never on a
+// machine's front (its spots), never through a machine, an installation or
+// the column, never in the Gate's area (spider.gateKeep), never in the
+// start's view north (the Gate spot's lies inside the Gate's area).
+// Squeezed, it pops in elsewhere, out of your view; past spy.popFar from you
+// (a jump, a flight) it pops in spy.popDist (35 to 50 m) away, out of view.
+// It pauses only while the big map or the Codex is open (s.frozen), is
+// hidden in the final shot and when switched off (s.on 0), is never saved,
+// and ignores the other creatures (they ignore it).
 // THE GAIT: 8 legs in two alternating sets of four (left 1, right 2, left
 // 3, right 4; and the others): a set swings while the other stands, each
 // standing foot planted on the sand where it landed; a phase goes round
@@ -39,7 +37,7 @@ import { buildGrid, createGrid, fieldTo, lineClear, steerOn } from './gridPath.j
 // toward its foot, then its upper and lower leg bending to reach it (two
 // bone IK, the knee up). The body bobs a little with each step.
 // Every number a frame changes lives in its own fields (none handed to a
-// call or returned: V8 would box them).
+// call or returned: V8 would box them); its speed in a typed array slot.
 
 const S = () => config.spider
 const TAU = Math.PI * 2
@@ -80,19 +78,43 @@ export function restAngles() {
   })
 }
 
-// the pose array: 3 angles a bone (x, y, z), then the body's height, its pitch, its roll, the laser's yaw offset, the lenses' glow (0..1)
+// the pose array: 3 angles a bone (x, y, z), then the body's height, the lenses' glow (1: at rest; brighter while it watches you)
 export const SPOSE = { bodyY: SPIDER_BONES * 3, glow: SPIDER_BONES * 3 + 1, length: SPIDER_BONES * 3 + 2 }
 
+// its modes (?perf: MODES): creeping to its spot, watching you from it, scuttling to a new one, fleeing from you
+export const MODE = { creep: 0, watch: 1, scuttle: 2, flee: 3 }
+export const MODES = ['creeping', 'watching', 'scuttling', 'fleeing']
+
+// WHAT IT KEEPS OFF, besides the keep out circles it is handed: every beam leg and the start's view north, as capsules
+// (a line and a radius: its own radius and spy.legPad round each leg, the view's half width round the start's line)
+let LINES = null
+export function spyLines() {
+  if (LINES) return LINES
+  const C = S()
+  const out = []
+  const g = finaleGeometry()
+  for (const l of [...allBeamLegs(), { ax: g.from.x, az: g.from.z, bx: g.crown.x, bz: g.crown.z }]) out.push({ ax: l.ax, az: l.az, bx: l.bx, bz: l.bz, r: C.radius + C.spy.legPad })
+  const V = config.player.start
+  const fx = -Math.sin(START.yaw)
+  const fz = -Math.cos(START.yaw)
+  out.push({ ax: START.x, az: START.z, bx: START.x + fx * V.viewLength, bz: START.z + fz * V.viewLength, r: Math.max(V.viewHalfWidth, V.clear) + C.radius + 0.3 })
+  LINES = out
+  return out
+}
+// the machines' footprints (a spot is never on one's front)
+const MACHINES = FOOTPRINTS.filter((f) => f.kind === 'machine' || f.kind === 'stone')
+
 export function createSpider() {
-  const s = { x: 0.5, z: 0.5, y: 0.5, yaw: 0.5, wantYaw: 0.5, dyaw: 0.5, v: null, mode: 0, tx: 0.5, tz: 0.5, px: 0.5, pz: 0.5, py: 0.5, pyaw: 0.5, dt: 0.5, now: 0.5, seed: 0.5, rnd: 0.5, pd: 0.5, sight: 0.5, wob: 0.5, look: 0.5, scan: 0.5, seen: 0, known: 0, gx: 0.5, gz: 0.5, clear: 0, blind: 0.5, searchT: 0.5, stuck: 0.5, lastD: 0.5, calm: 0.5, caught: 0, catches: 0, frozen: 0, dwarfs: 0, tame: 0, ridden: 0, inF: 0, inB: 0, inL: 0, inR: 0, inFast: 0, on: 1, shown: 0, ox: 0.5, oz: 0.5, pad: 0.5, phase: 0.5, moved: 0.5, turned: 0.5, step: 0, steps: 0, bob: 0.5, near: 0, feetOk: 0, pops: 0, hunts: 0, aims: 0, lk: null, onYou: 0, pathT: 0.5, paths: 0, laser: 0.5, laserX: 0.5, laserY: 0.5, laserZ: 0.5, dotX: 0.5, dotY: 0.5, dotZ: 0.5, eyeX: 0.5, eyeY: 0.5, eyeZ: 0.5, gk: 0.5, foot: null, fx: null, fz: null, fy: null, lx: null, lz: null, ly: null, swing: null, half: 0, grid: null }
+  const s = { x: 0.5, z: 0.5, y: 0.5, yaw: 0.5, wantYaw: 0.5, dyaw: 0.5, v: null, mode: 0, tx: 0.5, tz: 0.5, px: 0.5, pz: 0.5, pyaw: 0.5, lx: 0.5, lz: 0.5, dt: 0.5, now: 0.5, seed: 0.5, rnd: 0.5, pd: 0.5, off: 0.5, inView: 0, still: 0, watchT: 0.5, stuck: 0.5, lastD: 0.5, frozen: 0, on: 1, shown: 0, ox: 0.5, oz: 0.5, pad: 0.5, gk: 0.5, phase: 0.5, moved: 0.5, turned: 0.5, step: 0, steps: 0, bob: 0.5, feetOk: 0, pops: 0, flees: 0, peeks: 0, squeezed: 0, headYaw: 0.5, watchK: 0.5, eyeX: 0.5, eyeY: 0.5, eyeZ: 0.5, qx: 0.5, qz: 0.5, cover: 0, kind: 0, lpx: 0.5, lpz: 0.5, mvx: 0.5, mvz: 0.5, spx: 0.5, spz: 0.5, foot: null, fx: null, fz: null, fy: null, sx: null, sz: null, sy: null, swing: null, half: 0, hill: null }
   // (only constants in the literal, so its number fields stay unboxed doubles: a computed value in it, like a typed array, makes V8 keep every field tagged, and every store then makes a new heap number)
   s.foot = { x: 0.5, z: 0.5, y: 0.5 }
+  s.hill = { x: 0.5, z: 0.5, y: 0.5 }
   s.fx = new Float64Array(LEGS)
   s.fz = new Float64Array(LEGS)
   s.fy = new Float64Array(LEGS)
-  s.lx = new Float64Array(LEGS)
-  s.lz = new Float64Array(LEGS)
-  s.ly = new Float64Array(LEGS)
+  s.sx = new Float64Array(LEGS)
+  s.sz = new Float64Array(LEGS)
+  s.sy = new Float64Array(LEGS)
   s.swing = new Uint8Array(LEGS)
   const C = S()
   const p = pointAt(C.start.bearing * DEG, C.start.distance)
@@ -107,41 +129,36 @@ export function createSpider() {
   s.tz = s.z
   s.px = 0
   s.pz = 0
-  s.py = 0
   s.pyaw = 0
+  s.lx = 0
+  s.lz = -1
   s.dt = 0
   s.now = 0
   s.seed = 0.43
   s.rnd = 0
   s.pd = 1e3
-  s.sight = C.detect.range[0]
-  s.wob = 0
-  s.look = 0
-  s.scan = 0
-  s.gx = s.x
-  s.gz = s.z
-  s.blind = 0
-  s.searchT = 0
+  s.off = 0
+  s.watchT = 0
   s.stuck = 0
   s.lastD = 1e9
-  s.calm = 0
   s.ox = s.x
   s.oz = s.z
   s.pad = C.radius
+  s.gk = C.gateKeep + C.radius
   s.phase = 0
   s.moved = 0
   s.turned = 0
   s.bob = 0
-  s.lk = new Float64Array(1) // (Run 23: its lock's seconds, a typed array slot: as its speed, a plain field made a heap number on every write)
-  s.pathT = 0
-  s.laser = 0
-  s.dotX = s.x
-  s.dotY = 0
-  s.dotZ = s.z
-  s.gk = C.gateKeep + C.radius
-  // (Run 23) its way round the keep outs: a grid over the disc, the Gate's whole area kept out
-  s.grid = createGrid(C.path.cell, C.gateKeep, C.radius + 0.4)
-  s.grid.ahead = C.path.ahead
+  s.headYaw = 0
+  s.watchK = 0
+  s.qx = s.x
+  s.qz = s.z
+  s.lpx = 0
+  s.lpz = 0
+  s.mvx = 0 // (your pace as it reads it: meters a second, eased)
+  s.mvz = 0
+  s.spx = 0
+  s.spz = 0
   return s
 }
 // a little seeded wobble (never Math.random: the tests replay it), into s.rnd
@@ -149,9 +166,24 @@ function wob(s, k) {
   s.seed = (s.seed * 9301 + 49297 + k) % 233280
   s.rnd = s.seed / 233280
 }
-// out of the column and the Gate's area, every machine's circle, every shut wall's wedge, the disc's wall (its own copy: one shape a function)
+// its distance from (s.qx, s.qz) to the line (ax, az)–(bx, bz) of b, into s.rnd's neighbour s.off... (an indexed helper: no numbers handed over) → returns nothing; writes s.cover
+function lineHit(s, b, extra) {
+  const vx = b.bx - b.ax
+  const vz = b.bz - b.az
+  let t = ((s.qx - b.ax) * vx + (s.qz - b.az) * vz) / (vx * vx + vz * vz || 1)
+  t = t < 0 ? 0 : t > 1 ? 1 : t
+  const dx = s.qx - (b.ax + vx * t)
+  const dz = s.qz - (b.az + vz * t)
+  const r = b.r + extra
+  s.cover = dx * dx + dz * dz < r * r ? 1 : 0
+}
+// OUT OF EVERYTHING: the column and the Gate's area, every keep out circle, every beam leg and the start's view (capsules),
+// you (spy.never round you), the disc's wall; a few rounds (out of one can be into the next). Still inside after them: s.squeezed 1
 function spiderKeep(s, blockers) {
+  const C = S()
   const pad = s.pad
+  const L = spyLines()
+  const never = C.spy.never + pad * 0
   for (let round = 0; round < 6; round++) {
     let moved = 0
     let r = Math.sqrt(s.x * s.x + s.z * s.z)
@@ -163,38 +195,6 @@ function spiderKeep(s, blockers) {
     }
     for (let i = 0; i < blockers.length; i++) {
       const b = blockers[i]
-      if (b.wedge === 1) {
-        const x = s.x
-        const z = s.z
-        const dx = x - b.x
-        const dz = z - b.z
-        const R = b.r + pad
-        if (dx * dx + dz * dz > R * R) continue
-        const lo = b.lo - pad
-        const p0 = x * b.c0 + z * b.s0 - lo
-        if (p0 <= 0) continue
-        const p1 = -(x * b.c1 + z * b.s1) - lo
-        if (p1 <= 0) continue
-        const rr = Math.sqrt(x * x + z * z)
-        const pi = rr - (b.rIn - pad)
-        if (pi <= 0) continue
-        const po = b.rOut + pad - rr
-        if (po <= 0) continue
-        if (p0 <= p1 && p0 <= pi && p0 <= po) {
-          s.x = x - b.c0 * (p0 + 1e-4)
-          s.z = z - b.s0 * (p0 + 1e-4)
-        } else if (p1 <= pi && p1 <= po) {
-          s.x = x + b.c1 * (p1 + 1e-4)
-          s.z = z + b.s1 * (p1 + 1e-4)
-        } else {
-          const k = rr > 1e-6 ? 1 / rr : 0
-          const m = pi <= po ? -(pi + 1e-4) : po + 1e-4
-          s.x = x + x * k * m
-          s.z = z + z * k * m
-        }
-        moved = 1
-        continue
-      }
       const R = b.r + pad
       const dx = s.x - b.x
       const dz = s.z - b.z
@@ -205,162 +205,456 @@ function spiderKeep(s, blockers) {
       s.z = b.z + (d > 1e-4 ? dz / d : 1) * R
       moved = 1
     }
+    for (let i = 0; i < L.length; i++) {
+      const b = L[i]
+      const vx = b.bx - b.ax
+      const vz = b.bz - b.az
+      let t = ((s.x - b.ax) * vx + (s.z - b.az) * vz) / (vx * vx + vz * vz || 1)
+      t = t < 0 ? 0 : t > 1 ? 1 : t
+      const cx = b.ax + vx * t
+      const cz = b.az + vz * t
+      const dx = s.x - cx
+      const dz = s.z - cz
+      const d2 = dx * dx + dz * dz
+      if (d2 >= b.r * b.r) continue
+      const d = Math.sqrt(d2)
+      // out the way it came from (its last spot's side), else straight out
+      let nx = d > 1e-4 ? dx / d : 0
+      let nz = d > 1e-4 ? dz / d : 1
+      const ox = s.ox - cx
+      const oz = s.oz - cz
+      if (ox * nx + oz * nz < 0) {
+        nx = -nx
+        nz = -nz
+      }
+      s.x = cx + nx * b.r
+      s.z = cz + nz * b.r
+      moved = 1
+    }
+    const yx = s.x - s.px
+    const yz = s.z - s.pz
+    const y2 = yx * yx + yz * yz
+    if (y2 < never * never) {
+      const d = Math.sqrt(y2)
+      s.x = s.px + (d > 1e-4 ? yx / d : 0) * never
+      s.z = s.pz + (d > 1e-4 ? yz / d : 1) * never
+      moved = 1
+    }
     const wall = DISC.edge - config.world.wallInset - pad
     r = Math.sqrt(s.x * s.x + s.z * s.z)
     if (r > wall) {
       s.x *= wall / r
       s.z *= wall / r
     }
-    if (moved === 0) return
+    if (moved === 0) {
+      s.squeezed = 0
+      return
+    }
   }
+  // still in something after every round: squeezed
+  s.qx = s.x
+  s.qz = s.z
+  s.squeezed = inAny(s, blockers, -0.05) ? 1 : 0
 }
-// is (s.tx, s.tz) a free spot for it? (rare: picking a spot)
-function spotFree(s, blockers) {
-  const x = s.tx
-  const z = s.tz
+// is (s.qx, s.qz) inside anything it keeps off (grown by extra)? (the Gate's area, a circle, a capsule, you)
+function inAny(s, blockers, extra) {
+  const C = S()
+  const r = Math.sqrt(s.qx * s.qx + s.qz * s.qz)
+  if (r < s.gk + extra) return true
+  for (let i = 0; i < blockers.length; i++) {
+    const b = blockers[i]
+    const R = b.r + s.pad + extra
+    const dx = s.qx - b.x
+    const dz = s.qz - b.z
+    if (dx * dx + dz * dz < R * R) return true
+  }
+  const L = spyLines()
+  for (let i = 0; i < L.length; i++) {
+    lineHit(s, L[i], extra)
+    if (s.cover === 1) return true
+  }
+  const yx = s.qx - s.px
+  const yz = s.qz - s.pz
+  const n = C.spy.never + extra
+  return yx * yx + yz * yz < n * n
+}
+
+// ── ITS SPOTS (rare: a few times a minute) ─────────────────────────────
+// is (s.qx, s.qz) a fine spot? its keep (d0..d1 from you), off everything with room to spare, off every beam leg by
+// spy.legClear, off every machine's front, inside the wall; `route` 1: reachable straight from where it is without
+// crossing a beam leg or the start's view
+function spotOk(s, blockers, d0, d1, route) {
+  const C = S()
+  const Y = C.spy
+  const x = s.qx
+  const z = s.qz
+  const yx = x - s.px
+  const yz = z - s.pz
+  const yd = yx * yx + yz * yz
+  if (yd < d0 * d0 || yd > d1 * d1) return false
   const r = Math.sqrt(x * x + z * z)
   if (r < s.gk + 2 || r > DISC.edge - config.world.wallInset - s.pad - 2) return false
   for (let i = 0; i < blockers.length; i++) {
     const b = blockers[i]
-    if (b.wedge === 1) {
-      const pad = s.pad + 1
-      const dx = x - b.x
-      const dz = z - b.z
-      if (dx * dx + dz * dz > (b.r + pad) * (b.r + pad)) continue
-      if (x * b.c0 + z * b.s0 <= b.lo - pad || -(x * b.c1 + z * b.s1) <= b.lo - pad) continue
-      if (r <= b.rIn - pad || r >= b.rOut + pad) continue
-      return false
-    }
-    const R = b.r + s.pad + 0.5
+    const R = b.r + s.pad + Y.spotRoom
     const dx = x - b.x
     const dz = z - b.z
     if (dx * dx + dz * dz < R * R) return false
   }
+  const L = spyLines()
+  for (let i = 0; i < L.length; i++) {
+    lineHit(s, L[i], Y.legClear - Y.legPad)
+    if (s.cover === 1) return false
+  }
+  // never on a machine's front (its usable side: local +z within its reach)
+  for (let i = 0; i < MACHINES.length; i++) {
+    const m = MACHINES[i]
+    const dx = x - m.x
+    const dz = z - m.z
+    const reach = (m.hw > m.hd ? m.hw : m.hd) + Y.front
+    if (dx * dx + dz * dz > reach * reach) continue
+    if (dx * m.s + dz * m.c > 0) return false
+  }
+  if (route === 1) {
+    // the straight way there crosses no beam leg (nor the start's view): sampled every 1.5 m
+    const ex = x - s.x
+    const ez = z - s.z
+    const el = Math.sqrt(ex * ex + ez * ez)
+    const n = Math.ceil(el / 1.5)
+    for (let k = 1; k < n; k++) {
+      s.qx = s.x + (ex * k) / n
+      s.qz = s.z + (ez * k) / n
+      for (let i = 0; i < L.length; i++) {
+        lineHit(s, L[i], 0.2)
+        if (s.cover === 1) {
+          s.qx = x
+          s.qz = z
+          return false
+        }
+      }
+    }
+    s.qx = x
+    s.qz = z
+  }
   return true
 }
-// (Run 23) a clear line from it to you past the machines' circles? (the walls of light never hide you) → 1 or 0
-function lineToYou(s, blockers) {
-  const ax = s.x
-  const az = s.z
-  const vx = s.px - ax
-  const vz = s.pz - az
-  const L2 = vx * vx + vz * vz || 1
+// the angle (radians, 0..π) between where you look and (s.qx, s.qz), as seen from you → s.off
+function offView(s) {
+  const dx = s.qx - s.px
+  const dz = s.qz - s.pz
+  const d = Math.sqrt(dx * dx + dz * dz) || 1
+  let c = (dx * s.lx + dz * s.lz) / d
+  c = c > 1 ? 1 : c < -1 ? -1 : c
+  s.off = Math.acos(c)
+}
+// A HIDING SPOT: beside or behind cover on your side of it (a machine, a lantern, an installation: a keep out circle at
+// least spy.coverMin across; or a hill: the sand rising between it and you), keep.d0..d1 from you, often at the edge of
+// your view; `away` (fleeing): away from you, farther. False if none (it keeps its old one).
+// (Run 24) Not fleeing, it picks round where you will be spy.lead seconds on, as you are going (so it keeps up as you walk).
+function pickSpot(s, blockers, away) {
+  const lead = away === 1 ? 0 : S().spy.lead
+  s.spx = s.px
+  s.spz = s.pz
+  s.px += s.mvx * lead
+  s.pz += s.mvz * lead
+  const ok = pickSpotNear(s, blockers, away)
+  s.px = s.spx
+  s.pz = s.spz
+  return ok
+}
+function pickSpotNear(s, blockers, away) {
+  const C = S()
+  const Y = C.spy
+  const d0 = away === 1 ? Y.fleeTo[0] : Y.pick[0]
+  const d1 = away === 1 ? Y.fleeTo[1] : Y.pick[1]
+  let best = -1
+  let bs = -1e9
+  let bx = 0
+  let bz = 0
+  let kind = 0
+  // cover: the keep out circles near its keep from you
   for (let i = 0; i < blockers.length; i++) {
     const b = blockers[i]
-    if (b.wedge === 1 || b.soft === 1 || b.r < 0.25) continue
-    let t = ((b.x - ax) * vx + (b.z - az) * vz) / L2
-    if (t <= 0 || t >= 1) continue
-    const qx = ax + vx * t - b.x
-    const qz = az + vz * t - b.z
-    if (qx * qx + qz * qz < b.r * b.r) return 0
-  }
-  return 1
-}
-// (Run 23) a spot to search: near its guess of you (none free: roaming)
-function pickSearch(s, blockers) {
-  const C = S()
-  for (let k = 0; k < 10; k++) {
-    wob(s, 71 + k)
-    const a = s.rnd * TAU
-    wob(s, 73)
-    const d = C.searchRadius * (0.3 + 0.7 * s.rnd)
-    s.tx = s.gx + Math.sin(a) * d
-    s.tz = s.gz + Math.cos(a) * d
-    if (spotFree(s, blockers)) {
-      s.stuck = 0
-      s.lastD = 1e9
-      return
+    if (b.r < Y.coverMin) continue
+    const yx = b.x - s.px
+    const yz = b.z - s.pz
+    const yd = Math.sqrt(yx * yx + yz * yz)
+    if (yd < d0 - 4 || yd > d1 + 4) continue
+    wob(s, 7 + (i % 13))
+    // beside or behind it as you see it: its angle off the line from the cover to you, either side
+    const a0 = Math.atan2(-yx, -yz) // (from the cover, away from you)
+    const side = s.rnd < 0.5 ? 1 : -1
+    wob(s, 11)
+    const a = a0 + side * (Y.peek[0] + (Y.peek[1] - Y.peek[0]) * s.rnd) * DEG
+    const R = b.r + s.pad + Y.spotRoom + 0.2
+    s.qx = b.x + Math.sin(a) * R
+    s.qz = b.z + Math.cos(a) * R
+    if (!spotOk(s, blockers, d0, d1, 1)) continue
+    const score = spotScore(s, away)
+    if (score > bs) {
+      bs = score
+      best = i
+      bx = s.qx
+      bz = s.qz
+      kind = 1
     }
   }
-  pickRoam(s, blockers)
-}
-// a new roaming spot: some way off, free, out of the Gate's area (none: it keeps its old one)
-function pickRoam(s, blockers) {
-  const C = S()
-  for (let k = 0; k < 12; k++) {
-    wob(s, 17 + k)
-    const a = s.rnd * TAU
-    wob(s, 23)
-    const d = C.roam[0] + (C.roam[1] - C.roam[0]) * s.rnd
-    s.tx = s.x + Math.sin(a) * d
-    s.tz = s.z + Math.cos(a) * d
-    if (spotFree(s, blockers)) {
-      s.stuck = 0
-      s.lastD = 1e9
-      return
+  // hills: the sand rising between it and you (a crest at least spy.hillRise over the spot, spy.hillAhead toward you)
+  for (let k = 0; k < Y.hillTries; k++) {
+    wob(s, 29 + k)
+    const a = away === 1 ? Math.atan2(s.x - s.px, s.z - s.pz) + (s.rnd - 0.5) * 1.6 : s.rnd * TAU
+    wob(s, 31)
+    const d = d0 + (d1 - d0) * s.rnd
+    s.qx = s.px + Math.sin(a) * d
+    s.qz = s.pz + Math.cos(a) * d
+    const h = s.hill
+    h.x = s.qx
+    h.z = s.qz
+    sandInto(h)
+    const y0 = h.y
+    h.x = s.qx - (Math.sin(a) * Y.hillAhead)
+    h.z = s.qz - (Math.cos(a) * Y.hillAhead)
+    sandInto(h)
+    if (h.y - y0 < Y.hillRise) continue
+    if (!spotOk(s, blockers, d0, d1, 1)) continue
+    const score = spotScore(s, away)
+    if (score > bs) {
+      bs = score
+      best = blockers.length + k
+      bx = s.qx
+      bz = s.qz
+      kind = 2
     }
   }
-  s.tx = s.x
-  s.tz = s.z
+  // fleeing with no cover: any free spot away from you
+  if (best < 0 && away === 1) {
+    for (let k = 0; k < 16; k++) {
+      wob(s, 41 + k)
+      const a = Math.atan2(s.x - s.px, s.z - s.pz) + (s.rnd - 0.5) * 2.6
+      wob(s, 43)
+      const d = d0 + (d1 - d0) * s.rnd
+      s.qx = s.px + Math.sin(a) * d
+      s.qz = s.pz + Math.cos(a) * d
+      if (!spotOk(s, blockers, d0, d1, 1)) continue
+      best = 0
+      bx = s.qx
+      bz = s.qz
+      kind = 3
+      break
+    }
+  }
+  if (best < 0) return false
+  s.tx = bx
+  s.tz = bz
+  s.kind = kind // (what hides it there: 1 a keep out circle, 2 a hill, 3 open sand, fleeing)
+  s.stuck = 0
+  s.lastD = 1e9
+  s.peeks++
+  return true
 }
-// it backs off: it comes back far from you (backOff), out of your view (behind you), on a free spot
-export function spiderAway(s, blockers) {
+// how good a spot is: at the edge of your view (spy.edge), not far round behind you; fleeing: away from you, near it
+function spotScore(s, away) {
   const C = S()
+  const Y = C.spy
+  offView(s)
+  const deg = s.off / DEG
+  const ex = s.qx - s.x
+  const ez = s.qz - s.z
+  const near = Math.sqrt(ex * ex + ez * ez)
+  wob(s, 53)
+  if (away === 1) return -near * 0.05 + deg * 0.02 + s.rnd
+  const edge = deg >= Y.edge[0] && deg <= Y.edge[1] ? 2 : deg < Y.edge[0] ? 0.4 : deg < 120 ? 1 : 0.6
+  // (Run 24) ahead of the way you are going (you walk toward it, so it stays in its keep longer)
+  const vl = Math.sqrt(s.mvx * s.mvx + s.mvz * s.mvz)
+  const yx = s.qx - s.px
+  const yz = s.qz - s.pz
+  const yl = Math.sqrt(yx * yx + yz * yz) || 1
+  const ahead = vl > 0.5 ? (yx * s.mvx + yz * s.mvz) / (vl * yl) : 0
+  return edge + s.rnd * 1.2 - near * 0.01 + ahead * Y.ahead
+}
+// it pops in out of your view (spy.popDist from you, behind or beside you), on a fine spot; false if none yet
+export function spiderPop(s, blockers) {
+  const C = S()
+  const Y = C.spy
   for (let k = 0; k < 40; k++) {
-    wob(s, 31 + k)
+    wob(s, 61 + k)
     const sg = s.rnd < 0.5 ? 1 : -1
-    wob(s, 37)
-    const a = s.pyaw + sg * (100 + 80 * s.rnd) * DEG // (out of your view)
-    wob(s, 41)
-    const d = C.backOff[0] + (C.backOff[1] - C.backOff[0]) * s.rnd
-    s.tx = s.px - Math.sin(a) * d
-    s.tz = s.pz - Math.cos(a) * d
-    if (!spotFree(s, blockers)) continue
-    s.x = s.tx
-    s.z = s.tz
+    wob(s, 67)
+    const a = Math.atan2(s.lx, s.lz) + sg * (Y.popOut + (180 - Y.popOut) * s.rnd) * DEG
+    wob(s, 71)
+    const d = Y.popDist[0] + (Y.popDist[1] - Y.popDist[0]) * s.rnd
+    s.qx = s.px + Math.sin(a) * d
+    s.qz = s.pz + Math.cos(a) * d
+    if (!spotOk(s, blockers, Y.popDist[0] - 0.5, Y.popDist[1] + 0.5, 0)) continue
+    s.x = s.qx
+    s.z = s.qz
     s.ox = s.x
     s.oz = s.z
+    s.tx = s.x
+    s.tz = s.z
+    s.yaw = Math.atan2(s.px - s.x, s.pz - s.z)
+    s.v[0] = 0
     s.feetOk = 0
-    s.mode = 0
-    s.known = 0
-    s.lk[0] = 0
-    s.calm = C.calmSeconds
+    s.squeezed = 0
+    s.kind = 0
+    s.mode = MODE.watch
+    wob(s, 73)
+    s.watchT = 1 + s.rnd * 2
     s.pops++
-    pickRoam(s, blockers)
+    return true
+  }
+  return false
+}
+
+// ONE FRAME: set s.px, s.pz (you), s.lx, s.lz (where you look: a unit vector on the sand), s.dt, s.now, s.frozen (1: the
+// big map or the Codex is open), s.on (the dev switch); then stepSpider(s, blockers)
+export function stepSpider(s, blockers) {
+  const C = S()
+  const Y = C.spy
+  s.step = 0
+  let dx = s.px - s.x
+  let dz = s.pz - s.z
+  s.pd = Math.sqrt(dx * dx + dz * dz)
+  if (s.on === 0) {
+    s.shown = 0
     return
   }
-  // (none behind you: the far side of the disc)
-  const r = Math.sqrt(s.px * s.px + s.pz * s.pz) || 1
-  s.x = (-s.px / r) * 160
-  s.z = (-s.pz / r) * 160
+  if (s.frozen === 1) return // (a pause: in place)
+  const dt = s.dt
+  // (Run 24) your pace, eased (a jump or a flight, faster than spy's 20 m/s, is not a pace)
+  const ux = s.px - s.lpx
+  const uz = s.pz - s.lpz
+  s.lpx = s.px
+  s.lpz = s.pz
+  if (dt > 1e-4 && ux * ux + uz * uz < 400 * dt * dt) {
+    const ke = 1 - Math.exp(-dt / Y.leadEase)
+    s.mvx += (ux / dt - s.mvx) * ke
+    s.mvz += (uz / dt - s.mvz) * ke
+  }
+  // far from you (a jump, a flight, a fresh game) or squeezed: it pops in, out of your view (none yet: hidden, it tries again)
+  if (s.pd > Y.popFar || s.squeezed === 1 || s.shown === 0) {
+    if (!spiderPop(s, blockers)) {
+      s.shown = 0
+      return
+    }
+    dx = s.px - s.x
+    dz = s.pz - s.z
+    s.pd = Math.sqrt(dx * dx + dz * dz)
+  }
+  s.shown = 1
+  // where it stands in your view: in its middle (within spy.still of where you look) it goes still
+  s.qx = s.x
+  s.qz = s.z
+  offView(s)
+  s.inView = s.off < Y.still * DEG ? 1 : 0
+  // ── WHAT IT DOES
+  if (s.pd < Y.flee && s.mode !== MODE.flee) {
+    // you come near: it scuttles away
+    if (pickSpot(s, blockers, 1)) {
+      s.mode = MODE.flee
+      s.flees++
+    }
+  }
+  const tx = s.tx - s.x
+  const tz = s.tz - s.z
+  const left = Math.sqrt(tx * tx + tz * tz)
+  if (s.mode === MODE.flee && (left < 1.5 || s.pd > Y.fleeTo[0])) {
+    s.mode = MODE.watch
+    wob(s, 79)
+    s.watchT = Y.watch[0] + (Y.watch[1] - Y.watch[0]) * s.rnd
+  } else if ((s.mode === MODE.creep || s.mode === MODE.scuttle) && left < 0.6) {
+    s.mode = MODE.watch
+    wob(s, 83)
+    s.watchT = Y.watch[0] + (Y.watch[1] - Y.watch[0]) * s.rnd
+  }
+  if (s.mode === MODE.watch) {
+    s.watchT -= dt
+    // its spot gone stale (you moved on: out of its keep) or watched long enough (and out of the middle of your view): a new one
+    const stale = s.pd > Y.keep[1] + Y.slack || s.pd < Y.keep[0] - Y.slack
+    if ((stale || s.watchT <= 0) && s.inView === 0) {
+      if (pickSpot(s, blockers, 0)) s.mode = s.pd > Y.keep[1] || s.watchT <= 0 ? MODE.scuttle : MODE.creep
+      else if (stale && (s.off > Y.popOut * DEG || s.pd > Y.keep[1] + Y.popFog) && spiderPop(s, blockers)) {
+        // (Run 24) no way to a spot (a beam leg between it and you: it never crosses one): out of your view, it pops past
+      } else s.watchT = 1
+    }
+  } else if (s.mode === MODE.creep && s.pd > Y.keep[1]) s.mode = MODE.scuttle // (you pulled away: it hurries)
+  // ── HOW IT MOVES
+  let goal = 0
+  if (s.mode === MODE.flee) goal = Y.fleeSpeed
+  else if (s.mode === MODE.scuttle) goal = s.inView === 1 ? 0 : Y.scuttle
+  else if (s.mode === MODE.creep) goal = s.inView === 1 ? 0 : Y.creep
+  s.still = (s.mode === MODE.creep || s.mode === MODE.scuttle) && s.inView === 1 ? 1 : 0 // (in the middle of your view it goes still, creeping or scuttling; fleeing it runs on)
+  if (left < 0.3) goal = 0
+  if (s.mode === MODE.watch) goal = 0
+  const acc = s.mode === MODE.flee || s.mode === MODE.scuttle ? Y.dash : C.accel
+  s.v[0] += (goal - s.v[0]) * (1 - Math.exp(-acc * dt))
+  if (goal === 0 && s.still === 1) s.v[0] = 0 // (still at once: it froze)
+  if (s.mode === MODE.watch || s.still === 1) s.wantYaw = s.mode === MODE.watch ? Math.atan2(dx, dz) : s.yaw
+  else if (left > 0.05) s.wantYaw = Math.atan2(tx, tz)
+  let a = s.wantYaw - s.yaw
+  a -= Math.round(a / TAU) * TAU
+  s.dyaw = a
+  const k = (s.mode === MODE.flee || s.mode === MODE.scuttle ? Y.dashTurn : C.turnRate) * dt
+  const applied = s.still === 1 ? 0 : a > k ? k : a < -k ? -k : a
+  s.yaw += applied
+  s.turned = applied < 0 ? -applied : applied
+  const cs = Math.cos(s.dyaw)
+  let step = s.v[0] * dt * (cs > 0.2 ? cs : 0.2)
+  if (step > left) step = left
   s.ox = s.x
   s.oz = s.z
-  s.feetOk = 0
-  spiderKeep(s, blockers)
-  s.mode = 0
-  s.known = 0
-  s.lk[0] = 0
-  s.calm = C.calmSeconds
-  s.pops++
-}
-// (Run 23) the dev panel's "spider to me": it comes in spider.toMe from you, out of your view (behind you), on a free spot, hunting
-export function spiderToYou(s, blockers) {
-  const C = S()
-  for (let k = 0; k < 40; k++) {
-    wob(s, 83 + k)
-    const a = s.pyaw + (s.rnd < 0.5 ? 1 : -1) * (120 + 50 * s.rnd) * DEG
-    s.tx = s.px - Math.sin(a) * C.toMe
-    s.tz = s.pz - Math.cos(a) * C.toMe
-    if (!spotFree(s, blockers)) continue
-    s.x = s.tx
-    s.z = s.tz
-    s.ox = s.x
-    s.oz = s.z
-    s.feetOk = 0
-    s.calm = 0
-    s.lk[0] = 0
-    s.known = 1
-    s.gx = s.px
-    s.gz = s.pz
-    s.scan = 0
-    if (s.tame === 0) {
-      s.mode = 1
-      s.hunts++
+  s.x += Math.sin(s.yaw) * step
+  s.z += Math.cos(s.yaw) * step
+  if ((s.mode === MODE.creep || s.mode === MODE.scuttle) && step > 0) {
+    // (Run 24) a step that would take it into the middle of your view is not taken: it goes still on the edge of it
+    s.qx = s.x
+    s.qz = s.z
+    offView(s)
+    if (s.off < Y.still * DEG) {
+      s.x = s.ox
+      s.z = s.oz
+      s.v[0] = 0
+      s.still = 1
     }
-    s.pops++
-    return
   }
+  spiderKeep(s, blockers)
+  if (s.squeezed === 1) {
+    // squeezed (between you and a keep out): it pops in elsewhere at once, out of your view (none: hidden, tried again next frame)
+    if (!spiderPop(s, blockers)) {
+      s.shown = 0
+      return
+    }
+  }
+  const mx = s.x - s.ox
+  const mz = s.z - s.oz
+  s.moved = Math.sqrt(mx * mx + mz * mz)
+  // held up (sliding round something)? another spot
+  s.stuck = s.moved < step * 0.3 && step > 0.001 ? s.stuck + dt : 0
+  if (s.stuck > C.stuckSeconds) {
+    s.stuck = 0
+    if (!pickSpot(s, blockers, s.mode === MODE.flee ? 1 : 0)) {
+      s.tx = s.x
+      s.tz = s.z
+      s.mode = MODE.watch
+      s.watchT = 1
+    }
+  }
+  s.foot.x = s.x
+  s.foot.z = s.z
+  sandInto(s.foot)
+  s.y = s.foot.y
+  dx = s.px - s.x
+  dz = s.pz - s.z
+  s.pd = Math.sqrt(dx * dx + dz * dz)
+  // its head and lenses track you (never past spy.headTurn off its body); their glint a little brighter while it watches
+  let h = Math.atan2(dx, dz) - s.yaw
+  h -= Math.round(h / TAU) * TAU
+  const ht = h > Y.headTurn ? Y.headTurn : h < -Y.headTurn ? -Y.headTurn : h
+  s.headYaw += (ht - s.headYaw) * (1 - Math.exp(-Y.headRate * dt))
+  const wk = s.mode === MODE.watch || s.still === 1 ? 1 : 0
+  s.watchK += (wk - s.watchK) * (1 - Math.exp(-2 * dt))
 }
+
 // its feet at their rests (it was far, or popped in)
 function placeFeet(s) {
   const c = Math.cos(s.yaw)
@@ -373,285 +667,63 @@ function placeFeet(s) {
     s.fx[i] = f.x
     s.fz[i] = f.z
     s.fy[i] = f.y
-    s.lx[i] = f.x
-    s.lz[i] = f.z
-    s.ly[i] = f.y
+    s.sx[i] = f.x
+    s.sz[i] = f.z
+    s.sy[i] = f.y
     s.swing[i] = 0
   }
   s.feetOk = 1
 }
 
-// (Run 23) steer for (s.tx, s.tz): straight if the line is clear, else down its grid path (worked out again at most path.every) → (s.ex, s.ez) through the grid's wx, wz
-function steerFor(s, blockers) {
-  const g = s.grid
-  buildGrid(g, blockers) // (only when the keep outs changed: a quick signature check)
-  g.qx = s.x
-  g.qz = s.z
-  g.wx = s.tx
-  g.wz = s.tz
-  lineClear(g)
-  if (g.clear === 1) return
-  if (s.pathT <= 0 || g.goal < 0) {
-    s.pathT = S().path.every
-    g.gx = s.tx
-    g.gz = s.tz
-    fieldTo(g)
-    s.paths++
-  }
-  g.qx = s.x
-  g.qz = s.z
-  steerOn(g)
-  if (g.ok === 0) {
-    g.wx = s.tx
-    g.wz = s.tz
-  }
-}
-
-// ONE FRAME: set s.px, s.pz, s.py (your feet over the sand), s.pyaw (you), s.dt, s.now, s.dwarfs (collected: 0..7),
-// s.frozen (1: the big map or the Codex is open), s.on (the dev switch), s.ridden (1: you ride it, tame) with
-// s.inF, inB, inL, inR, inFast (your keys: 1 or 0); then stepSpider(s, blockers)
-export function stepSpider(s, blockers) {
-  const C = S()
-  const K = C.lock
-  s.caught = 0
-  s.step = 0
-  const dw = s.dwarfs > 7 ? 7 : s.dwarfs < 0 ? 0 : s.dwarfs
-  s.sight = C.detect.range[dw]
-  s.wob = C.detect.wobble[dw]
-  s.tame = dw === 7 ? 1 : 0
-  if (s.tame === 0) s.ridden = 0
-  let dx = s.px - s.x
-  let dz = s.pz - s.z
-  s.pd = Math.sqrt(dx * dx + dz * dz)
-  if (s.on === 0) {
-    s.shown = 0
-    s.lk[0] = 0
-    return
-  }
-  s.shown = 1
-  if (s.frozen === 1) return // (a pause: in place, laser and all)
-  const dt = s.dt
-  if (s.calm > 0) s.calm -= dt
-  if (s.pathT > 0) s.pathT -= dt
-  const inGate = s.px * s.px + s.pz * s.pz < C.gateKeep * C.gateKeep ? 1 : 0
-  // ridden: column and machines only (it may enter the Gate's area); else the Gate's whole area
-  s.gk = s.ridden === 1 ? config.world.gate.radius + config.player.gateClearance + C.radius : C.gateKeep + C.radius
-  // its line to you past the machines (now and then)
-  s.look -= dt
-  if (s.look <= 0) {
-    s.look = C.sightCheck
-    s.clear = s.tame === 0 ? lineToYou(s, blockers) : 0
-  }
-  // ── WHERE IT THINKS YOU ARE (its sensors by the jesters collected)
-  if (s.tame === 1) {
-    s.known = 0
-    s.mode = s.ridden === 1 ? 5 : 4
-  } else if (dw === 0) {
-    // it always knows (no line of sight needed)
-    s.known = s.calm <= 0 ? 1 : 0
-    s.gx = s.px
-    s.gz = s.pz
-  } else {
-    s.scan -= dt
-    if (s.scan <= 0) {
-      s.scan = C.detect.rescan[dw]
-      if (s.calm <= 0 && inGate === 0 && s.pd < s.sight && s.clear === 1) {
-        // found: its guess of your spot, off by its error (a new seeded guess each rescan)
-        wob(s, 89)
-        const a = s.rnd * TAU
-        wob(s, 97)
-        const e = C.detect.error[dw] * (0.5 + 0.5 * s.rnd)
-        s.gx = s.px + Math.sin(a) * e
-        s.gz = s.pz + Math.cos(a) * e
-        s.known = 1
-        s.seen = 1
-      } else s.seen = 0
+// (Run 22) THE WARM UP: its rare branches (picking a spot, a hill, fleeing, popping in, squeezed) once at load, under the
+// black, so V8 optimizes them before you see it. (Run 24: the spy's: you walking round it, looking at it and away, walking at it, a jump)
+// (Run 24) its stand-in kept for good: the optimized code holds its shape weakly, and its death would throw that code away (critters.js WARM_KEEP)
+const WARM_KEEP = []
+let warmed = false
+export function warmSpider(blockers) {
+  if (warmed) return
+  warmed = true
+  const s = createSpider()
+  const out = new Float32Array(SPOSE.length)
+  WARM_KEEP.push(s, out)
+  const b = blockers.length ? blockers[0] : { x: 80, z: 80, r: 1 }
+  let px = b.x + 30
+  let pz = b.z
+  for (let i = 0; i < 3600; i++) {
+    const t = i / 30
+    const ph = Math.floor(i / 300)
+    s.dt = 1 / 30
+    s.now = t
+    if (ph % 4 === 3 && i % 300 === 0) {
+      px = -px * 0.8 // (a jump: far across)
+      pz = -pz * 0.8
     }
-    if (s.calm > 0) s.known = 0
-  }
-  // ── WHAT IT DOES
-  if (s.tame === 0) {
-    const canAim = s.known === 1 && inGate === 0 && s.calm <= 0 && s.clear === 1 && s.pd < K.range && (dw === 0 || s.seen === 1 || s.mode === 3)
-    if (s.mode === 3) {
-      // aiming: it keeps you (out of range, behind a machine a while, in the Gate's area, calm: back to hunting)
-      s.blind = s.clear === 1 ? 0 : s.blind + dt
-      if (inGate === 1 || s.calm > 0 || s.pd > K.range * 1.15 || s.blind > 0.75) {
-        s.mode = s.known === 1 ? 1 : 0
-        if (s.mode === 0) pickRoam(s, blockers)
-      } else {
-        s.gx = s.px
-        s.gz = s.pz
-      }
-    } else if (canAim) {
-      s.mode = 3
-      s.aims++
-      s.blind = 0
-      // its dot starts from where it scans the sand ahead
-      s.dotX = s.x + Math.sin(s.yaw) * C.laser.ahead
-      s.dotZ = s.z + Math.cos(s.yaw) * C.laser.ahead
-    } else if (s.known === 1 && s.mode !== 1) {
-      s.mode = 1
-      s.hunts++
-    } else if (s.known === 0 && s.mode === 1) {
-      s.mode = 0
-      pickRoam(s, blockers)
-    }
-    if (s.mode === 1) {
-      // hunting: for its guess (dw 0: you), never into the Gate's area (it waits at its edge)
-      s.tx = s.gx
-      s.tz = s.gz
-      const r = Math.sqrt(s.tx * s.tx + s.tz * s.tz)
-      if (r < s.gk) {
-        const k = (s.gk + 0.5) / (r || 1e-6)
-        s.tx *= k
-        s.tz *= k
-      }
-      const ex = s.tx - s.x
-      const ez = s.tz - s.z
-      if (dw > 0 && ex * ex + ez * ez < 4) {
-        // at its guess and nobody there: it searches round it
-        s.known = 0
-        s.mode = 2
-        s.searchT = C.searchSeconds
-        pickSearch(s, blockers)
-      }
-    } else if (s.mode === 2) {
-      s.searchT -= dt
-      if (s.searchT <= 0) {
-        s.mode = 0
-        pickRoam(s, blockers)
-      }
-    } else if (s.mode === 3) {
-      // it stops about lock.stand from you, facing you
-      s.tx = s.px
-      s.tz = s.pz
-    }
-  }
-  // ── HOW IT MOVES
-  let goal = 0
-  let turnRate = C.turnRate
-  if (s.mode === 5) {
-    // ridden: it turns and walks the way you look (W A S D), fast; Shift faster
-    const R = C.ride
-    const f = s.inF - s.inB
-    const sd = s.inR - s.inL
-    const sy = Math.sin(s.pyaw)
-    const cy = Math.cos(s.pyaw)
-    const wx = -sy * f + cy * sd
-    const wz = -cy * f - sy * sd
-    const L = Math.sqrt(wx * wx + wz * wz)
-    if (L > 0.01) {
-      s.wantYaw = Math.atan2(wx, wz)
-      goal = s.inFast === 1 ? R.fast : R.speed
-    } else s.wantYaw = s.yaw
-    turnRate = s.v[0] > 0.5 && R.grip / s.v[0] < R.turnRate ? R.grip / s.v[0] : R.turnRate
-    s.v[0] += (goal - s.v[0]) * (1 - Math.exp(-R.accel * dt))
-  } else {
-    if ((s.mode === 0 || s.mode === 4 || s.mode === 2) && (s.tx - s.x) * (s.tx - s.x) + (s.tz - s.z) * (s.tz - s.z) < 2.25) {
-      if (s.mode === 2) pickSearch(s, blockers)
-      else pickRoam(s, blockers)
-    }
-    steerFor(s, blockers)
-    const g = s.grid
-    const ex = g.wx - s.x
-    const ez = g.wz - s.z
-    const d = Math.sqrt(ex * ex + ez * ez)
-    const fx = s.tx - s.x
-    const fz = s.tz - s.z
-    const left = Math.sqrt(fx * fx + fz * fz) // (to its spot itself)
-    goal = s.mode === 1 ? C.huntSpeed : s.mode === 3 ? (s.pd > K.stand + 0.4 ? C.huntSpeed : 0) : C.roamSpeed
-    if (left < 0.3) goal = 0
-    s.v[0] += (goal - s.v[0]) * (1 - Math.exp(-C.accel * dt))
-    if (s.mode === 3 && s.pd <= K.stand + 0.4) s.wantYaw = Math.atan2(dx, dz)
-    else if (d > 0.05) s.wantYaw = Math.atan2(ex, ez)
-    else s.wantYaw = s.yaw
-  }
-  let a = s.wantYaw - s.yaw
-  a -= Math.round(a / TAU) * TAU
-  s.dyaw = a
-  const k = turnRate * dt
-  const applied = a > k ? k : a < -k ? -k : a
-  s.yaw += applied
-  s.turned = applied < 0 ? -applied : applied
-  const cs = Math.cos(s.dyaw)
-  const step = s.v[0] * dt * (cs > 0.2 ? cs : 0.2)
-  s.ox = s.x
-  s.oz = s.z
-  s.x += Math.sin(s.yaw) * step
-  s.z += Math.cos(s.yaw) * step
-  spiderKeep(s, blockers)
-  const mx = s.x - s.ox
-  const mz = s.z - s.oz
-  s.moved = Math.sqrt(mx * mx + mz * mz)
-  // held up (sliding round something)? its way again at once (roaming or searching: another spot)
-  s.stuck = s.moved < step * 0.3 && step > 0.001 && s.mode !== 5 ? s.stuck + dt : 0
-  if (s.stuck > C.stuckSeconds) {
-    s.stuck = 0
-    s.pathT = 0
-    s.grid.goal = -1
-    if (s.mode === 0 || s.mode === 4) pickRoam(s, blockers)
-    else if (s.mode === 2) pickSearch(s, blockers)
-  }
-  s.foot.x = s.x
-  s.foot.z = s.z
-  sandInto(s.foot)
-  s.y = s.foot.y
-  dx = s.px - s.x
-  dz = s.pz - s.z
-  s.pd = Math.sqrt(dx * dx + dz * dz)
-  // ── ITS LASER'S DOT: scanning the sand ahead, or (aiming) climbing onto you, wobbling
-  const f = s.foot
-  if (s.mode === 3) {
-    const w = s.wob * s.pd * (Math.sin(s.now * 1.7) + 0.6 * Math.sin(s.now * 3.1 + 1.3)) * 0.625
-    const ux = s.pd > 1e-3 ? dx / s.pd : 0
-    const uz = s.pd > 1e-3 ? dz / s.pd : 1
-    const ax = s.px - uz * w
-    const az = s.pz + ux * w
-    const qx = ax - s.dotX
-    const qz = az - s.dotZ
-    const q = Math.sqrt(qx * qx + qz * qz)
-    const mv = K.climb * dt
-    if (q > mv) {
-      s.dotX += (qx / q) * mv
-      s.dotZ += (qz / q) * mv
+    const walkAt = ph % 4 === 1 ? 1 : 0
+    const dx = s.x - px
+    const dz = s.z - pz
+    const d = Math.sqrt(dx * dx + dz * dz) || 1
+    if (walkAt === 1) {
+      px += (dx / d) * 4.8 / 30
+      pz += (dz / d) * 4.8 / 30
     } else {
-      s.dotX = ax
-      s.dotZ = az
+      px += Math.sin(t * 0.2) * 3.2 / 30
+      pz += Math.cos(t * 0.2) * 3.2 / 30
     }
-    f.x = s.dotX
-    f.z = s.dotZ
-    sandInto(f)
-    const ox = s.dotX - s.px
-    const oz = s.dotZ - s.pz
-    const off = Math.sqrt(ox * ox + oz * oz)
-    const up = off < 1.2 ? 1 - off / 1.2 : 0
-    s.dotY = f.y + 0.02 + (s.py - f.y + K.chest) * up * up * (3 - 2 * up)
-    s.onYou = off < K.on && s.clear === 1 && inGate === 0 && s.calm <= 0 ? 1 : 0
-  } else {
-    s.laser = Math.sin((s.now / C.laser.sweepSeconds) * TAU) * C.laser.sweep
-    const la = s.yaw + s.laser
-    f.x = s.x + Math.sin(la) * C.laser.ahead
-    f.z = s.z + Math.cos(la) * C.laser.ahead
-    sandInto(f)
-    s.dotX = f.x
-    s.dotZ = f.z
-    s.dotY = f.y + 0.02
-    s.onYou = 0
-  }
-  // ── THE LOCK: it builds only while the dot is on you; else it drains. Full: a life lost, and it backs off far away
-  if (s.onYou === 1) s.lk[0] += dt
-  else if (s.lk[0] > 0) s.lk[0] -= dt * (K.seconds / K.drainSeconds)
-  if (s.lk[0] < 0) s.lk[0] = 0
-  if (s.lk[0] >= K.seconds) {
-    s.lk[0] = 0
-    s.caught = 1
-    s.catches++
-    spiderAway(s, blockers)
+    s.px = px
+    s.pz = pz
+    // looking at it, then away
+    const at = (i % 200 < 100 ? 1 : 0) || walkAt === 1
+    const ly = at ? Math.atan2(dx, dz) : t
+    s.lx = Math.sin(ly)
+    s.lz = Math.cos(ly)
+    s.frozen = i % 400 > 390 ? 1 : 0
+    s.on = i % 1100 > 1090 ? 0 : 1
+    stepSpider(s, blockers)
+    spiderGait(s, out)
   }
 }
-
-// ITS LEGS AND ITS LASER (only near you: s.near 1). The gait's phase goes round with the ground it covers and its turning;
-// a set of legs swings while the other stands. Writes the pose (SPOSE) and the laser's ends.
+// ITS LEGS (only near you: drawn). The gait's phase goes round with the ground it covers and its turning;
+// a set of legs swings while the other stands. Writes the pose (SPOSE): its legs, its body, its head turned to you, its lenses' glint.
 export function spiderGait(s, out) {
   const C = S()
   const G = C.gait
@@ -660,10 +732,8 @@ export function spiderGait(s, out) {
   if (s.feetOk === 0) placeFeet(s)
   const f = s.foot
   if (s.frozen === 0) {
-    // (Run 23) its stride grows with its speed up to strideMax (a planted foot stays in its leg's reach), the stride rate up to rateMax; faster still, the stride grows past it
-    let stride = G.stride + G.strideGrow * s.v[0]
-    if (stride > G.strideMax) stride = G.strideMax
-    if (s.v[0] > stride * G.rateMax) stride = s.v[0] / G.rateMax
+    // its stride grows with its speed
+    const stride = G.stride + G.strideGrow * s.v[0]
     let adv = (s.moved + s.turned * G.turnReach) / stride
     // standing still with a foot far from its rest: it steps back
     if (adv < 1e-4) {
@@ -699,9 +769,9 @@ export function spiderGait(s, out) {
     for (let i = 0; i < LEGS; i++) {
       const swinging = SET[i] === half ? 1 : 0
       if (swinging === 1 && s.swing[i] === 0) {
-        s.lx[i] = s.fx[i]
-        s.lz[i] = s.fz[i]
-        s.ly[i] = s.fy[i]
+        s.sx[i] = s.fx[i]
+        s.sz[i] = s.fz[i]
+        s.sy[i] = s.fy[i]
       }
       // (Run 23) its swing just ended: it plants right on its spot (fast, a swing's last frame can fall short of it)
       const landing = swinging === 0 && s.swing[i] === 1 ? 1 : 0
@@ -710,8 +780,8 @@ export function spiderGait(s, out) {
       const hx = s.x + RX[i] * c + RZ[i] * sn + vx
       const hz = s.z - RX[i] * sn + RZ[i] * c + vz
       const e = landing === 1 ? 1 : u * u * (3 - 2 * u)
-      f.x = s.lx[i] + (hx - s.lx[i]) * e
-      f.z = s.lz[i] + (hz - s.lz[i]) * e
+      f.x = s.sx[i] + (hx - s.sx[i]) * e
+      f.z = s.sz[i] + (hz - s.sz[i]) * e
       sandInto(f)
       s.fx[i] = f.x
       s.fz[i] = f.z
@@ -719,19 +789,19 @@ export function spiderGait(s, out) {
     }
     s.bob = G.bob * (0.5 - 0.5 * Math.cos(ph * TAU * 2))
   }
-  // the body: its height over the sand (Run 23: never powered down: tame at 7, its lenses calm: Spider.jsx)
+  // the body: its height over the sand; its lenses' glint (a little brighter while it watches you)
   const fold = 0
   const bodyY = C.bodyHeight + s.bob
   out[SPOSE.bodyY] = bodyY
-  out[SPOSE.glow] = 1
+  out[SPOSE.glow] = 1 + (C.spy.watchGlow - 1) * s.watchK
   out[BONE.root * 3] = 0
   out[BONE.root * 3 + 1] = 0
   out[BONE.root * 3 + 2] = 0
-  out[BONE.body * 3] = 0.03 * Math.sin(s.phase * TAU * 2) * (1 - fold) - (0.05 * (s.v[0] < C.huntSpeed ? s.v[0] : C.huntSpeed)) / C.huntSpeed
+  out[BONE.body * 3] = 0.03 * Math.sin(s.phase * TAU * 2) * (1 - fold) - (0.05 * (s.v[0] < C.spy.fleeSpeed ? s.v[0] : C.spy.fleeSpeed)) / C.spy.fleeSpeed
   out[BONE.body * 3 + 1] = 0
   out[BONE.body * 3 + 2] = 0.025 * Math.sin(s.phase * TAU) * (1 - fold)
   out[BONE.head * 3] = 0
-  out[BONE.head * 3 + 1] = 0.25 * Math.sin(s.now * 0.7) * (s.mode === 1 || s.mode === 3 ? 0.2 : 1) * (1 - fold)
+  out[BONE.head * 3 + 1] = s.headYaw // (its head and lenses tracking you)
   out[BONE.head * 3 + 2] = 0
   // each leg: its hip drum turns toward its foot, its upper and lower leg bend to reach it (the knee up)
   const L1 = C.femur
@@ -768,47 +838,9 @@ export function spiderGait(s, out) {
     out[k + 7] = 0
     out[k + 8] = tib * (1 - fold) - 2.7 * fold
   }
-  // the laser: from the emitter on its top to its dot (stepSpider: scanning the sand ahead, or on you)
-  s.laserX = s.x + Math.sin(s.yaw) * 0.12
-  s.laserZ = s.z + Math.cos(s.yaw) * 0.12
-  s.laserY = s.y + bodyY + 0.2
   // its eyes (the whir's place)
   s.eyeX = s.x
   s.eyeY = s.y + bodyY
   s.eyeZ = s.z
 }
 
-// (Run 22) THE WARM UP: its rare branches (a new roaming spot, seeing you, a detour, backing off) once at load, under the black.
-// (Run 23) and its new ones: every sensor table row, hunting, searching, aiming and its lock to a life lost, its grid
-// path, "spider to me", tame and ridden at both speeds, the pause
-let warmed = false
-export function warmSpider(blockers) {
-  if (warmed) return
-  warmed = true
-  const s = createSpider()
-  const out = new Float32Array(SPOSE.length)
-  for (let i = 0; i < 3600; i++) {
-    const t = i / 30
-    const ph = Math.floor(i / 300)
-    s.dt = 1 / 30
-    s.now = t
-    const far = ph % 3 === 0 ? 11 : ph % 3 === 1 ? 45 : 95
-    s.px = s.x + Math.sin(t * 0.3) * far
-    s.pz = s.z + Math.cos(t * 0.3) * far
-    s.py = 0
-    s.pyaw = t
-    s.dwarfs = ph < 9 ? ph % 7 : 7
-    s.ridden = ph >= 10 ? 1 : 0
-    s.inF = i % 90 < 60 ? 1 : 0
-    s.inL = i % 120 < 30 ? 1 : 0
-    s.inR = 0
-    s.inB = 0
-    s.inFast = i % 200 < 100 ? 1 : 0
-    s.frozen = i % 400 > 385 ? 1 : 0
-    if (i % 700 === 350) spiderToYou(s, blockers)
-    stepSpider(s, blockers)
-    spiderGait(s, out)
-  }
-  s.ridden = 0
-  s.dwarfs = 0
-}

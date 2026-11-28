@@ -10,10 +10,8 @@ import { cradleLayout, jarSpot, processorLayout } from '../levels/gateLayout.js'
 import { runStoneLayout, wingStoneLayout } from '../levels/powerLayout.js'
 import { AFTER_PUZZLES, AIMED, CODEX_IDS } from '../levels/act1.js'
 import { solveLevel } from '../levels/act2.js'
-import { addCodex, collectDwarf, rideSpider, fillCradle, finishLayer, fireLaser, lockLoop, makeSolid, openFence, setAct1, setGate, solveProcessor, unlockFly, unlockRun, winGate } from '../progress/progress.js'
+import { addCodex, fillCradle, finishLayer, fireLaser, lockLoop, makeSolid, openFence, setAct1, setGate, solveProcessor, unlockFly, unlockRun, winGate } from '../progress/progress.js'
 import { FENCED, fenceAt, fenceBlockers, fenceOpen } from '../levels/gates/fences.js'
-import { hangoutOf } from '../world/hangouts.js'
-import { START } from '../sectors/start.js'
 
 // THE WALKTHROUGH (Run 17, ?dev's "next step" button), in plain JavaScript
 // (no React, no three.js): the whole game as 40 steps, in TEST_GUIDE.md
@@ -72,23 +70,6 @@ const BRANCH_NAMES = {
 }
 
 const solved = (p, id) => p.sectors[id]?.state === 'solved'
-// (Run 23) the little jesters (by their props; each at his own hangout)
-export const DWARF_NAMES = { H: 'The drummer (a little jester)', W: 'The lute player (a little jester)', A: 'The bell ringer (a little jester)', G: 'The key keeper (a little jester)', N: 'The juggler (a little jester)', J: 'The napper (a little jester)', Lp: 'The reader (a little jester)' }
-// his hangout as a little frame (he faces the Gate's middle: you stand in front of him)
-function dwarfFrame(k) {
-  const h = hangoutOf(k)
-  const f = frameToward(h, { x: 0, z: 0 })
-  return { turn: f.turn, toWorld: f.toWorld, center: { x: h.x, z: h.z }, blockers: [{ x: h.x, z: h.z, r: config.dwarves.hangouts.keep }], lanterns: [] }
-}
-// (Run 23) where the tame spider waits for its ride: just north of the start, facing it
-export function rideSpot() {
-  return { x: START.x, z: START.z - config.spider.rideSpot.north }
-}
-function rideFrame() {
-  const c = rideSpot()
-  const f = frameToward(c, START)
-  return { turn: f.turn, toWorld: f.toWorld, center: c, blockers: [{ x: c.x, z: c.z, r: config.spider.radius }], lanterns: [] }
-}
 // (Run 20) "Honeycomb's gate", "First Words' gate"
 export const gateName = (k) => `${BRANCH_NAMES[k]}${BRANCH_NAMES[k].endsWith('s') ? "'" : "'s"} gate`
 // Act 1's one play puzzles: the sector solved with its codex line (the dev panel's "solve this sector"), its machine set as the puzzle leaves it
@@ -104,14 +85,9 @@ export const STEPS = [
   // A's weights 6 and dial 5, B 9, C 14; the loop locked at once with its gem (skipToAct2's last part)
   { name: 'Aim the laser and hold the loop', machine: SWITCHBOARD, done: (p) => p.act1.loop, solve: (p) => addCodex(lockLoop(setAct1(p, AIMED)), CODEX_IDS.loop), view: 'snap' },
   ...MIRRORS.flatMap((k) => [
-    // (Run 20) a fenced sector's gate first: its machine where the branch comes in, solved through the progress (its wall drains away, its codex line)
-    // (Run 23) then its little jester, at his own hangout (world/hangouts.js): collected, he follows you (the 7th: the spider tame)
-    ...(FENCED.includes(k)
-      ? [
-          { name: gateName(k), fence: k, machine: once(() => fenceAt(k).machine), done: (p) => fenceOpen(p, k), solve: (p) => openFence(p, k) },
-          { name: DWARF_NAMES[k], dwarf: k, machine: once(() => dwarfFrame(k)), done: (p) => !!p.crew?.[k], solve: (p) => collectDwarf(p, k) },
-        ]
-      : []),
+    // (Run 20) a fenced sector's gate first: its machine where the branch comes in, solved through the progress (its codex line;
+    // Run 24: a surge of light from it wakes the lesson's hologram)
+    ...(FENCED.includes(k) ? [{ name: gateName(k), fence: k, machine: once(() => fenceAt(k).machine), done: (p) => fenceOpen(p, k), solve: (p) => openFence(p, k) }] : []),
     { name: BRANCH_NAMES[k], key: k, machine: stopOf(k), done: (p) => solved(p, BRANCH_IDS[k]), solve: (p) => solveLevel(p, k) },
   ]),
   { name: 'The gem cradle', machine: once(cradleLayout), done: (p) => p.gate.cradle >= 7, solve: fillCradle },
@@ -121,11 +97,9 @@ export const STEPS = [
   { name: 'The final shot', does: 'close the note', machine: JAR, done: (p) => p.gate.shot, solve: (p) => setGate(p, { shot: true }), view: 'shot' },
   { name: 'The Run Stone', machine: once(() => runStoneLayout()), done: (p) => p.power.run, solve: unlockRun },
   { name: 'The Wing Stone', machine: once(() => wingStoneLayout()), done: (p) => p.power.fly, solve: unlockFly },
-  // (Run 23) the spider tame (all 7 collected): climb on and ride it (it waits on the open sand just north of the start)
-  { name: 'Ride the spider', ride: true, machine: once(rideFrame), done: (p) => !!p.spider?.rode, solve: rideSpider, view: 'ride' },
 ]
-  .map((s) => ({ key: null, fence: null, dwarf: null, ride: false, view: '', ...s }))
-  .map((s, i, all) => ({ ...s, n: i + 1, base: s.fence || s.dwarf || s.ride ? 0 : all.slice(0, i + 1).filter((q) => !q.fence && !q.dwarf && !q.ride).length }))
+  .map((s) => ({ key: null, fence: null, view: '', ...s }))
+  .map((s, i, all) => ({ ...s, n: i + 1, base: s.fence ? 0 : all.slice(0, i + 1).filter((q) => !q.fence).length }))
 
 // The first step the progress hasn't done yet (null: all done).
 export function nextStep(p) {

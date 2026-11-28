@@ -3,8 +3,6 @@ import { GATE_ID, sectorIdAt } from '../sectors/geometry.js'
 import { SPINE_IDS } from '../beam/spine.js'
 import { BRANCH_IDS } from '../beam/branch.js'
 import { FENCE_SECTORS } from '../levels/gates/index.js'
-import { FENCED } from '../levels/gates/fences.js'
-import { hangoutOf } from '../world/hangouts.js'
 import config from '../game.config.js'
 
 // THE RABBIT'S HINTS (Run 19), in plain JavaScript. Click the white rabbit
@@ -82,24 +80,8 @@ export const GATE_HINTS = {
   J: { look: 'a wall of pale blue light round the jars, a gate machine by it', nudge: 'The tiny lever opens the way for the big current. That big current must never pass through it.', strong: "Plug the big lamp into the path the tiny current controls, never into the tiny lever's own wire." },
   Lp: { look: 'a pale blue wall of light round the program roll, a gate machine by it', nudge: "The jar fills and flashes. Its blink should keep time with the Gate's little lamp.", strong: "The blink waits resistance times capacitance beats. Count the little lamp's beats between its flashes." },
 }
-// (Run 23) THE LITTLE JESTERS' HINTS (one each, at his hangout: he only wants to be clicked)
-export const DWARF_HINTS = {
-  H: { look: 'a little jester drumming away on the open sand', nudge: 'Somebody is drumming out here. Follow the beat and say hello!', strong: 'Walk right up to the little drummer and click him. He wants to come along.' },
-  W: { look: 'a little jester strumming a lute on the open sand', nudge: 'Hear the lute? A little musician is waiting for company.', strong: 'Walk up to the lute player and click him. He will follow you.' },
-  A: { look: 'a little jester ringing a hand bell on the open sand', nudge: 'A tiny bell is ringing somewhere. Its ringer is lonely.', strong: 'Find the bell ringer, look at him and click him to take him along.' },
-  G: { look: 'a little jester jingling a big ring of keys on the open sand', nudge: 'Somebody is jingling keys. Go and see who it is!', strong: 'Walk up to the key keeper and click him. He joins your parade.' },
-  N: { look: 'a little jester juggling on the open sand', nudge: 'Little balls fly up and down out there. Go and watch!', strong: 'Walk up to the juggler and click him. He will follow you.' },
-  J: { look: 'a little jester napping on his feet on the open sand', nudge: 'Somebody is snoozing out here. Wake him gently.', strong: 'Walk right up to the napper, and click him when he looks up.' },
-  Lp: { look: 'a little jester reading a tiny book on the open sand', nudge: 'A little reader sits out here with his tiny book.', strong: 'Walk up to the reader and click him. He brings his book along.' },
-}
-// (Run 23) the last step: the tame spider
-export const RIDE_HINT = { look: 'the spider, calm now, its lenses a soft white', nudge: 'The spider is tame now! Walk up to it and climb on.', strong: 'Look at the spider up close and click it. Steer with your keys, Shift for speed.' }
-// every step's hint, in the walkthrough's order (Run 23: 55: its first 40, the 7 gates, the 7 little jesters, the ride)
-export const HINTS = STEPS.map((s) => (s.fence ? GATE_HINTS[s.fence] : s.dwarf ? DWARF_HINTS[s.dwarf] : s.ride ? RIDE_HINT : BASE[s.base - 1]))
-// (Run 22) a gate just opened, its little jester not collected yet: the rabbit's one new hint (near him)
-export const DWARF_HINT = 'The little jester looks lonely. Click him!'
-// (Run 23) shown once after each life the spider's lock takes (the rabbit pops up with it)
-export const LIFE_HINT = "The spider's eyes get muddled by company. The big jester knows where the little ones hide."
+// every step's hint, in the walkthrough's order (Run 21 and again Run 24: 47: its first 40 and the 7 gates)
+export const HINTS = STEPS.map((s) => (s.fence ? GATE_HINTS[s.fence] : BASE[s.base - 1]))
 // all done: one last card
 export const ALL_DONE = 'You did everything! Wander, fly and enjoy the light.'
 // the card's titles (Caveat): a nudge, a stronger hint, a way to go
@@ -147,14 +129,6 @@ export function hintFor(p, x, z, seen) {
     seen.set(step.n, k + 1)
     const level = k === 0 ? 'nudge' : 'strong'
     return { n: step.n, level, title: TITLES[level], text: HINTS[step.n - 1][level] }
-  }
-  // (Run 22) near a little jester not collected yet (Run 23: at his hangout, his gate open or not): once a visit, he is the hint (Run 23: after a puzzle there to do where you stand)
-  for (const k of FENCED) {
-    if (p.crew?.[k]) continue
-    const h = hangoutOf(k)
-    if (Math.hypot(h.x - x, h.z - z) > config.dwarves.hintNear || seen.get(`dwarf ${k}`)) continue
-    seen.set(`dwarf ${k}`, 1)
-    return { n: 0, level: 'dwarf', title: TITLES.nudge, text: DWARF_HINT }
   }
   if (!next) return { n: 0, level: 'done', title: TITLES.done, text: ALL_DONE }
   // a way to go: a compass direction and what to look for (step 6's aiming starts at the Pulley)

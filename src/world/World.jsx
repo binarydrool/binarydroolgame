@@ -165,9 +165,9 @@ function Scene({ quality, sectors, progress, veiled, compiled, onCompiled, onRea
       <Furniture quality={quality} water={water} />
       <Props quality={quality} water={water} clusters={plan.clusters} />
       <Installs quality={quality} water={water} />
-      <Critters progress={progress} water={water} />
+      <Critters water={water} />
       {DEV && <DevDriver />}
-      <Spider progress={progress} water={water} />
+      <Spider water={water} />
       <SwitchboardScene sector={byId(SPINE_IDS.switchboard)} sectors={sectors} progress={progress} veiled={veiled} water={water} />
       <PulleyScene sector={byId(SPINE_IDS.A)} progress={progress} veiled={veiled} water={water} />
       <TurntableScene sector={byId(SPINE_IDS.B)} which="B" progress={progress} veiled={veiled} water={water} />
@@ -245,7 +245,7 @@ function SectorLod({ sectors, onNear }) {
 // (and so the GPU keeps them: these copies never go away). Then (Run 21:
 // engine/warmup.js) EVERYTHING mounted is compiled, hidden or not (three's
 // own compile skips what is hidden: the fences, the gate machines, the
-// dwarves, the props' kinds, the installations...), every texture the
+// props' kinds, the installations...), every texture the
 // materials hold and every skeleton's bone texture is uploaded, and it is
 // all drawn once, culling off, before the first frame is drawn: nothing
 // compiles or uploads after the black lifts (?perf's late guard counts it).

@@ -2,8 +2,7 @@
 // every machine's real click handler and its clock (the branch machines' kits, the gate
 // machines, the cradle, the processor and the stones' kits, Act 1's handlers in
 // world/act1Clicks.js), the held loop (levels/act1.js machine), the finale (levels/finale.js),
-// the surges' veils landing a moment later, the little jesters and the spider's ride as their
-// scenes do them. The camera is a point that glides (a timer) and turns (live.yaw).
+// the surges' veils landing a moment later, as their scenes do them. The camera is a point that glides (a timer) and turns (live.yaw).
 import config from '../../src/game.config.js'
 import { live, setReading } from '../../src/engine/live.js'
 import { makeKit } from '../../src/world/act2Kits.js'
@@ -20,7 +19,7 @@ import { createDial, createTurnFx, dialLevers } from '../../src/levels/dial.js'
 import { createLeverFx } from '../../src/levels/levers.js'
 import { ARROW_TURNS, SPINE_IDS } from '../../src/beam/spine.js'
 import { JAR_OWNER, TAKEN, finalShot, finaleMachine, jarReading, shotOn, startShot, stepFinale, stepShot, syncFinale } from '../../src/levels/finale.js'
-import { LOOP_OPENS, act1Stage, addCodex, collectDwarf, lockLoop, opensOf, rideSpider, setGate, winGate } from '../../src/progress/progress.js'
+import { LOOP_OPENS, act1Stage, addCodex, lockLoop, opensOf, setGate, winGate } from '../../src/progress/progress.js'
 import { getProgress, getVeiled, resetProgress, unveil, updateProgress, veil } from '../../src/progress/store.js'
 import { standFor } from '../../src/dev/walkthrough.js'
 import { allObstacles } from '../../src/sectors/obstacles.js'
@@ -189,13 +188,7 @@ export function createPlayEnv(start = null) {
     cheat: (owner) => W.entries.get(owner) ?? null,
     lookAt: () => {},
     turn: (rad) => (live.yaw += rad),
-    collect: (key) => updateProgress((q) => collectDwarf(q, key)),
     awake: () => !getVeiled().includes('wake'),
-    spider: () => {},
-    spiderTo: () => {},
-    mount: () => updateProgress(rideSpider),
-    ride: () => {},
-    dismount: () => {},
     jarLanded: () => finaleMachine.landed,
     openNote: () => setReading(jarReading(0)),
     solve: (step) => updateProgress(step.solve),

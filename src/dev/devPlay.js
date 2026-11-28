@@ -21,7 +21,6 @@ export const playing = () => !!devPlay.play && devPlay.play.on === 1
 export function pausePlay(on = !devPlay.play?.paused) {
   if (!devPlay.play) return
   devPlay.play.paused = on ? 1 : 0
-  if (on) live.rideAuto.on = 0
 }
 export function nextPlay() {
   if (devPlay.play?.on) skipPlay(devPlay.play)
@@ -32,7 +31,6 @@ export function speedPlay(s) {
 export function endPlay() {
   if (devPlay.play) stopPlay(devPlay.play)
   live.lookAt.on = 0
-  live.rideAuto.on = 0
 }
 export const playText = () => (devPlay.play ? playLabel(devPlay.play) : '')
 // ONE FRAME (dt seconds)
@@ -44,8 +42,6 @@ export function stepDev(dt) {
     stepPlay(P, dt)
     if (!P.on) {
       live.lookAt.on = 0
-      live.rideAuto.on = 0
-      live.walkthrough = false
     }
   }
 }

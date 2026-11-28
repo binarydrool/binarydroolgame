@@ -1,12 +1,11 @@
 import config from '../game.config.js'
-import { STEPS, nextStep, rideSpot } from './walkthrough.js'
+import { STEPS, nextStep } from './walkthrough.js'
 import { createCheatRun, stepCheatRun } from './cheats.js'
-import { BRANCH_IDS, STOPS, branchLayouts } from '../beam/branch.js'
+import { STOPS, branchLayouts } from '../beam/branch.js'
 import { fenceAt } from '../levels/gates/fences.js'
 import { jarSpot } from '../levels/gateLayout.js'
 import { SPINE_IDS } from '../beam/spine.js'
 import { makeSectors } from '../sectors/sectors.js'
-import { hangoutOf } from '../world/hangouts.js'
 
 // (Run 23) PLAY THE WHOLE GAME (?dev), in plain JavaScript: a slide show
 // of the whole game from the first step not done, every machine solved by
@@ -20,24 +19,23 @@ import { hangoutOf } from '../world/hangouts.js'
 //  until   its completion (the chime, the solved state), at most play.maxSolve
 //  close   back out of the close view
 //  follow  the light for a few seconds: the surge, the branch growing to its
-//          next receiver, a wall draining, a Ring Lock's new bands on the column
-// The loop's 9 s hold, the finale at real speed and both stones are shown; a
-// little jester's step glides to him and clicks him; the ride climbs on the
-// tame spider, rides a short loop and gets off. The spider is off until the
-// last step. A beat that never completes falls back to the step's own solve
+//          next receiver, a gate's surge waking its lesson's hologram, a Ring
+//          Lock's new bands on the column
+// The loop's 9 s hold, the finale at real speed and both stones are shown.
+// (Run 24: no little jesters, no ride; the spider, harmless now, stays as it
+// is.) A beat that never completes falls back to the step's own solve
 // (walkthrough.js: "next step"'s) and counts a miss.
 // `env` is the world it plays in (the 3D side's, dev/playEnv.js, or the
 // Node test's): progress(), stand(step, p), glide(stand, seconds), gliding(),
 // ready(owner), open(owner), close(), cheat(owner), lookAt(x, y, z), turn(rad),
-// collect(key), awake(), spider(on), spiderTo(x, z), mount(), ride(f, turn, fast),
-// dismount(), jarLanded(), openNote(), solve(step).
+// awake(), jarLanded(), openNote(), solve(step).
 
 const sectors = makeSectors()
 const centerOf = (id) => sectors.find((s) => s.id === id).center
 const RING_LOCKS = ['R', 'K', 'U', 'E']
 
 export function createPlay(env) {
-  return { env, on: 1, paused: 0, speed: 1, step: null, beats: [], b: 0, t: 0, run: null, misses: 0, done: 0, steps: 0, log: [], rideT: 0 }
+  return { env, on: 1, paused: 0, speed: 1, step: null, beats: [], b: 0, t: 0, run: null, misses: 0, done: 0, steps: 0, log: [] }
 }
 // the next step's beats (from the progress: as "next step" works it out)
 function beatsOf(step, P) {
@@ -75,9 +73,6 @@ function beatsOf(step, P) {
     view(`gate ${step.fence}`, done)
     const c = fenceAt(step.fence).center
     follow(c.x, 1, c.z) // (its wall draining into the sand)
-  } else if (step.dwarf) {
-    glide()
-    out.push({ k: 'hold', s: 1 }, { k: 'do', fn: () => P.env.collect(step.dwarf) }, { k: 'until', fn: done, max: 10 }, { k: 'hold', s: C.done })
   } else if (step.key) {
     glide()
     view(`act2 ${step.key}`, done)
@@ -107,11 +102,6 @@ function beatsOf(step, P) {
   } else if (step.name === 'The Wing Stone') {
     glide()
     view('wing stone', done)
-  } else if (step.ride) {
-    const r = rideSpot()
-    out.push({ k: 'do', fn: () => (P.env.spider(true), P.env.spiderTo(r.x, r.z)) }, { k: 'hold', s: 0.5 })
-    glide()
-    out.push({ k: 'hold', s: 1 }, { k: 'do', fn: () => P.env.mount() }, { k: 'ride', s: C.ride }, { k: 'do', fn: () => P.env.dismount() }, { k: 'until', fn: done, max: 10 }, { k: 'hold', s: C.done })
   } else {
     glide()
     out.push({ k: 'until', fn: done })
@@ -130,7 +120,6 @@ function begin(P) {
   if (!step) {
     P.done = 1
     P.on = 0
-    P.env.spider(true)
     return
   }
   P.steps++
@@ -140,7 +129,6 @@ export function startPlay(P) {
   P.on = 1
   P.paused = 0
   P.done = 0
-  P.env.spider(false)
   begin(P)
 }
 // "next": the rest of this step skipped (solved by its own solve if it is not done yet), on to the next
@@ -153,7 +141,6 @@ export function skipPlay(P) {
 export function stopPlay(P) {
   P.on = 0
   P.env.close()
-  P.env.spider(true)
 }
 
 // ONE FRAME (dt: real seconds)
@@ -218,16 +205,6 @@ export function stepPlay(P, dt) {
       beat.fn()
       next()
       return
-    case 'ride': {
-      // a short loop on the tame spider: forward, turning gently, Shift for the second half
-      P.rideT += d
-      e.ride(1, 0.45, P.t > beat.s / 2 ? 1 : 0, d)
-      if (P.t >= beat.s) {
-        e.ride(0, 0, 0, d)
-        next()
-      }
-      return
-    }
     default:
       next()
   }
@@ -238,5 +215,3 @@ export function playLabel(P) {
   if (!P.step) return ''
   return `${P.paused ? 'paused · ' : ''}step ${P.step.n} of ${STEPS.length}: ${P.step.name} · ${P.speed}x`
 }
-void BRANCH_IDS
-void hangoutOf

@@ -37,7 +37,7 @@ function stateClass(s) {
 }
 
 // Moves the dot and arrow (and the pulse) on the loop's beat, throttled.
-function usePlayerMarker(svgRef, markerRef, spiderRef) {
+function usePlayerMarker(svgRef, markerRef) {
   useEffect(() => {
     const every = 1000 / Math.max(1, config.map.legendHz)
     const pulseW = (Math.PI * 2) / Math.max(0.1, config.world.sectors.newPulseSeconds)
@@ -47,17 +47,6 @@ function usePlayerMarker(svgRef, markerRef, spiderRef) {
       last = now
       const p = worldToMap(live.x, live.z)
       markerRef.current?.setAttribute('transform', `translate(${p.x.toFixed(2)} ${p.y.toFixed(2)}) rotate(${mapArrowDegrees(live.yaw).toFixed(1)})`)
-      // (Run 23) the spider: a small red marker with its heading while it is on (grey once tame), none when switched off
-      const sp = live.spider
-      const sm = spiderRef?.current
-      if (sm) {
-        const look = sp.shown ? (sp.tame ? 'tame' : 'on') : 'off'
-        if (sm.dataset.look !== look) sm.dataset.look = look
-        if (sp.shown) {
-          const q = worldToMap(sp.x, sp.z)
-          sm.setAttribute('transform', `translate(${q.x.toFixed(2)} ${q.y.toFixed(2)}) rotate(${(180 - (sp.yaw * 180) / Math.PI).toFixed(1)})`)
-        }
-      }
       const pulse = 0.5 + 0.5 * Math.sin((now / 1000) * pulseW)
       svgRef.current?.style.setProperty('--pulse', pulse.toFixed(3))
       // (Run 19) the finale's cue, no words: the Gate pulses once the processor is solved (until the cube opens), the jar's mark shows once it lands (until its note is read)
@@ -86,8 +75,7 @@ function fenceMarks() {
 function Disc({ sectors }) {
   const svg = useRef(null)
   const marker = useRef(null)
-  const spider = useRef(null)
-  usePlayerMarker(svg, marker, spider)
+  usePlayerMarker(svg, marker)
   const rings = useMemo(() => {
     const r = []
     for (let k = 0; k <= DISC.rings; k++) r.push((DISC.gateR + k * DISC.ringW) * mapScale)
@@ -152,10 +140,6 @@ function Disc({ sectors }) {
       <text className="disc-north" x={north.x} y={north.y}>
         N
       </text>
-      <g ref={spider} className="spider-mark" data-look="off">
-        <path className="spider-body" d="M 0 -4.2 L 3 2.6 L 0 1.2 L -3 2.6 Z" />
-        <circle className="spider-dot" r="1.3" />
-      </g>
       <g ref={marker} className="you">
         <g>
           <circle className="you-halo" r="6" />

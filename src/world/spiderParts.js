@@ -1,9 +1,8 @@
-import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, Bone, Color, CylinderGeometry, ShaderMaterial, SphereGeometry, TorusGeometry, Uint16BufferAttribute, Vector3 } from 'three'
+import { BoxGeometry, BufferAttribute, Bone, CylinderGeometry, SphereGeometry, TorusGeometry, Uint16BufferAttribute } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import config from '../game.config.js'
 import { PART, tag } from './switchboardParts.js'
 import { BONE, LEGS, SPIDER_BONES, legRest, restAngles } from './spider.js'
-import { WATER } from './shaders.js'
 
 // (Run 22) THE SPIDER ROBOT'S SHAPE: ONE SkinnedMesh on a skeleton built in
 // code (spider.js: a root, its body, its head, and each of its 8 legs' hip
@@ -15,14 +14,10 @@ import { WATER } from './shaders.js'
 // rear pod with vents, 8 jointed legs with joint drums at the hip and the
 // knee and a hydraulic piston along each upper leg, a head cluster of
 // camera lenses (one big, five small: PART.lens, a cold blue glint in
-// each), and a small laser emitter on top. About 1.2 m tall, 2.4 m across.
+// each). About 1.2 m tall, 2.4 m across. (Run 24: no laser emitter.)
 // Facing +z, standing on y = 0. Every piece rides one bone (weight 1).
-// THE LASER: a thin red line from the emitter to the sand ahead and a
-// scanning dot where it meets it: ONE small additive draw of its own (its
-// ends are uniforms; it lights nothing and is never in the beam engine).
 
 const C = () => config.spider
-const V3 = (x, y, z) => new Vector3(x, y, z)
 
 // each piece on its bone (skinIndex that bone, weight 1)
 function onBone(list, bone) {
@@ -107,9 +102,7 @@ export function buildSpider(bones = spiderBones()) {
   const sides = [-1, 1].flatMap((sx) => [box(0.05, 0.1, 0.5, sx * 0.31, 0.01, 0.02, G), box(0.02, 0.03, 0.46, sx * 0.335, 0.07, 0.02, PART.iron)])
   const pod = tag(new SphereGeometry(1, 14, 10).scale(0.24, 0.17, 0.3).translate(0, 0.02, -0.42), G)
   const vents = [-0.08, 0, 0.08].map((x) => box(0.035, 0.012, 0.16, x, 0.18, -0.42, PART.char))
-  // the laser emitter on top: a small turret, its red lens
-  const turret = [drumY(0.045, 0.05, 0, 0.16, 0.12, PART.iron, 10), drumY(0.03, 0.03, 0, 0.2, 0.12, G, 10), tag(new SphereGeometry(0.018, 10, 6).translate(0, 0.2, 0.15), PART.emitter)]
-  on(BONE.body, [hull, belly, ...spine, ...sides, pod, ...vents, ...turret])
+  on(BONE.body, [hull, belly, ...spine, ...sides, pod, ...vents])
   // THE HEAD: a block of plates holding the lenses (one big, five small)
   const head = [box(0.26, 0.15, 0.13, 0, 0, 0, G), box(0.22, 0.03, 0.1, 0, 0.09, -0.01, G), box(0.27, 0.025, 0.02, 0, -0.065, 0.06, PART.iron)]
   const lenses = [...lens(0.05, 0, 0.0, 0.066), ...lens(0.022, -0.085, 0.035, 0.066), ...lens(0.022, 0.085, 0.035, 0.066), ...lens(0.018, -0.09, -0.035, 0.066), ...lens(0.018, 0.09, -0.035, 0.066), ...lens(0.015, 0, 0.06, 0.066)]
@@ -139,79 +132,3 @@ export function buildSpider(bones = spiderBones()) {
   for (const p of parts) p.dispose()
   return geo
 }
-
-// THE LASER: 4 corners of the line, 4 of the dot (their places from uniforms in the vertex shader)
-const LASER_VERT = /* glsl */ `
-attribute vec3 aL; // the line: along (0 the emitter .. 1 the sand), across (−1..1); the dot: its corner (x, y); 0 the line, 1 the dot
-uniform vec3 uA;
-uniform vec3 uB;
-uniform float uWidth;
-uniform float uDot;
-uniform float uOn;
-varying vec2 vUV;
-varying float vKind;
-varying vec3 vWorld;
-void main() {
-  vKind = aL.z;
-  vUV = aL.xy;
-  if (uOn < 0.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vWorld = vec3(0.0); return; }
-  vec3 P;
-  if (aL.z < 0.5) {
-    P = mix(uA, uB, aL.x);
-    vec3 d = normalize(uB - uA);
-    vec3 side = normalize(cross(d, normalize(cameraPosition - P)));
-    float w = max(uWidth, distance(cameraPosition, P) * 0.0011); // never thinner than about a pixel (far off its light spreads: vUV.y)
-    P += side * aL.y * w;
-  } else {
-    vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
-    vec3 up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
-    P = uB + (right * aL.x + up * aL.y) * uDot;
-  }
-  vWorld = P;
-  gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.0);
-}
-`
-const LASER_FRAG = /* glsl */ `
-uniform vec3 uColor;
-uniform float uStrength;
-uniform float uFogLeft;
-uniform float uWorldTime;
-varying vec2 vUV;
-varying float vKind;
-varying vec3 vWorld;
-${WATER}
-void main() {
-  float a;
-  if (vKind < 0.5) {
-    float x = 1.0 - vUV.y * vUV.y;
-    a = x * x * (0.55 + 0.45 * smoothstep(0.0, 0.15, vUV.x));
-  } else {
-    float r = clamp(1.0 - length(vUV), 0.0, 1.0);
-    a = r * r * (1.6 + 0.4 * sin(uWorldTime * 21.0)); // the scanning dot flickers a little
-  }
-  float f = uFogDensity * uFogLeft * length(vWorld - cameraPosition);
-  gl_FragColor = vec4(uColor * uStrength * a * exp(-f * f), 1.0);
-}
-`
-export function laserGeometry() {
-  const a = new Float32Array([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0, -1, -1, 1, 1, -1, 1, 1, 1, 1, -1, 1, 1])
-  const g = new BufferGeometry()
-  g.setAttribute('aL', new BufferAttribute(a, 3))
-  g.setAttribute('position', new BufferAttribute(new Float32Array(24), 3))
-  g.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7])
-  return g
-}
-export function spiderLaserMaterial(water, worldTime) {
-  const L = C().laser
-  return new ShaderMaterial({
-    name: "the spider's laser",
-    uniforms: { ...water, uWorldTime: worldTime, uA: { value: V3(0, -50, 0) }, uB: { value: V3(0, -50, 1) }, uWidth: { value: L.width }, uDot: { value: L.dot }, uOn: { value: 0 }, uColor: { value: new Color(L.color) }, uStrength: { value: L.strength }, uFogLeft: { value: L.fogLeft } },
-    vertexShader: LASER_VERT,
-    fragmentShader: LASER_FRAG,
-    transparent: true,
-    depthWrite: false,
-    blending: AdditiveBlending,
-  })
-}
-
-export const SHADERS = [{ name: "the spider's laser", vertexShader: LASER_VERT, fragmentShader: LASER_FRAG }]

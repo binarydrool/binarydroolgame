@@ -250,7 +250,7 @@ test('the map flight: only to unlocked sectors, in a smooth arc that never passe
 })
 
 test('the save (version 10): the power ups and the stones kept; an older save or a bad value starts fresh', () => {
-  assert.equal(config.save.version, 14) // (Run 20: 11, the sector gates; Run 21: 12, 7 gates; Run 22: 13, the parade, the lives, the spider; Run 23: 14, the spider tame; versions 10 to 13 are carried over: test/run21.test.js, test/run22.test.js, test/run23.test.js)
+  assert.equal(config.save.version, 15) // (Run 20: 11, the sector gates; Run 21: 12, 7 gates; Run 22: 13; Run 23: 14; Run 24: 15, no little jesters, lives or spider fields; versions 10 to 14 are carried over: test/run21.test.js, test/run24.test.js)
   const p = setBench(setPower(unlockRun(freshProgress()), { wing: 5 }), { reg: 0x41, gates: 3, gate: 6, add: 0x5a, roll: [0x13, 0x21, 0x31, 0x40, 0x50, 0x10, 0x10, 0x10] })
   const q = parseSave(serialize(p))
   assert.deepEqual(q.power, { run: true, fly: false, wing: 5 })

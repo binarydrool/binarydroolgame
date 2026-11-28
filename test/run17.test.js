@@ -32,18 +32,17 @@ function nearestPiece(lay, x, z) {
 
 // ── PART 1: THE "NEXT STEP" BUTTON ──────────────────────────────────────
 test('the walkthrough: 40 steps in TEST_GUIDE.md section 3\'s order (38), then the Run Stone and the Wing Stone, each labelled', () => {
-  // (Run 20: 48 steps: each sector gate just before its lesson; Run 21: 47, 7 gates, test/run21.test.js; Run 23: 55, each gate's little jester just after it and the ride last, test/run23.test.js)
-  assert.equal(STEPS.length, 55)
-  assert.deepEqual(STEPS.map((s) => s.n), Array.from({ length: 55 }, (_, i) => i + 1))
+  // (Run 20: 48 steps: each sector gate just before its lesson; Run 21: 47, 7 gates, test/run21.test.js)
+  assert.equal(STEPS.length, 47)
+  assert.deepEqual(STEPS.map((s) => s.n), Array.from({ length: 47 }, (_, i) => i + 1))
   assert.equal(STEPS[0].name, 'The Switchboard')
   assert.equal(STEPS[5].name, 'Aim the laser and hold the loop')
   assert.equal(STEPS[6].name, "Honeycomb's gate")
-  assert.equal(STEPS[7].name, 'The drummer (a little jester)')
-  assert.equal(STEPS[8].name, 'Honeycomb')
+  assert.equal(STEPS[7].name, 'Honeycomb')
   assert.deepEqual(STEPS.filter((s) => s.key).map((s) => s.key), STOPS.slice(0, -1), 'the lessons in the branch\'s order')
-  assert.equal(STEPS[47].name, 'Ring Lock E')
-  assert.deepEqual(STEPS.slice(48).map((s) => s.name), ['The gem cradle', 'The processor', 'The word goes up', 'The final shot', 'The Run Stone', 'The Wing Stone', 'Ride the spider'])
-  assert.equal(stepLabel(STEPS[8]), 'step 9 of 55: Honeycomb')
+  assert.equal(STEPS[40].name, 'Ring Lock E')
+  assert.deepEqual(STEPS.slice(41).map((s) => s.name), ['The gem cradle', 'The processor', 'The word goes up', 'The final shot', 'The Run Stone', 'The Wing Stone'])
+  assert.equal(stepLabel(STEPS[7]), 'step 8 of 47: Honeycomb')
   assert.equal(stepLabel(null), 'all done')
 })
 
@@ -107,9 +106,9 @@ test('the walkthrough from a fresh game: every step solved through the real path
 
 test('the walkthrough picks up from the real progress: after a skip it does the first step not done, and the stones done early are skipped', () => {
   assert.equal(nextStep(skipToLaser(freshProgress())).n, 6, 'skip to the laser: aim it')
-  assert.equal(nextStep(skipToAct4(freshProgress())).name, 'The drummer (a little jester)') // (Run 20: its sector gate first; Run 23: the skips collect no little jester: the first not collected comes first)
+  assert.equal(nextStep(skipToAct4(freshProgress())).name, "Doors' gate") // (Run 20: its sector gate first)
   let p = skipToAct4(freshProgress())
-  for (let i = 0; i < 31; i++) p = runNextStep(p, obstacles).p // (Run 23) the drummer, the lute player, the bell ringer, then Doors' gate .. the final shot (Run 21: one gate fewer before them; Run 23: 4 more little jesters among them)
+  for (let i = 0; i < 24; i++) p = runNextStep(p, obstacles).p // Doors' gate (22) .. the final shot (45) (Run 21: one gate fewer before them)
   assert.equal(nextStep(p).name, 'The Run Stone')
   assert.equal(p.sectors[GATE_ID].state, 'solved')
 })

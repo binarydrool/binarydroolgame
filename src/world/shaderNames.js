@@ -20,10 +20,9 @@ import { SHADERS as rays } from './Rays.jsx'
 import { SHADERS as sand } from './Sand.jsx'
 import { SHADERS as machines } from './switchboardMaterials.js'
 import { SHADERS as walls } from './wallParts.js'
-import { SHADERS as spider } from './spiderParts.js'
 
 const NAMES = new Map()
-for (const list of [backdrop, binary, bits, crystals, furniture, column, installs, laser, materials, mirror, note, orb, particles, props, rays, sand, machines, walls, spider]) {
+for (const list of [backdrop, binary, bits, crystals, furniture, column, installs, laser, materials, mirror, note, orb, particles, props, rays, sand, machines, walls]) {
   for (const s of list) if (!NAMES.has(s.vertexShader + '\0' + s.fragmentShader)) NAMES.set(s.vertexShader + '\0' + s.fragmentShader, s.name)
 }
 const SIDES = ['', ' (back faces)', ' (both sides)']
