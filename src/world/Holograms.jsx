@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { BoxGeometry, ConeGeometry, CylinderGeometry, SphereGeometry, TorusGeometry } from 'three'
+import { BoxGeometry, Color, ConeGeometry, CylinderGeometry, SphereGeometry, TorusGeometry } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import config from '../game.config.js'
 import { REAL, SHAPES, SPINNING, shapeHeight } from '../levels/shapes.js'
 import { holoMaterial, solidMaterial } from './materials.js'
 import { groundAt } from './ground.js'
 import { middleOfSector, turnOfSector } from '../beam/branch.js'
+import { gateShut } from '../progress/progress.js'
+import { waking } from '../levels/gates/wake.js'
 
 // HOLOGRAMS: a new or open sector shows a glowing, flickering shape of its
 // scene rising from the sand at its middle (levels/shapes.js), seen through
@@ -17,7 +19,10 @@ import { middleOfSector, turnOfSector } from '../beam/branch.js'
 // them (no stone shape is left behind). A
 // sector held back by the veil (the surge is still running to it) shows
 // nothing yet; once unveiled its hologram rises out of the sand. The mirror
-// cubes' holograms (Sectors B and C) turn slowly.
+// cubes' holograms (Sectors B and C) turn slowly. (Run 24) A gated
+// sector's lesson waiting for its gate machine is veiled: faint and cold
+// grey (it looks locked; walking in does nothing) until its gate is solved
+// and its surge (Fences.jsx) lands; then it wakes to its full glow.
 // Mounted only for sectors near you (the nearby hook in World.jsx), plus
 // every new one (there are only ever one or two), so far ones cost nothing.
 // One draw call each (the shape's parts are merged).
@@ -61,14 +66,17 @@ export default function Holograms({ sectors, progress, near, veiled = [], water 
     return st.state === 'new' || near.has(s.id)
   })
   return show.map((s) => (
-    <Hologram key={s.id} sector={s} solid={progress.sectors[s.id].solid} isNew={progress.sectors[s.id].state === 'new'} rise={!atStart.current.has(s.id)} real={REAL.has(s.level)} water={water} />
+    <Hologram key={s.id} sector={s} solid={progress.sectors[s.id].solid} isNew={progress.sectors[s.id].state === 'new'} gated={gateShut(progress, s.id)} rise={!atStart.current.has(s.id)} real={REAL.has(s.level)} water={water} />
   ))
 }
 
-function Hologram({ sector, solid, isNew, rise, real, water }) {
+function Hologram({ sector, solid, isNew, gated, rise, real, water }) {
   const H = config.hologram
   const { geo, height } = geometryFor(sector.level)
   const holo = useMemo(() => holoMaterial(water, isNew ? H.newColor : H.color), [water, isNew, H])
+  // (Run 24) a gated lesson waiting for its gate: veiled (faint, cold grey) until its gate's surge lands, then it wakes
+  const tint = useMemo(() => ({ base: new Color(isNew ? H.newColor : H.color), veil: new Color(H.veiledColor) }), [isNew, H])
+  const veil = useRef(gated ? 1 : 0)
   const stone = useMemo(() => solidMaterial(water, H.solidColor), [water, H])
   useEffect(
     () => () => {
@@ -90,6 +98,11 @@ function Hologram({ sector, solid, isNew, rise, real, water }) {
     v.solid = solid ? Math.min(1, v.solid + dt / Math.max(0.1, H.solidSeconds)) : Math.max(0, v.solid - dt)
     holo.uniforms.uRise.value = v.rise * v.rise * (3 - 2 * v.rise)
     holo.uniforms.uFade.value = 1 - v.solid
+    const vt = gated || waking(sector.id) ? 1 : 0
+    const vk = dt / Math.max(0.05, config.fences.surge.wake)
+    veil.current = vt > veil.current ? Math.min(vt, veil.current + vk) : Math.max(vt, veil.current - vk)
+    holo.uniforms.uColor.value.copy(tint.base).lerp(tint.veil, veil.current)
+    holo.uniforms.uStrength.value = H.strength * (1 - (1 - H.veiled) * veil.current)
     stone.uniforms.uDissolve.value = v.solid * 1.05
     holoRef.current.visible = v.solid < 1
     stoneRef.current.visible = v.solid > 0 && !real // a real scene turns solid itself

@@ -12,8 +12,7 @@ import { DEV } from './engine/dev.js'
 import { wakeAudio } from './engine/sound.js'
 import { applyStates, makeSectors, statesMode } from './sectors/sectors.js'
 import { applyProgress } from './progress/progress.js'
-import { getProgress, useProgress, useVeiled } from './progress/store.js'
-import { fenceBlockers, outsideFences } from './levels/gates/fences.js'
+import { useProgress, useVeiled } from './progress/store.js'
 import { FullMap, LegendMap } from './map/Maps.jsx'
 import DevPanel from './DevPanel.jsx'
 import { cheating, startCheat } from './dev/devPlay.js'
@@ -213,10 +212,7 @@ export default function App() {
   // click, always facing north (pushed to the nearest free spot only if that
   // is inside the Gate column, a machine or past the wall: sectors/jump.js)
   const jump = useCallback((p) => {
-    // (Run 20) inside a shut fence: outside its arch instead (and never inside one)
-    const q = getProgress()
-    const o = outsideFences(q, p.x, p.z, config.dev.jumpClearance)
-    const s = freeSpot(o.x, o.z, [...JUMP_OBSTACLES, ...fenceBlockers(q)])
+    const s = freeSpot(p.x, p.z, JUMP_OBSTACLES) // (Run 24: no walls to land outside of)
     live.teleport = { x: s.x, z: s.z, yaw: 0 }
   }, [])
   const jumpFromFullMap = useCallback(
@@ -231,7 +227,7 @@ export default function App() {
   const flyTo = useCallback(
     (s) => {
       if (!live.power.fly || !s || s.state === 'locked') return false
-      const f = flightTo(live.x, live.z, live.alt, s, JUMP_OBSTACLES, getProgress())
+      const f = flightTo(live.x, live.z, live.alt, s, JUMP_OBSTACLES)
       if (!f) return false
       live.flight = f
       closeMapAndLook()

@@ -138,7 +138,6 @@ attribute vec3 aShow;
 uniform vec4 uPiece[PIECES];
 uniform float uSel[${SELECTS}];
 uniform vec2 uFine;       // (Run 18) x: farther than this from the machine's middle (m) its fine parts (lamps, carved digits) are not drawn (0 = always drawn); (Run 21) y: a part marked fine (aShow.x −2) is not drawn farther than this from its own place (aPivot: a fence's post) (0 = always drawn)
-uniform vec2 uStrand;     // (Run 21) a fence's strands of light swell far off: meters of radius per meter past 8 m, at most (0: never)
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec3 vLocal;
@@ -194,10 +193,6 @@ void main() {
     vLever = aPiece;
   }
   vec4 wp = modelMatrix * vec4(q, 1.0);
-  if (uStrand.x > 0.0 && abs(aPart - 32.0) < 0.5) {
-    float sd = distance(cameraPosition, wp.xyz);
-    wp.xyz += normalize(mat3(modelMatrix) * nn) * min(uStrand.y, max(0.0, sd - 8.0) * uStrand.x); // (Run 21) far off a strand swells: a soft line of light
-  }
   vWorld = wp.xyz;
   vNormal = normalize(mat3(modelMatrix) * nn);
   vLocal = (aSpin.w > -0.5 || aPiece > -0.5) ? position : q; // a moving piece's texture moves with it
@@ -276,7 +271,7 @@ const INSTALL_TINTS = config.installs.tints.map((h, i) => `const vec3 T${i} = ${
 // velvet, 25 black velvet, 26 porcelain, 27 fur; (Run 19) 28 a window's
 // glass (only its shine is drawn: the drums' odometer windows), 29 pink skin;
 // (Run 20) 30 copper, 31 a live copper wire (current runs along it as light),
-// 32 a fence's strand of light, 33 a light installation's glass
+// 32 (Run 20 to 23: a fence's strand of light; removed in Run 24), 33 a light installation's glass
 // (the rabbit's inner ears and nose).
 export const PART_FRAG = /* glsl */ `
 uniform highp sampler2DArray uMatColor;
@@ -581,18 +576,6 @@ void main() {
     float hot = clamp(vGlow - 2.0, 0.0, 1.0);
     float flow = 0.5 + 0.5 * sin(dot(vLocal, vec3(1.0, 0.8, 0.6)) * ${(config.circuit.current.bands * 6.2832).toFixed(2)} - uWorldTime * ${(config.circuit.current.speed * config.circuit.current.bands * 6.2832).toFixed(2)});
     glow = uLit * (${config.circuit.current.rest.toFixed(3)} + amps * (0.25 + 0.75 * flow * flow)) * 0.5 + uHot * hot * (0.8 + 0.2 * flow);
-  } else if (part == 32.0) {
-    // (Run 20) a fence's strand of light: a soft glow in the act's lamp color
-    // (its span's piece glow fades it out post by post), a gentle shimmer
-    // running along it, a faint crackle near you
-    glass = true;
-    albedo = vec3(0.02);
-    metal = 0.0;
-    rough = 0.1;
-    float sh = 1.0 - ${config.fences.shimmer.toFixed(3)} + ${config.fences.shimmer.toFixed(3)} * sin(dot(vWorld.xz, vec2(1.7, 1.3)) * 2.1 - uWorldTime * 1.88 + vWorld.y * 3.0);
-    float near = 1.0 - smoothstep(0.0, ${config.fences.crackle.reach.toFixed(2)}, distance(cameraPosition, vWorld));
-    float cr = step(0.93, fract(sin(floor(uWorldTime * 11.0) * 12.9898 + floor(vWorld.x * 1.3 + vWorld.z * 1.7) * 78.233) * 43758.5453)) * near;
-    glow = uLit * vGlow * (sh + cr * 1.6) + uLit * vGlow * pow(1.0 - facing, 2.0) * 0.3;
   } else if (part == 34.0) {
     // (Run 22) the spider's armored plates: fine panel lines (in the plate's own space: they ride with its bone) and worn bright edges
     vec3 pl = abs(fract(vLocal * ${(1 / config.spider.look.panel).toFixed(3)}) - 0.5);
@@ -663,8 +646,8 @@ void main() {
     float lum = dot(col, vec3(0.3, 0.59, 0.11));
     col = mix(col, uRedColor * (lum * 2.4 + 0.035), uRed * uRedShare);
   }
-  // (Run 20) a fence's strands of light see the fog a little thinner (they read farther in the dark)
-  vec3 fogAt = part == 32.0 ? cameraPosition + (vWorld - cameraPosition) * ${config.fences.fogLeft.toFixed(3)} : part == 33.0 ? cameraPosition + (vWorld - cameraPosition) * ${config.installs.fogLeft.toFixed(3)} : vWorld;
+  // (Run 20) a light installation's glass sees the fog a little thinner (it reads farther in the dark; Run 24: the fences' strands gone)
+  vec3 fogAt = part == 33.0 ? cameraPosition + (vWorld - cameraPosition) * ${config.installs.fogLeft.toFixed(3)} : vWorld;
   gl_FragColor = vec4(applyFog(col, fogAt), 1.0);
 }
 `
@@ -887,7 +870,6 @@ export function pieceMaterial(water, lit = config.act2.lit, litGlow = config.act
   m.uniforms.uPiece = { value: new Float32Array(PIECES * 4) }
   m.uniforms.uSel = { value: new Float32Array(SELECTS) }
   m.uniforms.uFine = { value: new Float32Array(2) }
-  m.uniforms.uStrand = { value: new Float32Array(2) }
   return m
 }
 

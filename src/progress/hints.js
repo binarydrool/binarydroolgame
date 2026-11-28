@@ -72,14 +72,16 @@ const BASE = [
 ]
 // (Run 20) THE SECTOR GATES' HINTS (one a gate, two levels: about its gate machine, never its numbers, settings or orientations)
 export const GATE_HINTS = {
-  H: { look: 'a wall of amber light round the honeycomb, a gate machine by it', nudge: 'The lamp wants a whole loop of copper. Follow the wire round from the battery and back.', strong: 'Every switch along the loop must close. But a switch across the lamp only gives the current a shortcut.' },
-  W: { look: 'a wall of amber light round the telegraph, a gate machine by it', nudge: 'The carving shows both lamps shining brightly. Dim lamps are sharing the battery between them.', strong: 'Give each lamp its own path to the battery, side by side, instead of end to end.' },
-  A: { look: 'a wall of green light round the counting frame, a gate machine by it', nudge: 'The needle shows the current. Each coil you switch in makes the current harder to push.', strong: 'Current is the push divided by the resistance. Count the battery studs, then pick coils to match the mark.' },
-  G: { look: 'a wall of violet light round the glass doors, a gate machine by it', nudge: 'Each glass arrow lets current pass only the way it points. Match the carved picture.', strong: 'Trace each path from the battery. Point the arrows so current reaches the lit lamp, not the dark lamp.' },
-  N: { look: 'a wall of violet light round the great crystal, a gate machine by it', nudge: 'The latch lifts at its carved pull, never more. Pull too hard and it jams.', strong: 'The pull is the coil turns times the cells. Find the turns that make exactly the carved pull.' },
-  J: { look: 'a wall of pale blue light round the jars, a gate machine by it', nudge: 'The tiny lever opens the way for the big current. That big current must never pass through it.', strong: "Plug the big lamp into the path the tiny current controls, never into the tiny lever's own wire." },
-  Lp: { look: 'a pale blue wall of light round the program roll, a gate machine by it', nudge: "The jar fills and flashes. Its blink should keep time with the Gate's little lamp.", strong: "The blink waits resistance times capacitance beats. Count the little lamp's beats between its flashes." },
+  H: { look: "a small brass gate machine by the honeycomb's sleeping hologram", nudge: 'The lamp wants a whole loop of copper. Follow the wire round from the battery and back.', strong: 'Every switch along the loop must close. But a switch across the lamp only gives the current a shortcut.' },
+  W: { look: "a small brass gate machine by the telegraph's sleeping hologram", nudge: 'The carving shows both lamps shining brightly. Dim lamps are sharing the battery between them.', strong: 'Give each lamp its own path to the battery, side by side, instead of end to end.' },
+  A: { look: "a small brass gate machine by the counting frame's sleeping hologram", nudge: 'The needle shows the current. Each coil you switch in makes the current harder to push.', strong: 'Current is the push divided by the resistance. Count the battery studs, then pick coils to match the mark.' },
+  G: { look: "a small brass gate machine by the glass doors' sleeping hologram", nudge: 'Each glass arrow lets current pass only the way it points. Match the carved picture.', strong: 'Trace each path from the battery. Point the arrows so current reaches the lit lamp, not the dark lamp.' },
+  N: { look: "a small brass gate machine by the great crystal's sleeping hologram", nudge: 'The latch lifts at its carved pull, never more. Pull too hard and it jams.', strong: 'The pull is the coil turns times the cells. Find the turns that make exactly the carved pull.' },
+  J: { look: "a small brass gate machine by the jars' sleeping hologram", nudge: 'The tiny lever opens the way for the big current. That big current must never pass through it.', strong: "Plug the big lamp into the path the tiny current controls, never into the tiny lever's own wire." },
+  Lp: { look: "a small brass gate machine by the program roll's sleeping hologram", nudge: "The jar fills and flashes. Its blink should keep time with the Gate's little lamp.", strong: "The blink waits resistance times capacitance beats. Count the little lamp's beats between its flashes." },
 }
+// (Run 24) inside a gated sector whose gate is not solved (its lesson's hologram veiled): the way to the gate machine
+export const GATE_SLEEPS = 'This one sleeps until its gate machine, just outside where the beam comes in, wakes it.'
 // every step's hint, in the walkthrough's order (Run 21 and again Run 24: 47: its first 40 and the 7 gates)
 export const HINTS = STEPS.map((s) => (s.fence ? GATE_HINTS[s.fence] : BASE[s.base - 1]))
 // all done: one last card
@@ -124,6 +126,11 @@ export function hintFor(p, x, z, seen) {
   const here = sectorIdAt(x, z)
   const next = nextStep(p)
   const step = STEPS.find((s) => !s.done(p) && openNow(s, p, next) && placesOf(s).includes(here))
+  if (step && step.fence && here === FENCE_SECTORS[step.fence]) {
+    // (Run 24) inside a gated sector whose gate is not solved: its lesson sleeps; the way to its gate machine (just outside)
+    const c = step.machine().center
+    return { n: step.n, level: 'go', title: TITLES.go, text: `${GATE_SLEEPS} Head ${compass(x, z, c)}.` }
+  }
   if (step) {
     const k = seen.get(step.n) ?? 0
     seen.set(step.n, k + 1)

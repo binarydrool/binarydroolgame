@@ -20,7 +20,7 @@ export function createBrowserEnv() {
   const obs = allObstacles()
   return {
     progress: getProgress,
-    stand: (step, p) => standFor(step, obs, p),
+    stand: (step) => standFor(step, obs),
     glide: (s, speed) => {
       if (live.reading) setReading(null)
       live.lookAt.on = 0

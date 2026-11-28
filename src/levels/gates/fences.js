@@ -8,26 +8,20 @@ import { footprint, frameToward, lanternAt, lanternBlocks, placer } from '../act
 import { groundAt } from '../../world/ground.js'
 import { crystalPlan } from '../../world/crystals.js'
 
-// (Run 20) THE SECTOR GATES' FENCES, in plain JavaScript (no three.js):
-// where each one stands, worked out once, so the scenes, the walker, the
-// jumps, the maps and the Node tests agree.
-// (Run 22) EACH IS A WALL OF LIGHT STANDING EXACTLY ON ITS SECTOR'S SEAMS
-// (sectors/geometry.js: its two slice lines and its ring edges, no setback;
-// a Ring 1 wedge has none along the disc's wall: the disc's wall closes
-// it). Two fenced neighbours that share a seam share ONE wall (walls.js
-// draws it once, lit while either is shut). No posts, no wire, no arch: its
-// gate spot (where Run 21's arch stood) is a stretch of seam where the
-// branch comes in, fences.gate.offset along it from where the branch's last
-// leg in crosses it, clear of every beam; the gate machine stands just
-// outside it on one side, the little jester on the other (and where he
-// sits on the sand once solved, waiting to be collected).
-//  line    the wall's line: [{ x, z, s (meters along it) }], every 0.25 m
+// (Run 20) THE SECTOR GATES' PLAN, in plain JavaScript (no three.js): where
+// each gate machine stands, worked out once, so the scenes, the jumps, the
+// maps and the Node tests agree.
+// (Run 24) THE WALLS ARE GONE: nothing keeps you out of a gated sector. Its
+// gate machine stands where it stood (Runs 22 and 23: just outside the
+// sector's seam where the branch comes in) and unlocks the sector's lesson
+// (progress.js gateShut; the surge from the machine to the lesson's
+// hologram: world/Fences.jsx). The plan is worked out exactly as before
+// (the seam's line, the gate spot on it clear of every beam, the machine's
+// spot beside it), so every machine, and the installations and props that
+// keep off the seams (nearFenceLine), stand where they stood.
+//  line    the seam's line: [{ x, z, s (meters along it) }], every 0.25 m
 //  arch    the gate spot on it: { x, z, y, s, tx, tz (along), nx, nz (out), turn }
-//  closed  the keep out while it stands shut: the wedge (a polar shape: wedgeOut, inWedge)
-//  open    [] (Run 22: an opened wall is gone: nothing in the way)
-// The wall stands only once its sector is open (state not 'locked'): it
-// rises then (and if you stand inside it then, you are set outside its
-// gate spot: riseCheck), and stays shut until its gate machine is solved.
+//  dwarf, seat  where Run 20 to 23's little jester stood and sat (kept as small keep outs: sectors/jump.js)
 
 const F = () => config.fences
 export const FENCED = config.fences.keys
@@ -45,7 +39,8 @@ export function wedgeOf(id) {
   const sb = sliceBounds(slice)
   return { id, ring, slice, r0: rb.inner, r1: rb.outer, a0: sb.from, a1: sb.to, wall: ring === 1 }
 }
-// The keep out of a fence on wedge w: inside its fence line (inset), grown by keep (meters). One object, numbers only (the frame's walkers read it).
+// Wedge w as a zone: inside its seams (inset), grown by keep (meters). One object, numbers only. (Run 24: no longer a keep out;
+// the plan's own checks: the gate machine's spot, and the props and installations kept off the seams, as they always were)
 export function wedgeZone(w, inset, keep) {
   const mid = (w.a0 + w.a1) / 2
   const rm = (w.r0 + (w.wall ? DISC.edge : w.r1)) / 2
@@ -63,7 +58,6 @@ export function wedgeZone(w, inset, keep) {
     lo: inset - keep, // inside: farther than this from each slice edge (signed, inward)
     rIn: w.r0 + inset - keep, // ...past this radius
     rOut: w.wall ? 1e9 : w.r1 - inset + keep, // ...and inside this one (Ring 1: the wall)
-    h: F().top,
   }
 }
 // Is (x, z) inside zone b (grown by pad)? (No garbage: numbers only.)
@@ -77,93 +71,6 @@ export function inWedge(b, x, z, pad) {
   if (-(x * b.c1 + z * b.s1) <= lo) return false
   const rr = Math.sqrt(x * x + z * z)
   return rr > b.rIn - pad && rr < b.rOut + pad
-}
-// (the frame's walkers: numbers never handed over, V8 would box them) is walker w (its x, z) inside zone b, grown by its pad (w.pad, 0 if it has none)?
-export function wedgeHas(b, w) {
-  const pad = w.pad === undefined ? 0 : w.pad
-  const x = w.x
-  const z = w.z
-  const dx = x - b.x
-  const dz = z - b.z
-  const R = b.r + pad
-  if (dx * dx + dz * dz > R * R) return false
-  const lo = b.lo - pad
-  if (x * b.c0 + z * b.s0 <= lo) return false
-  if (-(x * b.c1 + z * b.s1) <= lo) return false
-  const rr = Math.sqrt(x * x + z * z)
-  return rr > b.rIn - pad && rr < b.rOut + pad
-}
-// (the rabbit and the jester: critters.js; you have your own copy in engine/fly.js) Slides walker w (its x, z; vx, vz if it has them) out of zone b (grown by its pad, w.pad: 0 if it has none) by the shortest way: 1 if it moved.
-export function wedgeOut(w, b) {
-  const pad = w.pad === undefined ? 0 : w.pad
-  const x = w.x
-  const z = w.z
-  const dx = x - b.x
-  const dz = z - b.z
-  const R = b.r + pad
-  if (dx * dx + dz * dz > R * R) return 0
-  const lo = b.lo - pad
-  const p0 = x * b.c0 + z * b.s0 - lo
-  if (p0 <= 0) return 0
-  const p1 = -(x * b.c1 + z * b.s1) - lo
-  if (p1 <= 0) return 0
-  const rr = Math.sqrt(x * x + z * z)
-  const pi = rr - (b.rIn - pad)
-  if (pi <= 0) return 0
-  const po = b.rOut + pad - rr
-  if (po <= 0) return 0
-  const e = 1e-4
-  let nx = 0
-  let nz = 0
-  if (p0 <= p1 && p0 <= pi && p0 <= po) {
-    nx = -b.c0
-    nz = -b.s0
-    w.x = x + nx * (p0 + e)
-    w.z = z + nz * (p0 + e)
-  } else if (p1 <= pi && p1 <= po) {
-    nx = b.c1
-    nz = b.s1
-    w.x = x + nx * (p1 + e)
-    w.z = z + nz * (p1 + e)
-  } else if (pi <= po) {
-    const k = rr > 1e-6 ? 1 / rr : 0
-    nx = -x * k
-    nz = -z * k
-    w.x = x + nx * (pi + e)
-    w.z = z + nz * (pi + e)
-  } else {
-    const k = rr > 1e-6 ? 1 / rr : 0
-    nx = x * k
-    nz = z * k
-    w.x = x + nx * (po + e)
-    w.z = z + nz * (po + e)
-  }
-  // its velocity into the fence goes (a walker)
-  if (w.vx !== undefined) {
-    const inward = w.vx * nx + w.vz * nz
-    if (inward < 0) {
-      w.vx -= nx * inward
-      w.vz -= nz * inward
-    }
-  }
-  return 1
-}
-// (rare: jumps, flights) the nearest point outside zone b (grown by pad) to (x, z): a new { x, z }
-export function outOfWedge(b, x, z, pad) {
-  let best = null
-  for (const [nx, nz, d] of [[-b.c0, -b.s0, x * b.c0 + z * b.s0 - (b.lo - pad)], [b.c1, b.s1, -(x * b.c1 + z * b.s1) - (b.lo - pad)]]) if (!best || d < best.d) best = { nx, nz, d }
-  const rr = Math.hypot(x, z) || 1e-6
-  const ri = rr - (b.rIn - pad)
-  const ro = b.rOut + pad - rr
-  if (ri < best.d) best = { nx: -x / rr, nz: -z / rr, d: ri }
-  if (ro < best.d) best = { nx: x / rr, nz: z / rr, d: ro }
-  if (best.d <= 0) return { x, z }
-  return { x: x + best.nx * (best.d + 1e-4), z: z + best.nz * (best.d + 1e-4) }
-}
-// a circle or a wedge: (x, z) within it (circles: their r plus pad)
-export function insideBlocker(b, x, z, pad = 0) {
-  if (b.wedge === 1) return inWedge(b, x, z, pad)
-  return Math.hypot(x - b.x, z - b.z) < b.r + pad - 1e-9
 }
 
 // ── THE FENCE'S LINE ────────────────────────────────────────────────────
@@ -342,7 +249,7 @@ function fenceOf(key, lays, sectors, crystals, zones) {
   }
   if (!arch) throw new Error(`${key}: no place for its gate spot`)
   const aS = arch.s
-  // THE GATE MACHINE, THE LITTLE JESTER, WHERE HE SITS, WHERE A JUMP LANDS: just outside the gate spot
+  // THE GATE MACHINE (and where Run 20 to 23's little jester stood and sat): just outside the gate spot
   const t = { x: arch.tx, z: arch.tz }
   const nrm = { x: arch.nx, z: arch.nz }
   const at = (along, out) => {
@@ -354,9 +261,7 @@ function fenceOf(key, lays, sectors, crystals, zones) {
   const turnOut = Math.atan2(nrm.x, nrm.z) // facing out of the gate spot (three's rotation.y: +z out)
   const dwarf = { ...at(other * C.dwarf.along, C.dwarf.out), turn: turnOut }
   const seat = { ...at(other * C.seat.along, C.seat.out), turn: turnOut }
-  const stand = at(0, C.stand)
   const machine = gateMachineLayout(key, pick.c, nrm, pick.side, t)
-  const zone = wedgeZone(w, 0, C.keep)
   // the wedge's middle on the sand
   const mid = pointAt((w.a0 + w.a1) / 2, (w.r0 + (w.wall ? DISC.edge : w.r1)) / 2)
   return {
@@ -368,13 +273,10 @@ function fenceOf(key, lays, sectors, crystals, zones) {
     center: { x: mid.x, z: mid.z, y: 0 },
     line: { path: line.path, length: line.length, closed: line.closed, corners: line.corners },
     arch: { x: arch.x, z: arch.z, y: groundAt(arch.x, arch.z), s: aS, tx: t.x, tz: t.z, nx: nrm.x, nz: nrm.z, turn: turnOut },
-    stand,
     dwarf,
     seat,
     side: pick.side,
     machine,
-    closed: zone,
-    open: [],
   }
 }
 // the gate machine's spot beside the gate spot: the first clear of the crystals, the held loop, every fenced wedge and the wall
@@ -435,47 +337,8 @@ function gateMachineLayout(key, c, n, side, t) {
 
 // ── THE GATES' STATE, from the progress (progress.js keeps it: p.fences) ──
 export const fenceOpen = (p, key) => !!p.fences?.[key]?.open
-// a fence that stands shut (its sector is fenced and its gate not yet solved)
+// a gate not yet solved (Run 24: its sector's lesson waits for it: progress.js gateShut)
 export const fenceClosed = (p, key) => !fenceOpen(p, key)
-// (Run 21) a fence stands once its sector is open (it rises then)
-export const fenceUp = (p, key) => !!p.sectors?.[BRANCH_IDS[key]] && p.sectors[BRANCH_IDS[key]].state !== 'locked'
-// ...and keeps you out while it stands shut
-export const fenceShut = (p, key) => fenceUp(p, key) && fenceClosed(p, key)
-
-// What the walker (you), the rabbit, the jester and the spider can't pass,
-// for these gates as the progress has them: a shut wall is one keep out
-// (its whole wedge); (Run 22) an open one, nothing (it is gone); one not
-// risen yet, nothing.
-export function fenceBlockers(p) {
-  const out = []
-  for (const key of FENCED) {
-    if (!fenceUp(p, key)) continue
-    const fc = fenceAt(key)
-    if (fenceClosed(p, key)) out.push(fc.closed)
-  }
-  return out
-}
-// The shut fence (x, z) is inside (grown by extra), or null.
-export function closedFenceAt(p, x, z, extra = 0) {
-  for (const key of FENCED) {
-    if (!fenceShut(p, key)) continue
-    const fc = fenceAt(key)
-    if (inWedge(fc.closed, x, z, extra)) return fc
-  }
-  return null
-}
-// A map jump or a flight to (x, z): inside a shut fence, it lands outside the arch instead.
-export function outsideFences(p, x, z, extra = 0) {
-  const fc = closedFenceAt(p, x, z, extra)
-  return fc ? { x: fc.stand.x, z: fc.stand.z, fence: fc.key } : { x, z, fence: null }
-}
-// (Run 21) A fence rose (its sector opened) with you inside it: where you are set (outside its arch, facing it), or null.
-export function riseCheck(p, x, z) {
-  const fc = closedFenceAt(p, x, z, 0.05)
-  if (!fc) return null
-  const a = fc.arch
-  return { x: fc.stand.x, z: fc.stand.z, yaw: Math.atan2(fc.stand.x - a.x, fc.stand.z - a.z), fence: fc.key }
-}
 
 // (the tests) every fence piece's distance from the held loop's legs (the gate machine's too)
 export function loopClearance(key) {

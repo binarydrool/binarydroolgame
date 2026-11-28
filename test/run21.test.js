@@ -1,8 +1,9 @@
 // RUN 21's TESTS: the speed fixes (the warm up compiles and uploads
 // everything mounted, hidden or not; the late guard; the sand's cost by
-// quality; the Gate's cut; an unknown GPU's start), the 7 gates and their
-// wedge fences, the 47 step walkthrough and the saves, the light
-// installations rebuilt, and the heap check over the changed frame code.
+// quality; the Gate's cut; an unknown GPU's start), the 7 gates (Run 24:
+// their wedge fences and keep outs gone), the 47 step walkthrough and the
+// saves, the light installations rebuilt, and the heap check over the
+// changed frame code.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -199,14 +200,10 @@ test('the Gate: high clouds at medium\'s cost, fewer binary columns, the fine pa
   assert.equal(s.level, 'high')
 })
 
-// ── PART B: THE 7 GATES AND THEIR WEDGE FENCES ──────────────────────────
+// ── PART B: THE 7 GATES (Run 24: no fences or walls; the plan keeps its seam lines, where the gate machines stand by) ──
 const t21 = { fences: {}, crossings: [] }
-const shut = async () => {
-  const { freshProgress, unlockAll } = await import('../src/progress/progress.js')
-  return unlockAll(freshProgress())
-}
 
-// (Run 22: the posts, the strands and one draw a fence are gone: the walls of light stand exactly on the seams, run22.test.js; this keeps the 7 gates and the whole outline)
+// (Run 22: the posts, the strands and one draw a fence are gone; Run 24: the walls too; this keeps the 7 gates and the plan's whole outline)
 test('7 gates; each fence runs round its whole sector (its wedge\'s outline, Run 22: on its seams; no fence on the wall)', async () => {
   const { FENCED, fenceAt, wedgeOf } = await import('../src/levels/gates/fences.js')
   const { DISC } = await import('../src/sectors/geometry.js')
@@ -258,7 +255,6 @@ test('the arch where the branch comes in (clear of every beam), the gate machine
       assert.ok(Math.hypot(q.x - fc.arch.x, q.z - fc.arch.z) < 3.5, `${k}: by the arch`)
     }
     assert.ok(Math.hypot(fc.machine.center.x - fc.arch.x, fc.machine.center.z - fc.arch.z) < 6, `${k}: its machine beside the arch`)
-    assert.ok(!zones.some((z) => inWedge(z, fc.stand.x, fc.stand.z, 0.4)), `${k}: a jump lands outside the arch`)
   }
   // everything solved: the held loop home and locked (the fences add nothing to the beam's world)
   const p = skipToGate(freshProgress())
@@ -271,101 +267,11 @@ test('the arch where the branch comes in (clear of every beam), the gate machine
   assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'src/beam/beam.js'), 'utf8'), /fence/i)
 })
 
-test('the keep out: a shut fence is its wedge, for you walking, jogging, running and flying, the rabbit, the big jester, jumps, flights and the walkthrough; set outside its arch if it rises on you; once open, only the posts', async () => {
-  const { FENCED, fenceAt, fenceBlockers, outsideFences, riseCheck, inWedge, fenceUp } = await import('../src/levels/gates/fences.js')
-  const { openFence, freshProgress } = await import('../src/progress/progress.js')
-  const { createWalker, stepWalker, flightTo } = await import('../src/engine/fly.js')
-  const { freeSpot } = await import('../src/sectors/jump.js')
-  const { allObstacles } = await import('../src/sectors/obstacles.js')
-  const { makeSectors } = await import('../src/sectors/sectors.js')
-  const { createRabbit, createJester, stepRabbit, stepJester } = await import('../src/world/critters.js')
-  const p = await shut()
-  const obs = allObstacles()
-  const sectors = makeSectors()
-  // not risen before its sector opens
-  const fresh = freshProgress()
-  assert.ok(FENCED.every((k) => !fenceUp(fresh, k)) && fenceBlockers(fresh).length === 0, 'no fence before its sector opens')
-  for (const k of FENCED) {
-    const fc = fenceAt(k)
-    const inside = (x, z) => inWedge(fc.closed, x, z, -config.fences.keep - 0.01)
-    const bl = [...fenceBlockers(p), ...obs]
-    const mid = fc.center
-    // you head for its middle from outside the arch: walking, jogging, running (Run), flying (Fly)
-    for (const how of ['walk', 'jog', 'run', 'fly']) {
-      const w = createWalker(fc.stand.x, fc.stand.z)
-      w.yaw = Math.atan2(-(mid.x - w.x), -(mid.z - w.z))
-      w.run = how === 'run' ? 1 : 0
-      w.fly = how === 'fly' ? 1 : 0
-      w.hold = w.fly
-      w.jump = w.fly
-      for (let i = 0; i < 900; i++) {
-        w.dt = 1 / 60
-        if (i % 120 === 0) w.yaw = Math.atan2(-(mid.x - w.x), -(mid.z - w.z)) + (i % 240 ? 0.6 : -0.6)
-        stepWalker(w, { f: true, jog: how === 'jog' || how === 'run' }, bl)
-        assert.ok(!inside(w.x, w.z), `${k}: ${how} you stay out (frame ${i})`)
-      }
-      if (how === 'fly') assert.ok(w.alt > 1, 'flying, high over the sand')
-    }
-    // a jump at its middle lands outside its arch; a flight to its sector too; never inside
-    const o = outsideFences(p, mid.x, mid.z, config.dev.jumpClearance)
-    const j = freeSpot(o.x, o.z, [...obs, ...fenceBlockers(p)])
-    assert.ok(!inside(j.x, j.z) && Math.hypot(j.x - fc.stand.x, j.z - fc.stand.z) < 2, `${k}: a jump lands outside the arch`)
-    const s = { ...sectors.find((x) => x.id === fc.id), state: 'new' }
-    const fl = flightTo(0, 10, 0, s, obs, p)
-    assert.ok(fl && !inside(fl.tx, fl.tz), `${k}: a flight lands outside`)
-    // it rises with you inside: you are set outside its arch, facing it
-    const r = riseCheck(p, mid.x, mid.z)
-    assert.ok(r && Math.hypot(r.x - fc.stand.x, r.z - fc.stand.z) < 1e-9 && !inside(r.x, r.z), `${k}: set outside its arch`)
-    const f = { x: -Math.sin(r.yaw), z: -Math.cos(r.yaw) }
-    assert.ok(f.x * (fc.arch.x - r.x) + f.z * (fc.arch.z - r.z) > 0, `${k}: facing the arch`)
-    // open: you walk in through the arch; a flight lands by its machine
-    const q = openFence(p, k)
-    assert.equal(riseCheck(q, mid.x, mid.z), null)
-    const w = createWalker(fc.stand.x, fc.stand.z)
-    const bq = [...fenceBlockers(q), ...obs]
-    for (let i = 0; i < 300; i++) {
-      w.yaw = Math.atan2(-(fc.arch.x - fc.arch.nx * 3 - w.x), -(fc.arch.z - fc.arch.nz * 3 - w.z))
-      w.dt = 1 / 60
-      stepWalker(w, { f: true }, bq)
-    }
-    assert.ok(inside(w.x, w.z), `${k}: once open you walk in through its arch`)
-  }
-  // the rabbit and the big jester, you walking along a shut fence's edge: never inside
-  for (const k of ['H', 'J']) {
-    const fc = fenceAt(k)
-    const bl = [...fenceBlockers(p), ...obs]
-    const inside = (x, z) => inWedge(fc.closed, x, z, -config.fences.keep - 0.01)
-    const r = createRabbit(fc.stand.x, fc.stand.z)
-    const jj = createJester()
-    const a0 = fc.arch
-    for (let i = 0; i < 60 * 90; i++) {
-      const t = i / 60
-      const u = Math.sin(t * 0.07) * 25
-      const px = a0.x + a0.tx * u + a0.nx * 2.5
-      const pz = a0.z + a0.tz * u + a0.nz * 2.5
-      for (const c of [r, jj]) {
-        c.dt = 1 / 60
-        c.now = t
-        c.px = px
-        c.pz = pz
-        c.pyaw = 0
-      }
-      r.alt = 0
-      r.eyeX = px
-      r.eyeZ = pz
-      r.lookX = px - a0.nx * 7
-      r.lookZ = pz - a0.nz * 7
-      stepRabbit(r, bl)
-      stepJester(jj, bl)
-      if (r.shown === 1) assert.ok(!inside(r.x, r.z), `${k}: the rabbit stays out (${t.toFixed(1)} s)`)
-      if (jj.shown === 1) assert.ok(!inside(jj.x, jj.z), `${k}: the jester stays out (${t.toFixed(1)} s)`)
-    }
-  }
-})
+// (Run 24: the keep out test is gone with the walls: nothing keeps you out of a gated sector, run24.test.js)
 
-test('the walkthrough: 47 steps (7 gates, each just before its lesson); from a fresh game to won, every standing spot outside every shut fence, the held loop home and locked after every step; version 11 and version 10 saves carry on from the right step', async () => {
+test('the walkthrough: 47 steps (7 gates, each just before its lesson); from a fresh game to won, each gate open after its step, the held loop home and locked after every step; version 11 and version 10 saves carry on from the right step', async () => {
   const { STEPS, runNextStep, nextStep, stepLabel } = await import('../src/dev/walkthrough.js')
-  const { FENCED, fenceShut, fenceAt, inWedge } = await import('../src/levels/gates/fences.js')
+  const { FENCED, fenceOpen } = await import('../src/levels/gates/fences.js')
   const { freshProgress, serialize, parseSave } = await import('../src/progress/progress.js')
   const { allObstacles } = await import('../src/sectors/obstacles.js')
   const { doNextStep } = await import('../src/dev/nextStep.js')
@@ -386,8 +292,7 @@ test('the walkthrough: 47 steps (7 gates, each just before its lesson); from a f
   for (let i = 0; i < STEPS.length; i++) {
     const r = runNextStep(p, obs)
     assert.equal(r.step.n, i + 1)
-    for (const k of FENCED) if (fenceShut(r.p, k)) assert.ok(!inWedge(fenceAt(k).closed, r.stand.x, r.stand.z, 0), `step ${i + 1} (${r.step.name}): not inside ${k}'s shut fence`)
-    if (r.step.fence) assert.ok(!fenceShut(r.p, r.step.fence), `${r.step.name}: its fence open after`)
+    if (r.step.fence) assert.ok(fenceOpen(r.p, r.step.fence), `${r.step.name}: its gate open after`) // (Run 24: no walls to stand outside of)
     p = r.p
   }
   assert.equal(nextStep(p), null)
@@ -466,38 +371,23 @@ test("the gates' hints: at a gate's machine (when it is the next step) the rabbi
   assert.ok(!guide.includes('The voltmeter wants its carved mark'), "The Vault's gate's hints gone from TEST_GUIDE.md")
 })
 
-test('the heap check: the changed frame code (the fences\' looks and their rising, the crackle\'s nearness, you walking along a shut wedge, the late guard; Run 24: no dwarves)', async (t) => {
+test('the heap check: the changed frame code (you walking by a gate machine, the late guard; Run 24: the fences\' looks and the dwarves gone)', async (t) => {
   const v8 = await import('node:v8')
   const vm = await import('node:vm')
   v8.setFlagsFromString('--expose-gc')
   const gc = vm.runInNewContext('gc')
-  const { FENCED, fenceAt, fenceBlockers } = await import('../src/levels/gates/fences.js')
-  const { createWallLook: createFenceLook, stepWallLook: stepFenceLook, nearLiveRing } = await import('../src/levels/gates/walls.js') // (Run 22: the walls' look)
-  const { newPieces } = await import('../src/levels/pieces.js')
+  const { fenceAt } = await import('../src/levels/gates/fences.js')
   const { createWalker, stepWalker } = await import('../src/engine/fly.js')
-  const p = await shut()
-  const bl = fenceBlockers(p)
-  const fs7 = FENCED.map((k) => {
-    const fc = fenceAt(k)
-    return { fc, look: createFenceLook(false, false), out: { x: 0.5, z: 0.5, pad: config.fences.crackle.reach + 1, d: 0.5 } }
-  })
+  const { allObstacles } = await import('../src/sectors/obstacles.js')
+  const bl = allObstacles().filter((o) => Math.hypot(o.x, o.z) > 0.1 && o.r < 20).slice(0, 160)
   const fc = fenceAt('A')
-  const w = createWalker(fc.stand.x, fc.stand.z)
+  const a = fc.machine.center
+  const w = createWalker(a.x + fc.arch.nx * 4, a.z + fc.arch.nz * 4)
   const G = { on: 1, compiles: 0, uploads: 0, texHigh: 10, names: [] }
   const keys = { f: true, jog: false }
   const NONE = []
   const frame = (i) => {
     const tt = i / 60
-    for (let k = 0; k < fs7.length; k++) {
-      const f = fs7[k]
-      f.look.now = tt
-      f.look.up = tt > 10 + k ? 1 : 0
-      f.look.open = tt > 300 + k * 20 ? 1 : 0
-      stepFenceLook(f.look)
-      f.out.x = f.fc.arch.x + Math.sin(tt * 0.3) * 6
-      f.out.z = f.fc.arch.z + Math.cos(tt * 0.3) * 6
-      nearLiveRing(f.fc, f.look.open === 1, f.out)
-    }
     w.dt = 1 / 60
     w.yaw = Math.atan2(-(fc.center.x - w.x), -(fc.center.z - w.z)) + Math.sin(tt) * 0.8
     keys.jog = i % 2 === 0
@@ -518,7 +408,6 @@ test('the heap check: the changed frame code (the fences\' looks and their risin
     }
     best = Math.min(best, alloc)
   }
-  assert.ok(fs7.every((f) => f.look.rise === 1), 'every fence risen')
   assert.ok(best < 24 * 1024, `allocated ${(best / 1024).toFixed(1)} kB over 10,000 frames`)
   t.diagnostic(`run 21 part B frame code: ${(best / 1024).toFixed(1)} kB allocated in 10,000 frames`)
 })

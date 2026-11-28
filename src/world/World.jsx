@@ -31,6 +31,7 @@ import FinaleScene from './FinaleScene.jsx'
 import Finale from './Finale.jsx'
 import Fences from './Fences.jsx'
 import { FENCED } from '../levels/gates/fences.js'
+import { waking } from '../levels/gates/wake.js'
 import { loadNote, noteMaterial } from './note.js'
 import { loadDigitFont } from './digits.js'
 import { BRANCH_IDS, MIRRORS, RELAYS, middleOfSector } from '../beam/branch.js'
@@ -186,7 +187,7 @@ function Scene({ quality, sectors, progress, veiled, compiled, onCompiled, onRea
       <FinaleScene which="runStone" progress={progress} veiled={veiled} water={water} />
       <FinaleScene which="wingStone" progress={progress} veiled={veiled} water={water} />
       <FinaleScene which="workbench" progress={progress} veiled={veiled} water={water} />
-      {/* (Run 20) the sector gates: their fences, their little jesters and their gate machines */}
+      {/* (Run 20) the sector gates: their gate machines (Run 24: and the surges that wake their lessons) */}
       <Fences progress={progress} water={water} />
       {FENCED.map((k) => (
         <FinaleScene key={`fence ${k}`} which={`fence:${k}`} progress={progress} veiled={veiled} water={water} />
@@ -235,7 +236,8 @@ function SectorLod({ sectors, onNear }) {
     if (st.state === 'new') updateProgress((p) => visit(p, id))
     const s = sectors.find((x) => x.id === id)
     const mid = middleOfSector(id) ?? s.center // (Take Away's machine stands off its sector's middle)
-    if (!st.solid && s.ring > 0 && Math.hypot(live.x - mid.x, live.z - mid.z) < config.hologram.enterRadius) updateProgress((p) => makeSolid(p, id))
+    // (Run 24: a gated lesson only once its gate's surge has landed: progress.js makeSolid refuses it while the gate is shut)
+    if (!st.solid && s.ring > 0 && !waking(id) && Math.hypot(live.x - mid.x, live.z - mid.z) < config.hologram.enterRadius) updateProgress((p) => makeSolid(p, id))
   })
   return null
 }

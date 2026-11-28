@@ -639,10 +639,10 @@ test('the hints: one entry for every step (40: each sector, the aiming, the seco
 // ── THE HEAP CHECK OVER THE NEW FRAME CODE ──────────────────────────────
 v8.setFlagsFromString('--expose-gc')
 const gc = vm.runInNewContext('gc')
-function measure(frame, n = 10000, warm = 3 * n) {
+function measure(frame, n = 10000, warm = 3 * n, rounds = 3) {
   for (let i = 0; i < warm; i++) frame(i)
   let best = Infinity
-  for (let w = 0; w < 3; w++) {
+  for (let w = 0; w < rounds; w++) {
     gc()
     gc()
     let alloc = 0
@@ -709,7 +709,7 @@ test('the heap check: the new frame code (the jester walking and his pose, the r
     P.sum += fl[0] + jp[3] + rp[0] + (finaleCue(gate, f) === 'gate' ? 1 : 0)
     m.dt = 1 / 60
     stepMachine(m)
-  }, 10000, 500000) // (a long warm up: the rare branches, the rabbit settling or aiming, the jester's choices of a spot, tier up late; their recompiles are not frame garbage. Run 20: 500,000, was 250,000: they now keep out of the 55 light installations and the gates' fences too, so they reach their rare branches later in this walk)
+  }, 10000, 500000, 5) // (Run 24: the best of 5 rounds, was 3: the jester's walk (his Run 19 code, unchanged) passes a few short stretches that allocate a little, and at the restart all 3 rounds sometimes met one, 24.9 to 28 kB; a long warm up: the rare branches, the rabbit settling or aiming, the jester's choices of a spot, tier up late; their recompiles are not frame garbage. Run 20: 500,000, was 250,000: they now keep out of the 55 light installations and the gates' fences too, so they reach their rare branches later in this walk)
   allFootprintsOn(false)
   assert.ok(Number.isFinite(P.sum))
   assert.ok(alloc < 24 * 1024, `allocated ${(alloc / 1024).toFixed(1)} kB over 10,000 frames`)

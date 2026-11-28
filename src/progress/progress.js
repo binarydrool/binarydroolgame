@@ -288,9 +288,19 @@ export function visit(p, id) {
   return withSector(p, id, { state: 'open' })
 }
 
-// You walked into its hologram: it turns solid (and you have visited it).
+// (Run 24) THE GATED LESSONS: a gated sector (levels/gates/: Honeycomb, First
+// Words, The Abacus, Doors, One Crystal, Light Jars, Loops) opens as any
+// other, its gate machine standing where the branch comes in, but its lesson
+// waits for that machine: until the gate is solved its hologram stays veiled
+// (it looks locked, can't turn solid, so its machine can't be used).
+export function gateShut(p, id) {
+  const k = fenceKeyOf(id)
+  return k !== null && !p.fences[k].open
+}
+
+// You walked into its hologram: it turns solid (and you have visited it). (Run 24: never while its gate is shut.)
 export function makeSolid(p, id) {
-  if (!has(p, id) || p.sectors[id].solid || p.sectors[id].state === 'locked') return p
+  if (!has(p, id) || p.sectors[id].solid || p.sectors[id].state === 'locked' || gateShut(p, id)) return p
   return withSector(visit(p, id), id, { solid: true })
 }
 

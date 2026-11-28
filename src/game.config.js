@@ -408,6 +408,8 @@ const config = {
     scale: 1, // size of the placeholder shapes
     solidColor: '#6d6a5e', // a solid placeholder: plain stone
     spinSeconds: 14, // a turning mirror cube's hologram (Sectors B and C) turns once in this long
+    veiled: 0.28, // (Run 24) a gated sector's lesson waiting for its gate: its hologram this faint (share of its glow), in veiledColor...
+    veiledColor: '#7c8a90', // ...a cold grey (it looks locked; walking in does nothing)
   },
 
   // ── USING THINGS: the center dot and what you look at ─────────────────
@@ -1783,51 +1785,36 @@ const config = {
   },
 
   // ── (Run 20) THE SECTOR GATES (levels/gates/): each fenced sector has a gate machine that teaches electricity ─
-  // (Run 22) WALLS OF LIGHT: a shut sector is closed by a curtain of light standing exactly on its seam lines
-  // (levels/gates/walls.js the plan, world/wallParts.js the draws): no posts, no wire, no arch. You can't walk, fly or
-  // be jumped in until its gate machine (outside, where the branch comes in) is solved; then the light drains into the
-  // sand and it is gone for good. The beams pass over (the held loop at 1.92 m, the branch at 2.9 m).
+  // (Run 20) THE SECTOR GATES (levels/gates/fences.js the plan, the rules in levels/gates/, the machines' kits in
+  // world/fenceKits.js). (Run 24) NO WALLS: Run 22 and 23's walls of light are gone and nothing keeps you out of a
+  // gated sector. It opens as any other (its state, its hologram rising), but its lesson waits for its gate machine
+  // (just outside the sector's seam where the branch comes in): the hologram stays veiled until the gate is solved;
+  // then a chime and a soft surge of light in the act's lamp color run along the sand from the gate machine to the
+  // lesson's hologram, which then works as every other one (world/Fences.jsx; progress.js gateShut).
+  // The plan's numbers below are worked out exactly as before, so every gate machine stands where it stood.
   fences: {
-    keys: ['H', 'W', 'A', 'G', 'N', 'J', 'Lp'], // the fenced sectors (beam/branch.js stops): Honeycomb, First Words, The Abacus, Doors, One Crystal, Light Jars, Loops (Run 21: 7 gates, The Vault's removed: a prism's 7 colors, the 7 SI base units, the 7 gems)
-    wallGap: 0.4, // a Ring 1 wall's slice lines stop this short of the disc's wall (meters; no wall along the wall itself: the disc's wall closes it)
-    cornerClear: 1.5, // the gate spot stands at least this far (meters, past its own half width) from a corner of the seams
-    gate: { width: 2.2, offset: [2.6, 3.2, 4, 5, 6.5, 8, 10, 13, 16] }, // (Run 22) the gate spot (where Run 21's arch stood): a stretch of seam this wide clear of every beam (meters), this far along the seam from where the branch's last leg in crosses it (meters, the first clear); the gate machine and the little jester stand outside it
-    legClear: 1, // the gate spot's stretch stays this far (in plan, meters) off every held loop, branch and finale leg
-    top: 1.5, // the wall's light rises at most this high over the sand (meters: the held loop passes at 1.92, the branch at 2.9)
-    wall: {
-      beamReach: 1.6, // where a beam crosses (in plan, within this far: meters)...
-      beamGap: 0.3, // ...the wall stays at least this far under it (meters)
-      rayEvery: 0.42, // a soft vertical ray of light about every this far along the seam (meters)...
-      rayJitter: 0.45, // ...moved along by up to this share of that (seeded: the same every visit)
-      rayWidth: 0.026, // ...its half width up close (meters: thin, so a wall is rays with dark between, never a slab)
-      rayHeight: [0.62, 1], // ...its height, a share of the wall's (seeded, between)
-      strength: 0.6, // its light at its foot (additive; fading softly to nothing at its top and its edges; capped: never brighter)
-      farPixels: 1.25, // far off a ray is never thinner than this many pixels: its light spreads (never brighter), so a far wall reads as one soft band
-      pixelAngle: 0.0014, // ...one pixel's angle (radians: the game's 68° view over about 850 pixels)
-      near: [1.1, 3.6], // up close a ray is gone within the first (meters from your eyes, in plan) and fades in by the second: never a slab beside you
-      shimmer: 0.24, // a slow shimmer running along the wall (share of its light)...
-      shimmerSpeed: 1.6, // ...how fast it runs (radians a second)...
-      shimmerScale: 0.8, // ...its waves along the wall (radians a meter)
-      rayBreath: 0.28, // each ray breathes slowly on its own (share of its light; its own seeded 3 to 7 s)
-      fogLeft: 0.5, // it sees the fog this much (share of the distance: a wall reads from afar as a soft band of light)
-      range: 170, // drawn within this far of you (meters; past it the fog has it anyway)
-      drainSeconds: 4, // solved: the light drains down into the sand in a ripple running both ways from the gate machine along the whole wall, over this long (seconds)...
-      drainSoft: 0.07, // ...its front this soft (share of the way round)...
-      flare: 0.9, // ...a brief brighter swell riding the front (share of its light)
-    },
-    studs: { every: 3, radius: 0.06, height: 0.035, sink: 0.09, sinkSeconds: 1.4, glow: 0.32 }, // small flush brass emitter studs along the seam: about every this far (meters), their radius, how far they stand out of the sand (a hand's height at most), how far they sink once the wall is gone (meters, over this long after the drain), their glow where the light rises (additive, × the wall's strength)
-    lamp: { 2: '#ffb850', 3: '#46e6a0', 4: '#c79cff', 5: '#9fe6ff' }, // the wall's light by act (the act's lamp color)
-    shimmer: 0.22, // (Run 20's strands in the machine family's shader, part 32: kept for it) a gentle shimmer
-    fogLeft: 0.7, // ...and the fog they see
-    crackle: { reach: 3.2, volume: 0.03, every: [0.6, 2.4] }, // near a live wall (meters) a faint crackle: a tiny tick this loud, every this many seconds
-    riseSeconds: 1.6, // its sector opens: the wall rises out of the sand over this long (seconds)
-    keep: 0.35, // a shut wall keeps you (and the critters, the spider) this far outside its seam (meters: two walls on either side of a shared seam overlap, so no gap)
-    dwarfKeep: 0.3, // a jump never lands on a little jester (meters)
-    machine: { side: [1, -1], along: [2.5, 3.0, 3.6, 4.4], out: [1.25, 1.6, 2.0] }, // the gate machine beside the gate spot, outside: which side first, how far along the seam (m), how far out past it (m): the first spot clear of the crystals, the held loop and every wall
-    dwarf: { along: 1.45, out: 0.75 }, // the little jester stands on the gate spot's other side, this far along and out (meters)...
-    seat: { along: 2.2, out: 1.3 }, // ...and sits down on the sand here once you solve the gate (waiting to be collected: Run 22)
-    stand: 2.6, // a map jump or a flight into a shut wall lands you this far out in front of its gate spot (meters)
+    keys: ['H', 'W', 'A', 'G', 'N', 'J', 'Lp'], // the gated sectors (beam/branch.js stops): Honeycomb, First Words, The Abacus, Doors, One Crystal, Light Jars, Loops (Run 21: 7 gates, The Vault's removed: a prism's 7 colors, the 7 SI base units, the 7 gems)
+    wallGap: 0.4, // (the plan) a Ring 1 sector's seam lines stop this short of the disc's wall (meters)
+    cornerClear: 1.5, // (the plan) the gate spot stands at least this far (meters, past its own half width) from a corner of the seams
+    gate: { width: 2.2, offset: [2.6, 3.2, 4, 5, 6.5, 8, 10, 13, 16] }, // (the plan) the gate spot: a stretch of seam this wide clear of every beam (meters), this far along the seam from where the branch's last leg in crosses it (meters, the first clear); the gate machine stands outside it
+    legClear: 1, // (the plan) the gate spot's stretch stays this far (in plan, meters) off every held loop, branch and finale leg
+    lamp: { 2: '#ffb850', 3: '#46e6a0', 4: '#c79cff', 5: '#9fe6ff' }, // the act's lamp color (Run 24: the gate's surge)
+    keep: 0.35, // (the plan) the gate machine's spot keeps this far outside every gated sector's seams (meters)
+    dwarfKeep: 0.3, // where Run 20 to 23's little jester stood and sat: a small keep out still (meters: sectors/jump.js, so the installations' seeded plan is unchanged)
+    machine: { side: [1, -1], along: [2.5, 3.0, 3.6, 4.4], out: [1.25, 1.6, 2.0] }, // (the plan) the gate machine beside the gate spot, outside: which side first, how far along the seam (m), how far out past it (m): the first spot clear of the crystals, the held loop and every gated sector
+    dwarf: { along: 1.45, out: 0.75 }, // (the plan) where Run 20 to 23's little jester stood, on the gate spot's other side, this far along and out (meters)...
+    seat: { along: 2.2, out: 1.3 }, // ...and where he sat (the gate machine's spot keeps it clear of the held loop)
     clearLoop: 3, // (tested) every gate machine stays this far off every held loop leg (meters)
+    // (Run 24) THE GATE'S SURGE: solved, a soft surge of light runs along the sand from the gate machine to its lesson's hologram
+    surge: {
+      seconds: 2, // ...taking this long (its speed set by the way's length)...
+      delay: 0.4, // ...leaving this long after the gate's own chime (seconds)
+      color: 0.9, // ...in the act's lamp color, this strong (0 to 1, over a white core)
+      tail: 12, // ...its glowing tail this long (meters)
+      fade: 1.2, // ...the trail fading this long after it lands (seconds)
+      chime: 0.22, // ...and a soft chime this loud as it lands
+      wake: 0.7, // the veiled hologram brightens to its full glow over this long as the surge lands (seconds)
+    },
   },
   // the gate machines (levels/gates/*.js the rules, world/circuitParts.js the shapes): small brass and stone machines, ONE draw each
   circuit: {
@@ -1993,7 +1980,6 @@ const config = {
     fullMaxSize: 760, // ...but never more than this (pixels)
     key: 'm', // opens and closes the full map (Esc closes it too)
     gems: 7, // gems needed to lift the pulley (shown as 0 / 7 for now)
-    fence: { arch: 1.6 }, // (Run 20) a wall on the maps: its gate spot's mark's half length (meters; Run 22: an open wall is gone from the maps)
     // (Run 17) THE BIG MAP (the full map, one canvas): zoom, pan, the dev crosshair, its look
     big: {
       room: 9, // room round the disc's edge at zoom 1 (meters), for the rim and the N
@@ -2026,8 +2012,6 @@ const config = {
       machineFill: 'rgba(185, 138, 62, 0.55)', // a machine's footprint: dark brass...
       machineEdge: '#f0cf86', // ...with a pale brass edge
       machineFront: '#fff1c4', // the short tick on its front side (the way you face it)
-      fenceWidth: 1.6, // (Run 20) a sector gate's fence: its ring's line (CSS pixels), in its act's lamp color...
-      archWidth: 3, // ...its arch's mark, a short thicker line (CSS pixels)
       installDot: 1.8, // (Run 20) a light installation: a small warm dot this big (CSS pixels)
       extraFill: 'rgba(159, 230, 255, 0.4)', // the Gate's own pieces, both relay masts, both stones and the prism: sea-glass
       extraEdge: '#9fe6ff',

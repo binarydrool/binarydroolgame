@@ -110,8 +110,10 @@ function isIn(w, b) {
   const dz = w.z - b.z
   return dx * dx + dz * dz < r * r
 }
+// (Run 24) the sand's height for the rabbit and the jester: a scratch of the player's foot's own shape ({ x, z, y }), so sandInto stays monomorphic
+const FOOT = { x: 0.5, z: 0.5, y: 0.5 }
 // a candidate spot (scratch: no garbage): the jester's next spot, the rabbit's sit spot
-const spot = { x: 0.5, z: 0.5, fx: 0.5, fz: 0.5, pad: 0.5, act: 0, m: -1, side: 1 }
+const spot ={ x: 0.5, z: 0.5, fx: 0.5, fz: 0.5, pad: 0.5, act: 0, m: -1, side: 1 }
 // a little seeded wobble (never Math.random: the tests replay it), into w.rnd (0..1; never returned: V8 would box it)
 function wob(w, k) {
   w.seed = (w.seed * 9301 + 49297 + k) % 233280
@@ -881,8 +883,11 @@ export function stepRabbit(r, blockers) {
   r.groomK += ((r.groom > 0 ? 1 : 0) - r.groomK) * Math.min(1, dt * 6)
   r.alert = Math.max(0, r.alert - dt)
   r.alertK += ((r.alert > 0 ? 1 : 0) - r.alertK) * Math.min(1, dt * 7)
-  sandInto(r)
-  r.y += r.hop * R.hopHeight
+  const ft = FOOT // (Run 24: its sand through the foot-shaped scratch, as the jester's)
+  ft.x = r.x
+  ft.z = r.z
+  sandInto(ft)
+  r.y = ft.y + r.hop * R.hopHeight
   r.shown = r.alt < 0.5 ? 1 : 0
   // its puff of sand (digging: at its forepaws), its mesh's place and turn (Critters.jsx): rolled round its middle, twisted in a binky
   r.puffX = r.x + Math.sin(r.yaw) * Q.puffAhead
@@ -1500,7 +1505,12 @@ export function stepJester(j, blockers) {
   j.gait += ((j.state === 1 || j.state === 3 ? 1 : 0) - j.gait) * Math.min(1, dt * 5)
   j.jugT += dt
   j.key += dt * J.keyTurns * TAU
-  sandInto(j)
+  // (Run 24) the sand under him through a foot-shaped scratch (CLAUDE.md: sandInto sees only the player's foot's shape, never megamorphic)
+  const f = FOOT
+  f.x = j.x
+  f.z = j.z
+  sandInto(f)
+  j.y = f.y
   // the wrench's tip (the sparks): in front of him, low
   j.sparkX = j.x + Math.sin(j.yaw) * 0.45
   j.sparkZ = j.z + Math.cos(j.yaw) * 0.45
