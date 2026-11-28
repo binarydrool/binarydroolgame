@@ -20,3 +20,7 @@ tmp/
 *.key
 # (Run 27) the music: 203 MB (3.5 hours at 128 kb/s), kept out of git; it lives in public/ and the build copies it to dist/
 public/audio.m4a
+# (Run 27) the reference shelf: on disk only, never in git (the game never imports from it)
+artifacts/
+# (Run 27) agent worktrees Claude Code makes
+.claude/worktrees/

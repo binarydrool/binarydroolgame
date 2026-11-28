@@ -19,9 +19,8 @@ import { crystalPlan } from '../../world/crystals.js'
 // gate spot (where Run 21's arch stood) is a stretch of seam where the
 // branch comes in, fences.gate.offset along it from where the branch's last
 // leg in crosses it, clear of every beam; the gate machine stands just
-// outside it (seat: the spot on its other side, where Run 20 to 23's little
-// jester sat; the plan keeps it clear when it picks the machine's side, so
-// every gate machine stands where it stood. Run 26: no longer a keep out).
+// outside it (seat: the spot on its other side; the plan keeps it clear
+// when it picks the machine's side).
 //  line    the wall's line: [{ x, z, s (meters along it) }], every 0.25 m
 //  arch    the gate spot on it: { x, z, y, s, tx, tz (along), nx, nz (out), turn }
 //  closed  the keep out while it stands shut: the wedge (a polar shape: wedgeOut, inWedge)
@@ -35,7 +34,6 @@ import { crystalPlan } from '../../world/crystals.js'
 const F = () => config.fences
 export const FENCED = config.fences.keys
 export const fenceSector = (key) => BRANCH_IDS[key]
-export const isFenced = (id) => FENCED.some((k) => BRANCH_IDS[k] === id)
 export const fenceOfSector = (id) => FENCED.find((k) => BRANCH_IDS[k] === id) ?? null
 const STEP = 0.25 // the path's sampling (meters)
 
@@ -493,14 +491,6 @@ export function riseCheck(p, x, z) {
   return { x: fc.stand.x, z: fc.stand.z, yaw: Math.atan2(fc.stand.x - a.x, fc.stand.z - a.z), fence: fc.key }
 }
 
-// (the tests) every fence piece's distance from the held loop's legs (the gate machine's too)
-export function loopClearance(key) {
-  const fc = fenceAt(key)
-  const legs = beamLegs()
-  let best = Infinity
-  for (const b of fc.machine.blockers) best = Math.min(best, legDistance(legs, b.x, b.z) - b.r)
-  return best
-}
 // (the tests and the props) how far (x, z) is from any fence's line (meters)
 export function fenceLineDistance(x, z) {
   let best = Infinity
@@ -522,4 +512,3 @@ export function nearFenceLine(x, z, clear) {
   for (const zn of LINES) if (inWedge(zn, x, z, clear) && !inWedge(zn, x, z, -clear)) return true
   return false
 }
-export const groundOf = (p) => groundAt(p.x, p.z)

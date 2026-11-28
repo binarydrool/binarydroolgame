@@ -334,7 +334,7 @@ test("Run 16's frame code makes no garbage (10,000 frames): walking and flying, 
 // ── PART 3: THE WORKBENCH ───────────────────────────────────────────────
 import * as Wb from '../src/levels/workbench.js'
 import { workbenchLayout } from '../src/levels/powerLayout.js'
-import { gateKeep, inGateKeep, jarSpot, processorLayout } from '../src/levels/gateLayout.js'
+import { gateKeep, jarSpot, processorLayout } from '../src/levels/gateLayout.js'
 import { inLandingView } from '../src/world/crystals.js'
 import { furniturePlan } from '../src/world/furniture.js'
 import { GATE_NAMES, GATE_TABLES, gate } from '../src/levels/logic.js'

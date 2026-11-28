@@ -21,7 +21,6 @@ export const CONTROL_LOOK = {
   drum: (s) => [(s / 8) * Math.PI * 2, 0, 0], // a number drum: face s to the front
   diode: (s) => [s ? Math.PI : 0, 0, 0], // a diode: flipped end for end
 }
-export const KNIFE = 'switch'
 
 export function createGateLook(key, piece) {
   const P = PUZZLES[key]

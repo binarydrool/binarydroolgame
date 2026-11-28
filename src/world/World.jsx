@@ -204,7 +204,7 @@ function Scene({ quality, sectors, progress, veiled, compiled, onCompiled, onRea
       <FinaleScene which="runStone" progress={progress} veiled={veiled} water={water} />
       <FinaleScene which="wingStone" progress={progress} veiled={veiled} water={water} />
       <FinaleScene which="workbench" progress={progress} veiled={veiled} water={water} />
-      {/* (Run 20) the sector gates: their fences, their little jesters and their gate machines */}
+      {/* the sector gates: their walls of light and their gate machines */}
       <Fences progress={progress} water={water} />
       {FENCED.map((k) => (
         <FinaleScene key={`fence ${k}`} which={`fence:${k}`} progress={progress} veiled={veiled} water={water} />

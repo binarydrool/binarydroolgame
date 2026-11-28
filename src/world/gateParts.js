@@ -1,7 +1,7 @@
 import { CylinderGeometry, OctahedronGeometry, SphereGeometry, TorusGeometry, Vector3 } from 'three'
 import config from '../game.config.js'
 import { PART, tag } from './switchboardParts.js'
-import { ball, box, crest, cyl, gauge, organPipes, plaqueFrame, rivets, rod, scroll, stoneBase } from './ornate.js'
+import { ball, box, crest, cyl, gauge, organPipes, plaqueFrame, rod, scroll, stoneBase } from './ornate.js'
 import { asPiece, at, carveText, faceFrame, finish, gearTrain, lanterns, showIf, steamValve } from './act2Parts.js'
 import { bellows, flywheel, lineLamp, programRoll, rollLines } from './act5Parts.js'
 import { crownAt } from '../levels/finale.js'

@@ -14,14 +14,14 @@ import { getProgress, resetProgress, unveil, updateProgress, useProgress, veil }
 import { nextStep, stepLabel } from './walkthrough.js'
 import { doNextStep } from './nextStep.js'
 import { branchMachine, branchOn, keyOfSector, skipToAct2, skipToAct4, skipToAct4End, skipToAct5, skipToGate, skipToRing2, solveLevel } from '../levels/act2.js'
-import { fenceClosed, fenceOfSector } from '../levels/gates/fences.js'
+import { FENCED, fenceAt, fenceClosed, fenceOfSector } from '../levels/gates/fences.js'
 import { openFence } from '../progress/progress.js'
 import { START } from '../sectors/start.js'
 
 // (Run 27) the dev switch only (Shift ? ? ?: engine/env.js), in the dev chunk: a small panel to test with.
 //  reset progress: a fresh game (Run 22: and you are set back at the start, near the far south wall)
 //  solve this sector: the sector you stand in (the sectors it opens become new;
-//  Run 20: a fenced sector whose gate is still shut: its gate first)
+//  Run 27: beside a shut wall's gate machine, within dev.stoneReach: that gate)
 //  unlock everything: every locked sector opens (nothing is marked solved)
 //  skip to the laser: Act 1 solved up to the laser firing (the Switchboard,
 //    A, B and C solved, the second byte matched; the machines as the first
@@ -104,10 +104,15 @@ export default function DevPanel({ sectors }) {
     const near = (lay) => Math.hypot(live.x - lay.center.x, live.z - lay.center.z) < config.dev.stoneReach
     if (near(runStoneLayout())) return updateProgress(unlockRun)
     if (near(wingStoneLayout())) return updateProgress(unlockFly)
+    // (Run 27) beside a shut wall's gate machine (within dev.stoneReach of it): that gate (you can never stand inside its wall)
+    const p0 = getProgress()
+    for (const k of FENCED) {
+      const c = fenceAt(k).machine.center
+      if (fenceClosed(p0, k) && Math.hypot(live.x - c.x, live.z - c.z) < config.dev.stoneReach) return updateProgress((p) => openFence(p, k))
+    }
     const id = sectorIdAt(live.x, live.z)
     const s = sectors.find((x) => x.id === id)
     if (!s) return
-    const p0 = getProgress()
     if (id === GATE_ID) {
       // (Run 15) the Gate's processor: its answer (the beam carries the word)
       if (p0.sectors[GATE_ID].state !== 'locked') updateProgress(solveProcessor)

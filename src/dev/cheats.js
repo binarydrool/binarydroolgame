@@ -24,7 +24,6 @@ export function registerCheat(owner, entry) {
   }
 }
 export const cheatOf = (owner) => REG.get(owner) ?? null
-export const cheatOwners = () => [...REG.keys()]
 
 // a kit's entry: its click handler (the scene's own `use`), its plan, solved once it says 'match'
 export function kitCheat(kit, use, solved) {
@@ -101,14 +100,4 @@ export function stepCheatRun(run, dt, speed = 1, turn = null) {
   run.clicks++
   run.i++
   run.t = D.every
-}
-
-// (for the tests and the walkthrough's Node run) a whole cheat at once, on fake time: tick(dt) runs the machine's clock between steps
-export function runCheatNow(owner, entry, tick = () => {}, dt = 1 / 30, maxSeconds = 120) {
-  const run = createCheatRun(owner, entry)
-  for (let t = 0; t < maxSeconds && !run.done; t += dt) {
-    tick(dt)
-    stepCheatRun(run, dt, 1)
-  }
-  return run
 }

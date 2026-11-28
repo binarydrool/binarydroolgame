@@ -22,8 +22,5 @@ export const FENCED = config.fences.keys
 export const FENCE_SECTORS = { H: sectorIdOf(1, 2), W: sectorIdOf(1, 4), A: sectorIdOf(2, 5), G: sectorIdOf(3, 3), N: sectorIdOf(3, 6), J: sectorIdOf(4, 2), Lp: sectorIdOf(4, 6) }
 export const fenceKeyOf = (id) => FENCED.find((k) => FENCE_SECTORS[k] === id) ?? null
 export const settingsCount = (key) => settingsOf(PUZZLES[key].CONTROLS)
-export const startOf = (key) => PUZZLES[key].START
-export const answerOf = (key) => PUZZLES[key].ANSWER
-export const readGate = (key, v) => PUZZLES[key].read(v)
 // A click on control i of gate `key` at setting v: the next setting (dir −1 turns a drum back).
 export const clickGate = (key, v, i, dir = 1) => turnControl(PUZZLES[key].CONTROLS, v, i, dir)

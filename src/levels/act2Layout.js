@@ -200,18 +200,6 @@ export function railsLayout(center, toward) {
   }
 }
 
-// A PLACEHOLDER RECEIVER (Run 10: The Multiplier's; Run 11: Doors'; Run
-// 12: The Cipher's; Run 13: Instructions', sector 28, until Run 14): a
-// brass post at its pad's edge, `d` meters from its middle toward the stop
-// before, its glass eye at the branch's height.
-export function receiverLayout(center, toward, d) {
-  const f0 = frameToward(center, toward)
-  const p = f0.toWorld(0, d)
-  const f = frameToward(p, toward)
-  const place = placer(f)
-  return { turn: f.turn, toWorld: f.toWorld, center: place(0, 0), mirror: { ...place(0, 0), ly: config.branch.height }, foot: footprint(place, 0, 0, 0.25, 0.25), blockers: [{ ...place(0, 0), r: 0.35 }] }
-}
-
 // ── RING 2 (Run 11): lessons 11 to 16 ───────────────────────────────────
 export const plaqueOn = (place, Q) => ({ ...place(Q.x, Q.z), ly: Q.y })
 

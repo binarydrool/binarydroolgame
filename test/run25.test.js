@@ -791,18 +791,6 @@ test('the heap check (Part B): the fog banks\' drift and the lights with every c
   t.diagnostic(`run 25 part B frame code: ${(best / 1024).toFixed(1)} kB allocated in 10,000 frames (${L.list.length} lights in the list)`)
 })
 
-test('the light installations are gone (their plan, shapes, lamps, draws, halos, shafts, config, keep outs, map dots, warm up, shader entries and the machine family\'s glass part)', async () => {
-  for (const f of ['src/world/installs.js', 'src/world/installParts.js', 'src/world/Installs.jsx', 'src/world/installLamps.js']) assert.ok(!exists(f), `${f} gone`)
-  assert.equal(config.installs, undefined)
-  for (const q of Object.values(config.qualityLevels)) assert.equal(q.installs, undefined)
-  assert.equal(config.map.big.installDot, undefined)
-  const { allObstacles } = await import('../src/sectors/obstacles.js')
-  assert.ok(allObstacles().every((o) => o.soft !== 1), 'no soft keep outs (the installations\') left')
-  const strip = (s) => s.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')
-  for (const f of ['src/world/World.jsx', 'src/sectors/obstacles.js', 'src/map/bigMap.js', 'src/world/shaderNames.js', 'src/world/switchboardMaterials.js', 'tools/gate-counts.mjs']) assert.ok(!/installs|Installs|installPlan|installBlockers|INSTALL/.test(strip(read(f))), `${f}: no installation left`)
-  assert.ok(!read('src/world/switchboardMaterials.js').includes('part == 33.0'), "the installations' glass part gone from the machine family's shader")
-})
-
 test('the crystal garden: the base clusters where they were (the gate machines, the props and the rabbit read only those), and 2 or 3 more in every sector, placed by the rules (inside their sector, off pads, beams and surge paths, the start\'s and the Gate spot\'s views north, machines, props, walls; apart), on the sand', async () => {
   const { gardenPlan } = await import('../src/world/crystalGarden.js')
   const { crystalPlan, inLandingView } = await import('../src/world/crystals.js')

@@ -69,7 +69,6 @@ export const RUN14 = ['I', 'Lp', 'Ch', 'Bp', 'E'] // lessons 28 to 32 (Instructi
 // target while closed) until solved, then gets out of the way: the Liar's
 // shutters, the Vault's door, Doors' glass doors, Truth Stones' stone door,
 // The Clock's shutter wheel (Run 13), Choices' iron shutter (Run 14).
-export const GATED = ['L', 'V', 'G', 'S', 'B', 'Ch']
 // Fixed relay mirrors on the open sand between two stops (always turned
 // right: no puzzle): Run 13's, after The Cipher, takes the branch round the
 // West Mirror's far side to Ring Lock V (a straight leg would cross the

@@ -1,7 +1,6 @@
 import config from '../game.config.js'
 import { ALL, PAGES, earned } from './codex.js'
 import { GATE_NAMES, GATE_TABLES, tableText } from '../levels/logic.js'
-import { MEMORY } from '../levels/processor.js'
 import { FENCED } from '../levels/gates/index.js'
 
 // THE CHEAT SHEET (Run 16), in plain JavaScript: what one printed page
@@ -98,7 +97,6 @@ export const TABLES = [
   },
 ]
 // (the processor's memory wall, for the curious: not on the sheet)
-export const MEMORY_ROWS = Array.from(MEMORY, (b, a) => `${HEX[a]} ${String.fromCharCode(b)} ${bits(b)}`)
 
 // THE SHEET'S BLOCKS, in order: { kind: 'act' | 'entry' | 'table', lines, ... }
 export function sheetBlocks(p) {

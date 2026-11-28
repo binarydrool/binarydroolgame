@@ -1942,7 +1942,7 @@ const config = {
     crackle: { reach: 3.2, volume: 0.03, every: [0.6, 2.4] }, // near a live wall (meters) a faint crackle: a tiny tick this loud, every this many seconds
     keep: 0.35, // a shut wall keeps you (and the critters, the spider) this far outside its seam (meters: two walls on either side of a shared seam overlap, so no gap)
     machine: { side: [1, -1], along: [2.5, 3.0, 3.6, 4.4], out: [1.25, 1.6, 2.0] }, // the gate machine beside the gate spot, outside: which side first, how far along the seam (m), how far out past it (m): the first spot clear of the crystals, the held loop and every wall
-    seat: { along: 2.2, out: 1.3 }, // the gate spot's other side, this far along and out (meters): kept clear of the held loop and every wall when the plan picks the gate machine's side (where Run 20 to 23's little jester sat; Run 26: only the plan reads it, so every gate machine stands where it stood)
+    seat: { along: 2.2, out: 1.3 }, // the gate spot's other side, this far along and out (meters): kept clear of the held loop and every wall when the plan picks the gate machine's side (only the plan reads it: it picks every gate machine's side)
     stand: 2.6, // a map jump or a flight into a shut wall lands you this far out in front of its gate spot (meters)
     clearLoop: 3, // (tested) every gate machine stays this far off every held loop leg (meters)
   },
@@ -1961,7 +1961,6 @@ const config = {
     fuseSeconds: 1.4, // (Light Jars' gate) a burnt fuse: its plug clacks back after this long
     jamSeconds: 0.5, // (One Crystal's gate) a jammed latch rattles this long
     blinkSeconds: 0.18, // a lamp's blink (seconds)
-    needleSeconds: 0.5, // a meter's needle eases to its reading over this long
     chime: 0.2, // solved: a chime this loud
   },
   // ── (Run 22) THE SPIDER ROBOT (world/spider.js its walker, gait and pose; spiderParts.js its shape; Spider.jsx in 3D) ─
@@ -1970,7 +1969,6 @@ const config = {
   // harmless red laser dot on the sand just ahead of you (spider.dot), all the time it is out.
   spider: {
     height: 1.2, // how tall, its knees and all (meters)
-    span: 2.4, // how wide across its legs (meters)
     bodyHeight: 0.78, // its body's middle over the sand (meters)
     coxa: 0.12, // a leg's hip drum stub (meters)
     femur: 0.7, // its upper leg (meters)...
@@ -2108,7 +2106,7 @@ const config = {
     // a hold on the unsolved machine (`look`), the cheat, a hold on its completion (`done`), then up to `follow` seconds following the light
     play: { rise: 6, glide: [2, 4], glideSpeed: 26, look: 1.5, done: 2, follow: 6, maxSolve: 90, noteHold: 4, speeds: [1, 2, 4] },
     jumpClearance: 0.45, // a map jump lands you exactly under the click, but at least this far from a machine, the Gate column or the wall (meters)
-    stoneReach: 6, // "solve this sector" solves a power up's stone when you stand this near it (meters)
+    stoneReach: 6, // "solve this sector" solves a power up's stone, or (Run 27) a shut wall's gate machine, when you stand this near it (meters)
     // (Run 17) the "next step" button (src/dev/walkthrough.js): where it stands you, in front of the step's machine, facing it
     walk: {
       standOut: 3.0, // you stand at least this far out from the machine's middle, on its front side (meters)
@@ -2121,7 +2119,7 @@ const config = {
   // ── SAVING ──────────────────────────────────────────────────────────
   save: {
     key: 'binarydroolgame.save', // the browser storage key (localStorage)
-    version: 16, // (Run 25: 16 = the walls of light stand from the start, each open once its gate is solved (p.fences, as before); the sun and moon's clock (p.sky); a version 15, 14, 13, 12, 11 or 10 save carries over, its progress kept) (Run 24: 15 = no little jesters, no lives, no spider fields (crew, lives, spider are dropped); a version 14, 13, 12, 11 or 10 save carries over, its progress kept) (Run 23: 14 = the spider tame (not gone) once all 7 are collected, the little jesters collected anywhere (their hangouts); a version 13, 12, 11 or 10 save carries over) (Run 22: 13 = the little jesters collected, your lives, the spider gone or not; a version 12, 11 or 10 save carries over with none collected and 3 lives) (Run 21: 12 = 7 sector gates, The Vault's dropped; a version 11 save loads without it, a version 10 save as in Run 20) (Run 20: 11 = the sector gates: each fence open or not, each gate machine as left; a version 10 save loads with every gate of a solved sector open) (Run 16: 10 = the power ups (Run, Fly, the two stones) and the Workbench's tools) bump when the save's shape changes: an old save then starts a fresh game (3 = Run 8's Act 1 settings and the loop; 4 = Run 10's Act 2 and 3 machines; 5 = Run 11's Ring 2 machines; 6 = Run 12's Act 4 machines; 7 = Run 13's Cipher, Ring Lock V, Clock, Light Jars and Addresses; 8 = Run 14's Instructions, Loops, Choices, The Broken Program and Ring Lock E; 9 = Run 15's gems set in the cradle, the processor's wheels, won)
+    version: 16, // the save's shape (16: the progress, the walls' gates (p.fences), the power ups and the Workbench, the cradle, the sun and moon's clock (p.sky)); a save of version 10 to 15 carries over with its progress kept (their extra old fields ignored); older ones start a fresh game. Bump when the save's shape changes
   },
 
   // ── THE MAPS ─────────────────────────────────────────────────────────

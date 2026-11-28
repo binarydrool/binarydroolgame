@@ -13,7 +13,7 @@ import { makeSectors } from '../src/sectors/sectors.js'
 import { groundAt } from '../src/world/ground.js'
 import { createTrace, endsIn, makeShape, traceBeam } from '../src/beam/beam.js'
 import { applySettings, makeSpine } from '../src/beam/spine.js'
-import { BRANCH_IDS, LAST, RUN11, RUN12, STOPS, branchLayouts, branchLegs, endStop, makeBranch, setOpen } from '../src/beam/branch.js'
+import { BRANCH_IDS, RUN11, RUN12, STOPS, branchLayouts, branchLegs, endStop, makeBranch, setOpen } from '../src/beam/branch.js'
 import { beamLegs, legDistance } from '../src/beam/legs.js'
 import { AIMED, HIT_HOME, createMachine, stepMachine, syncMachine } from '../src/levels/act1.js'
 import { BRANCH_LANDED, LEVELS, createBranchMachine, skipToAct4, solveLevel, stepBranch, syncBranch } from '../src/levels/act2.js'
@@ -356,7 +356,6 @@ function measure(frame, n = 10000) {
   }
   return best
 }
-
 import { writeBeam } from '../src/world/lights.js'
 import { STRIPS, writeLaser } from '../src/world/laserStrips.js'
 

@@ -5,7 +5,7 @@ import { ball, box, crest, cyl, gauge, plaqueFrame, rivets, rod, scroll, stoneBa
 import { asPiece, at, carveText, faceFrame, finish, gearTrain, lanterns, lever, leverSlot, showIf, steamValve, topMirror } from './act2Parts.js'
 import { GATE_TABLES, tableBit } from '../levels/logic.js'
 import { PIECE_CRYSTAL as DR_CRYSTAL, PIECE_DEMO as DR_DEMO, PIECE_DOOR as DR_DOOR } from '../levels/doors.js'
-import { CELLS, PIECE_ARM, PIECE_DEMO as PP_DEMO } from '../levels/poppyField.js'
+import { PIECE_ARM, PIECE_DEMO as PP_DEMO } from '../levels/poppyField.js'
 import { KINDS, PIECE_CRADLE, PIECE_DOOR as TS_DOOR, PIECE_LEVER as TS_LEVER, STONES } from '../levels/truthStones.js'
 import { BOARDS, FEEDS, PIECE_FEED, RODS, crystalIndex } from '../levels/oneCrystal.js'
 import { CHOICES as HA_CHOICES } from '../levels/halfAdder.js'

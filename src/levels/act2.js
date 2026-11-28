@@ -77,7 +77,6 @@ export const LEVELS = {
 // The Ring Locks pay a gem each (L and, Run 11, O; Run 13, V; Run 14, E),
 // and (Run 14) Choices and The Broken Program one each: the main path pays all 7.
 export const GEM_LEVELS = ['R', 'K', 'U', 'Ch', 'Bp', 'E']
-export const CODEX2 = Object.fromEntries(Object.values(LEVELS).map((l) => [l.codex, l.text]))
 export const keyOfSector = (id) => MIRRORS.find((k) => LEVELS[k].sector === id) ?? null
 
 // Each level's answer, as its save holds it (the dev panel's "solve this sector").

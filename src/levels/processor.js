@@ -1,5 +1,5 @@
 import config from '../game.config.js'
-import { ADD, END, FLASH, JUMP, JZ, LOAD, STING, argMax, lineOf, wheelLevel } from './program.js'
+import { ADD, FLASH, JUMP, JZ, LOAD, STING, argMax, lineOf, wheelLevel } from './program.js'
 import { createProgramFx, setProgramFx, stepProgramFx } from './programFx.js'
 
 // THE GATE'S PROCESSOR (Run 15: sector 33, the finale's puzzle), in plain
@@ -122,7 +122,6 @@ export function stepProcessorFx(fx) {
   // a 5th flash cleared the register red (the run stopped: it reruns, like a sting)
   if (r.status === STING) fx.v[2] = Math.max(fx.v[2], config.program.red * 0.8)
 }
-export const runEnded = (fx) => fx.board.run.status === END
 
 // The flashed byte's light up the column, for GateBands.jsx's uniforms
 // (Run 19: 8 soft pulses in a short train rising, the top one the high

@@ -1,4 +1,4 @@
-import { BoxGeometry, BufferAttribute, BufferGeometry, ConeGeometry, CylinderGeometry, SphereGeometry, TorusGeometry, Vector3 } from 'three'
+import { BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, SphereGeometry, TorusGeometry, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import config from '../game.config.js'
 import { PART, tag } from './switchboardParts.js'
@@ -841,19 +841,5 @@ export function buildRails(lay, openAngle) {
   parts.push(rod(V3(0, gy, -0.17), V3(lay.mirror.lx, gy, lay.mirror.lz + 0.04), 0.018, PART.brass, 8)) // a bracket from the gantry
   steamValve(parts, lay.steam[0])
   lanterns(parts, lay)
-  return finish(parts)
-}
-
-// ── A PLACEHOLDER RECEIVER (Run 10: The Multiplier's; Run 11: Doors') ───
-export function buildReceiver() {
-  const parts = []
-  const y = BY()
-  stoneBase(parts, 0, 0, 0.55, 0.55, 0.28)
-  parts.push(cyl(0.05, 0.065, y - 0.18 - 0.28, 0, 0.28 + (y - 0.46) / 2, 0, PART.brass, 14))
-  parts.push(tag(new CylinderGeometry(0.17, 0.2, 0.22, 20).rotateX(Math.PI / 2).translate(0, y, -0.02), PART.brass))
-  parts.push(tag(new TorusGeometry(0.15, 0.025, 8, 24).translate(0, y, 0.1), PART.polished))
-  parts.push(tag(new CylinderGeometry(0.13, 0.13, 0.03, 24).rotateX(Math.PI / 2).translate(0, y, 0.09), PART.emitter))
-  crest(parts, 0, y + 0.25, 0, 0.08, { tube: 0.007 })
-  for (const sy of [-1, 1]) scroll(parts, 0.09, y + sy * 0.32, 0, 0.05, { tube: 0.006, rot: sy > 0 ? 0 : Math.PI })
   return finish(parts)
 }

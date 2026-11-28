@@ -3,7 +3,6 @@ import { GATE_ID, sectorIdAt } from '../sectors/geometry.js'
 import { SPINE_IDS } from '../beam/spine.js'
 import { BRANCH_IDS } from '../beam/branch.js'
 import { FENCE_SECTORS } from '../levels/gates/index.js'
-import config from '../game.config.js'
 
 // THE RABBIT'S HINTS (Run 19), in plain JavaScript. Click the white rabbit
 // (world/Critters.jsx) and its little card shows one of these. They are

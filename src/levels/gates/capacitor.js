@@ -15,10 +15,6 @@ export const KINDS = ['drum', 'drum']
 export const START = 0 // 1 and 1: a blink every beat
 export const ANSWER = 2 + 8 * 2 // 3 and 3
 export const WIRES = 2 // the charging wire, the jar's lamp leg
-export const periodOf = (v) => {
-  const [r, c] = decode(CONTROLS, v)
-  return (r + 1) * (c + 1)
-}
 export function read(v) {
   const [r, c] = decode(CONTROLS, v)
   const period = (r + 1) * (c + 1)

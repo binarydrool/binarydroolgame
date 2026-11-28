@@ -17,7 +17,6 @@ export const KINDS = ['tiny', 'plug3', 'switch']
 export const START = 0
 export const ANSWER = 1 + 2 * 1 + 6 * 1 // the base on, the plug in the collector, the main switch on
 export const WIRES = 3 // the base current, the big lamp's current, the main feed
-export const PLUG_OUT = 0
 export function read(v) {
   const [base, plug, main] = decode(CONTROLS, v)
   const burn = plug === 2 && main === 1

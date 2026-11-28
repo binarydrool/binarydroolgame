@@ -207,7 +207,6 @@ export function wheelLevel(L) {
   return { n, wheels: L.wheels, hornets: L.hornets ?? 0, programOf, run, works, doneBeats, encode, decode, create, click, facesOf, max: 16 ** L.wheels.length - 1 }
 }
 // The Gate's beats since `from` (−1: not started yet).
-export const beatsSince = (now, from) => (from < 0 ? -1 : now - from)
 
 // ── THE LOOK (no garbage) ───────────────────────────────────────────────
 // SELECTS (the pieces shader's uSel, fixed): 0..3 the lines' bytes (three

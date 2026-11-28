@@ -9,15 +9,16 @@ It runs on the web, on desktops only (Chrome, Safari, Firefox), with mouse and k
 - **`GAME_DESIGN.md` is the source of truth.** If code and it disagree, it
   wins (or gets updated on purpose). It holds the milestone checklist.
 - **`SUMMARY.md` is the run log**, newest first. Every run adds its own
-  section at the top, naming the model it used.
+  section at the top, naming the model it used. (Run 27: Runs 1 to 26 moved
+  to `docs/history/SUMMARY_runs_1-26.md`.)
 
 ## Stack
 
 Vite 8, React 19, three.js 0.187, React Three Fiber 9, postprocessing. Plain
 JavaScript (no TypeScript). Tests: `node --test` (built in). Dev-only
 packages: `glslang-validator-prebuilt-predownloaded` (the shader check),
-`gltfpack` (only for `tools/build-man.mjs`, which the game no longer uses),
-`sharp` and `fflate` (only for `tools/fetch-assets.mjs`).
+`sharp` and `fflate` (only for `tools/fetch-assets.mjs`), the `@fontsource`
+fonts (bundled through styles.css).
 
 - `npm run build` builds into `dist/`.
 - `npm test` runs `test/*.test.js` in plain Node, including the shader
@@ -37,8 +38,6 @@ packages: `glslang-validator-prebuilt-predownloaded` (the shader check),
   first person and the close views (`Player.jsx`, `closeView.js`), the
   laser (`Laser.jsx`), the surges (`Surges.jsx`), the sand's height in
   plain JS (`ground.js`), post effects).
-- `tools/build-man.mjs`: Run 7's man model builder. Run 8 removed the man
-  from the game (no model, no code); the tool stays, run by hand only.
 - `tools/fetch-assets.mjs` (Run 9): downloads the CC0 textures and the HDR
   (Poly Haven, ambientCG only; with node, never curl) into `.cache/asset-src/`
   and packs and compresses them with sharp into `public/assets/`. Run by
@@ -216,8 +215,7 @@ packages: `glslang-validator-prebuilt-predownloaded` (the shader check),
   the Ring Locks' mask (`act2Parts.js` jesterMask); **the rabbit and the
   jester** (`world/critters.js` plain JS walkers and poses,
   `critterParts.js` their shapes, `Critters.jsx`); the big map's layers
-  (`map/mapLayers.js`); `tools/gate-counts.mjs` (the Gate's draws and
-  vertices, run by hand).
+  (`map/mapLayers.js`).
 - Run 19, the second browser test's fixes (GAME_DESIGN.md 2d): the Gate
   column's bands as one ray of light and the processor's flashes as soft
   pulses (`GateColumn.jsx` bands() and flashes(), `config.gateBands.ray`
@@ -437,6 +435,34 @@ packages: `glslang-validator-prebuilt-predownloaded` (the shader check),
   array: V8 kept those fields tagged). Removed leftovers: the little jesters'
   spots as keep outs (`jump.js`, `config.fences.dwarf`, `dwarfKeep`; the
   plan's `seat` stays: it picks every gate machine's side), `insideMachines`.
+- Run 27, dev tools hidden, the creatures and the walls, the look and the
+  music, trimmed. **The dev switch** (`engine/env.js`: devState, onDev,
+  setDev, createSecret, secretPress, loadDevTools; the dev chunk
+  `src/dev/DevTools.jsx` with `src/dev/DevPanel.jsx`, `src/dev/PerfMeter.jsx`;
+  App.jsx useDevTools and DevNote; see Hidden switches). **The one wall rule**
+  (`levels/gates/wallRule.js`: WALL, wallHas, wallPush, wallCrossed,
+  wallsCrossed; fences.js wedgeZone's seams sIn, sOut, d0x..d1z): the keep
+  out and a step check on every move for you (`engine/fly.js` pushWedge,
+  stepWalker's `m.cut`), the rabbit and the jester (`critters.js` keepOut's
+  stepCut, sameSide, nearShutWall) and the spider (`spider.js` wedgeHit,
+  wedgePush, crossesWall). **The spider's pop rule** (`spider.js` viewHalf,
+  fogGone, hiddenAt, hiddenNow, awayFrom; `config.spider.spy.pop`,
+  `fleeProbe`) and **its laser dot** (`spider.js` createDot, spiderDot;
+  `Spider.jsx` one strip of `laserGeometry`, its own `laserMaterial`, the hit
+  glow's `beamMaterial`; `config.spider.dot`). **The jester's way**
+  (`world/leadPath.js`: a 2 m grid, machines blocked, the 4 m band
+  `lead.wallKeep` × `lead.wallCost`, `goalFar`, `F.ms`; critters.js stepLead,
+  arriveLead `lead.asideFrom`, `asideStep`; `walker.retry`). **The crystals**
+  (Crystals.jsx: `crystals.frost`, `prism`, `edges`). **The big map** (Maps.jsx
+  FullMap: "Underboria", the click outside via bigMap.js `inDisc`). **The
+  brass panels** (styles.css `.brass-panel`, `.brass-button`). **The music and
+  the mute** (`engine/sound.js`: one master gain, startMusic, setMuted,
+  isMuted, onMute; `src/codex/MuteButton.jsx`; `config.sound`;
+  `public/audio.m4a`, 203 MB, kept out of git by .gitignore). Trimmed:
+  `tools/build-man.mjs`, `tools/gate-counts.mjs`, `gltfpack`, the `?states`
+  preview, 23 unused exports, unused imports; `artifacts/` out of git (on
+  disk only). Tests: `test/run27.test.js`, `test/run27c.test.js`
+  (`test/helpers/worldMount.js` can load the dev chunk: `mods.loadDevTools`).
 - **Number fields a frame writes (Run 22)**: one field of the spider's
   walker allocated a heap number on every write (a field V8 keeps tagged);
   a number a frame rewrites in place can live in a typed array slot
@@ -469,7 +495,7 @@ packages: `glslang-validator-prebuilt-predownloaded` (the shader check),
 - `src/engine/`: the frame loop (`loop.js`), the quality ladder and GPU kinds
   (`ladder.js`, plain JS), the GPU check (`gpu.js`), the canvas hook
   (`FrameDriver.jsx`), live shared state (`live.js`), the `?perf` meter,
-  the one link (`env.js`: dev tools on locally), sound (`sound.js`), what
+  the dev switch (`env.js`, Run 27), sound (`sound.js`), what
   made a frame late for `?perf` (`busy.js`).
 - `test/`: Node tests: sectors, the ladder (with replays of real frame
   timings), progress and saving, the puzzle solvers (`act1.test.js`: the
@@ -500,7 +526,7 @@ numbers in components. Code reads `config.*` directly.
   30 fps last. The GPU picks the start (`performance.gpuStart`).
 - Every shader is compiled under the black (World.jsx warm-up). Quality
   steps change uniforms, not shader code (no recompiles mid-game).
-- Keep `?perf` (target fps, real fps, pacing, missed beats, quality, GPU,
+- Keep the frame meter's full view (Run 27: the dev switch's meter, once called ?perf: target fps, real fps, pacing, missed beats, quality, GPU,
   pixel ratio, draw scale and size, the last step down and why, long task
   causes) working.
 - Only many missed beats over time step down: a stall or a long task alone
@@ -596,31 +622,35 @@ numbers in components. Code reads `config.*` directly.
   every puzzle gets a flat sand pad and every piece sits on the sand's real
   height (`layout.js`, tested).
 
-## Hidden switches (one link: `src/engine/env.js`)
+## Hidden switches (Run 27: the secret dev switch, `src/engine/env.js`)
 
-- **Locally** (`npm run local` → localhost or 127.0.0.1) the dev tools and
-  the full `?perf` meter are on by default: (Run 17) a click on the
-  corner map opens the full map, the big map, where a click jumps you to
-  that exact spot (always facing north; a crosshair reads the world x and
-  z; with Fly a Shift click flies), the dev panel (**next step** (Run 17:
-  the whole game one click at a time, 47 steps (Run 24; 55 in Run 23, 47 in Run 21, 48 in Run 20, 40 before), from the real progress,
-  you standing in front of each machine facing it), reset progress, solve
-  this sector, unlock everything, skip to the laser, skip to Act 2, skip
-  to Act 3 end (the branch at The Multiplier), skip to Act 4 (the branch
-  at Doors, 3 gems), skip to Act 4 end (the branch at The Cipher, 3
-  gems), skip to Act 5 (the branch at Instructions, 4 gems), skip to the
-  Gate (the branch in the Gate's receiver, 7 gems), unlock power ups
-  (Run 16: Run and Fly; "solve this sector" within 6 m of a stone does
-  that stone), replay the finale, fire the laser, aim the mirrors; Run 22: spider on/off), and
-  `?states` /
-  `?states=all` previews. F hides or shows
-  the meter. `?play` turns all of that off (test as a player).
-- **Any other host** (the public site): no dev tools at all (`?dev` does
-  nothing); the meter only with `?perf`.
+- **Every dev tool is off for every player on every host**, localhost too,
+  at every page load, never saved. No address switch exists any more
+  (`?play`, `?perf`, `?dev`, `?states` do nothing).
+- **The secret**: hold Shift and press `?` (or `/` with Shift held) three
+  times within 2 s (`config.dev.secret`): every dev tool turns on, and the
+  same again turns it off; never while typing in a field; a tiny brass note
+  says "dev on" or "dev off" for 1.5 s.
+- **What it shows** (all of it in the dev chunk, `src/dev/DevTools.jsx`,
+  downloaded by a dynamic import the first time the switch turns on, about
+  13 kB; its frame work runs through `devState.step`, World.jsx DevDriver):
+  the dev panel (`src/dev/DevPanel.jsx`: **next step**, the whole game one
+  click at a time, 47 steps from the real progress, you standing in front
+  of each machine facing it; play the whole game (pause, next, 1x 2x 4x,
+  stop; only Esc pauses); reset progress, solve this sector, unlock
+  everything, the skips (to the laser, Act 2, Act 3 end, Act 4, Act 4 end,
+  Act 5, the Gate), unlock power ups ("solve this sector" within 6 m of a
+  stone does that stone), replay the finale, spider on/off, fire the
+  laser, aim the mirrors), the frame meter (`src/dev/PerfMeter.jsx`, the
+  full view; F hides or shows it), the close views' brass "cheat" button,
+  and on the big map a crosshair with the world x and z and exact jumps (a
+  click drops you there facing north; with Fly a Shift click flies). A
+  player's Fly flight from the map works with the switch off.
+- Turning it off stops whatever it runs (`devState.stop`).
 
 ## Tests
 
-- `npm test` must pass with no failures. Run 26's tests (`test/run26.test.js`): the heap check first (the spider by the walls and beyond the jester, at the Gate area's edge; the jester leading, waiting, arriving; the way walked); the warm up against the real World mounted in Node (`test/helpers/worldMount.js`) at every state (a walk over the disc, every quality level, close views, the map, the Codex, the sky's phases, everything unlocked, the whole game to won, the finale replayed: nothing built, released or uploaded after landing; every program named); the late guard by id; the props planned once; the fog's cost; the spider's 15 minute walk with every wall shut and its lens glow; the shafts (the density at the beam's height, their shape, 5 to 120 m); the jester never crossing a shut wall and leading to 8 steps' machines; the final check ("next step" to won with every wall drained in its turn, the held loop, saves 10 to 16) and the leftovers gone. Run 25's tests (`test/run25.test.js`): the heap checks first (the walls' looks and you along them, the fog's drift and every cluster's light, the sun and the moon); the walls from the start on every seam (one piece where two share a seam, under the beams, the gate machines where they stood), their look, the drain; no gap anywhere (walking, jogging, flying at every 3 m, every corner, every meeting point, the pinch points closed); no way in by a jump, a flight or next step, the critters never crossing; every step reachable on foot at every walkthrough state, every wall drained at the end, play the whole game at 1x through the walls; the veil gone and the gates' hints; save version 16; the installations gone, the crystal garden's rules and its lights (the slot count unchanged); the fog banks, the shafts, the cube, the card, the marker, the note, the note step; the sun and the moon (start bearings, counterclockwise, periods, the phase and its light, the clock saved, dimmed in the final shot); the warm up. Run 24's tests (`test/run24.test.js`): the heap checks first (the spy spider and the rabbit playing; the gates' waking); the spider's look with no laser, lock, lives, riding or markers; a 15 minute walk (never within 15 m, out of every keep out, beam leg, the Gate's area and both views north, mostly 25 to 50 m, still in the middle of your view, fleeing at 18 m, popping in after a jump); its spots by cover, never on a machine's front, its head tracking you; the rabbit over a long walk (within 15 m, behind or beside, every play, none twice in a row) and never under the dot while you aim; the little jesters and the walls gone (files, config, functions, shaders, map lines); the gate machines where they stood; each gated lesson veiled until its gate is solved, then working; the gate's surge and its waking; no keep out from any gate and every step reachable on foot; the gates' hints; the 47 steps; save version 15 with versions 12 to 14 carried over. Run 23's tests (`test/run23.test.js`, Run 24: its spider and little jester tests gone): every machine's cheat through its real handler (the branch kits from scrambled states too, the gate machines from every setting) and the whole game played at 1x, 2x and 4x to won. Run 22's tests (`test/run22.test.js`, Run 24: its walls, parade, spider and lives tests gone): the loading overlay (8 lamps counting in binary, injected into index.html, removed after the fade), the loads together, the south start's rules (the jar, the Workbench and the processor unchanged) and the warm up covering the spider. Run 20's tests (`test/run20.test.js`):
+- `npm test` must pass with no failures. Run 27's tests (`test/run27.test.js`, `test/run27c.test.js`): the dev switch (`world.test.js` too: off everywhere, Shift ? ? ?, never while typing), the dev code out of the main chunk's import graph, no address switch; the heap check (V8 optimizing on its own thread in the creature heap checks of runs 24, 26 and 27, so a busy machine never skews a reading); the one wall rule's step check against fine sampling; a 20 minute walk with every wall shut and a 10 minute one at mid game (the rabbit, the jester and the spider never inside a walled wedge or across a wall, the jester leading 3.5 m off every shut wall, the spider never popping in your view); the spider's laser dot at walk, jog, run and fly, stopped by a machine or a wall; the jester's 2 m way and its rebuild time; the real World with the dev chunk loaded (nothing built or uploaded late); the leftovers gone; (27c) the crystals' frosted prism shader, the map's title and its click outside, the brass panels, the music only after the first click and looping, the mute remembered and applied to all sound. Run 26's tests (`test/run26.test.js`): the heap check first (the spider by the walls and beyond the jester, at the Gate area's edge; the jester leading, waiting, arriving; the way walked); the warm up against the real World mounted in Node (`test/helpers/worldMount.js`) at every state (a walk over the disc, every quality level, close views, the map, the Codex, the sky's phases, everything unlocked, the whole game to won, the finale replayed: nothing built, released or uploaded after landing; every program named); the late guard by id; the props planned once; the fog's cost; the spider's 15 minute walk with every wall shut and its lens glow; the shafts (the density at the beam's height, their shape, 5 to 120 m); the jester never crossing a shut wall and leading to 8 steps' machines; the final check ("next step" to won with every wall drained in its turn, the held loop, saves 10 to 16) and the leftovers gone. Run 25's tests (`test/run25.test.js`): the heap checks first (the walls' looks and you along them, the fog's drift and every cluster's light, the sun and the moon); the walls from the start on every seam (one piece where two share a seam, under the beams, the gate machines where they stood), their look, the drain; no gap anywhere (walking, jogging, flying at every 3 m, every corner, every meeting point, the pinch points closed); no way in by a jump, a flight or next step, the critters never crossing; every step reachable on foot at every walkthrough state, every wall drained at the end, play the whole game at 1x through the walls; the veil gone and the gates' hints; save version 16; the installations gone, the crystal garden's rules and its lights (the slot count unchanged); the fog banks, the shafts, the cube, the card, the marker, the note, the note step; the sun and the moon (start bearings, counterclockwise, periods, the phase and its light, the clock saved, dimmed in the final shot); the warm up. Run 24's tests (`test/run24.test.js`): the heap checks first (the spy spider and the rabbit playing; the gates' waking); the spider's look with no laser, lock, lives, riding or markers; a 15 minute walk (never within 15 m, out of every keep out, beam leg, the Gate's area and both views north, mostly 25 to 50 m, still in the middle of your view, fleeing at 18 m, popping in after a jump); its spots by cover, never on a machine's front, its head tracking you; the rabbit over a long walk (within 15 m, behind or beside, every play, none twice in a row) and never under the dot while you aim; the little jesters and the walls gone (files, config, functions, shaders, map lines); the gate machines where they stood; each gated lesson veiled until its gate is solved, then working; the gate's surge and its waking; no keep out from any gate and every step reachable on foot; the gates' hints; the 47 steps; save version 15 with versions 12 to 14 carried over. Run 23's tests (`test/run23.test.js`, Run 24: its spider and little jester tests gone): every machine's cheat through its real handler (the branch kits from scrambled states too, the gate machines from every setting) and the whole game played at 1x, 2x and 4x to won. Run 22's tests (`test/run22.test.js`, Run 24: its walls, parade, spider and lives tests gone): the loading overlay (8 lamps counting in binary, injected into index.html, removed after the fade), the loads together, the south start's rules (the jar, the Workbench and the processor unchanged) and the warm up covering the spider. Run 20's tests (`test/run20.test.js`):
   the use reach and the hover ring's size curve (the nearest hit wins);
   every gate puzzle's one answer by brute force (no setting starts right,
   whole numbers); every fence and gate machine 3 m off the held loop,

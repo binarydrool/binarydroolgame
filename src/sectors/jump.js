@@ -41,7 +41,6 @@ export function jumpObstacles(sectors = makeSectors(), extra = []) {
   const j = jarSpot()
   const run15 = [...processorLayout().blockers, ...cradleLayout().blockers, { x: j.x, z: j.z, r: config.finale.jar.block }] // (Run 17: the Gate's machines too)
   // (Run 20) the sector gates: each gate machine (Run 22: no posts; a shut wall's whole wedge is added by its state: fences.js fenceBlockers)
-  // (Run 26: the little jesters' old spots, kept as small keep outs since Run 24, are gone)
   const run20 = FENCED.flatMap((k) => fenceAt(k).machine.blockers)
   for (const b of [...sb.blockers, ...pa.blockers, ...tb.blockers, ...tc.blockers, ...more, ...run16, ...run15, ...run20, ...extra]) out.push({ x: b.x, z: b.z, r: b.r })
   return out

@@ -466,25 +466,6 @@ test('the rabbit: never under the center dot while you aim at a machine (playing
   assert.ok(C.includes('rabbit.current.visible = !shot && r.shown === 1 && !RD'), 'never in a close view or the final shot')
 })
 
-test('the little jesters are gone: their files, figures, hangouts, parade, idles, hints, save field and config; the big jester\'s leading and parade code; the rabbit\'s lonely and life hints', async () => {
-  for (const f of ['src/world/dwarves.js', 'src/world/dwarfParts.js', 'src/world/hangouts.js']) assert.ok(!exists(f), `${f} gone`)
-  assert.equal(config.dwarves, undefined)
-  assert.equal(config.jester.walker.lead, undefined)
-  assert.equal(config.jester.walker.parade, undefined)
-  const c = read('src/world/critters.js')
-  for (const gone of ['leadJester', 'presentJester', 'paradeJester', 'gridPath', 'wedgeOut', 'wedgeHas']) assert.ok(!c.includes(gone), `${gone} gone`)
-  const H = await import('../src/progress/hints.js')
-  for (const k of ['DWARF_HINTS', 'DWARF_HINT', 'LIFE_HINT', 'RIDE_HINT']) assert.equal(H[k], undefined, `${k} gone`)
-  const P = await import('../src/progress/progress.js')
-  for (const k of ['freshCrew', 'crewCount', 'collectDwarf', 'rideSpider', 'loseLife', 'refillLives']) assert.equal(P[k], undefined, `${k} gone`)
-  const p = P.freshProgress()
-  assert.ok(!('crew' in p) && !('lives' in p) && !('spider' in p))
-  for (const f of ['src/world/Fences.jsx', 'src/dev/walkthrough.js', 'src/dev/playthrough.js', 'src/dev/playEnv.js', 'src/world/Critters.jsx', 'src/progress/codex.js', 'src/map/Maps.jsx', 'src/map/bigMap.js', 'src/engine/warmup.js']) {
-    const s = read(f)
-    assert.ok(!/dwarf|hangout|crew|parade/i.test(s), `${f}: no trace of them`)
-  }
-})
-
 // ── PART B (Run 24: no walls; the gate machines unlocked their lessons by a veil and a surge) ──
 // (Run 25: the walls of light are back, standing from the start, and the veil and the surge are gone: Part B's tests
 // (the walls gone, the veiled lesson, the gate's surge, no keep out, the gates' hints, its heap check) are replaced by

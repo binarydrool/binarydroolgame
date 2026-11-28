@@ -29,7 +29,6 @@ export const CODEX_TEXT = 'You just read a byte: 8 bits, each one on or off.'
 // Matching it fires the laser from the small center light.
 export const BYTE2 = byteOf('L') // 01001100
 export const CODEX_ENTRY2 = 'second-byte'
-export const CODEX_TEXT2 = 'A faster byte, and the machine answered with light: a signal is just bits in time.'
 
 const bitsOf = (switches) => switches.map((up) => (up ? '1' : '0')).join('')
 

@@ -19,7 +19,6 @@ export const BITS = 8
 export const ROW1 = 0b01011001 // 89
 export const TAKE = 0b00011101 // 29: the plaque's − 00011101
 export const GOAL = -TAKE & 0xff // 0b11100011: row 2
-export const DIFFERENCE = ROW1 - TAKE // 60: 00111100
 export const INVERT = BITS // the invert lever (after the 8 rods)
 export const PLUS_ONE = BITS + 1
 export const CODEX_ID = 'take-away-negative'

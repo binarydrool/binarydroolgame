@@ -154,8 +154,6 @@ export function clickBench(bench, tools, k, dir = 1) {
   } else return null
   return b
 }
-export const benchA = (bench) => (bench.gates >> 1) & 1
-export const benchB = (bench) => bench.gates & 1
 export const adderA = (bench) => bench.add & 15
 export const adderB = (bench) => (bench.add >> 4) & 15
 // (for the tests) the program's run from a cleared board: the bytes it flashed, in order

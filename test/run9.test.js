@@ -10,7 +10,7 @@ import { makeSectors } from '../src/sectors/sectors.js'
 import { DISC, worldToMap } from '../src/sectors/geometry.js'
 import { freeSpot, jumpObstacles, mapToWorld, worldToMapPoint } from '../src/sectors/jump.js'
 import { SPINE_IDS } from '../src/beam/spine.js'
-import { AIMED, createMachine, setSettings, skipToLaser, stepMachine, syncMachine } from '../src/levels/act1.js'
+import { createMachine, skipToLaser, stepMachine, syncMachine } from '../src/levels/act1.js'
 import { pulleyLayout, switchboardLayout, turntableLayout } from '../src/levels/layout.js'
 import { freshProgress } from '../src/progress/progress.js'
 import { groundAt, padCenter } from '../src/world/ground.js'
@@ -18,7 +18,6 @@ import { LIGHT_UNIFORMS, writeBeam } from '../src/world/lights.js'
 
 const sectors = makeSectors()
 const at = (id) => sectors.find((s) => s.id === id)
-
 import { beamLegs, legDistance } from '../src/beam/legs.js'
 
 test('the laser: after "skip to the laser" it fires through the Gate and ends on the Pulley\'s backstop', () => {
@@ -126,7 +125,6 @@ test('the lanterns and the plaque: on the sand, out of the beam\'s legs', () => 
   assert.ok(Math.abs(Q.y - 1.6) < 0.05)
   assert.ok(legDistance(legs, pa.plaque.x, pa.plaque.z) > Q.width / 2 + 0.2, 'the plaque is clear of the beam')
 })
-
 import { crystalPlan, inLandingView, actColor } from '../src/world/crystals.js'
 import { furniturePlan } from '../src/world/furniture.js'
 import { actOf, PLAN } from '../src/sectors/sectors.js'
