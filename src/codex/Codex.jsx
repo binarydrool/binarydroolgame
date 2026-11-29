@@ -245,7 +245,7 @@ export default function Codex({ progress, onClose, onSheet, onLook }) {
             ))}
           </nav>
         </header>
-        <section className="codex-page" onPointerDown={onDown} onPointerUp={onUp} onPointerCancel={() => (swipe.current.id = -1)}>
+        <section className="codex-page" onPointerDown={onDown} onPointerUp={onUp} onPointerCancel={(e) => e.pointerId === swipe.current.id && (swipe.current.id = -1)}>
           <h3 className="codex-page-title">{pg.title}</h3>
           <ul className="codex-entries">
             {pg.entries.map((e) => (

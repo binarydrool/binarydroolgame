@@ -8,7 +8,7 @@ import { sandInto } from './drifts.js'
 import { createWalker, stepFlight, stepWalker } from '../engine/fly.js'
 import { START } from '../sectors/start.js'
 import { backOutSpot } from '../engine/backOut.js'
-import { TAP, TOUCH, TWO_TAP, stepTouch, touch, touchCancel, touchClear, touchEnd, touchMove, touchStart } from '../engine/touch.js'
+import { TAP, TOUCH, TWO_TAP, attachTouch, stepTouch, touch } from '../engine/touch.js'
 
 // YOU, in first person: the camera is your eyes (player.eyeHeight up).
 // You start (Run 22) near the disc's far south wall (sectors/start.js
@@ -182,27 +182,11 @@ export default function Player({ onLock }) {
   }, [gl, onLock, P])
 
   // (Run 29) THE TOUCH SCREEN: fingers on the world (only touch pointers: a mouse or a pen is the desktop's)
+  // (Run 33) the listeners are engine/touch.js attachTouch: each finger owns its job until that same finger lifts
   useEffect(() => {
     if (!TOUCH) return
-    const canvas = gl.domElement
-    const isTouch = (e) => e.pointerType === 'touch'
     const canMove = () => live.started && !live.reading && !live.mapOpen && !live.codexOpen && !live.flight && !live.shot
-    const down = (e) => {
-      if (!isTouch(e) || !live.started) return
-      touch.w = window.innerWidth
-      touch.h = window.innerHeight
-      touchStart(touch, e.pointerId, e.clientX, e.clientY, performance.now(), canMove())
-      touch.view?.()
-    }
-    const move = (e) => {
-      if (!isTouch(e)) return
-      touchMove(touch, e.pointerId, e.clientX, e.clientY)
-      touch.view?.()
-    }
-    const up = (e) => {
-      if (!isTouch(e)) return
-      const ev = touchEnd(touch, e.pointerId, e.clientX, e.clientY, performance.now())
-      touch.view?.()
+    const lift = (ev) => {
       if (!live.started || live.mapOpen || live.codexOpen) return
       if (shotOn(finalShot)) {
         if (ev === TAP) skipShot(finalShot) // (a tap skips the final shot back down, as walking does)
@@ -214,32 +198,7 @@ export default function Player({ onLock }) {
         else if (!live.reading) live.tapUse?.(touch.ex, touch.ey)
       } // (a long press in the world does nothing; in a close view it turns a wheel back: closeView.js)
     }
-    const cancel = (e) => {
-      if (!isTouch(e)) return
-      touchCancel(touch, e.pointerId) // (never a tap)
-      touch.view?.()
-    }
-    const gone = () => {
-      touchClear(touch)
-      touch.view?.()
-    }
-    const hide = () => {
-      if (document.hidden) gone() // (the page hidden mid touch: no finger left walking you on return)
-    }
-    canvas.addEventListener('pointerdown', down)
-    canvas.addEventListener('pointermove', move)
-    canvas.addEventListener('pointerup', up)
-    canvas.addEventListener('pointercancel', cancel)
-    window.addEventListener('blur', gone)
-    document.addEventListener('visibilitychange', hide)
-    return () => {
-      canvas.removeEventListener('pointerdown', down)
-      canvas.removeEventListener('pointermove', move)
-      canvas.removeEventListener('pointerup', up)
-      canvas.removeEventListener('pointercancel', cancel)
-      window.removeEventListener('blur', gone)
-      document.removeEventListener('visibilitychange', hide)
-    }
+    return attachTouch(touch, gl.domElement, window, document, { started: () => live.started, canMove, lift })
   }, [gl])
 
   useFrame((state, dt) => {

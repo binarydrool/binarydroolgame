@@ -98,11 +98,18 @@ export default function TouchControls({ back, onBack, onMap, onCodex, canRise, h
   const top = `calc(env(safe-area-inset-top, 0px) + ${I.margin}px)`
   const right = (i) => `calc(env(safe-area-inset-right, 0px) + ${I.margin + i * (I.size + I.gap)}px)`
   const size = { width: I.size, height: I.size }
-  const lift = () => {
+  // (Run 33) the rise is held by the finger that pressed it: another finger's lift or leave never lets it go
+  const riser = useRef(-1)
+  const lift = (e) => {
+    riser.current = e.pointerId
     touch.rise = 1
     touch.jump = 1
   }
-  const drop = () => (touch.rise = 0)
+  const drop = (e) => {
+    if (e.pointerId !== riser.current) return
+    riser.current = -1
+    touch.rise = 0
+  }
   return (
     <div className={`touch-controls${hidden ? ' is-hidden' : ''}`} style={{ '--ring-fade': `${R.fadeSeconds}s` }}>
       <div ref={ring} className="touch-ring" style={{ width: R.size, height: R.size }} aria-hidden="true">

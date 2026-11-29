@@ -1321,6 +1321,7 @@ button.brass-button:hover,
 .world-canvas,
 .world-canvas canvas {
   touch-action: none;
+  -webkit-touch-callout: none; /* (Run 33) a long press never brings up a menu */
 }
 /* the Codex's page and the cheat sheet scroll under a finger (their own pan only) */
 .codex-page {

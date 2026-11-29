@@ -38,8 +38,9 @@ const SLOTS = 6
 export function createTouch() {
   const t = {
     n: SLOTS,
-    id: new Int32Array(SLOTS).fill(-1), // each finger's pointer id (-1: a free slot)
+    id: new Float64Array(SLOTS).fill(-1), // each finger's own id (its touch identifier or pointer id; -1: a free slot; Run 33: a double, so any id the browser gives fits)
     kind: new Uint8Array(SLOTS), // 0 free, 1 the move ring, 2 a look drag
+    born: new Uint8Array(SLOTS), // (Run 33) 1: it landed as the move ring (its job: walking, even while a two finger tap might still be)
     x0: new Float64Array(SLOTS), // where it landed (CSS pixels)
     y0: new Float64Array(SLOTS),
     x: new Float64Array(SLOTS), // where it is
@@ -87,8 +88,11 @@ const active = (t) => {
 
 // a finger lands (x, y CSS pixels, now ms); `canMove`: the ring may appear (walking: not in a close view or the map)
 export function touchStart(t, id, x, y, now, canMove = true) {
-  let i = slotOf(t, id)
-  if (i < 0) for (let k = 0; k < t.n && i < 0; k++) if (t.id[k] < 0) i = k
+  // (Run 33) an id still held from a finger whose lift never came: that old finger ends first (never a reused slot
+  // left as the ring with a look's job)
+  if (slotOf(t, id) >= 0) touchCancel(t, id)
+  let i = -1
+  for (let k = 0; k < t.n && i < 0; k++) if (t.id[k] < 0) i = k
   if (i < 0) return -1
   const C = T()
   t.id[i] = id
@@ -97,6 +101,7 @@ export function touchStart(t, id, x, y, now, canMove = true) {
   t.t0[i] = now
   t.moved[i] = 0
   t.pair[i] = 0
+  t.born[i] = 0
   // a second finger soon after the first: a two finger tap, maybe
   for (let k = 0; k < t.n; k++) {
     if (k === i || t.id[k] < 0) continue
@@ -114,17 +119,36 @@ export function touchStart(t, id, x, y, now, canMove = true) {
     }
   }
   if (canMove && t.ring < 0 && x < t.w * C.ring.side && t.pair[i] === 0) {
-    // the move ring, where the thumb lands (kept a little in from the screen's edges)
-    const r = C.ring.size / 2 + C.ring.margin
-    t.kind[i] = RING
-    t.ring = i
-    t.rx = x < r ? r : x > t.w - r ? t.w - r : x
-    t.ry = y < r ? r : y > t.h - r ? t.h - r : y
-    t.kx = x - t.rx
-    t.ky = y - t.ry
-    moveFromKnob(t)
+    t.born[i] = 1
+    placeRing(t, i)
   } else t.kind[i] = LOOK
   return i
+}
+// the move ring for slot i, where its finger landed (kept a little in from the screen's edges), its knob where it is
+function placeRing(t, i) {
+  const C = T().ring
+  const r = C.size / 2 + C.margin
+  const x = t.x0[i]
+  const y = t.y0[i]
+  t.kind[i] = RING
+  t.ring = i
+  t.rx = x < r ? r : x > t.w - r ? t.w - r : x
+  t.ry = y < r ? r : y > t.h - r ? t.h - r : y
+  t.kx = t.x[i] - t.rx
+  t.ky = t.y[i] - t.ry
+  moveFromKnob(t)
+}
+// (Run 33) a two finger tap that is not one after all (a finger moved or lifted late): the finger that landed as the
+// move ring gets its walking back (a quick walk and look together never leaves both fingers doing nothing)
+function unpair(t) {
+  t.pairOk = 0
+  if (t.ring >= 0) return
+  for (let k = 0; k < t.n; k++) {
+    if (t.id[k] >= 0 && t.born[k] === 1) {
+      placeRing(t, k)
+      return
+    }
+  }
 }
 function moveFromKnob(t) {
   const C = T().ring
@@ -162,14 +186,14 @@ export function touchMove(t, id, x, y) {
     const oy = y - t.y0[i]
     if (ox * ox + oy * oy > C.slop * C.slop) {
       t.moved[i] = 1
-      if (t.pair[i] === 1) t.pairOk = 0
+      if (t.pair[i] === 1 && t.pairOk === 1) unpair(t)
     }
   }
   if (t.kind[i] === RING) {
     t.kx = x - t.rx
     t.ky = y - t.ry
     moveFromKnob(t)
-  } else if (t.kind[i] === LOOK && t.moved[i] === 1 && t.pair[i] === 0) {
+  } else if (t.kind[i] === LOOK && t.moved[i] === 1 && (t.pair[i] === 0 || t.pairOk === 0)) {
     t.lookX += dx
     t.lookY += dy
   }
@@ -205,6 +229,8 @@ export function touchEnd(t, id, x, y, now) {
   t.id[i] = -1
   t.kind[i] = FREE
   t.pair[i] = 0
+  t.born[i] = 0
+  if (t.pairOk === 0) unpair(t) // (Run 33: its partner of a two finger tap that was not one walks again)
   return ev
 }
 // a finger taken away by the browser (pointercancel): it lifts, never as a tap (nor a two finger tap with it)
@@ -218,11 +244,165 @@ export function touchClear(t) {
     t.id[i] = -1
     t.kind[i] = FREE
     t.pair[i] = 0
+    t.born[i] = 0
   }
   t.ring = -1
   t.kx = t.ky = t.mf = t.ms = t.mk = t.jog = 0
   t.lookX = t.lookY = 0
   t.dYaw = t.dPitch = 0
+  t.pairUp = 0
+  t.pairOk = 1
+  t.rise = 0 // (Run 33: the rise button's hold goes too)
+}
+
+// (Run 33) EACH FINGER OWNS ITS JOB. The world's listeners (Player.jsx), in plain JavaScript so Node can drive them:
+// a finger's job (walking if it lands as the move ring, looking anywhere else) ends only when that same finger lifts
+// or is cancelled. With touch events (every phone and tablet browser) a job ends only when its finger is gone from the
+// browser's own list of fingers still on the screen (e.touches): a lift or a cancel of one finger never ends another,
+// and a finger whose lift never came is ended (never as a tap) at the next touch event. Pointer events are the
+// fallback (a touch screen without touch events), by pointerId. Every finger's job ends when the page is hidden or
+// left, the window loses focus or the screen turns. touchmove's default is prevented (no scroll, pull to refresh or
+// zoom); its listener is the only one not passive. h: started() (fingers count once you are in the world), canMove()
+// (a landing may bring up the move ring), lift(ev) (a TAP, LONG or TWO_TAP at a lift; its place in t.ex, t.ey),
+// now() (ms; performance.now), touchEvents (true or false: which events; by default touch events where there are any).
+// Returns the remover. Input events only, never a frame.
+const hasId = (list, id) => {
+  if (!list) return false
+  for (let k = 0; k < list.length; k++) if (list[k].identifier === id) return true
+  return false
+}
+const findId = (list, id) => {
+  if (!list) return null
+  for (let k = 0; k < list.length; k++) if (list[k].identifier === id) return list[k]
+  return null
+}
+export function attachTouch(t, el, win, doc, h = {}) {
+  const now = h.now || (() => performance.now())
+  const started = h.started || (() => true)
+  const canMove = h.canMove || (() => true)
+  const lift = h.lift || (() => {})
+  const view = () => t.view?.()
+  const size = () => {
+    t.w = win.innerWidth
+    t.h = win.innerHeight
+  }
+  const offs = []
+  const on = (target, type, fn, opts) => {
+    target.addEventListener(type, fn, opts)
+    offs.push(() => target.removeEventListener(type, fn, opts))
+  }
+  const viaTouch = h.touchEvents !== undefined ? !!h.touchEvents : 'ontouchstart' in win
+  if (viaTouch) {
+    // still on the screen? (the browser's list; without one, every finger not in this event's changed list)
+    const down = (e, id) => (e.touches ? hasId(e.touches, id) : !hasId(e.changedTouches, id))
+    // every finger we hold that the browser no longer has: lifted (in this event's changed list: maybe a tap) or lost
+    const ends = (e, lifting) => {
+      let n = 0
+      for (let i = 0; i < t.n; i++) {
+        const id = t.id[i]
+        if (id < 0 || down(e, id)) continue
+        n++
+        const p = lifting ? findId(e.changedTouches, id) : null
+        if (p) {
+          const ev = touchEnd(t, id, p.clientX, p.clientY, now())
+          if (ev !== NONE) lift(ev)
+        } else touchCancel(t, id)
+      }
+      return n
+    }
+    on(
+      el,
+      'touchstart',
+      (e) => {
+        ends(e, false) // (a finger whose lift never came)
+        if (!started()) return view()
+        size()
+        const c = e.changedTouches
+        const tm = now()
+        const mv = canMove()
+        for (let k = 0; k < c.length; k++) touchStart(t, c[k].identifier, c[k].clientX, c[k].clientY, tm, mv)
+        view()
+      },
+      { passive: true },
+    )
+    on(
+      el,
+      'touchmove',
+      (e) => {
+        if (e.cancelable) e.preventDefault() // (never a scroll, a pull to refresh or a zoom)
+        ends(e, false)
+        const c = e.changedTouches
+        for (let k = 0; k < c.length; k++) touchMove(t, c[k].identifier, c[k].clientX, c[k].clientY)
+        view()
+      },
+      { passive: false },
+    )
+    on(
+      el,
+      'touchend',
+      (e) => {
+        ends(e, true)
+        view()
+      },
+      { passive: true },
+    )
+    on(
+      el,
+      'touchcancel',
+      (e) => {
+        ends(e, false)
+        view()
+      },
+      { passive: true },
+    )
+  } else {
+    const isTouch = (e) => e.pointerType === 'touch'
+    on(el, 'pointerdown', (e) => {
+      if (!isTouch(e) || !started()) return
+      size()
+      touchStart(t, e.pointerId, e.clientX, e.clientY, now(), canMove())
+      try {
+        el.setPointerCapture?.(e.pointerId) // (its moves and its lift reach here wherever it slides)
+      } catch {
+        // (a pointer already gone)
+      }
+      view()
+    })
+    on(el, 'pointermove', (e) => {
+      if (!isTouch(e)) return
+      touchMove(t, e.pointerId, e.clientX, e.clientY)
+      view()
+    })
+    on(el, 'pointerup', (e) => {
+      if (!isTouch(e)) return
+      const ev = touchEnd(t, e.pointerId, e.clientX, e.clientY, now())
+      view()
+      if (ev !== NONE) lift(ev)
+    })
+    on(el, 'pointercancel', (e) => {
+      if (!isTouch(e)) return
+      touchCancel(t, e.pointerId) // (never a tap)
+      view()
+    })
+  }
+  // every job ends: the page hidden or left (another app, the screen locked), the focus lost, the screen turned
+  const gone = () => {
+    touchClear(t)
+    view()
+  }
+  on(win, 'blur', gone)
+  on(win, 'pagehide', gone)
+  on(win, 'orientationchange', gone)
+  const so = win.screen?.orientation
+  if (so?.addEventListener) on(so, 'change', gone)
+  on(doc, 'visibilitychange', () => {
+    if (doc.hidden) gone()
+  })
+  on(el, 'contextmenu', (e) => e.preventDefault()) // (a long press never brings up a menu)
+  return () => {
+    for (const off of offs) off()
+    offs.length = 0
+  }
 }
 // one frame: this frame's share of the look drags, smoothed (touch.lookSmooth: bigger = snappier), in radians
 export function stepTouch(t, dt) {

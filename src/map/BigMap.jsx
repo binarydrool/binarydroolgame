@@ -149,7 +149,7 @@ export default function BigMap({ sectors, dev = false, onPick = null }) {
       pick.current(w, e.shiftKey)
     }
     const cancel = (e) => {
-      if (e?.pointerType === 'touch') pinchUp(pinch, e.pointerId)
+      if (e?.pointerType === 'touch' && pinchUp(pinch, e.pointerId) > 0) return // (Run 33: another finger still down goes on)
       d.on = false
       d.pinched = false
       c.classList.remove('is-dragging')

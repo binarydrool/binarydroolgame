@@ -4,6 +4,70 @@ Runs 1 to 26 are in [docs/history/SUMMARY_runs_1-26.md](docs/history/SUMMARY_run
 
 ---
 
+## Run 33: mobile controls, each finger owns its job
+
+**Model:** Claude Opus 5.5 (`claude-opus-5-5`). No helper agents.
+
+**The bug:** on a phone, hold the walk ring and walk, look with a second finger: fine. Lift the look finger: the walk stopped, the walk finger still down.
+
+### The root cause, in plain words
+
+The finger bookkeeping in `engine/touch.js` was already kept by finger id, and driven in Node with clean per-finger events it never stopped the walk on another finger's lift. The weak spot was what fed it. The world listened only to the browser's pointer events on the canvas, and ended a finger's job whenever the browser sent a `pointerup` or `pointercancel` with its id. Nothing prevented the default of a touch move either. A phone's browser can take a two-finger touch as its own gesture (a pinch, a zoom). When one of the two fingers lifts it can then end or cancel the pointer of the finger still down. The game believed it and stopped the walk, with nothing checked against the fingers really still on the screen. This could not be watched in a phone browser here (no headless browsers), so this exact browser step is the one part not proven. The fix takes that dependence away rather than relying on it.
+
+Three real faults in the same code were found and fixed too:
+- **Walk and look landing together** (within the two finger tap's 200 ms) took the walk away from the walk finger. If it then turned out not to be a two finger tap, neither finger walked nor looked until both were lifted.
+- **An id seen again before its lift** (a lift the page never heard) reused the old slot and left the ring pointing at it. The walk could then stay stuck on.
+- **The big map, the rise button and the Codex's swipe**: a cancel or a lift of any finger ended the whole pinch, the rise hold or the swipe.
+
+### What changed, file by file
+
+- `src/engine/touch.js`: **`attachTouch(t, el, win, doc, h)`**, the world's touch listeners, now plain JavaScript (Player.jsx used to hold them), so Node drives the real thing.
+  - **Touch events** wherever the browser has them (every phone and tablet browser), each finger by its `identifier` across the whole changed list (never `[0]`).
+  - **A job ends only when its finger is gone from the browser's own list of fingers on the screen (`e.touches`).** An end that names a finger still listed never ends it. A finger whose lift never came ends at the next touch event, never as a tap.
+  - `touchmove` is the one listener that is not passive: its default is prevented (no scroll, pull to refresh or zoom). `contextmenu` is prevented (no long-press menu).
+  - Pointer events (by `pointerId`, with pointer capture) remain the fallback for a touch screen without touch events.
+  - Every job ends on `visibilitychange` (hidden), `pagehide`, `blur`, `orientationchange` and `screen.orientation` `change`.
+  - The core: ids are stored as doubles (any id fits). A landing with an id still held ends the old finger first. `born` marks the finger that landed as the ring, so a two finger tap that wasn't one gives it its walk back (`unpair`). The partner looks once the tap is broken. `touchClear` also lets go of the rise hold.
+  - Walking (speed, way, dead zone, jog) and looking (sensitivity, smoothing, slop) are unchanged: `moveFromKnob` and `stepTouch` were not touched.
+- `src/world/Player.jsx`: its touch effect calls `attachTouch` with `started`, `canMove` and the same `lift` (a tap uses, a two finger tap opens the map, a tap skips the final shot or backs out of a close view). The desktop's mouse and keys are unchanged.
+- `src/codex/TouchControls.jsx`: the rise button is held by the finger that pressed it. Another finger's lift or leave never lets it go.
+- `src/map/BigMap.jsx`: a cancelled finger in a pinch ends only itself; the other goes on.
+- `src/codex/Codex.jsx`: the swipe is cancelled only by its own finger's cancel.
+- `src/styles.css`: the world canvas gets `-webkit-touch-callout: none` (no long-press callout; it already had `touch-action: none`).
+
+### The checks
+
+- `npm run build`: exit 0, no warnings or errors.
+- `npm test`: 314 tests, 314 pass, 0 fail. The Run 29 and Run 31 touch tests use the pointer fallback through the real World, and they pass unchanged.
+- `.cache/mc/check.mjs` (git ignored) drives the real `attachTouch` on a fake canvas, window and document with made-up `touchstart`, `touchmove`, `touchend`, `touchcancel`, `pointerdown`, `pointermove`, `pointerup`, `pointercancel`, `visibilitychange`, `pagehide`, `blur` and `orientationchange` events. It reads the walk (way, speed, the ring held) and the look (radians turned, frame by frame) at each step. Every case runs twice, through touch events and through the pointer fallback. **51 of 51 passed**:
+  1. Walk, then look, lift look: keeps walking at the same heading and speed (forward 0.811, speed 0.989 before, while looking and after the lift). The look turned exactly 120 px × 0.0058 rad. **Pass.**
+  2. Walk, then look, lift walk: walking stops at once, looking goes on (another 120 px turned). **Pass.**
+  3. Look, then walk, lifting the look first or the walk first: each job ends only with its finger. **Pass** (both orders). Also walk and look landing together, within the two finger tap's window: both work once they move. **Pass.**
+  4. Both lifted in one event, or 2 ms apart: everything stops, no look left creeping, no tap, and a fresh walk works right after. **Pass.**
+  5. The walk finger slides far off the ring, then off the screen's corner: it keeps walking toward the finger at full speed until lifted. A finger landing on the left half then looks (the ring is held). The look finger off the screen still looks. **Pass.**
+  6. A third finger lands on the left half while two are down: the walk is untouched and the look turns exactly as before. Its quick lift is its own tap. **Pass.**
+  7. A quick tap with a second finger while walking: one tap where it landed, and the walk carries on. **Pass.**
+  8. A cancel of every finger (a notification, the edge swipe), the page hidden (switching apps, the screen locked), `pagehide`, `blur`, and a rotation (both events): every job ends, the rise hold too. The browser's late events for the old fingers do nothing, and a fresh walk and look work right after. **Pass** (each). Also: a lift never delivered ends that finger at the next touch (never a tap); one finger cancelled alone ends only its job; an end naming a finger still on the screen never ends it; a reused pointer id ends the old job first. **Pass.**
+  9. The same feel: the dead zone (5 px does nothing), the way (45° up and right), the jog at the edge, identical to a lone walk. The look sensitivity is exact (93 px × 0.0058 rad). There is no turn at a second finger's landing, under the slop, or at a lift. **Pass.**
+  - No scroll or zoom: `touchmove` prevented in its one non-passive listener, the other three passive (no passive-listener warnings). No long-press menu. The remover leaves no listener. No finger counts before the world starts. The two finger tap, the tap and the long press work as before. Nothing in `src` reads `touches[0]` or `changedTouches[0]`. **Pass.**
+
+### The commit and the push
+
+- **One commit**: "Mobile controls: each finger owns its job, lifting one never stops the other". It stages only the six source files above and this file, after a secret scan of the staged diff (`.cache/mc/scan.mjs`: no key, token or password).
+  - A commit cannot name its own hash. The hash is the commit that adds this section (`git log -1`), and it is reported with the push.
+- **Pushed** to `main` the way Run 32 did: the deploy key in `.cache/ssh/`, the exact command allowed in `.claude/settings.json`. Then `ls-remote` showed GitHub's `main` equal to local `HEAD`.
+  - With no remote configured (adding one would change git config), `git status` has no `origin/main` to compare with, so `ls-remote` is the check. Vercel deploys from GitHub by itself.
+
+### Confirmed
+
+- No keychain popup, password or passphrase prompt appeared.
+- No approval prompts: one simple command per call, scripts under `.cache/mc/`, the push exactly as allowed in `.claude/settings.json`.
+- No git config changed (global, system or local) and no remote added.
+- Nothing outside `/Users/pat/projects/binarydroolgame` was read or changed.
+- No headless browser, dev server or preview, and nothing left running.
+
+---
+
 ## Run 32: pushed to GitHub
 
 **Model:** Claude Opus 5.5 (`claude-opus-5-5`). No helper agents. No game code changed.
