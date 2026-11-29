@@ -745,8 +745,14 @@ step points at the gate machine.
 
 ## 8. The checklist (what to look for)
 
-Tick each line, or note what is wrong (section 9). Run 31's group first,
-then Run 30's, Run 29's, Run 28's and Run 27's, then the rest by topic.
+Tick each line, or note what is wrong (section 9). Run 32's group first,
+then Run 31's, Run 30's, Run 29's, Run 28's and Run 27's, then the rest by topic.
+
+### Run 32: on GitHub (check these first)
+
+- [ ] Open **https://github.com/binarydrool/binarydroolgame**. The README shows under the files: "Underboria", what the game is, how to run it (`npm install`, `npm run local`), the stack and the credits.
+- [ ] The files are there: `src/`, `public/`, `test/`, `tools/`, `docs/`, `GAME_DESIGN.md`, `SUMMARY.md`, `TEST_GUIDE.md`, `package.json`. No `node_modules`, `dist`, `.cache`, `media` or `artifacts`.
+- [ ] Open **`public/audio`**: its **10 pieces**, `underboria-01.m4a` to `underboria-10.m4a`, about 12 MB each.
 
 ### Run 31: the gates unlock in order, and say when they're not ready (check these first)
 
