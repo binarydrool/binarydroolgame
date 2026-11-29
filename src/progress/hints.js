@@ -1,3 +1,4 @@
+import config from '../game.config.js'
 import { STEPS, nextStep } from '../dev/walkthrough.js'
 import { GATE_ID, sectorIdAt } from '../sectors/geometry.js'
 import { SPINE_IDS } from '../beam/spine.js'
@@ -131,7 +132,45 @@ export function hintFor(p, x, z, seen) {
   }
   if (!next) return { n: 0, level: 'done', title: TITLES.done, text: ALL_DONE }
   // a way to go: a compass direction and what to look for (step 6's aiming starts at the Pulley)
-  const to = next.base === 6 ? STEPS[1].machine().center : next.machine().center
+  const to = whereOf(next)
   const look = HINTS[next.n - 1].look
   return { n: next.n, level: 'go', title: TITLES.go, text: `Head ${compass(x, z, to)}. Look for ${look}.` }
+}
+// where a step is done (step 6's aiming starts at the Pulley)
+const whereOf = (s) => (s.base === 6 ? STEPS[1].machine().center : s.machine().center)
+
+// (Run 31) THE "NOT YET" CARD: E, a click or a tap on a machine whose turn has
+// not come (a gate machine before the beam reaches its sector, a hologram not
+// yet walked into, the Switchboard waiting to wake for its second byte) shows
+// the hint card (the rabbit's look, size and place) titled "not yet", with one
+// plain line: what comes first (the walkthrough's next step) and which way.
+// Never an answer: no numbers, settings or letters (the Ring Locks' names carry
+// their letter: they are "a brass letter ring" here).
+export const NOT_YET = 'not yet' // the card's title, and its owner (what puts it away: world/Critters.jsx)
+// where each gate's beam goes (the lesson behind its wall, as its hints call it)
+export const GATE_PLACES = { H: 'the honeycomb', W: 'the telegraph', A: 'the counting frame', G: 'the glass doors', N: 'the great crystal', J: 'the jars', Lp: 'the program roll' }
+const RING_LOCKS = new Set(['R', 'K', 'U', 'E'])
+// a step's plain name for the card: "the Switchboard", "Honeycomb's gate", "aim the laser and hold the loop"
+export function stepWhat(s) {
+  if (s.key && RING_LOCKS.has(s.key)) return 'a brass letter ring'
+  return /^(The|Aim) /.test(s.name) ? s.name[0].toLowerCase() + s.name.slice(1) : s.name
+}
+// "First: the Pulley. Head south." (standing at it: "First: the Pulley, right here.")
+export function firstLine(p, x, z) {
+  const next = nextStep(p)
+  if (!next) return ''
+  const to = whereOf(next)
+  if (Math.hypot(to.x - x, to.z - z) < config.interact.notYet.here) return `First: ${stepWhat(next)}, right here.`
+  return `First: ${stepWhat(next)}. Head ${compass(x, z, to)}.`
+}
+// what: { gate: key } (a gate machine), ASLEEP (a hologram: walk into it) or LATER (a machine that wakes again later)
+export const ASLEEP = { asleep: true }
+export const LATER = { later: true }
+export function notYetFor(p, x, z, what) {
+  let text
+  if (what.gate) text = `This gate wakes when the beam reaches ${GATE_PLACES[what.gate]}. ${firstLine(p, x, z)}`
+  else if (what.asleep) text = 'This machine is still asleep. Walk into its light to wake it.'
+  else text = `This machine wakes again later. ${firstLine(p, x, z)}`
+  const next = nextStep(p)
+  return { n: next ? next.n : 0, level: 'notyet', title: NOT_YET, text: text.trim() }
 }

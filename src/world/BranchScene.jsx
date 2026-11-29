@@ -10,6 +10,7 @@ import { branchMachine, branchOn, solveLevel } from '../levels/act2.js'
 import { landing, pulseOf } from '../levels/landing.js'
 import { opensOf } from '../progress/progress.js'
 import { getProgress, updateProgress, veil } from '../progress/store.js'
+import { ASLEEP, notYetFor } from '../progress/hints.js'
 import { kitCheat, registerCheat } from '../dev/cheats.js'
 import { groundContact, pieceMaterial } from './switchboardMaterials.js'
 import { actOf } from '../sectors/sectors.js'
@@ -54,6 +55,8 @@ export default function BranchScene({ stop, sector, progress, veiled, water }) {
   const solid = st.solid || solvedNow
   const solidRef = useRef(solid)
   solidRef.current = solid
+  const unlockedRef = useRef(unlocked) // (Run 31: its hologram is up)
+  unlockedRef.current = unlocked
   const gl = useThree((s) => s.gl)
   const camera = useThree((s) => s.camera)
 
@@ -133,6 +136,8 @@ export default function BranchScene({ stop, sector, progress, veiled, water }) {
         object: aimRef.current,
         enabled: () => solidRef.current && f.dissolve >= 1 && !live.reading,
         use: () => enterView(lay, lay.center.y, lay.view, kit.owner, kit.hint),
+        waiting: () => unlockedRef.current && !solidRef.current && !live.reading, // (Run 31) its hologram, not yet walked into: the "not yet" card
+        notYet: () => notYetFor(getProgress(), live.x, live.z, ASLEEP),
         hover: (on) => (f.hover = on),
       }),
       bindPicking({

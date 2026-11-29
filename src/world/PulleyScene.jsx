@@ -24,6 +24,8 @@ import { useBlockers } from './useBlockers.js'
 import { lightsOn, useLanterns, workLampLight } from './useLanterns.js'
 import { pulleyLever, pulleyPlan, pulleyWeight } from './act1Clicks.js'
 import { registerCheat } from '../dev/cheats.js'
+import { getProgress } from '../progress/store.js'
+import { ASLEEP, notYetFor } from '../progress/hints.js'
 
 // SECTOR A, THE PULLEY, in 3D (its rules and per-frame look:
 // levels/pulley.js; where its pieces stand: levels/layout.js; its shapes:
@@ -55,6 +57,8 @@ export default function PulleyScene({ sector, progress, veiled, water }) {
   const solid = st.solid || solvedNow
   const solidRef = useRef(solid)
   solidRef.current = solid
+  const unlockedRef = useRef(unlocked) // (Run 31: its hologram is up)
+  unlockedRef.current = unlocked
   const gl = useThree((s) => s.gl)
   const camera = useThree((s) => s.camera)
 
@@ -157,6 +161,8 @@ export default function PulleyScene({ sector, progress, veiled, water }) {
         object: aimRef.current,
         enabled: () => solidRef.current && f.dissolve >= 1 && !live.reading,
         use: () => enterView(layout, layout.center.y, U.view, OWNER, HINT),
+        waiting: () => unlockedRef.current && !solidRef.current && !live.reading, // (Run 31) its hologram, not yet walked into: the "not yet" card
+        notYet: () => notYetFor(getProgress(), live.x, live.z, ASLEEP),
         hover: (on) => (f.hover = on),
       }),
     )

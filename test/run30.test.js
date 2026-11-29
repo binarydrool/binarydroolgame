@@ -153,7 +153,9 @@ test('Run 30: the dead end pockets, worked out once (a seeded plan: the same wal
   const P = createSpiderPlan()
   const times = []
   const cpu = []
-  for (let k = 0; k < 8; k++) {
+  // (Run 31: 24 builds, not 8: the suite now mounts two more Worlds side by side with this file, and on a busy machine
+  // the thread's CPU time inflates too; the best of more warm builds finds a quiet moment, the bound unchanged)
+  for (let k = 0; k < 24; k++) {
     const c0 = process.threadCpuUsage()
     buildSpiderPlan(P, fenceBlockers({}))
     const c = process.threadCpuUsage(c0)

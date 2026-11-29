@@ -12,7 +12,8 @@ import { HIT_HOME, machine } from '../levels/act1.js'
 import { switchboardLayout } from '../levels/layout.js'
 import { surgePath } from '../sectors/surge.js'
 import { act1Stage, opensOf } from '../progress/progress.js'
-import { unveil, veil } from '../progress/store.js'
+import { getProgress, unveil, veil } from '../progress/store.js'
+import { ASLEEP, LATER, notYetFor } from '../progress/hints.js'
 import { beamMaterial } from './materials.js'
 import { cableMaterial, orbMaterial, panelMaterial, surgeMaterial, groundContact } from './switchboardMaterials.js'
 import { SWITCHBOARD_GEARS, buildCables, buildHits, buildLevers, buildPanel, buildSmall, buildSurge, switchboardSteam } from './switchboardParts.js'
@@ -221,6 +222,9 @@ export default function SwitchboardScene({ sector, sectors, progress, veiled, wa
         object: faceRef.current,
         enabled: () => solidRef.current && f.dissolve >= 1 && !live.reading && !game.current.solved,
         use: openPanel,
+        // (Run 31) its turn not come: its hologram not yet walked into, or its first byte done and the second not woken yet
+        waiting: () => !live.reading && (!solidRef.current || (game.current.solved && phaseRef.current === 'firstDone')),
+        notYet: () => notYetFor(getProgress(), live.x, live.z, solidRef.current ? LATER : ASLEEP),
         hover: (on) => (f.hoverPanel = on),
       }),
     )

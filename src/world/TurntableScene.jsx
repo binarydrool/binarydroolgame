@@ -24,6 +24,8 @@ import { useBlockers } from './useBlockers.js'
 import { lightsOn, useLanterns } from './useLanterns.js'
 import { turntableLever, turntablePlan } from './act1Clicks.js'
 import { registerCheat } from '../dev/cheats.js'
+import { getProgress } from '../progress/store.js'
+import { ASLEEP, notYetFor } from '../progress/hints.js'
 
 // SECTORS B AND C, THE MIRRORS, in 3D (rules: levels/dial.js; where its
 // pieces stand: levels/layout.js; shapes: act1Parts.js). A polished mirror
@@ -54,6 +56,8 @@ export default function TurntableScene({ sector, which, progress, veiled, water 
   const solid = st.solid || solvedNow
   const solidRef = useRef(solid)
   solidRef.current = solid
+  const unlockedRef = useRef(unlocked) // (Run 31: its hologram is up)
+  unlockedRef.current = unlocked
   const gl = useThree((s) => s.gl)
   const camera = useThree((s) => s.camera)
 
@@ -137,6 +141,8 @@ export default function TurntableScene({ sector, which, progress, veiled, water 
         object: aimRef.current,
         enabled: () => solidRef.current && f.dissolve >= 1 && !live.reading,
         use: () => enterView(layout, layout.center.y, T.view, owner, HINT),
+        waiting: () => unlockedRef.current && !solidRef.current && !live.reading, // (Run 31) its hologram, not yet walked into: the "not yet" card
+        notYet: () => notYetFor(getProgress(), live.x, live.z, ASLEEP),
         hover: (on) => (f.hover = on),
       }),
     )

@@ -4,6 +4,10 @@
 // else config.interact.reach) }. Interact.jsx checks what's under
 // the center dot a few times a second. A plain array (walked by index, so
 // checking it makes no garbage).
+// (Run 31) Optional too: waiting() (true while its turn has not come: it is
+// still aimed at, the ring shows, and E, a click or a tap shows the "not yet"
+// card) and notYet() (that card's { title, text, level, n }: progress/hints.js
+// notYetFor; built only on the click).
 export const usables = []
 
 export function addUsable(u) {
@@ -14,3 +18,6 @@ export function addUsable(u) {
     u.hover?.(false)
   }
 }
+
+// (Run 31) can the dot land on u now? (usable now, or waiting for its turn)
+export const aimable = (u) => u.enabled() || (u.waiting !== undefined && u.waiting())

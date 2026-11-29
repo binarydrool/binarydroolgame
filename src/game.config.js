@@ -486,6 +486,15 @@ const config = {
     hoverGlow: 0.35, // how much a thing you can use glows when you look at it (0 to 1)
     hoverColor: '#ffc861', // ...in this warm color
     hz: 20, // how often what you look at is checked (times a second)
+    // (Run 31) A MACHINE WHOSE TURN HAS NOT COME (a gate machine before the beam reaches its sector, a hologram not yet
+    // walked into, the Switchboard waiting for its second byte): the dot and the ring still show on it; E, a click or a
+    // tap shows the hint card titled "not yet" (progress/hints.js notYetFor: what comes first and which way)
+    notYet: {
+      seconds: 8, // the card stays this long (seconds)...
+      move: 0.6, // ...or until you move this far (meters), or press E, click or tap again
+      tick: 0.12, // a soft dull tick this loud (0 to 1)
+      here: 8, // the next step's machine within this far of you (meters): "right here" instead of a compass way
+    },
   },
 
   // ── LEVEL 1: THE SWITCHBOARD ─────────────────────────────────────────

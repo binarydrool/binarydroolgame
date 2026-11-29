@@ -37,6 +37,15 @@ function fakeCanvas() {
   return c
 }
 
+// (Run 31) listeners kept, so a test can fire a real key, click or tap at the game's own handlers (W.fire)
+const recorder = (o = {}) => {
+  const on = {}
+  o.on = on
+  o.addEventListener = (k, f) => (on[k] ??= []).push(f)
+  o.removeEventListener = (k, f) => (on[k] = (on[k] ?? []).filter((g) => g !== f))
+  return o
+}
+const WINDOW_ON = recorder()
 let installed = false
 export function installBrowser() {
   if (installed) return
@@ -56,10 +65,10 @@ export function installBrowser() {
     },
     createImageBitmap: async () => ({ width: 1, height: 1, close() {} }),
   })
-  globalThis.addEventListener ??= () => {}
-  globalThis.removeEventListener ??= () => {}
+  globalThis.addEventListener ??= WINDOW_ON.addEventListener
+  globalThis.removeEventListener ??= WINDOW_ON.removeEventListener
   globalThis.document ??= {
-    ...listeners(),
+    ...recorder(),
     hidden: false,
     visibilityState: 'visible',
     fonts: { load: async () => [], ready: Promise.resolve(), add() {}, check: () => true },
@@ -96,7 +105,7 @@ async function bundle() {
   process.on('exit', () => fs.rmSync(out, { recursive: true, force: true }))
   const entry = path.join(ROOT, 'src/world/World.jsx')
   const b = await rolldown({
-    input: { world: entry, quality: path.join(ROOT, 'src/engine/quality.js'), progress: path.join(ROOT, 'src/progress/progress.js'), store: path.join(ROOT, 'src/progress/store.js'), sectors: path.join(ROOT, 'src/sectors/sectors.js'), live: path.join(ROOT, 'src/engine/live.js'), loop: path.join(ROOT, 'src/engine/loop.js'), warmup: path.join(ROOT, 'src/engine/warmup.js'), finale: path.join(ROOT, 'src/levels/finale.js'), nextStep: path.join(ROOT, 'src/dev/nextStep.js'), env: path.join(ROOT, 'src/engine/env.js'), devTools: path.join(ROOT, 'src/dev/DevTools.jsx'), devPlay: path.join(ROOT, 'src/dev/devPlay.js'), cheats: path.join(ROOT, 'src/dev/cheats.js'), touch: path.join(ROOT, 'src/engine/touch.js') }, // (Run 27: the dev switch and the dev chunk, loaded on demand in a test; Run 29: the touch state)
+    input: { world: entry, quality: path.join(ROOT, 'src/engine/quality.js'), progress: path.join(ROOT, 'src/progress/progress.js'), store: path.join(ROOT, 'src/progress/store.js'), sectors: path.join(ROOT, 'src/sectors/sectors.js'), live: path.join(ROOT, 'src/engine/live.js'), loop: path.join(ROOT, 'src/engine/loop.js'), warmup: path.join(ROOT, 'src/engine/warmup.js'), finale: path.join(ROOT, 'src/levels/finale.js'), nextStep: path.join(ROOT, 'src/dev/nextStep.js'), env: path.join(ROOT, 'src/engine/env.js'), devTools: path.join(ROOT, 'src/dev/DevTools.jsx'), devPlay: path.join(ROOT, 'src/dev/devPlay.js'), cheats: path.join(ROOT, 'src/dev/cheats.js'), touch: path.join(ROOT, 'src/engine/touch.js'), usables: path.join(ROOT, 'src/world/usables.js'), hintCard: path.join(ROOT, 'src/progress/hintCard.js') }, // (Run 27: the dev switch and the dev chunk, loaded on demand in a test; Run 29: the touch state; Run 31: the usables and the hint card)
     platform: 'node',
     logLevel: 'silent',
     transform: { jsx: 'react-jsx' },
@@ -121,7 +130,7 @@ async function bundle() {
   await b.write({ dir: out, format: 'esm', entryFileNames: '[name].mjs', chunkFileNames: '[name]-[hash].mjs' })
   await b.close()
   const mods = {}
-  for (const n of ['world', 'quality', 'progress', 'store', 'sectors', 'live', 'loop', 'warmup', 'finale', 'nextStep', 'env', 'devPlay', 'cheats', 'touch']) mods[n] = await import(pathToFileURL(path.join(out, `${n}.mjs`)).href)
+  for (const n of ['world', 'quality', 'progress', 'store', 'sectors', 'live', 'loop', 'warmup', 'finale', 'nextStep', 'env', 'devPlay', 'cheats', 'touch', 'usables', 'hintCard']) mods[n] = await import(pathToFileURL(path.join(out, `${n}.mjs`)).href)
   // (Run 27) the dev chunk: imported only when a test asks (as the switch's dynamic import does)
   mods.loadDevTools = () => import(pathToFileURL(path.join(out, 'devTools.mjs')).href)
   bundled = mods
@@ -144,7 +153,7 @@ export async function mountWorld({ level = 'high', touch = false } = {}) {
   const React = await import('react')
   const fiber = await import(FIBER_ESM)
   const { gl } = fakeGL() // (no uniform list: nothing is uploaded, only programs built)
-  const canvas = { width: 1280, height: 720, style: {}, addEventListener() {}, removeEventListener() {}, getContext: () => gl, getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }) }
+  const canvas = recorder({ width: 1280, height: 720, style: {}, getContext: () => gl, getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }) })
   const renderer = new THREE.WebGLRenderer({ canvas, context: gl })
   fiber.extend(THREE) // (as R3F's <Canvas> does)
   if (process.env.TRACE_BASIC) { const arr = renderer.info.programs; const push = arr.push.bind(arr); arr.push = (...a) => { if (a[0].cacheKey?.startsWith('basic')) console.log('BASIC BUILT', new Error().stack.split('\n').slice(2, 14).join('\n')); return push(...a) } }
@@ -233,6 +242,15 @@ export async function mountWorld({ level = 'high', touch = false } = {}) {
       return out
     },
     programs: () => renderer.info.programs.map((p) => p.name || 'unnamed'),
+    // (Run 31) a real event at the game's own listeners: 'window' (keys), 'document' (the mouse button), 'canvas' (pointers)
+    fire: async (where, type, e = {}) => {
+      const on = where === 'canvas' ? canvas.on : where === 'document' ? globalThis.document.on : WINDOW_ON.on
+      const ev = { type, preventDefault() {}, stopPropagation() {}, ...e }
+      await fiber.act(async () => {
+        for (const f of [...(on?.[type] ?? [])]) f(ev)
+      })
+      return ev
+    },
     unmount: async () => {
       renderer.forceContextLoss = () => {} // (the stand-in context has no WEBGL_lose_context)
       await fiber.act(async () => root.unmount())

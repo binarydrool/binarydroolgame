@@ -135,7 +135,10 @@ meters along it from where the branch comes in, facing out. Solve it: a
 chime, then the whole wall drains into the sand in a ripple running both
 ways from the gate machine (about 4 s), its brass studs sink, and the wall
 is gone for good. The gates are listed below as "Before" their lesson, in
-the order the dev panel's "next step" does them (section 7).
+the order the dev panel's "next step" does them (section 7). (Run 31) A
+gate machine works **at its turn**, once the lesson before it is solved
+(the branch has reached its sector); before that, E, a click or a tap on
+it shows the **"not yet"** card: what comes first and which way.
 
 ### Act 1: a sunken power station (red crystals)
 
@@ -742,10 +745,21 @@ step points at the gate machine.
 
 ## 8. The checklist (what to look for)
 
-Tick each line, or note what is wrong (section 9). Run 30's group first,
-then Run 29's, Run 28's and Run 27's, then the rest by topic.
+Tick each line, or note what is wrong (section 9). Run 31's group first,
+then Run 30's, Run 29's, Run 28's and Run 27's, then the rest by topic.
 
-### Run 30: the spider leads you into a dead end (check these first)
+### Run 31: the gates unlock in order, and say when they're not ready (check these first)
+
+Start a fresh game (section 1, step 5). The first gate machine is Honeycomb's, by the amber wall about 75 m southeast of the Switchboard.
+- [ ] **Before its turn**: walk up to a gate machine before you have done what comes before it (Honeycomb's at the very start, or any later gate). Put the dot on it from about 3 m: **it glows and the ring forms round the dot**, as on any machine.
+- [ ] **Press E (or click)**: no close view. A **soft dull tick**, and the brass hint card (the rabbit's card: the same look, size and place) titled **"not yet"**, one plain line such as "This gate wakes when the beam reaches the honeycomb. First: the Switchboard. Head northwest." Check that "First:" names what you really have to do next, and that the way points to it. Never a number, a setting or a letter.
+- [ ] The card goes away after about **8 s**, as soon as you **walk** a step, or at your **next E or click** (on anything, or on nothing).
+- [ ] **At its turn** (the lesson before it solved; the branch has reached its sector): the same machine's **first E or click opens its close view**. Click its parts, solve it: the chime, and its wall **drains into the sand**. Walk in.
+- [ ] Do this **for all 7 gates**, in play order (Honeycomb, First Words, The Abacus, Doors, One Crystal, Light Jars, Loops), coming at each machine from the side you arrive on and from its other sides: the dot always finds the gate machine itself (never stuck on the wall of light behind it).
+- [ ] **Other machines before their turn**: after the Switchboard's first byte, aim at the Switchboard before both mirrors are set: "not yet", "This machine wakes again later. First: the Pulley. ..." (or whatever comes next). At the Gate, before you walk into the processor's hologram, aim at it from 4 m: "This machine is still asleep. Walk into its light to wake it."
+- [ ] **On a phone or a tablet** (section 1b): a tap on a gate machine before its turn shows the same "not yet" card; at its turn a tap opens it, and taps (a long press turns a drum back) solve it.
+
+### Run 30: the spider leads you into a dead end
 
 Play with the walls still standing (a fresh game, or early on). With the dev switch on, the frame meter's "spider:" line names what it is doing (leading, at the dead end, darting).
 - [ ] **Chase it**: walk (or jog) straight at the spider from 20 to 30 m. Within about 1.5 s it stops just fleeing and **leads you**: it scuttles off ahead of you, 10 to 18 m in front, looking where it goes and glancing back at you now and then, never through a wall of light. It heads for a dead end ahead of you (a corner of a wall, where two walled sectors touch at a corner, or where a wall meets the disc's far wall), never one behind you.

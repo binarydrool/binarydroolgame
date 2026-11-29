@@ -53,6 +53,8 @@ function gateMachine(key) {
   k.shows = () => true // (it stands with its fence, always)
   k.solid = () => true
   k.usable = () => getProgress().sectors[fc.id].state !== 'locked' && !getProgress().fences[key].open // (Run 20: its sector open, its gate shut)
+  // (Run 31) its turn not come yet (the beam has not reached its sector): still aimed at, a click shows the "not yet" card
+  k.waiting = () => getProgress().sectors[fc.id].state === 'locked' && !getProgress().fences[key].open
   k.start = (p) => {
     k.piece = newPieces()
     k.sel = newSelects()

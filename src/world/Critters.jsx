@@ -160,13 +160,15 @@ export default function Critters({ water, progress }) {
     play.bubble.x = r.tgx
     play.bubble.y = r.tgy
     play.bubble.z = r.tgz
-    // its card goes away after a while, or once you move
+    // its card goes away after a while, or once you move (Run 31: the "not yet" card too, by its own seconds and move)
     const card = getCard()
-    if (card && card.owner === RABBIT_OWNER) {
+    if (card) {
       const R = config.jester.rabbit
+      const secs = card.owner === RABBIT_OWNER ? R.cardSeconds : card.seconds
+      const move = card.owner === RABBIT_OWNER ? R.cardMove : card.move
       const mx = live.x - card.x
       const mz = live.z - card.z
-      if (r.now - card.at > R.cardSeconds || r.now < card.at || mx * mx + mz * mz > R.cardMove * R.cardMove || shot) hideCard()
+      if (r.now - card.at > secs || r.now < card.at || mx * mx + mz * mz > move * move || shot) hideCard()
     }
 
     const j = st.jester

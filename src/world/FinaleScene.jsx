@@ -9,6 +9,7 @@ import { success } from '../engine/sound.js'
 import { GATE_ID } from '../sectors/geometry.js'
 import { makeSolid } from '../progress/progress.js'
 import { getProgress, updateProgress } from '../progress/store.js'
+import { ASLEEP, notYetFor } from '../progress/hints.js'
 import { kitCheat, registerCheat } from '../dev/cheats.js'
 import { processorShape } from '../levels/shapes.js'
 import { groundContact, pieceMaterial } from './switchboardMaterials.js'
@@ -61,6 +62,8 @@ export default function FinaleScene({ which, progress, veiled, water }) {
   const solid = kit.solid(progress)
   const solidRef = useRef(solid)
   solidRef.current = solid
+  const showsRef = useRef(shows) // (Run 31: the processor's hologram is up)
+  showsRef.current = shows
   const gl = useThree((s) => s.gl)
   const camera = useThree((s) => s.camera)
   const started = useRef(false)
@@ -154,6 +157,9 @@ export default function FinaleScene({ which, progress, veiled, water }) {
           setReading({ ...kit.pose(), free: true, owner: kit.owner, hint: kit.hint, since: performance.now() })
           if (document.pointerLockElement) document.exitPointerLock?.()
         },
+        // (Run 31) its turn not come: a gate machine before the beam reaches its sector, or the processor's hologram not yet walked into
+        waiting: () => !live.reading && (kit.waiting ? kit.waiting() : kit.key === 'processor' && showsRef.current && !solidRef.current),
+        notYet: () => notYetFor(getProgress(), live.x, live.z, kit.fence ? { gate: kit.fence } : ASLEEP),
         hover: (on) => (f.hover = on),
       }),
       bindPicking({ gl, camera, owner: kit.owner, targets: () => hitRefs.current, hover: (p) => (f.hoverPick = p == null ? -1 : p), use, clickDelay: config.switchboard.view.clickDelay, backs: kit.backs }),

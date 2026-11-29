@@ -4,6 +4,97 @@ Runs 1 to 26 are in [docs/history/SUMMARY_runs_1-26.md](docs/history/SUMMARY_run
 
 ---
 
+## Run 31: the gates unlock in order, and say when they're not ready
+
+**Model:** Claude Opus 5.5 (`claude-opus-5-5`). No helper agents.
+
+**Not seen in a browser:** everything here is proven by Node tests in the real World mounted in Node (real key, click and pointer events at the game's own handlers), or by reading the code. My repro scripts are in `.cache/r31/` (git ignored).
+
+### Why a gate machine couldn't be unlocked
+
+I played the real World in Node from a fresh game to each gate's turn. At each one I walked up from the stand spot and from 8 directions round the machine, put the center dot on it, pressed E and clicked its parts.
+
+- **At its turn, all 7 worked.** The dot found the machine first from every side, never the wall: the wall of light is not a usable, so it can never catch the dot. Its use was switched on, E opened its close view, the real clicks solved it, and its wall drained.
+  - My first script seemed to show every other gate failing. That was my script pressing E while the camera was still gliding back out of the last close view, not a game bug.
+  - I found no blocker at the turn: no hit box, keep out or wedge problem, and the hover ring and the touch tap were fine.
+- **Before its turn there was nothing at all. That is the cause.**
+  - Before the beam reaches its sector, a gate machine's `enabled()` was false. The use check then skips it completely: no glow, no ring round the dot, no sound, nothing on E, a click or a tap.
+  - The walls stand from the very start, so you meet every gate machine long before its turn. To a player it looks like a dead or broken machine, and nothing says when it will work.
+  - **Fix:** a usable can now say it is `waiting()`. It still takes the dot, its glow and the ring, and E, a click or a tap shows the "not yet" card (below). The rule for its turn is unchanged: its sector no longer locked, its wall shut.
+- **The same dead click elsewhere:**
+  - a hologram not yet walked into (the Switchboard, Pulley, turntables, branch machines, the processor's hologram at the Gate);
+  - the Switchboard after its first byte, waiting to wake for its second.
+  - All of them now say "not yet" too.
+  - The cradle is not drawn at all before the branch lands, so there is nothing to aim at. I left it alone.
+- **Unchanged:** every gate answer, the walls, the branch and the held loop.
+
+### The "not yet" card
+
+- **Its look:** the rabbit's hint card (same look, size and place), titled **"not yet"**, with a soft dull tick (`config.interact.notYet.tick`).
+- **When it goes:** after 8 s, when you move 0.6 m, or at your next E, click or tap, on anything or nothing (`config.interact.notYet`).
+- **A gate machine says:** "This gate wakes when the beam reaches the honeycomb. First: the Switchboard. Head northwest."
+  - Where its beam goes: `hints.js` GATE_PLACES, the lesson's own words from its hints: the honeycomb, the telegraph, the counting frame, the glass doors, the great crystal, the jars, the program roll.
+  - "First:" names the walkthrough's next step by its plain name (`stepWhat`). The Ring Locks are "a brass letter ring", because their names carry their letter.
+  - Then the compass way to that step's machine, or "right here" within 8 m.
+- **A hologram says:** "This machine is still asleep. Walk into its light to wake it."
+- **The waiting Switchboard says:** "This machine wakes again later. First: the Pulley. Head …"
+- **Never an answer:** no number, setting or letter (tested).
+- **Code:**
+  - `world/usables.js`: `aimable`, the one aim check.
+  - `Interact.jsx`: `actOn`, the one use for E, a click and a tap.
+  - `progress/hints.js`: `notYetFor`, `firstLine`, `stepWhat`.
+  - `Critters.jsx` puts either card away by its own seconds and move.
+  - Each scene's usable got `waiting` and `notYet` (`fenceKits.js` k.waiting).
+
+### The tests
+
+- **`test/run31.test.js`:**
+  - **The texts:** at every state the walkthrough passes through, every gate not at its turn names where its beam goes, the real next step and a way, with no number or Ring Lock name.
+  - **The real World, the whole game by the player's path:**
+    - From a fresh game, all 7 gate machines say "not yet" by E, with the dot and the ring on them and no close view.
+    - The card goes after 8 s, after a step, and at the next click.
+    - Then every step in order. Each gate at its turn: the dot finds it first from the stand and from 5 spots round its front (the test asks for at least 5 of the 6; my repro found all 9 it tried at each gate); E opens its close view; real pointer clicks at its parts solve it; its keep out is gone from the world.
+    - Just before each gate's turn it still says "not yet", naming the step being done.
+    - The waiting Switchboard and the processor's hologram show their cards.
+    - The game ends won with every wall drained.
+    - Nothing was built, released or uploaded late.
+  - **The heap check** over the aim check (every usable, 10,000 checks): 4.1 kB, the readings' own cost.
+- **`test/run31t.test.js`** (its own process, the touch path): the same with taps. Before each turn a tap shows "not yet"; at the turn a tap opens it and taps solve it (a long press turns a drum back). Won, nothing late.
+- **`test/helpers/worldMount.js`:** now keeps the window's, the document's and the canvas's listeners, so a test can fire real events (`W.fire`). It also bundles the usables and the hint card.
+- **One flaky old test:** run30's pocket rebuild bound (20 ms of CPU, unchanged) failed once at 22.9 ms with the two new World mounts running beside it. It now takes the best of 24 warm builds instead of 8 (9.9 ms in the full run).
+- **Results:** `npm test` **314 of 314 pass** (about 140 s). `npm run build` is clean, with no warnings.
+
+### Sizes
+
+| | Before (Run 30) | After |
+| --- | --- | --- |
+| Main chunk | 2,074.34 kB (632.76 kB gzip) | **2,076.27 kB** (633.50 kB gzip) |
+| Dev chunk | 13.37 kB | 13.37 kB |
+| CSS | 24.45 kB | 24.45 kB |
+
+(The "before" is Run 30's recorded build of the commit this run started from.)
+
+### The commit
+
+One local commit at the end: "Run 31: the gates unlock in order, and say when they're not ready". Existing identity, no push.
+
+### Weak or unseen
+
+- **Nothing seen in a browser:** the card's wording on screen, the tick's loudness and the glow on a waiting machine need your eyes. See the Run 31 group in TEST_GUIDE.md.
+- **I could not reproduce "can't unlock it at its turn".** If you saw a gate machine fail at its turn (after the lesson before it was solved), the cause is not one these tests hit. Please tell me which gate, from where, and what you had done; a save would help most.
+  - One thing that can feel like it: after Esc from a close view the mouse stays free, and the next click only locks it again (as before, for every machine).
+- **Holograms:** walking within 6 m of a sector's middle turns its hologram solid. Since the use reach is 4.5 m, a sector hologram's "asleep" card can only show on a big machine, or in the 1.2 s while it turns solid (then nothing shows). The processor's hologram (2.6 m) shows it properly, and that is tested.
+- **The non-gate steps** in the player's path test were done through their own solves (as "next step" does), not through each machine's cheat. Run 23's and Run 26's tests still play every machine's cheat to won.
+
+### Confirmations
+
+- No push, no remote (`.git/config` has no `[remote]` section), no GitHub, no Vercel.
+- No keychain or password prompt appeared, and no tool call was refused or asked for approval.
+- Nothing outside this folder was read or changed.
+- No server started; nothing left running.
+
+---
+
 ## Run 30: the spider leads you into a dead end
 
 **Model:** Claude Opus 5.5 (`claude-opus-5-5`). No helper agents.

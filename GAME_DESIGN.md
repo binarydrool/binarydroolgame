@@ -604,6 +604,17 @@ Two small glowing orbs, game made (no real world data): `world/sky.js`
   free spot) (`engine/backOut.js`, Player.jsx). A jump or a flight that
   ends a view (the dev tools) wins. The glide in is unchanged. The jar's
   note closing still plays the final shot the first time.
+- **(Run 31) Not yet**: a machine you can see whose turn has not come (a
+  gate machine before the beam reaches its sector, a hologram not yet
+  walked into, the Switchboard after its first byte waiting to wake for its
+  second, the processor's hologram) still takes the dot, its glow and the
+  ring (a usable's `waiting()`, `world/usables.js` aimable), so you know it
+  is a thing; E, a click or a tap on it shows **the hint card titled "not
+  yet"** (the rabbit's card: the same look, size and place) with one plain
+  line, never an answer (`progress/hints.js` notYetFor), and a soft dull
+  tick (`interact.notYet.tick`). It goes after 8 s, when you move 0.6 m, or
+  at your next E, click or tap (`config.interact.notYet`). A machine whose
+  turn has come works as before: its first click opens its close view.
 - **Solved sectors stay lit.**
 - **The finale**: the beam's last stop is the cube at the top of the dome
   (section 6).
@@ -1643,6 +1654,20 @@ lines and the keep outs; `world/wallParts.js` the draws;
   sand** in a ripple running both ways from the gate machine (4 s), its
   studs sink, its keep out ends, and it is gone for good (saved). A gated
   lesson's hologram is a normal one: the wall is what keeps you out.
+- **(Run 31) The gate's turn, in order**: a gate machine works once the
+  beam has reached its sector (the lesson before it solved: its sector no
+  longer locked, `fenceKits.js` usable), with its wall still shut. Its first
+  E, click or tap then opens its close view. **Before its turn** it is
+  still a thing you can aim at (the dot, its glow, the ring: `waiting()`),
+  and E, a click or a tap shows **the "not yet" card** (section 4): "This
+  gate wakes when the beam reaches the honeycomb. First: the Switchboard.
+  Head north." Where its beam goes (`hints.js` GATE_PLACES, as its hints
+  call its lesson), the walkthrough's next step by its plain name
+  (`stepWhat`: a Ring Lock is "a brass letter ring", since its name carries
+  its letter) and the compass way to that step's machine ("right here"
+  within `interact.notYet.here`, 8 m). Never a number, a setting or a
+  letter. Tested in the real World from a fresh game played to every
+  gate's turn, by E, a click and a tap.
 - **Placement** (tested): every gate machine 3 m or more off every held
   loop leg (the nearest are 22 m), under the branch, clear of the
   receivers, mirrors, relays, crystals and lanterns, on the sand; the props
@@ -2496,6 +2521,7 @@ then `SUMMARY.md`):
 | 28 | The spider silent, flying through the orbs, the music as early as the browser allows, backing out of a close view straight along its line |
 | 29 | The spider's soft red beam toward you and its red lenses, one shaft look for every laser; the Codex in brass and glass, numbered with places; the music in 10 pieces, pausing whenever you leave; phones and tablets; the full scan before GitHub |
 | 30 | The spider, chased, leads you into a dead end and watches, then darts past you; never stuck, never gone in view |
+| 31 | The gate machines in order: each works at its turn, and before it (or any machine whose turn has not come) a click shows the "not yet" card |
 
 ## Milestone checklist
 
@@ -2534,6 +2560,10 @@ then `SUMMARY.md`):
       spider leads you into one, watches you come and darts past you;
       never stuck (headway, slides, darts), never popping in view or near
       you.
+- [x] **Run 31**: every gate machine played to its turn by the player's
+      path in the real World (E, a click, a tap; the dot finds it first
+      from every side); before its turn, and for any machine whose turn
+      has not come, the "not yet" card (what comes first and which way).
 - [ ] **Next**: testing from `TEST_GUIDE.md` on the 2018 MacBook Pro in
       Brave and on a phone and a tablet (section 1 of the guide), and fixes
       from what it finds. After launch: Master layers, the
