@@ -5,6 +5,8 @@ import { allBeamLegs } from '../beam/legs.js'
 import { finaleGeometry } from '../levels/finale.js'
 import { FOOTPRINTS, sandInto } from './drifts.js'
 import { WALL, wallHas, wallPush, wallsCrossed } from '../levels/gates/wallRule.js'
+import { allObstacles } from '../sectors/obstacles.js'
+import { beginWay, buildPocketPlan, createPocketPlan, createWay, seedWay, stepWay, wayDist, wayFree, wayTo } from './pockets.js'
 
 // (Run 22) THE SPIDER ROBOT, in plain JavaScript (no three.js: the Node
 // tests walk it for a long while and run its frame 10,000 times for
@@ -39,6 +41,19 @@ import { WALL, wallHas, wallPush, wallsCrossed } from '../levels/gates/wallRule.
 // clearest water); otherwise it goes on foot (fleeing straight away from you if
 // it has to). It lands only on your side of every shut wall, and never steps
 // across one (levels/gates/wallRule.js: the rule you and the critters keep).
+// (Run 30) CHASED, IT LEADS YOU INTO A DEAD END (the jester's opposite): you closing on it for spider.lead.chase seconds
+// within lead.within, it works out its way (pockets.js: a few thousand cells a frame) and leads you to the nearest dead
+// end pocket lead.far meters off along it (never one behind you), scuttling lead.ahead in front of you, glancing back,
+// waiting (watching you, its beam on you) while you lag lead.wait behind. At the end spot it turns and watches you come;
+// within dart.at it DARTS PAST YOU along the pocket's widest side (never within dart.near of you, never through you, a
+// wall, a machine or a beam leg) to a spot dart.out outside the mouth and watches you from there, then spies as before
+// (no lead for lead.cool). NEVER STUCK: wanting to move and making less than headway.meters in headway.seconds (or a
+// step refused, or squeezed), near you it slides along what holds it or darts past you at once (pinned nearer you than a
+// dart's berth already, it squeezes past no nearer than dart.squeeze; walled in between a shut wall and a beam leg with you
+// in its one way out, its last way out darts under the beam leg: 1.2 m tall under beams at 1.92 m and up, never stopping
+// there), farther off it slides along what holds it or picks another spot. It never
+// pops while it leads or darts, nor within spy.pop.near of you (the cause of Run 29's vanish in a corner: pinned 10 m from
+// you, it popped as soon as its middle was 20° past your view's edge, its legs still in view).
 // It pauses only while the big map or the Codex is open (s.frozen), is
 // hidden in the final shot and when switched off (s.on 0), is never saved,
 // watches the big jester now and then, and minds no other creature (none of them minds it).
@@ -96,9 +111,10 @@ export function restAngles() {
 // the pose array: 3 angles a bone (x, y, z), then the body's height, the lenses' glow (1: at rest; brighter while it watches you)
 export const SPOSE = { bodyY: SPIDER_BONES * 3, glow: SPIDER_BONES * 3 + 1, length: SPIDER_BONES * 3 + 2 }
 
-// its modes (the frame meter: MODES): creeping to its spot, watching you from it, scuttling to a new one, fleeing from you
-export const MODE = { creep: 0, watch: 1, scuttle: 2, flee: 3 }
-export const MODES = ['creeping', 'watching', 'scuttling', 'fleeing']
+// its modes (the frame meter: MODES): creeping to its spot, watching you from it, scuttling to a new one, fleeing from you;
+// (Run 30) leading you to a dead end, watching you come at its end spot, darting past you
+export const MODE = { creep: 0, watch: 1, scuttle: 2, flee: 3, lead: 4, end: 5, dart: 6 }
+export const MODES = ['creeping', 'watching', 'scuttling', 'fleeing', 'leading', 'at the dead end', 'darting']
 
 // WHAT IT KEEPS OFF, besides the keep out circles it is handed: every beam leg and the start's view north, as capsules
 // (a line and a radius: its own radius and spy.legPad round each leg, the view's half width round the start's line)
@@ -123,9 +139,12 @@ export function spyLines() {
 const MACHINES = FOOTPRINTS.filter((f) => f.kind === 'machine' || f.kind === 'stone')
 
 export function createSpider() {
-  const s = { x: 0.5, z: 0.5, y: 0.5, yaw: 0.5, wantYaw: 0.5, dyaw: 0.5, v: null, mode: 0, tx: 0.5, tz: 0.5, px: 0.5, pz: 0.5, pyaw: 0.5, lx: 0.5, lz: 0.5, dt: 0.5, now: 0.5, seed: 0.5, rnd: 0.5, pd: 0.5, off: 0.5, inView: 0, still: 0, watchT: 0.5, stuck: 0.5, lastD: 0.5, frozen: 0, on: 1, shown: 0, ox: 0.5, oz: 0.5, pad: 0.5, gk: 0.5, phase: 0.5, moved: 0.5, turned: 0.5, step: 0, steps: 0, bob: 0.5, feetOk: 0, pops: 0, flees: 0, peeks: 0, squeezed: 0, headYaw: 0.5, watchK: 0.5, eyeX: 0.5, eyeY: 0.5, eyeZ: 0.5, qx: 0.5, qz: 0.5, cover: 0, kind: 0, lpx: 0.5, lpz: 0.5, mvx: 0.5, mvz: 0.5, spx: 0.5, spz: 0.5, jx: 0.5, jz: 0.5, jOn: 0, k0: 0.5, k1: 0.5, p0: 0.5, p1: 0.5, walls: 0, beyonds: 0, glancing: 0, vh: 0.5, fogGone: 0.5, cut: 0, foot: null, fx: null, fz: null, fy: null, sx: null, sz: null, sy: null, swing: null, half: 0, hill: null }
+  const s = { x: 0.5, z: 0.5, y: 0.5, yaw: 0.5, wantYaw: 0.5, dyaw: 0.5, v: null, mode: 0, tx: 0.5, tz: 0.5, px: 0.5, pz: 0.5, pyaw: 0.5, lx: 0.5, lz: 0.5, dt: 0.5, now: 0.5, seed: 0.5, rnd: 0.5, pd: 0.5, off: 0.5, inView: 0, still: 0, watchT: 0.5, stuck: 0.5, lastD: 0.5, frozen: 0, on: 1, shown: 0, ox: 0.5, oz: 0.5, pad: 0.5, gk: 0.5, phase: 0.5, moved: 0.5, turned: 0.5, step: 0, steps: 0, bob: 0.5, feetOk: 0, pops: 0, flees: 0, peeks: 0, squeezed: 0, headYaw: 0.5, watchK: 0.5, eyeX: 0.5, eyeY: 0.5, eyeZ: 0.5, qx: 0.5, qz: 0.5, cover: 0, kind: 0, lpx: 0.5, lpz: 0.5, mvx: 0.5, mvz: 0.5, spx: 0.5, spz: 0.5, jx: 0.5, jz: 0.5, jOn: 0, k0: 0.5, k1: 0.5, p0: 0.5, p1: 0.5, walls: 0, beyonds: 0, glancing: 0, vh: 0.5, fogGone: 0.5, cut: 0, foot: null, fx: null, fz: null, fy: null, sx: null, sz: null, sy: null, swing: null, half: 0, hill: null, chase: 0.5, lastPd: 0.5, cool: 0.5, planning: 0, pk: 0, lg: 0.5, ws: 0.5, ys: 0.5, yo: 0.5, waiting: 0, glT: 0.5, lgl: 0, endT: 0.5, lostT: 0.5, hold: 0.5, nv: 0.5, hwT: 0.5, hx: 0.5, hz: 0.5, escT: 0.5, slT: 0.5, slx: 0.5, slz: 0.5, di: 0, dk: 0, dg: 0, dar: 0.5, snv: 0.5, xl: 0, lgo: 0.5, qa: 0.5, pj: 0.5, po: 0.5, fails: 0, lstk: 0, dd: null, plan: null, way: null }
   // (only constants in the literal, so its number fields stay unboxed doubles: a computed value in it, like a typed array, makes V8 keep every field tagged, and every store then makes a new heap number)
+  // (Run 30: and at most 128 of them: V8 makes a literal with more in dictionary mode, where every number read or write
+  // makes a heap number: the dart's points, its way's scratch and the counts live in s.dd)
   s.foot = { x: 0.5, z: 0.5, y: 0.5 }
+  s.dd = { d0x: 0.5, d0z: 0.5, d1x: 0.5, d1z: 0.5, d2x: 0.5, d2z: 0.5, g0x: 0.5, g0z: 0.5, g1x: 0.5, g1z: 0.5, need: 0.5, leads: 0, ends: 0, darts: 0, escapes: 0, slides: 0, unders: 0 }
   s.hill = { x: 0.5, z: 0.5, y: 0.5 }
   s.fx = new Float64Array(LEGS)
   s.fz = new Float64Array(LEGS)
@@ -186,7 +205,63 @@ export function createSpider() {
   s.k1 = Y.keep[1]
   s.p0 = Y.pick[0]
   s.p1 = Y.pick[1]
+  // (Run 30) the dead ends: chased (how long you have been closing on it, seconds; how far you were last frame), how long
+  // before it may lead again (seconds); its pocket (s.pk), the gap it keeps (s.lg) and where it and you are along its way
+  // (s.ws, s.ys: meters); you off its way (s.yo); its glance back (s.glT); at the end spot (s.endT), you lost (s.lostT); after
+  // a dart it watches this long whatever (s.hold); you a keep out this far (s.nv: spy.never, or dart.near darting); its
+  // headway (s.hwT since (s.hx, s.hz)); a new dart or slide not before s.escT; a slide (s.slT toward s.slx, s.slz); a
+  // dart's turn and stop (s.dd.d1x..s.dd.d2z, s.di the leg it is on, s.dk 1 from a pocket). Its plan and way (Spider.jsx sets
+  // them: createSpiderPlan, createWay; none in a test that walks it without, and then it never leads)
+  s.chase = 0
+  s.lastPd = 1e3
+  s.cool = 0
+  s.pk = -1
+  s.lg = 0
+  s.ws = 0
+  s.ys = 0
+  s.yo = 0
+  s.glT = 0
+  s.endT = 0
+  s.lostT = 0
+  s.hold = 0
+  s.nv = Y.never
+  s.snv = Y.never
+  s.dar = Y.never
+  s.hwT = 0
+  s.hx = s.x
+  s.hz = s.z
+  s.escT = 0
+  s.slT = 0
+  s.slx = s.x
+  s.slz = s.z
+  s.dd.d0x = s.x
+  s.dd.d0z = s.z
+  s.dd.d1x = s.x
+  s.dd.d1z = s.z
+  s.dd.d2x = s.x
+  s.dd.d2z = s.z
+  s.lgo = 0
+  s.qa = 0
+  s.pj = 0
+  s.po = 0
+  s.dd.need = 0
   return s
+}
+// (Run 30) ITS DEAD ENDS: the pocket plan (pockets.js) with its keep outs: the machines' circles, the beam legs and the
+// views north (spyLines), the machines' fronts; what you reach on foot counted from the start. Built by buildSpiderPlan.
+export function createSpiderPlan() {
+  const circles = allObstacles().filter((o) => o.wedge !== 1 && o.r > 0 && o.r < 20 && Math.hypot(o.x, o.z) > 0.1)
+  return createPocketPlan(circles, spyLines(), MACHINES, START)
+}
+// ...for these shut walls (fences.js fenceBlockers' wedge zones): a click's work
+export function buildSpiderPlan(P, walls) {
+  return buildPocketPlan(P, walls)
+}
+// (Run 30) the walls changed (its pockets with them): a lead or a dart in hand ends, a way being worked out is dropped
+export function resetLead(s) {
+  s.planning = 0
+  s.chase = 0
+  if (s.mode >= MODE.lead) endLead(s)
 }
 // a little seeded wobble (never Math.random: the tests replay it), into s.rnd
 function wob(s, k) {
@@ -248,12 +323,24 @@ export function fogGone() {
   return Math.sqrt(-Math.log(1 - S().spy.pop.fog) / clear) / F.density
 }
 // (Run 27) is (s.qx, s.qz) hidden from you: out of your view cone by spy.pop.margin past its edge, or past fogGone?
+// (Run 30) Its whole body out of it (its legs reach pop.body round its middle: that much nearer your view's middle as you
+// see it), and never within pop.near of you (up close it goes on foot: Run 29's vanish in a corner was a pop 10 m from you,
+// its middle just past the margin, its legs still in view)
 function hiddenAt(s) {
   offView(s)
-  if (s.off > s.vh + S().spy.pop.margin * DEG) return true
+  const P = S().spy.pop
   const dx = s.qx - s.px
   const dz = s.qz - s.pz
-  return dx * dx + dz * dz > s.fogGone * s.fogGone
+  const d2 = dx * dx + dz * dz
+  if (d2 < P.near * P.near) return false
+  const d = Math.sqrt(d2)
+  const body = d > P.body ? Math.asin(P.body / d) : Math.PI / 2
+  if (s.off - body > s.vh + P.margin * DEG) return true
+  return d2 > s.fogGone * s.fogGone
+}
+// (Run 30: the tests) is (s.qx, s.qz) hidden from you by the pop rule?
+export function spiderHidden(s) {
+  return hiddenAt(s)
 }
 // (Run 27) where it stands now hidden from you? (a pop may leave from here)
 function hiddenNow(s) {
@@ -278,7 +365,7 @@ function spiderKeepOf(s, blockers) {
   const C = S()
   const pad = s.pad
   const L = spyLines()
-  const never = C.spy.never
+  const never = s.nv // (Run 30: spy.never, or dart.near while it darts past you)
   // (Run 27) a second pass without you: pinned between you and something, it slides along that rather than stay pinned
   for (let pass = 0; pass < 2; pass++)
   for (let round = 0; round < 6; round++) {
@@ -306,7 +393,7 @@ function spiderKeepOf(s, blockers) {
       s.z = b.z + (d > 1e-4 ? dz / d : 1) * R
       moved = 1
     }
-    for (let i = 0; i < L.length; i++) {
+    for (let i = 0; i < L.length && s.xl === 0; i++) {
       const b = L[i]
       const vx = b.bx - b.ax
       const vz = b.bz - b.az
@@ -336,6 +423,8 @@ function spiderKeepOf(s, blockers) {
     const yz = s.z - s.pz
     const y2 = yx * yx + yz * yz
     if (pass === 0 && y2 < never * never) {
+      // (pinned against something by you it gets free on its own: Run 30, a slide along it or a dart past you, with you
+      // a keep out only as far as its way out keeps: s.nv)
       const d = Math.sqrt(y2)
       s.x = s.px + (d > 1e-4 ? yx / d : 0) * never
       s.z = s.pz + (d > 1e-4 ? yz / d : 1) * never
@@ -400,6 +489,7 @@ function inAny(s, blockers, extra) {
     const dz = s.qz - b.z
     if (dx * dx + dz * dz < R * R) return true
   }
+  if (s.xl === 1) return false // (Run 30: a pinned dart's last way out, under a beam leg)
   const L = spyLines()
   for (let i = 0; i < L.length; i++) {
     lineHit(s, L[i], extra)
@@ -450,6 +540,8 @@ function spotOk(s, blockers, d0, d1, route) {
   }
   if (route === 1) {
     // the straight way there crosses no beam leg (nor the start's view): sampled every 1.5 m
+    // (Run 30) nor through a shut wall's keep (the pinch where two walled sectors touch at a corner has no seam to cross,
+    // but no room either: Run 29's spider fled into one and stuck)
     const ex = x - s.x
     const ez = z - s.z
     const el = Math.sqrt(ex * ex + ez * ez)
@@ -457,13 +549,15 @@ function spotOk(s, blockers, d0, d1, route) {
     for (let k = 1; k < n; k++) {
       s.qx = s.x + (ex * k) / n
       s.qz = s.z + (ez * k) / n
-      for (let i = 0; i < L.length; i++) {
+      let hit = inWall(s, blockers) ? 1 : 0
+      for (let i = 0; i < L.length && hit === 0; i++) {
         lineHit(s, L[i], 0.2)
-        if (s.cover === 1) {
-          s.qx = x
-          s.qz = z
-          return false
-        }
+        hit = s.cover
+      }
+      if (hit === 1) {
+        s.qx = x
+        s.qz = z
+        return false
       }
     }
     s.qx = x
@@ -672,7 +766,7 @@ export function spiderPop(s, blockers) {
   // (Run 26) you in the Gate's area: it pops in at the area's edge (its spots' range there: stepSpider's s.p0, s.p1)
   const q0 = s.p0 > Y.popDist[0] ? s.p0 : Y.popDist[0]
   const q1 = s.p1 > Y.popDist[1] ? s.p1 : Y.popDist[1]
-  let out = s.vh / DEG + Y.pop.margin + 2
+  let out = s.vh / DEG + Y.pop.margin + 8 // (Run 30: its body's reach too, at its landing's distance)
   if (out < Y.popOut) out = Y.popOut
   if (out > 176) out = 176
   for (let k = 0; k < 40; k++) {
@@ -684,8 +778,8 @@ export function spiderPop(s, blockers) {
     const d = q0 + (q1 - q0) * s.rnd
     s.qx = s.px + Math.sin(a) * d
     s.qz = s.pz + Math.cos(a) * d
+    if (!hiddenAt(s)) continue // (Run 30: the cheap check first)
     if (!spotOk(s, blockers, q0 - 0.5, q1 + 0.5, 0)) continue
-    if (!hiddenAt(s)) continue
     s.x = s.qx
     s.z = s.qz
     s.ox = s.x
@@ -701,11 +795,49 @@ export function spiderPop(s, blockers) {
     wob(s, 73)
     s.watchT = 1 + s.rnd * 2
     s.pops++
+    s.lastPd = 1e3 // (Run 30: a pop is no chase; a way being worked out is dropped)
+    s.chase = 0
+    s.planning = 0
+    s.hwT = 0
+    s.hx = s.x
+    s.hz = s.z
     return true
   }
   return false
 }
 
+// (Run 30) is anything it keeps off on the straight way from where it stands, (s.dd.g1x, s.dd.g1z) on? (sampled every
+// meter; rare)
+function blockedOn(s, blockers) {
+  const ex = s.dd.g1x
+  const ez = s.dd.g1z
+  const el = Math.sqrt(ex * ex + ez * ez)
+  const n = Math.ceil(el)
+  const L = spyLines()
+  for (let k = 1; k < n; k++) {
+    s.qx = s.x + (ex * k) / n
+    s.qz = s.z + (ez * k) / n
+    if (offDisc(s) || inWall(s, blockers)) return true
+    for (let i = 0; i < L.length; i++) {
+      lineHit(s, L[i], -0.05) // (grazing what it stands against is fine: it slides along it)
+      if (s.cover === 1) return true
+    }
+  }
+  return false
+}
+// (Run 30) is (s.qx, s.qz) inside a shut wall's keep (grown by its pad, a little less: grazing it is fine)?
+function inWall(s, blockers) {
+  for (let i = 0; i < blockers.length; i++) {
+    const b = blockers[i]
+    if (b.wedge === 1 && wedgeHit(s, b, -0.05)) return true
+  }
+  return false
+}
+// (Run 30) is (s.qx, s.qz) past the disc's wall (by its radius) or in the Gate's area?
+function offDisc(s) {
+  const r = Math.sqrt(s.qx * s.qx + s.qz * s.qz)
+  return r < s.gk || r > DISC.edge - config.world.wallInset - s.pad
+}
 // (Run 27) it flees on foot, away from you (no spot fits, or it was squeezed in your view): straight away if that way is
 // clear, else the first clear way fanned out to either side (never into a wall or a keep out: pinned, it would stay near you)
 const FAN = new Float64Array([0, 35, -35, 70, -70, 95, -95])
@@ -716,22 +848,682 @@ function awayFrom(s, blockers) {
   const uz = (s.z - s.pz) * k
   s.tx = s.x + ux
   s.tz = s.z + uz
-  const pr = Y.fleeProbe / Y.fleeTo[0] // (each way tried over its first fleeProbe meters)
-  for (let i = 0; i < FAN.length; i++) {
-    const c = Math.cos(FAN[i] * DEG)
-    const sn = Math.sin(FAN[i] * DEG)
-    const vx = ux * c - uz * sn
-    const vz = ux * sn + uz * c
-    s.qx = s.x + vx * pr
-    s.qz = s.z + vz * pr
-    if (inAny(s, blockers, 0.3) || crossesWall(s, blockers, 2)) continue
-    s.tx = s.x + vx
-    s.tz = s.z + vz
-    break
+  // (each way tried over its first fleeProbe meters; Run 30: none, then over half that)
+  let found = 0
+  for (let h = 0; h < 2 && found === 0; h++) {
+    const pr = (Y.fleeProbe * (h === 0 ? 1 : 0.5)) / Y.fleeTo[0]
+    for (let i = 0; i < FAN.length; i++) {
+      const c = Math.cos(FAN[i] * DEG)
+      const sn = Math.sin(FAN[i] * DEG)
+      const vx = ux * c - uz * sn
+      const vz = ux * sn + uz * c
+      s.qx = s.x + vx * pr
+      s.qz = s.z + vz * pr
+      if (offDisc(s) || inAny(s, blockers, 0.3) || crossesWall(s, blockers, 2)) continue
+      s.dd.g1x = vx * pr
+      s.dd.g1z = vz * pr
+      if (blockedOn(s, blockers)) continue // (Run 30: and never out past the disc's wall, nor through a pinch)
+      s.tx = s.x + vx
+      s.tz = s.z + vz
+      found = 1
+      break
+    }
   }
   s.stuck = 0
+  // (Run 30) no way away from you clear (cornered: chased into a dead end, a pinch, the disc's wall): near you it darts past you
+  if (found === 0 && s.pd < S().dart.range && planDart(s, blockers, 0)) return
   if (s.mode !== MODE.flee) s.flees++
   s.mode = MODE.flee
+}
+
+// ── (Run 30) THE DEAD END ──────────────────────────────────────────────
+// CHASED? you closing on it for lead.chase seconds within lead.within (as the jester's chase): it works out its way from
+// where it stands (pockets.js stepWay: lead.budget cells a frame, a few frames), then picks its pocket and leads you
+function chaseCheck(s, blockers) {
+  const L = S().lead
+  const dt = s.dt
+  const closing = s.lastPd > 500 ? 0 : (s.lastPd - s.pd) / (dt > 1e-4 ? dt : 1e-4)
+  s.lastPd = s.pd
+  if (s.plan === null || s.way === null || s.plan.count === 0) {
+    s.chase = 0
+    s.planning = 0
+    return
+  }
+  if (s.mode < MODE.lead && s.planning === 0) {
+    if (s.cool === 0 && s.pd < L.within && closing > L.closing) s.chase += dt
+    else s.chase = s.chase > dt * 2 ? s.chase - dt * 2 : 0
+    if (s.chase >= L.chase) {
+      s.chase = 0
+      // its way from the cells round it it can step to straight (never across a wall, a beam leg or a pinch)
+      beginWay(s.way, L.cap)
+      s.dd.need = 0
+      s.xl = 0
+      if (seedAround(s, blockers) === 1) s.planning = 1
+      else {
+        s.way.state = 0
+        s.cool = L.none
+      }
+    }
+  }
+  if (s.planning === 1) {
+    stepWay(s.way, s.plan, L.budget)
+    if (s.way.state === 2) {
+      s.planning = 0
+      const k = s.mode < MODE.lead ? choosePocket(s) : -1
+      if (k >= 0) startLead(s, k)
+      else s.cool = L.none // (none fits: it flees as before)
+    }
+  }
+}
+// ITS POCKET: the nearest lead.far meters off along its way, on its side of you and farther from you than it is (never
+// one behind you), its way never coming back toward you (lead.behind); −1 if none (rare: a few times a chase)
+function choosePocket(s) {
+  const L = S().lead
+  const P = s.plan
+  const W = s.way
+  W.tried.fill(0)
+  const near = (s.pd < S().spy.never ? s.pd : S().spy.never) * L.behind
+  for (let t = 0; t < P.count; t++) {
+    let best = -1
+    let bd = 1e9
+    for (let i = 0; i < P.count; i++) {
+      if (W.tried[i] === 1) continue
+      const d = wayDist(W, P, P.ex[i], P.ez[i])
+      if (!(d >= L.far[0] && d <= L.far[1])) continue
+      const ex = P.ex[i] - s.px
+      const ez = P.ez[i] - s.pz
+      if (ex * (s.x - s.px) + ez * (s.z - s.pz) <= 0 || ex * ex + ez * ez <= s.pd * s.pd) continue
+      if (d < bd) {
+        bd = d
+        best = i
+      }
+    }
+    if (best < 0) return -1
+    W.tried[best] = 1
+    if (wayTo(W, P, P.ex[best], P.ez[best]) === 0) continue
+    let ok = 1
+    for (let j = 0; j < W.np && ok === 1; j++) {
+      const x = W.path[j * 2] - s.px
+      const z = W.path[j * 2 + 1] - s.pz
+      if (x * x + z * z < near * near) ok = 0
+    }
+    if (ok === 1) return best
+  }
+  return -1
+}
+function startLead(s, k) {
+  const L = S().lead
+  s.pk = k
+  s.mode = MODE.lead
+  s.ws = 0
+  wob(s, 113)
+  s.lg = L.ahead[0] + (L.ahead[1] - L.ahead[0]) * s.rnd
+  s.waiting = 0
+  s.glT = 0
+  s.lgl = 0
+  s.lostT = 0
+  s.endT = 0
+  s.lstk = 0
+  s.lgo = 0
+  s.hold = 0
+  s.dd.leads++
+}
+// the lead (or the dart) is over: it watches you, then spies as before; no lead for lead.cool
+function endLead(s) {
+  const L = S().lead
+  s.mode = MODE.watch
+  wob(s, 127)
+  s.watchT = 1 + s.rnd * 2
+  s.planning = 0
+  s.chase = 0
+  s.cool = L.cool
+  s.waiting = 0
+  s.pk = -1
+  s.slT = 0
+  s.xl = 0
+  s.tx = s.x
+  s.tz = s.z
+}
+// the nearest point of its way to (s.qx, s.qz), from s.qa meters along it on: s.pj (meters along), s.po (how far off it)
+function onWay(s) {
+  const W = s.way
+  const P = W.path
+  const A = W.arc
+  let best = 1e18
+  let bj = 0
+  for (let i = 1; i < W.np; i++) {
+    if (A[i] < s.qa) continue
+    const ax = P[i * 2 - 2]
+    const az = P[i * 2 - 1]
+    const vx = P[i * 2] - ax
+    const vz = P[i * 2 + 1] - az
+    const l2 = vx * vx + vz * vz
+    let t = l2 > 1e-9 ? ((s.qx - ax) * vx + (s.qz - az) * vz) / l2 : 0
+    t = t < 0 ? 0 : t > 1 ? 1 : t
+    const ex = ax + vx * t - s.qx
+    const ez = az + vz * t - s.qz
+    const d2 = ex * ex + ez * ez
+    if (d2 < best) {
+      best = d2
+      bj = A[i - 1] + (A[i] - A[i - 1]) * t
+    }
+  }
+  s.pj = bj
+  s.po = best < 1e17 ? Math.sqrt(best) : 1e9
+}
+// the point s.qa meters along its way → s.qx, s.qz
+function wayPoint(s) {
+  const W = s.way
+  const P = W.path
+  const A = W.arc
+  const a = s.qa < 0 ? 0 : s.qa > W.len ? W.len : s.qa
+  let i = 1
+  while (i < W.np - 1 && A[i] < a) i++
+  const l = A[i] - A[i - 1]
+  const t = l > 1e-9 ? (a - A[i - 1]) / l : 1
+  s.qx = P[i * 2 - 2] + (P[i * 2] - P[i * 2 - 2]) * t
+  s.qz = P[i * 2 - 1] + (P[i * 2 + 1] - P[i * 2 - 1]) * t
+}
+// LEADING: lead.ahead in front of you along its way, glancing back; you fallen behind, it waits (watching you)
+function stepLead(s) {
+  const L = S().lead
+  const W = s.way
+  const dt = s.dt
+  // you on its way, and it (never back more than a few meters along it)
+  s.qx = s.px
+  s.qz = s.pz
+  s.qa = -1
+  onWay(s)
+  s.ys = s.pj
+  s.yo = s.po
+  s.qx = s.x
+  s.qz = s.z
+  s.qa = s.ws - 4
+  onWay(s)
+  if (s.pj > s.ws) s.ws = s.pj
+  // its pace holds it lead.ahead in front of you along the way; you fallen behind (lead.wait off, or so far back along it
+  // that its pace is nothing): it waits, watching you, its beam on you. You near it (spy.flee) it never waits: it hurries
+  // on, at its fastest; you level with it or past it along its way (you cut across to it): the lead is over, it flees as before
+  let v = L.speed + (s.lg - (s.ws - s.ys)) * L.gain
+  const sprint = W.len - s.ws < L.sprint ? 1 : 0 // (its last stretch: below)
+  if (s.pd < S().spy.flee) {
+    // (behind it: on the other side of it from where its way heads, a few meters on)
+    s.qa = s.ws + L.look
+    wayPoint(s)
+    if ((s.px - s.x) * (s.qx - s.x) + (s.pz - s.z) * (s.qz - s.z) > 0) {
+      endLead(s)
+      return
+    }
+    s.waiting = 0
+    v = L.max
+  } else if (sprint === 1) s.waiting = 0 // (its last stretch it never waits: it watches you come from its end spot)
+  else if (s.pd > L.wait || v <= L.speed * L.slow) s.waiting = 1
+  else if (s.pd < L.resume && v > L.speed * 0.5) s.waiting = 0
+  // you gone off (lost a while): it spies again
+  if (s.pd > L.lost) {
+    s.lostT += dt
+    if (s.lostT > L.lostSeconds) {
+      endLead(s)
+      return
+    }
+  } else s.lostT = 0
+  // at its end spot: it turns and watches you come
+  const ex = s.plan.ex[s.pk] - s.x
+  const ez = s.plan.ez[s.pk] - s.z
+  if (W.len - s.ws < L.endAt || ex * ex + ez * ez < L.endAt * L.endAt) {
+    s.mode = MODE.end
+    s.endT = 0
+    s.dd.ends++
+    s.tx = s.x
+    s.tz = s.z
+    return
+  }
+  v = v < 0 ? 0 : v > L.max ? L.max : v
+  // its last stretch it scuttles fast, to be there before you and turn to watch you come
+  if (sprint === 1 && s.waiting === 0) v = L.max
+  s.lgo = s.waiting === 1 ? 0 : v
+  s.qa = s.ws + L.look
+  wayPoint(s)
+  s.tx = s.qx
+  s.tz = s.qz
+  const G = L.glance
+  s.glT += dt
+  if (s.glT > G.every) s.glT -= G.every
+  s.lgl = s.glT < G.hold ? 1 : 0
+}
+// AT THE DEAD END: still, watching you come, its beam on you; within dart.at it darts past you
+function stepEnd(s, blockers) {
+  const L = S().lead
+  s.endT += s.dt
+  s.tx = s.x
+  s.tz = s.z
+  if (s.pd < S().dart.at) {
+    if (!planDart(s, blockers, 1) && !planDart(s, blockers, 0)) endLead(s) // (no way past you: it flees as before)
+    return
+  }
+  if (s.endT > L.endWait || s.pd > L.lost) endLead(s)
+}
+// is the straight way (s.dd.g0x, s.dd.g0z) → (s.dd.g1x, s.dd.g1z) clear: off everything it keeps off (sampled every half meter, its
+// first sample just off its start), inside the disc and out of the Gate's area, never nearer you than s.dd.need, across no
+// shut wall?
+function segOk(s, blockers) {
+  const ex = s.dd.g1x - s.dd.g0x
+  const ez = s.dd.g1z - s.dd.g0z
+  const el = Math.sqrt(ex * ex + ez * ez)
+  const n = Math.ceil(el / 0.5)
+  const rim = DISC.edge - config.world.wallInset - s.pad
+  for (let k = 1; k <= n; k++) {
+    s.qx = s.dd.g0x + (ex * k) / n
+    s.qz = s.dd.g0z + (ez * k) / n
+    const r = Math.sqrt(s.qx * s.qx + s.qz * s.qz)
+    if (r < s.gk || r > rim) return false
+    const yx = s.qx - s.px
+    const yz = s.qz - s.pz
+    if (yx * yx + yz * yz < s.dd.need * s.dd.need) return false
+    if (inAny(s, blockers, -0.05)) return false // (grazing what it stands against at its start is fine)
+  }
+  WALL.ox = s.dd.g0x
+  WALL.oz = s.dd.g0z
+  WALL.x = s.dd.g1x
+  WALL.z = s.dd.g1z
+  return wallsCrossed(blockers) !== 1
+}
+// how much room there is beside you toward (s.dd.g1x, s.dd.g1z) (a unit direction): meters, at most 16
+function roomBeside(s, blockers) {
+  for (let t = 0.5; t <= 16; t += 0.5) {
+    s.qx = s.px + s.dd.g1x * t
+    s.qz = s.pz + s.dd.g1z * t
+    const r = Math.sqrt(s.qx * s.qx + s.qz * s.qz)
+    if (r < s.gk || r > DISC.edge - config.world.wallInset - s.pad || inAny(s, blockers, 0) || crossesWall(s, blockers, 1)) return t - 0.5
+  }
+  return 16
+}
+// THE DART PAST YOU (or, pocket 0, its escape when held up near you): beside you on the side with more room, dart.lanes
+// meters off, then on to a stop dart.out meters past the pocket's mouth (out along its way out) or past you; every leg
+// clear and never nearer you than dart.near (+ dart.clear); the stop a fine spot on your side of every wall. True if it darts.
+function planDart(s, blockers, pocket) {
+  const D = S().dart
+  const P = s.plan
+  const usePk = pocket === 1 && P !== null && s.pk >= 0 ? 1 : 0
+  let ux = s.px - s.x
+  let uz = s.pz - s.z
+  const ul = Math.sqrt(ux * ux + uz * uz) || 1
+  ux /= ul
+  uz /= ul
+  const vx = uz
+  const vz = -ux
+  const ax = usePk === 1 ? P.ux[s.pk] : ux
+  const az = usePk === 1 ? P.uz[s.pk] : uz
+  const bx = usePk === 1 ? P.mx[s.pk] : s.px
+  const bz = usePk === 1 ? P.mz[s.pk] : s.pz
+  // with its plan (the game always has one): a real way past you over its grid, never nearer you than dart.near + clear
+  s.xl = 0
+  if (P !== null && s.way !== null && gridDart(s, blockers, usePk, ax, az, bx, bz, vx, vz)) return true
+  s.dd.g1x = vx
+  s.dd.g1z = vz
+  const roomA = roomBeside(s, blockers)
+  s.dd.g1x = -vx
+  s.dd.g1z = -vz
+  const roomB = roomBeside(s, blockers)
+  const need = D.near + D.clear
+  for (let o = 0; o < 2; o++) {
+    const sd = (roomA >= roomB) === (o === 0) ? 1 : -1 // (the widest side first)
+    const room = sd === 1 ? roomA : roomB
+    for (let li = 0; li < D.lanes.length; li++) {
+      const lane = D.lanes[li]
+      if (lane + s.pad + 0.4 > room) continue
+      const w1x = s.px + vx * sd * lane
+      const w1z = s.pz + vz * sd * lane
+      // its first legs: a step aside from where it stands (dart.aside of the lane: never nearer you), then to beside you
+      // (never nearer you than dart.near + dart.clear, or than it is if it is nearer already)
+      s.dd.need = s.pd < need ? s.pd - 0.05 : need
+      let w0 = -1
+      for (let ai = 0; ai < D.aside.length && w0 < 0; ai++) {
+        const l0 = lane * D.aside[ai]
+        s.dd.g0x = s.x
+        s.dd.g0z = s.z
+        s.dd.g1x = s.x + vx * sd * l0
+        s.dd.g1z = s.z + vz * sd * l0
+        if (l0 > 0.01 && !segOk(s, blockers)) continue
+        s.dd.g0x = s.dd.g1x
+        s.dd.g0z = s.dd.g1z
+        s.dd.g1x = w1x
+        s.dd.g1z = w1z
+        if (!segOk(s, blockers)) continue
+        w0 = ai
+      }
+      if (w0 < 0) continue
+      const w0x = s.x + vx * sd * lane * D.aside[w0]
+      const w0z = s.z + vz * sd * lane * D.aside[w0]
+      s.dd.need = need
+      for (let k = 0; k < 6; k++) {
+        wob(s, 131 + k)
+        const out = D.out[0] + (D.out[1] - D.out[0]) * s.rnd
+        const side = D.side * (k < 3 ? 0.5 : k < 5 ? 0 : 1) * sd
+        const x2 = bx + ax * out + vx * side
+        const z2 = bz + az * out + vz * side
+        s.qx = x2
+        s.qz = z2
+        if (!spotOk(s, blockers, 0, 1e4, 0)) continue
+        s.dd.g0x = w1x
+        s.dd.g0z = w1z
+        s.dd.g1x = x2
+        s.dd.g1z = z2
+        if (!segOk(s, blockers)) continue
+        s.dd.d0x = w0x
+        s.dd.d0z = w0z
+        s.dd.d1x = w1x
+        s.dd.d1z = w1z
+        s.dd.d2x = x2
+        s.dd.d2z = z2
+        s.di = 0
+        s.dg = 0
+        s.dar = s.pd < need ? s.pd - 0.1 : need
+        s.dk = usePk
+        s.mode = MODE.dart
+        s.dd.darts++
+        s.slT = 0
+        s.planning = 0
+        s.hwT = 0
+        s.hx = s.x
+        s.hz = s.z
+        return true
+      }
+    }
+  }
+  return false
+}
+// THE DART'S WAY over its grid (pockets.js: its way, from where it stands, never into the circle round you): to the first
+// stop (dart.out past the mouth or past you, dart.side to either side) it reaches; the straight step onto the way clear
+function gridDart(s, blockers, usePk, ax, az, bx, bz, vx, vz) {
+  const D = S().dart
+  const P = s.plan
+  const W = s.way
+  const need = D.near + D.clear
+  s.planning = 0
+  // its berth round you, widest first: dart.near + clear and a half cell, then dart.near + clear, then (held up nearer
+  // you than that already: pinned, cornered) never nearer you than it stands (dart.pinned at most)
+  // (and last, only then: the same, crossing under a beam leg at a dart: walled in between a wall and a beam leg with you
+  // in its one way out, there is no other; it never stops under one, and stands 1.2 m tall under beams at 1.92 m and up)
+  for (let lv = 0; lv < 4; lv++) {
+    let ar = lv === 0 ? need + P.cell * 0.71 : lv === 1 ? need : D.pinned
+    if (ar > s.pd - 0.3) ar = s.pd > 0.3 ? s.pd - 0.3 : 0 // (never nearer you than it stands already)
+    if (ar < D.squeeze) ar = D.squeeze // (...nor than dart.squeeze: never through you)
+    if (gridDartAt(s, blockers, usePk, ax, az, bx, bz, vx, vz, ar, lv === 3 ? 1 : 0) === 1) return true
+  }
+  return false
+}
+function gridDartAt(s, blockers, usePk, ax, az, bx, bz, vx, vz, ar, under) {
+  const D = S().dart
+  const P = s.plan
+  const W = s.way
+  beginWay(W, D.cap)
+  W.ax = s.px
+  W.az = s.pz
+  W.ar = ar
+  W.under = under
+  s.xl = under
+  s.dd.need = s.pd - 0.05 < ar ? s.pd - 0.05 : ar
+  if (seedAround(s, blockers) === 0) {
+    s.xl = 0
+    return 0
+  }
+  stepWay(W, P, 1e9)
+  // its stop: the cell its way reaches nearest the spot it wants (dart.out past the mouth or you), a fine spot; else
+  // (nothing past you within reach) the nearest the spot as far from you beyond where it stands
+  wob(s, 151)
+  const out = D.out[0] + (D.out[1] - D.out[0]) * s.rnd
+  let ux = s.x - s.px
+  let uz = s.z - s.pz
+  const ul = Math.sqrt(ux * ux + uz * uz) || 1
+  ux /= ul
+  uz /= ul
+  for (let pass = 0; pass < 2; pass++) {
+    const r = gridStop(s, blockers, pass === 0 ? bx + ax * out : s.x + ux * out, pass === 0 ? bz + az * out : s.z + uz * out, pass === 0 ? D.find : D.cap, ar, usePk, under)
+    if (r === 1) return 1
+  }
+  W.ar = 0
+  W.under = 0
+  s.xl = 0
+  return 0
+}
+// (Run 30) its way's start cells: every cell round it (3 cells) it can step to straight from where it stands (clear,
+// across no wall, never nearer you than s.dd.need), at that straight distance; 1 if any
+function seedAround(s, blockers) {
+  const P = s.plan
+  const W = s.way
+  const n = P.n
+  const cell = P.cell
+  const half = P.half
+  const ci = Math.floor((s.x + half) / cell)
+  const ck = Math.floor((s.z + half) / cell)
+  let any = 0
+  for (let dk = -3; dk <= 3; dk++)
+    for (let di = -3; di <= 3; di++) {
+      const i = ci + di
+      const k = ck + dk
+      if (i < 0 || k < 0 || i >= n || k >= n) continue
+      const q = k * n + i
+      if (!wayFree(W, P, q)) continue
+      s.dd.g0x = s.x
+      s.dd.g0z = s.z
+      s.dd.g1x = -half + (i + 0.5) * cell
+      s.dd.g1z = -half + (k + 0.5) * cell
+      const ex = s.dd.g1x - s.x
+      const ez = s.dd.g1z - s.z
+      const d = Math.sqrt(ex * ex + ez * ez)
+      if (d > 1e-3 && !segOk(s, blockers)) continue
+      seedWay(W, q, d)
+      any = 1
+    }
+  return any
+}
+// its stop on its dart's way: the reached cell nearest (wx, wz) within `find` meters, out of your way (dart.clearOf), a
+// fine spot, the nearest dart.tries tried in turn; 1 if it darts
+function gridStop(s, blockers, wx, wz, find, ar, usePk, under) {
+  const D = S().dart
+  const P = s.plan
+  const W = s.way
+  const n = P.n
+  const cell = P.cell
+  const R = Math.ceil(find / cell)
+  const ci = Math.floor((wx + P.half) / cell)
+  const ck = Math.floor((wz + P.half) / cell)
+  let last = -1
+  for (let k = 0; k < D.tries; k++) {
+    let best = -1
+    let bd = 1e18
+    for (let dk = -R; dk <= R; dk++)
+      for (let di = -R; di <= R; di++) {
+        const i = ci + di
+        const kk = ck + dk
+        if (i < 0 || kk < 0 || i >= n || kk >= n) continue
+        const q = kk * n + i
+        if (W.dist[q] === Infinity) continue
+        const x = -P.half + (i + 0.5) * cell
+        const z = -P.half + (kk + 0.5) * cell
+        const ex = x - wx
+        const ez = z - wz
+        const e2 = ex * ex + ez * ez
+        if (e2 >= bd || e2 <= last) continue
+        // out of your way (the nearest the spot past you: past you where it can get there)
+        const yx = x - s.px
+        const yz = z - s.pz
+        if (yx * yx + yz * yz < D.clearOf * D.clearOf) continue
+        bd = e2
+        best = q
+      }
+    if (best < 0) break
+    last = bd
+    const x2 = -P.half + ((best % n) + 0.5) * cell
+    const z2 = -P.half + ((best - (best % n)) / n + 0.5) * cell
+    s.qx = x2
+    s.qz = z2
+    if (!spotOk(s, blockers, 0, 1e4, 0)) continue
+    if (wayTo(W, P, x2, z2) === 0) continue
+    s.mode = MODE.dart
+    s.dg = 1
+    s.dar = ar - P.cell * 0.36 // (its berth round you: the way's cells keep ar, the way between them a little less)
+    s.ws = 0
+    s.di = 0
+    s.dk = usePk
+    s.dd.darts++
+    s.slT = 0
+    s.hwT = 0
+    s.hx = s.x
+    s.hz = s.z
+    s.xl = under
+    if (under === 1) s.dd.unders++
+    return 1
+  }
+  return 0
+}
+// DARTING: a step aside, beside you, then on to its stop (with its plan: along the dart's way); there it watches you (its
+// beam on you) dart.watch, then spies as before
+function stepDart(s, blockers) {
+  const D = S().dart
+  if (s.dg === 1) {
+    const W = s.way
+    s.qx = s.x
+    s.qz = s.z
+    s.qa = s.ws - 4
+    onWay(s)
+    if (s.pj > s.ws) s.ws = s.pj
+    const ex = W.path[W.np * 2 - 2] - s.x
+    const ez = W.path[W.np * 2 - 1] - s.z
+    if (W.len - s.ws < D.reach || ex * ex + ez * ez < D.reach * D.reach) {
+      endLead(s)
+      s.hold = D.watch
+      s.watchT = D.watch + 1
+      return
+    }
+    s.qa = s.ws + D.look
+    wayPoint(s)
+    s.tx = s.qx
+    s.tz = s.qz
+    // you stepped into its way ahead: a new way (soon)
+    const r = D.near + 0.2
+    for (let i = 0; i < W.np; i++) {
+      if (W.arc[i] < s.ws || W.arc[i] > s.ws + D.recheck) continue
+      const yx = W.path[i * 2] - s.px
+      const yz = W.path[i * 2 + 1] - s.pz
+      if (yx * yx + yz * yz < r * r) {
+        escape(s, blockers)
+        break
+      }
+    }
+    return
+  }
+  for (let n = 0; n < 2; n++) {
+    const tx = s.di === 0 ? s.dd.d0x : s.di === 1 ? s.dd.d1x : s.dd.d2x
+    const tz = s.di === 0 ? s.dd.d0z : s.di === 1 ? s.dd.d1z : s.dd.d2z
+    const ex = tx - s.x
+    const ez = tz - s.z
+    if (ex * ex + ez * ez >= D.reach * D.reach) break
+    s.di++
+    if (s.di >= 3) {
+      endLead(s)
+      s.hold = D.watch
+      s.watchT = D.watch + 1
+      return
+    }
+  }
+  s.tx = s.di === 0 ? s.dd.d0x : s.di === 1 ? s.dd.d1x : s.dd.d2x
+  s.tz = s.di === 0 ? s.dd.d0z : s.di === 1 ? s.dd.d1z : s.dd.d2z
+  // you stepped into its way past you: a new way (soon)
+  if (s.di <= 1) {
+    const yx = s.dd.d1x - s.px
+    const yz = s.dd.d1z - s.pz
+    const r = D.near + D.clear
+    if (yx * yx + yz * yz < r * r) escape(s, blockers)
+  }
+}
+// HELD UP (no headway, squeezed, a step refused): near you a dart past you, else a slide along what holds it; farther off,
+// not leading, it picks another spot as before
+function heldUp(s, blockers) {
+  const D = S().dart
+  if (s.mode === MODE.lead) {
+    s.lstk++
+    if (s.lstk > S().lead.stucks) {
+      endLead(s)
+      if (s.pd >= D.range) return
+    }
+  }
+  if (s.mode >= MODE.lead || s.pd < D.range) {
+    escape(s, blockers)
+    return
+  }
+  s.stuck = 0
+  if (!pickSpot(s, blockers, s.mode === MODE.flee ? 1 : 0)) {
+    if (s.mode === MODE.flee) awayFrom(s, blockers) // (Run 27: fleeing, it never stops in front of you: the next clear way)
+    else slide(s, blockers)
+  }
+}
+function escape(s, blockers) {
+  if (s.escT > 0) return
+  s.escT = S().dart.every
+  s.dd.escapes++
+  if (s.pd < S().dart.range && (planDart(s, blockers, s.mode === MODE.end || s.mode === MODE.lead || (s.mode === MODE.dart && s.dk === 1) ? 1 : 0) || planDart(s, blockers, 0))) return
+  // (a dart whose new way failed has lost its old one too (the same grid way): it flees as before, and slides)
+  if (s.mode === MODE.dart) {
+    s.dg = 0
+    s.mode = MODE.watch
+    awayFrom(s, blockers)
+    if (s.mode === MODE.dart) return
+  }
+  slide(s, blockers)
+}
+// A SLIDE along what holds it: the first way clear over dart.probe, fanned out from the way it wants to go (away from you
+// if it has none), never toward you while you are near
+const SLIDE = new Float64Array([35, -35, 70, -70, 100, -100, 135, -135, 0, 180])
+function slide(s, blockers) {
+  const D = S().dart
+  let wx = s.tx - s.x
+  let wz = s.tz - s.z
+  let wl = Math.sqrt(wx * wx + wz * wz)
+  if (wl < 0.5) {
+    wx = s.x - s.px
+    wz = s.z - s.pz
+    wl = Math.sqrt(wx * wx + wz * wz)
+  }
+  wl = wl || 1
+  wx /= wl
+  wz /= wl
+  const pinned = s.pd < D.near + D.clear ? 1 : 0
+  for (let i = 0; i < SLIDE.length; i++) {
+    const c = Math.cos(SLIDE[i] * DEG)
+    const sn = Math.sin(SLIDE[i] * DEG)
+    const vx = wx * c - wz * sn
+    const vz = wx * sn + wz * c
+    s.qx = s.x + vx * D.probe
+    s.qz = s.z + vz * D.probe
+    if (offDisc(s) || inAny(s, blockers, 0) || crossesWall(s, blockers, 2)) continue
+    s.dd.g1x = vx * D.probe
+    s.dd.g1z = vz * D.probe
+    if (blockedOn(s, blockers)) continue
+    s.qx = s.x + vx * D.probe
+    s.qz = s.z + vz * D.probe
+    const yx = s.qx - s.px
+    const yz = s.qz - s.pz
+    // never toward you while you are near; pinned nearer than dart.near + clear already, along what pins it past you,
+    // never nearer you than dart.squeeze (never through you)
+    if (pinned === 0 && s.pd < D.range && yx * yx + yz * yz < s.pd * s.pd) continue
+    if (pinned === 1) {
+      const ox = s.px - s.x
+      const oz = s.pz - s.z
+      let t = (ox * vx + oz * vz) / D.probe
+      t = t < 0 ? 0 : t > D.probe ? D.probe : t
+      const cx = s.x + vx * t - s.px
+      const cz = s.z + vz * t - s.pz
+      if (cx * cx + cz * cz < D.squeeze * D.squeeze) continue
+    }
+    s.slx = s.qx
+    s.slz = s.qz
+    s.slT = D.slide
+    s.snv = pinned === 1 ? D.squeeze : S().spy.never
+    s.dd.slides++
+    return
+  }
 }
 
 // ONE FRAME: set s.px, s.pz (you), s.lx, s.lz (where you look: a unit vector on the sand), s.dt, s.now, s.frozen (1: the
@@ -739,12 +1531,14 @@ function awayFrom(s, blockers) {
 export function stepSpider(s, blockers) {
   const C = S()
   const Y = C.spy
+  const D = C.dart
   s.step = 0
   let dx = s.px - s.x
   let dz = s.pz - s.z
   s.pd = Math.sqrt(dx * dx + dz * dz)
   if (s.on === 0) {
     s.shown = 0
+    resetLead(s)
     return
   }
   if (s.frozen === 1) return // (a pause: in place)
@@ -776,7 +1570,13 @@ export function stepSpider(s, blockers) {
   // far from you (a jump, a flight, a fresh game) or squeezed: it pops in, out of your view (none yet: hidden, it tries again)
   // (Run 27) only from where you can't see it (out of your view by the margin, or lost in the fog): never in your view;
   // seen, it goes on foot (squeezed: straight away from you)
-  if (s.pd > Y.popFar || s.squeezed === 1 || s.shown === 0) {
+  s.escT = s.escT > dt ? s.escT - dt : 0
+  s.cool = s.cool > dt ? s.cool - dt : 0
+  s.hold = s.hold > dt ? s.hold - dt : 0
+  s.slT = s.slT > dt ? s.slT - dt : 0
+  // (Run 30) leading you or darting past you it never pops: only you far off (a jump, a flight) ends that first
+  if (s.mode >= MODE.lead && s.pd > Y.popFar) endLead(s)
+  if (s.mode < MODE.lead && (s.pd > Y.popFar || s.squeezed === 1 || s.shown === 0)) {
     if (s.shown === 0 || hiddenNow(s)) {
       if (!spiderPop(s, blockers)) {
         s.shown = 0
@@ -787,7 +1587,9 @@ export function stepSpider(s, blockers) {
       s.pd = Math.sqrt(dx * dx + dz * dz)
     } else if (s.squeezed === 1) {
       s.squeezed = 0
-      awayFrom(s, blockers)
+      if (s.pd < D.range) escape(s, blockers)
+      // (Run 30: near you it darts past you)
+      else awayFrom(s, blockers)
     }
   }
   s.shown = 1
@@ -796,55 +1598,86 @@ export function stepSpider(s, blockers) {
   s.qz = s.z
   offView(s)
   s.inView = s.off < Y.still * DEG ? 1 : 0
+  // (Run 30) chased? it works out its way and leads you into a dead end
+  chaseCheck(s, blockers)
   // ── WHAT IT DOES
-  if (s.pd < Y.flee && s.mode !== MODE.flee) {
-    // you come near: it scuttles away (Run 26: no spot that fits, straight away from you: never shoved along by you,
-    // still, in the middle of your view)
-    if (!pickSpot(s, blockers, 1)) awayFrom(s, blockers)
-    if (s.mode !== MODE.flee) s.flees++
-    s.mode = MODE.flee
+  if (s.mode < MODE.lead) {
+    if (s.pd < Y.flee && s.mode !== MODE.flee) {
+      // you come near: it scuttles away (Run 26: no spot that fits, straight away from you: never shoved along by you,
+      // still, in the middle of your view)
+      if (!pickSpot(s, blockers, 1)) awayFrom(s, blockers)
+      // (Run 30: no way away from you clear, it may dart past you instead)
+      if (s.mode !== MODE.dart) {
+        if (s.mode !== MODE.flee) s.flees++
+        s.mode = MODE.flee
+      }
+    }
+    // (Run 30) fleeing and you within spy.never all the same (its way runs along something it may not cross, a beam leg or
+    // a wall, and you gain on it): the first way clear away from you again, now and then (none: it darts past you)
+    if (s.mode === MODE.flee && s.pd < Y.never && s.escT === 0) {
+      s.escT = D.every * 2
+      awayFrom(s, blockers)
+    }
+    const ox = s.tx - s.x
+    const oz = s.tz - s.z
+    const was = Math.sqrt(ox * ox + oz * oz)
+    if (s.mode === MODE.flee && (was < 1.5 || s.pd > Y.fleeTo[0])) {
+      s.mode = MODE.watch
+      wob(s, 79)
+      s.watchT = Y.watch[0] + (Y.watch[1] - Y.watch[0]) * s.rnd
+    } else if ((s.mode === MODE.creep || s.mode === MODE.scuttle) && was < 0.6) {
+      s.mode = MODE.watch
+      wob(s, 83)
+      s.watchT = Y.watch[0] + (Y.watch[1] - Y.watch[0]) * s.rnd
+    }
+    if (s.mode === MODE.watch) {
+      s.watchT -= dt
+      // its spot gone stale (you moved on: out of its keep) or watched long enough (and out of the middle of your view): a new one
+      // (Run 30: after a dart it watches you a while whatever: s.hold)
+      const stale = s.hold === 0 && (s.pd > s.k1 + Y.slack || s.pd < s.k0 - Y.slack)
+      if ((stale || s.watchT <= 0) && s.inView === 0) {
+        if (pickSpot(s, blockers, 0)) s.mode = s.pd > s.k1 || s.watchT <= 0 ? MODE.scuttle : MODE.creep
+        else if (stale && hiddenNow(s) && spiderPop(s, blockers)) {
+          // (Run 24) no way to a spot (a beam leg between it and you: it never crosses one): out of your view, it pops past
+          // (Run 27: only where you can't see it go, nor where it lands)
+        } else s.watchT = 1
+      }
+    } else if (s.mode === MODE.creep && s.pd > s.k1) s.mode = MODE.scuttle // (you pulled away: it hurries)
+  } else if (s.mode === MODE.lead) stepLead(s)
+  else if (s.mode === MODE.end) stepEnd(s, blockers)
+  if (s.mode === MODE.dart) stepDart(s, blockers)
+  if (s.slT > 0) {
+    // (Run 30) sliding along what held it, a moment
+    s.tx = s.slx
+    s.tz = s.slz
   }
   const tx = s.tx - s.x
   const tz = s.tz - s.z
   const left = Math.sqrt(tx * tx + tz * tz)
-  if (s.mode === MODE.flee && (left < 1.5 || s.pd > Y.fleeTo[0])) {
-    s.mode = MODE.watch
-    wob(s, 79)
-    s.watchT = Y.watch[0] + (Y.watch[1] - Y.watch[0]) * s.rnd
-  } else if ((s.mode === MODE.creep || s.mode === MODE.scuttle) && left < 0.6) {
-    s.mode = MODE.watch
-    wob(s, 83)
-    s.watchT = Y.watch[0] + (Y.watch[1] - Y.watch[0]) * s.rnd
-  }
-  if (s.mode === MODE.watch) {
-    s.watchT -= dt
-    // its spot gone stale (you moved on: out of its keep) or watched long enough (and out of the middle of your view): a new one
-    const stale = s.pd > s.k1 + Y.slack || s.pd < s.k0 - Y.slack
-    if ((stale || s.watchT <= 0) && s.inView === 0) {
-      if (pickSpot(s, blockers, 0)) s.mode = s.pd > s.k1 || s.watchT <= 0 ? MODE.scuttle : MODE.creep
-      else if (stale && hiddenNow(s) && spiderPop(s, blockers)) {
-        // (Run 24) no way to a spot (a beam leg between it and you: it never crosses one): out of your view, it pops past
-        // (Run 27: only where you can't see it go, nor where it lands)
-      } else s.watchT = 1
-    }
-  } else if (s.mode === MODE.creep && s.pd > s.k1) s.mode = MODE.scuttle // (you pulled away: it hurries)
   // ── HOW IT MOVES
+  const md = s.mode
   let goal = 0
-  if (s.mode === MODE.flee) goal = Y.fleeSpeed
-  else if (s.mode === MODE.scuttle) goal = s.inView === 1 ? 0 : Y.scuttle
-  else if (s.mode === MODE.creep) goal = s.inView === 1 ? 0 : Y.creep
-  s.still = (s.mode === MODE.creep || s.mode === MODE.scuttle) && s.inView === 1 ? 1 : 0 // (in the middle of your view it goes still, creeping or scuttling; fleeing it runs on)
+  if (md === MODE.flee) goal = Y.fleeSpeed
+  else if (md === MODE.scuttle) goal = s.inView === 1 ? 0 : Y.scuttle
+  else if (md === MODE.creep) goal = s.inView === 1 ? 0 : Y.creep
+  else if (md === MODE.lead) goal = s.lgo
+  else if (md === MODE.dart) goal = D.speed
+  if (s.slT > 0 && md !== MODE.watch && md !== MODE.end && goal < Y.scuttle) goal = Y.scuttle
+  s.still = (md === MODE.creep || md === MODE.scuttle) && s.inView === 1 ? 1 : 0 // (in the middle of your view it goes still, creeping or scuttling; fleeing it runs on; Run 30: leading and darting too)
   if (left < 0.3) goal = 0
-  if (s.mode === MODE.watch) goal = 0
-  const acc = s.mode === MODE.flee || s.mode === MODE.scuttle ? Y.dash : C.accel
+  if (md === MODE.watch || md === MODE.end) goal = 0
+  const fast = md === MODE.flee || md === MODE.scuttle || md === MODE.lead || md === MODE.dart ? 1 : 0
+  const acc = fast === 1 ? Y.dash : C.accel
   s.v[0] += (goal - s.v[0]) * (1 - Math.exp(-acc * dt))
   if (goal === 0 && s.still === 1) s.v[0] = 0 // (still at once: it froze)
-  if (s.mode === MODE.watch || s.still === 1) s.wantYaw = s.mode === MODE.watch ? Math.atan2(dx, dz) : s.yaw
+  // (Run 30: at the dead end, and waiting for you while it leads, it faces you too)
+  const face = md === MODE.watch || md === MODE.end || (md === MODE.lead && s.waiting === 1) ? 1 : 0
+  if (face === 1 || s.still === 1) s.wantYaw = face === 1 ? Math.atan2(dx, dz) : s.yaw
   else if (left > 0.05) s.wantYaw = Math.atan2(tx, tz)
   let a = s.wantYaw - s.yaw
   a -= Math.round(a / TAU) * TAU
   s.dyaw = a
-  const k = (s.mode === MODE.flee || s.mode === MODE.scuttle ? Y.dashTurn : C.turnRate) * dt
+  const k = (fast === 1 ? Y.dashTurn : C.turnRate) * dt
   const applied = s.still === 1 ? 0 : a > k ? k : a < -k ? -k : a
   s.yaw += applied
   s.turned = applied < 0 ? -applied : applied
@@ -867,36 +1700,53 @@ export function stepSpider(s, blockers) {
       s.still = 1
     }
   }
+  // (Run 30: darting past you, you keep it only dart.near off; pinned nearer already, only as far as its way out keeps)
+  s.nv = s.mode === MODE.dart ? (s.dar < D.near + D.clear * 0.5 ? s.dar : D.near + D.clear * 0.5) : s.slT > 0 ? s.snv : Y.never
+  if (s.mode !== MODE.dart) s.xl = 0 // (under a beam leg only while it darts there)
   spiderKeep(s, blockers)
   if (s.squeezed === 1) {
     // squeezed (stuck in a keep out): it pops in elsewhere at once, out of your view (none: hidden, tried again next frame)
     // (Run 27) only where you can't see it go: in your view it goes on, straight away from you
-    if (hiddenNow(s)) {
+    // (Run 30) leading or darting it never pops, nor near you: it darts past you (or slides along what holds it)
+    if (s.mode < MODE.lead && s.pd >= D.range && hiddenNow(s)) {
       if (!spiderPop(s, blockers)) {
         s.shown = 0
         return
       }
     } else {
       s.squeezed = 0
-      awayFrom(s, blockers)
+      if (s.mode >= MODE.lead || s.pd < D.range) escape(s, blockers)
+      else awayFrom(s, blockers)
     }
   }
   const mx = s.x - s.ox
   const mz = s.z - s.oz
   s.moved = Math.sqrt(mx * mx + mz * mz)
-  // held up (sliding round something)? another spot
-  s.stuck = s.moved < step * 0.3 && step > 0.001 ? s.stuck + dt : 0
-  if (s.stuck > C.stuckSeconds) {
-    s.stuck = 0
-    if (!pickSpot(s, blockers, s.mode === MODE.flee ? 1 : 0)) {
-      if (s.mode === MODE.flee) awayFrom(s, blockers) // (Run 27: fleeing, it never stops in front of you: the next clear way)
-      else {
-        s.tx = s.x
-        s.tz = s.z
-        s.mode = MODE.watch
-        s.watchT = 1
-      }
+  // (Run 30) a step that fails (refused: it would have crossed a shut wall; or held to under a quarter of it by what pins
+  // it, a few frames running) near you: at once it slides along what holds it, or (no way along it) darts past you
+  s.fails = step > 0.01 && (s.cut === 1 || s.moved < step * 0.25) ? s.fails + 1 : 0
+  if (s.fails >= 3 && s.pd < D.range && s.mode !== MODE.watch && s.mode !== MODE.end && s.escT === 0 && s.slT === 0) {
+    slide(s, blockers)
+    if (s.slT === 0) escape(s, blockers)
+    else s.escT = D.every
+  }
+  // (Run 30) NEVER STUCK: wanting to move (and facing its way), it must make headway.meters in headway.seconds
+  const H = C.headway
+  const ad = s.dyaw < 0 ? -s.dyaw : s.dyaw
+  if (goal > 0.3 && s.still === 0 && left > 0.5 && ad < 0.9) {
+    s.hwT += dt
+    if (s.hwT >= H.seconds) {
+      const hx = s.x - s.hx
+      const hz = s.z - s.hz
+      s.hwT = 0
+      s.hx = s.x
+      s.hz = s.z
+      if (hx * hx + hz * hz < H.meters * H.meters) heldUp(s, blockers)
     }
+  } else {
+    s.hwT = 0
+    s.hx = s.x
+    s.hz = s.z
   }
   s.foot.x = s.x
   s.foot.z = s.z
@@ -910,6 +1760,11 @@ export function stepSpider(s, blockers) {
   let hx = dx
   let hz = dz
   s.glancing = 0
+  // (Run 30) scuttling ahead of you it looks where it goes, glancing back at you now and then (waiting: at you)
+  if ((s.mode === MODE.lead && s.waiting === 0 && s.lgl === 0) || s.mode === MODE.dart) {
+    hx = Math.sin(s.yaw)
+    hz = Math.cos(s.yaw)
+  }
   if (s.jOn === 1 && (s.mode === MODE.watch || s.still === 1)) {
     const gx = s.jx - s.x
     const gz = s.jz - s.z
@@ -924,7 +1779,8 @@ export function stepSpider(s, blockers) {
   h -= Math.round(h / TAU) * TAU
   const ht = h > Y.headTurn ? Y.headTurn : h < -Y.headTurn ? -Y.headTurn : h
   s.headYaw += (ht - s.headYaw) * (1 - Math.exp(-Y.headRate * dt))
-  const wk = s.mode === MODE.watch || s.still === 1 ? 1 : 0
+  // (Run 30: at the dead end and waiting for you while it leads it watches you too: its beam on you)
+  const wk = s.mode === MODE.watch || s.mode === MODE.end || s.still === 1 || (s.mode === MODE.lead && s.waiting === 1) ? 1 : 0
   s.watchK += (wk - s.watchK) * (1 - Math.exp(-2 * dt))
 }
 
@@ -1040,7 +1896,8 @@ function placeFeet(s) {
 // (Run 24) its stand-in kept for good: the optimized code holds its shape weakly, and its death would throw that code away (critters.js WARM_KEEP)
 const WARM_KEEP = []
 let warmed = false
-export function warmSpider(blockers) {
+// (Run 30) plan, way: its pocket plan (already built: Spider.jsx) and its way, for the dead end's rare turns (both optional)
+export function warmSpider(blockers, plan, way) {
   if (warmed) return
   warmed = true
   const s = createSpider()
@@ -1103,6 +1960,73 @@ export function warmSpider(blockers) {
       spiderBeam(s, beam, blockers)
     }
   }
+  if (plan && way && plan.builds > 0) warmLead(s, out, blockers, plan, way)
+}
+// (Run 30) THE DEAD END'S RARE TURNS, once at load under the black: the plan built again twice (so a rebuild when a wall
+// drains is a warm one), then the stand-in chased from past a few pockets' mouths: the way worked out, the lead, waiting
+// for you, the end spot, the dart past you and its stop; and held up (the escape, a slide)
+function warmLead(s, out, blockers, plan, way) {
+  buildPocketPlan(plan, plan.walls)
+  buildPocketPlan(plan, plan.walls)
+  if (plan.count === 0) return
+  s.plan = plan
+  s.way = way
+  const dt = 1 / 30
+  for (let r = 0; r < 4; r++) {
+    const k = r % plan.count
+    resetLead(s)
+    s.cool = 0
+    s.x = plan.mx[k] + plan.ux[k] * 30
+    s.z = plan.mz[k] + plan.uz[k] * 30
+    s.ox = s.x
+    s.oz = s.z
+    s.tx = s.x
+    s.tz = s.z
+    s.shown = 1
+    s.mode = MODE.watch
+    s.watchT = 60
+    let px = plan.mx[k] + plan.ux[k] * 52
+    let pz = plan.mz[k] + plan.uz[k] * 52
+    for (let i = 0; i < 1500; i++) {
+      // you walk at it and follow it, stopping now and then (it waits)
+      const dx = s.x - px
+      const dz = s.z - pz
+      const d = Math.sqrt(dx * dx + dz * dz) || 1
+      if (i % 400 < 330 && d > 3) {
+        px += (dx / d) * 3.6 * dt
+        pz += (dz / d) * 3.6 * dt
+      }
+      s.dt = dt
+      s.now = i * dt
+      s.px = px
+      s.pz = pz
+      s.lx = dx / d
+      s.lz = dz / d
+      s.frozen = 0
+      s.on = 1
+      stepSpider(s, blockers)
+      spiderGait(s, out)
+    }
+  }
+  // held up in a corner near you: the escape (a dart, a slide) straight from its rare calls
+  for (let i = 0; i < 40; i++) {
+    s.x = plan.ex[i % plan.count]
+    s.z = plan.ez[i % plan.count]
+    s.px = s.x + plan.ux[i % plan.count] * (6 + (i % 5) * 3)
+    s.pz = s.z + plan.uz[i % plan.count] * (6 + (i % 5) * 3)
+    s.escT = 0
+    s.mode = i % 3 === 0 ? MODE.end : MODE.flee
+    s.pk = i % 3 === 0 ? i % plan.count : -1
+    const dx = s.px - s.x
+    const dz = s.pz - s.z
+    s.pd = Math.sqrt(dx * dx + dz * dz)
+    if (i % 2 === 0) escape(s, blockers)
+    else heldUp(s, blockers)
+    slide(s, blockers)
+  }
+  resetLead(s)
+  s.plan = null
+  s.way = null
 }
 // ITS LEGS (only near you: drawn). The gait's phase goes round with the ground it covers and its turning;
 // a set of legs swings while the other stands. Writes the pose (SPOSE): its legs, its body, its head turned to you, its lenses' glint.

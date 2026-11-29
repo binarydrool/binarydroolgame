@@ -8,7 +8,9 @@ import { finalShot, shotOn } from '../levels/finale.js'
 import { skinnedMaterial } from './switchboardMaterials.js'
 import { beamMaterial } from './materials.js'
 import { beamLook, laserGeometry, laserMaterial } from './Laser.jsx'
-import { BONE, MODES, SPOSE, SPIDER_BONES, createBeam, createSpider, spiderBeam, spiderGait, stepSpider, viewHalf, warmSpider } from './spider.js'
+import { FENCED, fenceBlockers, fenceShut } from '../levels/gates/fences.js'
+import { BONE, MODES, SPOSE, SPIDER_BONES, buildSpiderPlan, createBeam, createSpider, createSpiderPlan, resetLead, spiderBeam, spiderGait, stepSpider, viewHalf, warmSpider } from './spider.js'
+import { createWay } from './pockets.js'
 import { buildSpider, spiderBones } from './spiderParts.js'
 
 // (Run 22) THE SPIDER ROBOT in 3D, moved by its plain-JS walker (spider.js)
@@ -33,8 +35,12 @@ import { buildSpider, spiderBones } from './spiderParts.js'
 // build, no light slot), seeing the fog thinner so it reads in the dark from
 // 40 m, brighter while it watches you; (Run 29) soft red, its lenses' glint
 // too. It lurks beyond the big jester (live.jester, written by Critters.jsx).
+// (Run 30) CHASED, IT LEADS YOU INTO A DEAD END (spider.js): its pocket plan
+// (world/pockets.js) made once, built at load (under the black: the cold
+// build; warmSpider builds it twice more) and again whenever the walls
+// change (a gate solved: a drained wall's pockets are gone), and its way.
 // Nothing made per frame.
-export default function Spider({ water }) {
+export default function Spider({ water, progress }) {
   const rig = useMemo(() => {
     const bones = spiderBones()
     const mat = skinnedMaterial(water)
@@ -93,13 +99,28 @@ export default function Spider({ water }) {
     },
     [ray],
   )
-  const st = useMemo(() => ({ s: createSpider(), pose: new Float32Array(SPOSE.length), warmed: false, dir: new Vector3(), fov: 0, aspect: 0 }), [])
+  const st = useMemo(() => {
+    const s = createSpider()
+    s.plan = createSpiderPlan()
+    s.way = createWay(s.plan)
+    return { s, pose: new Float32Array(SPOSE.length), warmed: false, dir: new Vector3(), fov: 0, aspect: 0 }
+  }, [])
+  // (Run 30) its dead ends for the walls as they stand (built again only when one drains or stands again)
+  const p = progress ?? {}
+  const shut = FENCED.map((k) => (fenceShut(p, k) ? 1 : 0)).join('')
+  useEffect(() => {
+    const t0 = performance.now()
+    buildSpiderPlan(st.s.plan, fenceBlockers(p))
+    resetLead(st.s)
+    note("world: the spider's dead ends", performance.now() - t0)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shut, st])
   useFrame((state, dt) => {
     const t0 = performance.now()
     const s = st.s
     if (!st.warmed) {
       st.warmed = true
-      warmSpider(live.blockers) // (its rare branches once, under the black)
+      warmSpider(live.blockers, s.plan, s.way) // (its rare branches once, under the black; Run 30: its dead end's too)
     }
     const shot = shotOn(finalShot)
     s.dt = dt

@@ -184,7 +184,7 @@ function Scene({ quality, sectors, progress, veiled, compiled, onCompiled, onRea
       <Props quality={quality} water={water} clusters={baseClusters} />
       <Critters water={water} progress={progress} />
       <DevDriver />
-      <Spider water={water} />
+      <Spider water={water} progress={progress} />
       {/* (Run 25) the sun and the moon over Ring 2, on the game's clock (their light: two fixed slots of their own) */}
       <Sky water={water} />
       <SwitchboardScene sector={byId(SPINE_IDS.switchboard)} sectors={sectors} progress={progress} veiled={veiled} water={water} />

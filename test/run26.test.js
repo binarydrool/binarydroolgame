@@ -322,6 +322,7 @@ test('the spider, findable: over a 15 minute walk with the big jester about and 
   const me = { x: 0, z: 0 }
   let last = walkAt(0)
   let minD = Infinity
+  let minDart = Infinity
   let under = 0
   let frames = 0
   let outside = 0
@@ -386,8 +387,12 @@ test('the spider, findable: over a 15 minute walk with the big jester about and 
     if (!s.shown) continue
     frames++
     const d = Math.hypot(s.x - me.x, s.z - me.z)
-    minD = Math.min(minD, d)
-    if (d < Y.never - 0.05) under++ // (Run 27)
+    // (Run 30) darting or sliding past you (held up near you: never stuck) is the one time it may come nearer
+    if (s.mode === MODE.dart || s.slT > 0) minDart = Math.min(minDart, d)
+    else {
+      minD = Math.min(minD, d)
+      if (d < Y.never - 0.05) under++ // (Run 27)
+    }
     if (atGate) {
       gateF++
       if (d < 56) gateSeen++
@@ -418,6 +423,7 @@ test('the spider, findable: over a 15 minute walk with the big jester about and 
   // (Run 27) chased into a corner (a wall, the Gate area's edge behind it) it no longer pops away in your sight: it may
   // come nearer than spy.never for a moment (under 1% of the walk) rather than vanish
   assert.ok(minD >= Y.never - 5 && under < frames * 0.01, `never within 10 m but a moment, pinned (nearest ${minD.toFixed(2)} m, ${under} frames)`)
+  assert.ok(minDart >= config.spider.dart.squeeze - 0.05, `darting or sliding past you, never within ${config.spider.dart.squeeze} m (nearest ${minDart.toFixed(2)} m)`)
   t.diagnostic(`the spider chased into a corner: nearer than 10 m for ${under} of ${frames} frames (nearest ${minD.toFixed(2)} m): it no longer pops away in your view`)
   assert.deepEqual(bad, { block: 0, leg: 0, gate: 0, view: 0, wall: 0, moved: 0, disc: 0 }, `out of every keep out, wall, beam leg, the Gate's area and both views north; still in the middle of your view (${JSON.stringify(bad)})`)
   assert.ok(frames > 15 * 60 * 30 * 0.97, `findable nearly all the time (${Math.round((frames / (15 * 60 * 30)) * 100)}%)`)

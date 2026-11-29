@@ -1744,12 +1744,12 @@ watches you, fading out from 80% of the pop's fog distance to all of it.
   would take it there is not taken); now and then it scuttles (5 m/s) to a
   new spot. **Walk at it**: as you reach 12 m it scuttles away at 6 m/s to
   20 to 28 m off, so you never get within **10 m** (you are a keep out to
-  it).
+  it) but while it darts or slides past you (below).
 - **With you in the Gate's area** it waits at the area's edge (2 to 8 m
   past its 42.5 m keep from the Gate's middle), where you can see it from
   the Gate, and pops in there.
 - **Never** in a beam's way (it never crosses a leg of the held loop, the
-  branch or the finale beam), on a machine's front (4 m past its
+  branch or the finale beam, but one emergency below), on a machine's front (4 m past its
   footprint), through a machine or the column, across a shut wall (the one
   wall rule, section 6b), within 42.5 m of the Gate's middle
   (`spider.gateKeep`), or in the start's view or the Gate spot's view north
@@ -1758,13 +1758,72 @@ watches you, fading out from 80% of the pop's fog distance to all of it.
   more than 62 m behind after a jump or a flight (`popFar`), a new spot) happens
   only when both the spot it leaves and the spot it lands on are 20°
   (`spy.pop.margin`) past the edge of your view cone (Spider.jsx sets the
-  cone from the camera: `viewHalf`), or both lie past 90% (`spy.pop.fog`)
-  of the fog in its clearest water (about 46 m: `fogGone`); it pops in 22
-  to 30 m from you, at least 70° off where you look. Otherwise it goes on
-  foot: fleeing straight away, or the first clear way fanned out to either
-  side (`spy.fleeProbe`, 6 m); pinned (chased into a corner), it slides
-  along what pins it and may come nearer than 10 m for a moment rather
-  than pop.
+  cone from the camera: `viewHalf`) **with its whole body** (Run 30: its
+  legs reach 1.9 m round its middle, `pop.body`), or both lie past 90%
+  (`spy.pop.fog`) of the fog in its clearest water (about 46 m: `fogGone`),
+  and **never within 16 m of you** (`pop.near`), and never while it leads
+  you or darts; it pops in 22 to 30 m from you, at least 78° off where you
+  look. Otherwise it goes on foot: fleeing straight away, or the first clear
+  way fanned out to either side (`spy.fleeProbe`, Run 30: 12 m, then 6 m;
+  never past the disc's wall, never through the pinch where two walls
+  touch).
+- **(Run 30) It is never stuck.** Wanting to move, it must make 0.3 m of
+  headway in 0.75 s (`spider.headway`); a step refused or held to a quarter
+  of itself a few frames running, or squeezed, counts too. Held up near you
+  (within 16 m, `dart.range`) it slides along what holds it (`dart.slide`)
+  or **darts past you** (below); farther off it slides or picks another
+  spot. Fleeing with you within 10 m it looks again for its way away every
+  half second, and with none clear it darts past you. Pinned nearer you
+  than a dart's berth already, its way out keeps at least 3 m off you
+  (`dart.pinned`, and never nearer than it stands, never within 1.6 m:
+  `dart.squeeze`). Walled in between a shut wall and a beam leg with you in
+  its one way out, its last way out darts under the beam leg (it is 1.2 m
+  tall, the beams run at 1.92 m and up; it never stops there).
+- **(Run 30) Chased, it leads you into a dead end** (the jester's opposite).
+  **The dead ends** (`world/pockets.js`, `config.spider.pockets`): free sand
+  closed on three sides (behind, left and right: a quarter of the way round
+  each, rays out to 26 m) by shut walls of light, the disc's wall, the
+  column's keep or the machines, open at its mouth: the walls' inside
+  corners, where two walled sectors touch at a corner, where a wall meets
+  the disc's wall or the column's keep. At least a quarter of what closes
+  one is a shut wall, so a drained wall's pockets are gone. Worked out on a
+  2 m grid (the walls, the column, the disc's wall and the machines grown
+  by its radius; the beam legs and views north, which it never crosses
+  but which close nothing) from a lattice of candidates near the walls:
+  17 pockets with every wall shut, none with every wall drained. Each end
+  spot lies deep in its pocket, 4 m off every side, reachable on foot, off
+  every beam leg and machine front; its mouth is where the sides open
+  (at least 6 m out). Built at load under the black (the cold build, 20 to
+  40 ms; the warm up builds it twice more) and again whenever a wall
+  drains (7 to 12 ms warm, under 20 ms). **The chase**: you closing on it for
+  1.5 s within 30 m (as the jester's). It works out its way from where it
+  stands over the same grid (`stepWay`, 5,000 cells a frame, a few frames,
+  out to 150 m), picks the **nearest pocket 30 to 140 m along the way**,
+  on its side of you and farther from you than it is, whose way never comes
+  back toward you, and **leads you** there 10 to 18 m in front of you along
+  the way (`lead.ahead`), looking where it goes and glancing back at you
+  every 2.4 s; you fall behind (30 m, or so far back its pace is nothing)
+  and it **waits**, still, facing you, its beam on you. Its last 25 m it
+  sprints, so it is there first. **At the end spot** it turns and watches
+  you come, its beam on you, still. Within 14 m (`dart.at`) **it darts past
+  you** at 8 m/s along the pocket's widest side, never within 4 m of you
+  (`dart.near`), never through you, a wall, a machine or a beam leg, to a
+  stop 20 to 25 m outside the mouth (`dart.out`), and **watches you from
+  there**, its beam on you, for 4 s whatever (`dart.watch`); then it spies
+  as before and won't lead again for 20 s (`lead.cool`). That is the one
+  time it passes nearer than 10 m. You cutting across to it (level with it
+  or past it along its way, within 12 m) ends the lead; a jump ends it too.
+  With no pocket left (every wall drained) a chase makes it flee as before.
+- **Why Run 29's spider got stuck in a corner and vanished**: its flight
+  wanted a spot 20 to 28 m off in a straight line, or the first clear way
+  away from you over 6 m; in a corner every such way runs into a wall, the
+  disc's wall (never checked) or through the pinch where two walls touch
+  (no seam to cross, but no room), so it ran on the spot, pushed into the
+  corner by your 10 m keep out, re-picking every 2.2 s. Its only way out was
+  a pop, allowed as soon as its middle was 20° past your view's edge: 10 m
+  from you its legs reach 11° nearer your view than its middle, and a camera
+  looking down sees more of the sand at its sides, so a glance aside and
+  back and it was gone from right in front of you.
 - At a fresh game it starts far off (150 m north) and pops in near you, out
   of view.
 
@@ -1783,8 +1842,9 @@ sparks, no tone, never saved, hidden in the final shot and while the
 spider is off. Its rare branches run once in the warm up (warmSpider).
 
 The dev panel has "spider off / spider on"; the frame meter a short
-"spider:" line (its mode: creeping, watching, scuttling, fleeing, still,
-paused, hidden or off; how far from you). A fresh game's spider is on.
+"spider:" line (its mode: creeping, watching, scuttling, fleeing, leading,
+at the dead end, darting, still, paused, hidden or off; how far from you).
+A fresh game's spider is on.
 
 ## 7. The beam, mirrors and gems
 
@@ -2435,6 +2495,7 @@ then `SUMMARY.md`):
 | 27 | The dev tools hidden behind the secret switch; one wall rule for every walker, the spider never vanishing in view and its red dot, the jester's lead on a finer grid; frosted prism crystals, the big map's title and closing, the brass panels, the music and the mute toggle; dead exports and tools trimmed |
 | 28 | The spider silent, flying through the orbs, the music as early as the browser allows, backing out of a close view straight along its line |
 | 29 | The spider's soft red beam toward you and its red lenses, one shaft look for every laser; the Codex in brass and glass, numbered with places; the music in 10 pieces, pausing whenever you leave; phones and tablets; the full scan before GitHub |
+| 30 | The spider, chased, leads you into a dead end and watches, then darts past you; never stuck, never gone in view |
 
 ## Milestone checklist
 
@@ -2469,6 +2530,10 @@ then `SUMMARY.md`):
       the Codex restyled and making sense; the music in pieces (pause on
       leave, its place kept); phones and tablets (`npm run phone`); a full
       scan of every file.
+- [x] **Run 30**: the dead end pockets (`world/pockets.js`); chased, the
+      spider leads you into one, watches you come and darts past you;
+      never stuck (headway, slides, darts), never popping in view or near
+      you.
 - [ ] **Next**: testing from `TEST_GUIDE.md` on the 2018 MacBook Pro in
       Brave and on a phone and a tablet (section 1 of the guide), and fixes
       from what it finds. After launch: Master layers, the

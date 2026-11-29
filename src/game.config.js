@@ -2044,7 +2044,9 @@ const config = {
     gait: { stride: 0.5, strideGrow: 0.2, lift: 0.16, bob: 0.04, settle: 0.22, settleRate: 2.2, turnReach: 0.9 }, // its legs' step: a stride's length (meters, + this many per meter a second of speed), how high a foot lifts, how much its body bobs; standing still, a foot farther than settle (m) from its rest steps back (this many steps a second); turning counts as moving this far a radian
     turnRate: 2.4, // creeping, it turns this fast at most (radians a second)
     accel: 3, // how quickly it gets up to its creep (bigger = snappier)
-    stuckSeconds: 2.2, // held up this long it picks another spot
+    // (Run 30) NEVER STUCK: wanting to move, it must make this much headway (meters) in this long (seconds); else (pinned,
+    // cornered, squeezed) near you it darts past you at once (dart below), farther off it slides along what holds it or picks another spot
+    headway: { meters: 0.3, seconds: 0.75 },
     gateKeep: 42.5, // it never comes within this far of the Gate's middle (meters: the Gate area is 40; the Gate spot's view north lies inside it; Run 26: it also keeps off that view, out to gateViewLength)
     gateViewLength: 56, // (Run 26) the Gate spot's view north, as a keep out for it: from the Gate spot this far north (meters; its half width: furniture.viewHalfWidth)
     radius: 1.1, // it keeps this far off the machines and the disc's wall (meters)
@@ -2086,7 +2088,7 @@ const config = {
       watch: [5, 12], // at a spot it watches you this long (seconds, at random between), then scuttles to another (never while it is in the middle of your view)
       flee: 12, // as you reach this far it scuttles away (meters)...
       fleeTo: [20, 28], // ...to a spot this far from you
-      fleeProbe: 6, // (Run 27) ...on foot with no spot that fits: the first way clear over this many meters, straight away from you or fanned out to either side
+      fleeProbe: 12, // (Run 27) ...on foot with no spot that fits: the first way clear over this many meters, straight away from you or fanned out to either side (Run 30: 12, was 6: never into the tip of a corner; none clear, it darts past you)
       never: 10, // ...and you are a keep out to it: you never get within this far (meters)
       popFar: 62, // farther than this from you (a jump, a flight)...
       popDist: [22, 30], // ...or squeezed, it pops in this far from you (meters)...
@@ -2094,10 +2096,91 @@ const config = {
       // (Run 27) IT NEVER VANISHES IN VIEW: a pop (squeezed, cut off by a beam leg, far behind, a new spot) only when both the spot
       // it leaves and the spot it lands on are this many degrees past the edge of your view cone (either side), or both lie where
       // the fog hides this share of what stands there (its clearest water: about 46 m); otherwise it goes on foot
-      pop: { margin: 20, fog: 0.9 },
+      // (Run 30) its spot's angle counts its size: its legs reach `body` meters round its middle (seen from you, that much
+      // nearer your view's middle); and it never pops within `near` meters of you (up close it goes on foot: a dart past you)
+      pop: { margin: 20, fog: 0.9, body: 1.9, near: 16 },
       headTurn: 1.2, // its head turns to track you up to this far off its body (radians)...
       headRate: 4, // ...this quickly (bigger = snappier)
       watchGlow: 1.35, // its lenses' glint while it watches you (times their rest glint)
+    },
+    // (Run 30) THE DEAD END POCKETS (world/pockets.js): free sand closed on three sides (behind, left, right: a quarter of
+    // the way round each) by shut walls of light, the disc's wall, the column's keep or the machines, open at its mouth.
+    // Worked out at load and again when the walls change; a drained wall's pockets are gone
+    pockets: {
+      cell: 2, // the plan's grid (meters)...
+      grow: 0.35, // ...a cell under something it keeps off when its middle is within this share of a cell of it (its way keeps narrow gaps open; its exact keep outs slide it along)
+      lattice: 4, // candidate end spots this far apart (meters)...
+      fine: 2, // ...each pocket's end spot then refined on this finer lattice round its best one (meters)
+      reach: 26, // its sides: rays round a candidate meet something within this far (meters)...
+      step: 1.5, // ...sampled this often along each ray (meters)
+      side: 0.6, // each of its three sides (a quarter of the rays each) closed this share at least...
+      mouth: 0.5, // ...its front quarter open this share at least
+      wall: 0.25, // at least this share of what closes it is a shut wall (so with every wall drained there is none)
+      clear: 4, // its end spot this far off every side (meters: a wall itself, a machine's circle, the column's keep, the disc's wall)
+      apart: 30, // two pockets' end spots at least this far apart (meters)
+      mouthStep: 2, // its mouth: walking out from the end spot this far at a time (meters)...
+      mouthOpen: 0.42, // ...where either side is closed less than this share...
+      maxMouth: 40, // ...at most this far out (meters)
+      minDepth: 6, // a pocket whose mouth is nearer its end spot than this is too shallow to count (meters)
+    },
+    // (Run 30) CHASED, IT LEADS YOU INTO A DEAD END (the jester's opposite): you closing on it for `chase` seconds within
+    // `within` (as the jester's chase), it leads you along the way (pockets.js: its own way, round every shut wall, the
+    // column, the machines, never across a beam leg) to the nearest pocket `far` meters off along the way (never one behind
+    // you), scuttling `ahead` meters in front of you along it, glancing back, waiting (watching you, its beam on you) while
+    // you are more than `wait` behind; at the end spot it turns and watches you come (dart below)
+    lead: {
+      chase: 1.5, // you closing on it this long (seconds)...
+      within: 30, // ...within this far (meters)...
+      closing: 0.6, // ...at least this fast (meters a second) starts it
+      far: [30, 140], // the pocket's end spot this far from it along the way (meters, the nearest first)
+      cap: 150, // its way worked out this far at most (meters along it)...
+      budget: 5000, // ...this many grid cells a frame (a few frames: never a long one)
+      behind: 0.8, // its way never comes nearer you than this share of how far it stands from you (never a pocket behind you)
+      ahead: [10, 18], // it keeps this far in front of you along the way (meters: one length a lead, at random between)
+      look: 3, // it heads for the point this far on along the way from where it is (meters)
+      speed: 3.4, // its scuttle right where it means to be (meters a second)...
+      gain: 0.9, // ...quicker by this for every meter you are nearer (a second), slower for every meter farther...
+      max: 7, // ...never faster than this (meters a second)
+      sprint: 25, // its last this many meters to the end spot at its fastest (to be there before you and turn to watch you come)
+      wait: 30, // you more than this far from it (meters): it waits, watching you, its beam on you...
+      resume: 22, // ...until you are this near again
+      slow: 0.3, // (its pace held under this share of its speed by you lagging along its way: it waits too, watching you)
+      glance: { every: 2.4, hold: 0.8 }, // scuttling ahead it glances back at you every this many seconds, for this long
+      endAt: 0.8, // at the end spot within this far (meters)...
+      endWait: 45, // ...it watches you come at most this long (seconds: you never came, it spies again)
+      lost: 70, // you this far from it (meters)...
+      lostSeconds: 8, // ...this long: it gives up the lead and spies again
+      stucks: 3, // held up this many times in one lead: it gives it up
+      cool: 20, // after a lead (or a dart) it won't lead again for this long (seconds)
+      none: 4, // no pocket fits: it flees as before and won't try again for this long (seconds)
+    },
+    // (Run 30) THE DART PAST YOU: at the end spot, you within `at` meters, it darts out along the pocket's widest side, past
+    // you, never within `near` of you, never through you, a wall, a machine or a beam leg, to a spot `out` meters outside the
+    // mouth, and watches you from there (its beam on you): the one time it passes nearer than spy.never. The same dart is its
+    // escape whenever it is held up near you (headway above)
+    dart: {
+      at: 14, // you this near the end spot's spider (meters): it darts
+      speed: 8, // its dart (meters a second)
+      near: 4, // never nearer you than this (meters)...
+      clear: 0.6, // ...its way planned this much farther off you still (meters)
+      lanes: [6, 7.5, 9, 5, 11, 13], // it passes you this far to the side (meters, tried in turn on the widest side, then the other)...
+      aside: [0.6, 1, 0.35, 0], // ...first stepping aside from where it stands this share of that (tried in turn: never nearer you)
+      out: [20, 25], // its stop this far outside the mouth (meters, at random between; held up elsewhere: this far past you)
+      side: 3, // ...and at most this far to its side of the way out (meters)
+      reach: 1, // at a turn of its way (or its stop) within this far (meters)
+      cap: 70, // its way past you worked out over its grid this far at most (meters along it: at once, a few hundred cells)...
+      find: 16, // ...its stop the cell its way reaches nearest the spot it wants, within this far of it (meters)...
+      clearOf: 12, // ...past you and at least this far from you (meters)...
+      tries: 8, // ...the nearest this many tried in turn (a fine spot)
+      look: 2.5, // ...it heads for the point this far on along it (meters)...
+      recheck: 10, // ...and you within near of it over its next this many meters: a new way (meters)
+      pinned: 3, // held up nearer you than near + clear already (pinned, cornered), its way out keeps at least this far off you (meters; never nearer than it stands)...
+      squeeze: 1.6, // ...and never nearer than this, squeezing past you along what pins it (meters: never through you)
+      range: 16, // held up within this far of you (meters) it darts past you to get free (farther: it slides along what holds it)
+      every: 0.25, // a new dart or slide at most this often (seconds)
+      watch: 4, // there it watches you this long before it spies as before (seconds)
+      slide: 0.6, // a slide along what holds it: this long (seconds)...
+      probe: 3, // ...each way tried over this far (meters)
     },
   },
 

@@ -180,6 +180,7 @@ test('a 15 minute walk: the spider never comes within 15 m, keeps out of every k
   let me = { x: 0, z: 0, yaw: 0 }
   let last = walkAt(0)
   let minD = Infinity
+  let minDart = Infinity
   let frames = 0
   let inKeep = 0
   let bad = { block: 0, leg: 0, gate: 0, view: 0, moved: 0, wall: 0 }
@@ -236,7 +237,9 @@ test('a 15 minute walk: the spider never comes within 15 m, keeps out of every k
     if (!s.shown) continue
     frames++
     const d = Math.hypot(s.x - me.x, s.z - me.z)
-    minD = Math.min(minD, d)
+    // (Run 30) darting or sliding past you (held up near you: never stuck) is the one time it may come nearer
+    if (s.mode === MODE.dart || s.slT > 0) minDart = Math.min(minDart, d)
+    else minD = Math.min(minD, d)
     if (d >= Y.keep[0] && d <= Y.keep[1]) inKeep++
     for (const b of bl) if (Math.hypot(s.x - b.x, s.z - b.z) < b.r + config.spider.radius - 0.02) { bad.block++; break }
     if (legDistance(legs, s.x, s.z) < config.spider.radius) bad.leg++
@@ -255,7 +258,8 @@ test('a 15 minute walk: the spider never comes within 15 m, keeps out of every k
       lastFlees = s.flees
     }
   }
-  assert.ok(minD >= Y.never - 1e-6, `never within ${Y.never} m (nearest ${minD.toFixed(2)} m)`)
+  assert.ok(minD >= Y.never - 1e-6, `never within ${Y.never} m but darting past you (nearest ${minD.toFixed(2)} m)`)
+  assert.ok(minDart >= config.spider.dart.squeeze - 0.05, `darting or sliding past you, never within ${config.spider.dart.squeeze} m (nearest ${minDart.toFixed(2)} m)`)
   assert.deepEqual(bad, { block: 0, leg: 0, gate: 0, view: 0, moved: 0, wall: 0 }, `out of every keep out, beam leg, the Gate's area, both views north; still in the middle of your view (${JSON.stringify(bad)})`)
   // (Run 26: a narrower band, 15 to 30 m, and this walk's chases at it count too: run26.test.js measures it while you walk about, over 55%)
   assert.ok(inKeep / frames > 0.45, `${Y.keep[0]} to ${Y.keep[1]} m off ${Math.round((inKeep / frames) * 100)}% of the time`)

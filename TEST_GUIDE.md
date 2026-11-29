@@ -48,7 +48,8 @@ and with Run (after the Run Stone, 9 m/s) about 17 s.
    leads you to your next machine), and a dark spider robot spies on you
    from 15 to 30 m, its lenses glowing soft red; while it watches you a
    harmless soft red beam reaches from its main lens toward your chest,
-   ending a little short of you.
+   ending a little short of you. (Run 30) Chase the spider and it leads
+   you into a dead end, watches you come, then darts out past you.
 8. **Seven sectors are walled from the start**: a thin sheet of light
    about eye height on every seam of Honeycomb, First Words, The Abacus,
    Doors, One Crystal, Light Jars and Loops, in the act's lamp color. You
@@ -741,10 +742,22 @@ step points at the gate machine.
 
 ## 8. The checklist (what to look for)
 
-Tick each line, or note what is wrong (section 9). Run 29's group first,
-then Run 28's and Run 27's, then the rest by topic.
+Tick each line, or note what is wrong (section 9). Run 30's group first,
+then Run 29's, Run 28's and Run 27's, then the rest by topic.
 
-### Run 29: the beams, the Codex, the music, phones and tablets (check these first)
+### Run 30: the spider leads you into a dead end (check these first)
+
+Play with the walls still standing (a fresh game, or early on). With the dev switch on, the frame meter's "spider:" line names what it is doing (leading, at the dead end, darting).
+- [ ] **Chase it**: walk (or jog) straight at the spider from 20 to 30 m. Within about 1.5 s it stops just fleeing and **leads you**: it scuttles off ahead of you, 10 to 18 m in front, looking where it goes and glancing back at you now and then, never through a wall of light. It heads for a dead end ahead of you (a corner of a wall, where two walled sectors touch at a corner, or where a wall meets the disc's far wall), never one behind you.
+- [ ] **Fall behind** (stand still, or turn away): it stops and **waits**, facing you, its red beam on you, until you come on.
+- [ ] **At the dead end** it gets there before you, turns and **watches you come**, still, its red beam on you.
+- [ ] **Walk in after it**: within about 14 m it **darts past you** (fast, along the dead end's wider side), never within about 4 m of you, never through you, a wall or a machine, stops 20 to 25 m outside the dead end's mouth and watches you from there, its beam on you. Then it spies as before; chase it again within 20 s and it just flees.
+- [ ] **Corner it on purpose**, in a wall's corner, where two walled sectors touch (The Abacus and One Crystal, or Doors and Light Jars), against the disc's far wall, between a machine and a wall: it is **never stuck** (never standing still more than a second while you press it); it slides along what pins it or darts past you, and only if truly walled in (a wall on one side, a beam on the other, you in the way) it slips quickly under the beam.
+- [ ] **It never vanishes in view**: corner it and glance aside and back, again and again: it is always still there, or visibly running off. It only pops in or away far from you (16 m or more) and out of your view.
+- [ ] **Every wall drained** (late in the game): chasing it just makes it flee, as before.
+- [ ] No hitch when a gate machine is solved and its wall drains (the spider's dead ends are worked out again then, in a few milliseconds).
+
+### Run 29: the beams, the Codex, the music, phones and tablets
 
 **The beams:**
 - [ ] **No red dot on the sand** any more. Find the spider (15 to 30 m off) and let it watch you: a **soft red beam** fades in from its main lens toward your chest (about 1.2 m up), ending a little short of you (about 0.8 m), never into your eyes; it fades out when it creeps, scuttles or flees. Walk, jog, run and fly: it follows your chest. A machine, the Gate column or a wall of light between: the beam stops there. Gone in the final shot and with "spider off".
@@ -864,7 +877,7 @@ then Run 28's and Run 27's, then the rest by topic.
 - [ ] **The jester**: about 1.5 m, a clockwork body with ball joints, worn red and black velvet, a porcelain face, a cap with three bouncing bells, his key turning; a real gait, a light skip now and then, smooth turns. Usually 12 to 35 m from you, often crossing ahead; he fiddles at a machine's side or back (sparks, a tiny tick near), juggles three brass balls, peeks from behind a machine. Walk at him: he skips away before you get within 8 m. Never in a beam, on a machine's front, through a machine or the column, or in the view north from the Gate spot; gone in the final shot.
 - [ ] **He leads you**: walk at him for about 1.5 s within 30 m: he skips off ahead toward your next machine (or its gate machine while its wall stands), 9 to 16 m ahead, glancing back, round the walls. Fall more than 25 m behind: he waits, juggling. Near the machine he steps aside (6 to 10 m off your way) and juggles. Once everything is done he only skips away. With every wall shut, follow him across the disc for a while: he never walks into a wall.
 - [ ] **The spider's look**: dark gunmetal plates with fine panel lines and worn bright edges, a faint cold rim light, 8 jointed legs with hip and knee drums and pistons, a cluster of lenses glowing a small soft red (Run 29; readable in the dark from about 40 m, fading out deep in the fog). About 1.2 m tall, 2.4 m across; clearly modern, not steampunk. Its gait: legs in two alternating sets, planted feet never sliding, the body bobbing a little; silent (Run 28).
-- [ ] **The spider spies**: usually 15 to 30 m from you, often at the edge of your view, peeking from beside a wall of light, a machine, a lantern or a hill, or beyond the jester as you see him (now and then it glances at him), its head turning to track you. In the middle of your view it stands still; walk at it and it scuttles off at about 12 m (never within 10 m). With you in the Gate's area it waits at the area's edge where you can see it. Never in a beam's way, on a machine's front, inside a wall or in the view north from the Gate spot. After a map jump or a flight it walks or pops in 22 to 30 m away, out of view.
+- [ ] **The spider spies**: usually 15 to 30 m from you, often at the edge of your view, peeking from beside a wall of light, a machine, a lantern or a hill, or beyond the jester as you see him (now and then it glances at him), its head turning to track you. In the middle of your view it stands still; walk at it and it scuttles off at about 12 m (never within 10 m, but darting past you: Run 30), and keep closing on it and it leads you into a dead end (the Run 30 group). With you in the Gate's area it waits at the area's edge where you can see it. Never in a beam's way, on a machine's front, inside a wall or in the view north from the Gate spot. After a map jump or a flight it walks or pops in 22 to 30 m away, out of view.
 
 ### The Gate and the Gate spot
 

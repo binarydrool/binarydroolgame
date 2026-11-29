@@ -4,6 +4,110 @@ Runs 1 to 26 are in [docs/history/SUMMARY_runs_1-26.md](docs/history/SUMMARY_run
 
 ---
 
+## Run 30: the spider leads you into a dead end
+
+**Model:** Claude Opus 5.5 (`claude-opus-5-5`). No helper agents.
+
+**Not seen in a browser:** everything here is proven by Node tests or by reading the code. I reproduced the stuck corner and the vanish with scripts in `.cache/r30/` (git ignored) before fixing anything.
+
+### Why it got stuck in your corner, and why it vanished
+
+- **Stuck:** chased into a corner, it could never get out.
+  - Its flight wanted a spot 20 to 28 m off in a straight line, or else the first way clear away from you over 6 m.
+  - In a corner every such way ran into a wall of light, or past the disc's wall (the flee probe never checked the rim), or through the pinch where two walled sectors touch at a corner. That pinch has no seam to cross, so the step check let it through, but there is no room there either.
+  - So it ran on the spot, your 10 m keep out pushing it into the corner, re-picking every 2.2 s and failing again.
+  - My repro: 35 of 79 corner chases stuck, for up to 36 s.
+- **Vanished:** its only way out was a pop.
+  - A pop was allowed as soon as its middle was 20° past your view's edge.
+  - 10 m from you, its legs reach about 11° nearer your view than its middle. And a camera looking down sees more of the sand at its sides than the level view cone says.
+  - So a glance aside of about 72° and back, and it had gone from right in front of you. In the repro that happened in 31 of the 79 chases, all from 10 to 11 m.
+
+### The fix
+
+- **The pop rule** (`hiddenAt`) now counts its whole body (`spy.pop.body`, 1.9 m) and never pops within 16 m of you (`pop.near`), nor while it leads or darts.
+- **The dead end pockets** (`src/world/pockets.js`, `config.spider.pockets`):
+  - A pocket is free sand closed on three sides (behind, left and right: a quarter of the way round each, rays out to 26 m) by shut walls, the disc's wall, the column's keep or the machines, and open at its mouth.
+  - At least a quarter of what closes it is a shut wall, so a drained wall's pockets go.
+  - It is worked out on a 2 m grid. The beam legs and the views north are marked too: the spider never crosses them, but they close nothing.
+  - **17 pockets with every wall shut** (from 244 candidates): wall corners, where two walled sectors touch, and where a wall meets the disc's wall or the column's keep. 12 of them go when their one wall drains; none are left with every wall drained.
+  - Each end spot is 4 m off every side, reachable on foot, and off the beam legs and the machines' fronts. Each mouth is at least 6 m out.
+  - Build times: cold 30 to 84 ms (at load, under the black; the warm up builds it twice more). Warm 6 to 12 ms alone; under the whole suite's load 11 to 16 ms by the wall clock and at most 14.6 ms of the thread's CPU.
+  - Spider.jsx rebuilds it whenever the walls change; World now passes `progress` to the Spider.
+- **Chased, it leads you** (`spider.js` chaseCheck, choosePocket, stepLead):
+  - The chase starts when you close on it for 1.5 s within 30 m, as with the jester.
+  - It works out its way over the same grid, 5,000 cells a frame (a few frames, no long frame).
+  - It picks the nearest pocket 30 to 140 m along the way that is on its side of you, farther from you than it is, and whose way never comes back toward you.
+  - It leads 10 to 18 m in front of you along the way, looking where it goes and glancing back every 2.4 s.
+  - If you fall behind it waits, still, facing you, its beam on you. That happens at 30 m, or as soon as you lag so far along the way that its pace is nothing, which in practice is about 20 m.
+  - It sprints its last 25 m so it gets there first.
+  - If you cut across to it (level with it or past it along its way, within 12 m), the lead ends.
+- **At the end spot** it turns and watches you come, still, its beam on you.
+- **Within 14 m it darts past you** (`planDart` on the grid, `config.spider.dart`):
+  - It goes at 8 m/s along the wider side, never within 4 m of you, never through a wall, a machine or a beam leg.
+  - It stops at the reachable spot nearest 20 to 25 m outside the mouth and watches you from there, beam on, for 4 s.
+  - Then it spies as before, and won't lead again for 20 s.
+- **Never stuck** (`config.spider.headway`, heldUp, escape, slide):
+  - Wanting to move, it must make 0.3 m of headway in 0.75 s. A step refused, or held to under a quarter of itself three frames running, or being squeezed, also counts as held up.
+  - Near you it slides along what holds it, or darts past you. Farther off it slides or picks another spot.
+  - Fleeing with you inside 10 m, it looks for its way away again every half second; with none clear, it darts past you.
+  - Flee probes now look 12 m ahead (then 6), never past the disc's wall, never through a pinch. Spot routes now check the walls' keep the whole way.
+- **With no pocket left** (every wall drained), a chase makes it flee as before.
+
+### The tests
+
+- **`test/run30.test.js`, 7 tests:**
+  - **The heap check:** 11.4 kB per 10,000 frames, with 92 leads, 476 darts and 43 slides over the run.
+  - **The pockets:** checked against exact rays, with the grid's one cell of rounding allowed.
+  - **The lead:** 13 of 16 scripted chases led, watched and darted out. 100% of the lead was 10 to 18 m ahead. Every pocket dart kept 4.3 m or more from you, and each stopped outside its mouth (13.5 to 25.2 m from it).
+  - **Waiting, and no pocket:** it waits while you lag; with every wall drained, a chase is the old flight.
+  - **Chased into every corner:** 253 chases into every pocket, every corner of every wall and the disc's wall, with every wall shut and at mid game. Never stuck over 1 s (the worst 0.37 s), no pop seen, none within 16 m, never across or inside a wall.
+  - **The pop rule** on its own.
+  - **A 20 minute walk with chases:** 12 leads, 7 to the end spot, 90 darts, 23 pops, none seen. It also checks the warm up and that the spider stays one fast object.
+- **Changed old tests:**
+  - run24's and run26's walks: "never within 10 m" now holds outside darts and slides; during one, never within 1.6 m. The walks read nearest 10.0 m and 5.6 m.
+  - Every heap check is back where it was: run24 9.8 kB, run26 15.4, run27 3.1.
+- `npm test`: **311 of 311 pass** (about 130 s, the machine busy). `npm run build`: clean, no warnings.
+
+### Fixes along the way worth knowing
+
+- **The spider's object literal grew past 128 fields** (136). V8 then builds it in dictionary mode, and every number read or write makes a heap number: about 4 MB of garbage per 10,000 frames, even in the unchanged gait code.
+  - Run 30's counts and dart points now live in `s.dd`, and a test keeps the literal at 128 fields or fewer.
+  - CLAUDE.md notes the limit.
+- **I tried and reverted a "soft" push from you.** Your 10 m keep out applied only where it landed on free sand. It made the old walks come within 2.4 m; with darts and slides in place, the original push is fine.
+
+### Sizes
+
+| | Before (Run 29) | After |
+| --- | --- | --- |
+| Main chunk | 2,050.88 kB (623.26 kB gzip) | **2,074.34 kB** (632.76 kB gzip) |
+| Dev chunk | 13.37 kB | 13.37 kB |
+| CSS | 24.45 kB | 24.45 kB |
+
+### The commit
+
+One local commit at the end: "Run 30: the spider leads you into a dead end and watches, then darts past you; never stuck, never gone in view". Existing identity, no push.
+
+### Weak or unseen
+
+- **Nothing seen in a browser.** The lead's look (its glances, the sprint, the dart at 8 m/s) needs your eyes: the Run 30 group in TEST_GUIDE.md.
+- **Under a beam:**
+  - Walled in between a shut wall and a beam leg, with you standing in its one way out, the spider's last way out darts under the beam leg. It is 1.2 m tall and the beams run at 1.92 m and up, and it never stops there. That bends "never in a beam's way".
+  - Over the 253 hard chases it happened for 170 frames (about 6 s in all).
+- **Pinned close:** a chaser who pins it nearer than a dart's berth sees it squeeze past at 1.6 m or more (`dart.squeeze`), not 4 m. The 4 m holds for every pocket dart and every dart begun with you farther off.
+- **3 of the 16 scripted pocket chases didn't complete:** two started no lead (it fled from that start), one led but never reached its end spot.
+- **Its stop after a dart** is the reachable cell nearest 20 to 25 m outside the mouth. Three pockets put it 13.5 m out.
+- **The pockets are a ray rule:** the plan finds 90° corners well; it is not a full analysis of the walkable space.
+- **Timing under load:** the warm rebuild's 20 ms bound is checked on the thread's CPU time, since wall clock readings under the suite's load ran up to 39 ms.
+
+### Confirmations
+
+- No push, no remote (`.git/config` has no `[remote]` section), no GitHub, no Vercel.
+- No keychain or password prompt appeared, and no tool call was refused or asked for approval.
+- Nothing outside this folder was read or changed.
+- No server started; nothing left running.
+
+---
+
 ## Run 29: the beams, the Codex, the music, phones and tablets, the full scan
 
 **Model:** Claude Opus 5.5 (`claude-opus-5-5`). Helper agents (the same model): five read-only scan agents for Part E, one slice of the code or the docs each. I verified each finding before fixing it.
