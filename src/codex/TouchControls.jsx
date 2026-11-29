@@ -97,7 +97,7 @@ export default function TouchControls({ back, onBack, onMap, onCodex, canRise, h
   const R = config.touch.ring
   const top = `calc(env(safe-area-inset-top, 0px) + ${I.margin}px)`
   const right = (i) => `calc(env(safe-area-inset-right, 0px) + ${I.margin + i * (I.size + I.gap)}px)`
-  const size = { width: I.size, height: I.size }
+  const size = { width: I.size, height: I.size, '--hit-pad': `${Math.max(0, (I.hit - I.size) / 2)}px` } // (Run 34: the finger target, styles.css ::before)
   // (Run 33) the rise is held by the finger that pressed it: another finger's lift or leave never lets it go
   const riser = useRef(-1)
   const lift = (e) => {

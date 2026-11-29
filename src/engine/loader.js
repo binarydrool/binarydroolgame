@@ -58,9 +58,150 @@ export function loaderCss(L) {
 `
 }
 
-// What vite.config.js puts into index.html: the style into its head, the markup after the root (outside React's tree).
-export function injectLoader(html, L) {
-  return html.replace('</head>', `<style id="loader-style">${loaderCss(L)}</style>\n  </head>`).replace('<div id="root"></div>', `<div id="root"></div>\n    ${loaderMarkup(L)}`)
+// (Run 34) THE START GUARD, in index.html itself (an inline classic script, before the game's code): so even a game
+// script that never arrives, fails to parse or throws before React starts can never leave the ring up forever. It
+// counts the seconds the page is shown (a hidden tab or a too small window never counts: hold), and past
+// config.start.guard.seconds it shows the note: smoked glass and brass, a calm line, what it was still waiting on, and
+// a Reload button. An uncaught error before landing shows it errorGrace seconds later; a hard failure (the game's own
+// script or style not loading, the 3D graphics taken away, React's tree gone) at once. If the world lands after all,
+// the note goes. The game talks to it through window.__underboria (startGuard.js): step, land, fail, hold.
+// This function is written out as the script's source (Function.prototype.toString), so it stays plain old
+// JavaScript, needs nothing from the bundle, and Node can drive it with stand-ins (win, doc and their timers).
+export function guardMain(win, doc, G) {
+  var st = { shown: '', landed: false, held: false, seen: 0, steps: [], began: false, error: '', errorAt: -1, el: null }
+  var TEXT = {
+    slow: ['The world is taking too long', 'Something it needs has not arrived. Reloading usually fixes it.'],
+    error: ['The world could not load', 'Something went wrong while it was being built. Reloading usually fixes it.'],
+    gpu: ['The 3D graphics stopped', 'The browser took the 3D graphics away while the world was being built. Reload to try again.'],
+    crash: ['Something went wrong', 'Reload to carry on from your last save.'],
+  }
+  function detail() {
+    if (st.error) return 'the error: ' + st.error
+    return 'still waiting on: ' + (st.steps.length ? st.steps.join(', ') : st.began ? "the world's first frames" : "the game's code")
+  }
+  function show(kind) {
+    if (st.shown) return
+    st.shown = kind
+    var t = TEXT[kind] || TEXT.slow
+    var el = doc.createElement('div')
+    el.id = 'load-fail'
+    el.className = 'load-fail'
+    el.setAttribute('role', 'alert')
+    var panel = doc.createElement('div')
+    panel.className = 'load-fail-panel'
+    var h = doc.createElement('h2')
+    h.textContent = t[0]
+    var p = doc.createElement('p')
+    p.textContent = t[1]
+    var small = doc.createElement('p')
+    small.className = 'load-fail-detail'
+    small.textContent = detail()
+    var b = doc.createElement('button')
+    b.type = 'button'
+    b.className = 'load-fail-reload'
+    b.textContent = 'Reload'
+    b.addEventListener('click', function () {
+      win.location.reload()
+    })
+    panel.appendChild(h)
+    panel.appendChild(p)
+    panel.appendChild(small)
+    panel.appendChild(b)
+    el.appendChild(panel)
+    doc.body.appendChild(el)
+    st.el = el
+    try {
+      if (win.console) win.console.warn('[start] ' + t[0] + ' (' + detail() + ')')
+    } catch (e) {
+      // (no console)
+    }
+  }
+  function hide() {
+    if (st.el && st.el.parentNode) st.el.parentNode.removeChild(st.el)
+    st.el = null
+    st.shown = ''
+  }
+  function tick() {
+    if (st.landed) return
+    if (!doc.hidden && !st.held) st.seen += 1
+    if (!st.shown) {
+      if (st.seen >= G.seconds) show('slow')
+      else if (st.errorAt >= 0 && st.seen - st.errorAt >= G.errorGrace) show('error')
+    }
+    win.setTimeout(tick, 1000)
+  }
+  function soft(msg) {
+    if (st.landed || /ResizeObserver/.test(msg)) return
+    if (!st.error) st.error = String(msg).slice(0, 160)
+    if (st.errorAt < 0) st.errorAt = st.seen
+  }
+  win.addEventListener(
+    'error',
+    function (e) {
+      var t = e && e.target
+      // a resource that failed (the capture phase sees them): the game's own script or style is a hard failure
+      if (t && t !== win && t.tagName) {
+        if (!st.landed && (t.tagName === 'SCRIPT' || t.tagName === 'LINK')) {
+          st.error = 'could not load ' + (t.src || t.href || t.tagName.toLowerCase())
+          show('error')
+        }
+        return
+      }
+      soft((e && e.message) || 'an error')
+    },
+    true,
+  )
+  win.addEventListener('unhandledrejection', function (e) {
+    var r = e && e.reason
+    soft((r && r.message) || String(r))
+  })
+  win.__underboria = {
+    // a load step began (on) or ended (off): the note names what it is still waiting on
+    step: function (label, on) {
+      var i = st.steps.indexOf(label)
+      st.began = true
+      if (on && i < 0) st.steps.push(label)
+      if (!on && i >= 0) st.steps.splice(i, 1)
+    },
+    land: function () {
+      st.landed = true
+      if (st.shown !== 'crash') hide()
+    },
+    fail: function (kind, msg) {
+      if (msg) st.error = String(msg).slice(0, 160)
+      if (st.landed && kind !== 'crash') return
+      if (st.shown && st.shown !== kind) hide()
+      show(kind)
+    },
+    hold: function (v) {
+      st.held = !!v
+    },
+    state: st,
+  }
+  win.setTimeout(tick, 1000)
+  return st
+}
+
+// The note's style (in index.html's head with the ring's: it shows even if the game's stylesheet never arrived)
+export function guardCss(L) {
+  return `
+.load-fail{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.72);font-family:'Noto Sans',system-ui,-apple-system,'Segoe UI',sans-serif;color:#f3e6c8;touch-action:manipulation}
+.load-fail-panel{max-width:400px;padding:22px 26px 20px;border-radius:14px;text-align:center;background:linear-gradient(180deg,rgba(18,30,34,.94),rgba(6,12,16,.96));border:2px solid ${L.brass};box-shadow:0 0 0 1px ${L.brassLight}66,0 0 0 3px #4a2d17,0 10px 40px rgba(0,0,0,.6),inset 0 0 18px ${L.lampOn}14}
+.load-fail-panel h2{margin:0 0 10px;font:400 22px 'Noto Serif Display',Georgia,serif;color:${L.brassLight}}
+.load-fail-panel p{margin:0 0 10px;font-size:15px;line-height:1.45}
+.load-fail-detail{opacity:.6;font-size:12px!important;font-family:'Noto Sans Mono',ui-monospace,Menlo,monospace;word-break:break-word}
+.load-fail-reload{margin-top:6px;min-width:120px;min-height:44px;padding:0 22px;border-radius:22px;border:2px solid ${L.brass};background:radial-gradient(circle at 50% 30%,#3a2c18,#1a130a);color:${L.brassLight};font:600 16px 'Noto Sans',system-ui,sans-serif;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.load-fail-reload:active{color:#fff0c4;box-shadow:0 0 12px ${L.lampOn}80}
+`
+}
+
+// What vite.config.js puts into index.html: the style into its head, the markup after the root (outside React's tree),
+// (Run 34) and the start guard's script first in the head, right after the charset (listening before the game's own
+// script and style are even asked for). G: config.start.guard.
+export const guardScript = (G) => `<script>(${guardMain.toString()})(window, document, ${JSON.stringify({ seconds: G.seconds, errorGrace: G.errorGrace })})</script>`
+export function injectLoader(html, L, G = null) {
+  const out = html.replace('</head>', `<style id="loader-style">${loaderCss(L)}${G ? guardCss(L) : ''}</style>\n  </head>`).replace('<div id="root"></div>', `<div id="root"></div>\n    ${loaderMarkup(L)}`)
+  return G ? out.replace(/(<meta charset="[^"]*"\s*\/?>)/i, `$1\n    ${guardScript(G)}`) : out
 }
 
 // Fades it out with the black (over `seconds`), then takes it out of the

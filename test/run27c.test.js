@@ -109,7 +109,8 @@ test('Run 27 C: the map\'s side panel, the Codex\'s cheat sheet button and the c
   assert.ok(/font-variant: small-caps/.test(h2) && /var\(--serif\)/.test(h2), 'brass small caps titles')
   const btn = block(css, 'button.brass-button,\n.codex-foot button.brass-button')
   assert.ok(/border: 1px solid #b98a3e/.test(btn) && /rgba\(8, 16, 20, 0\.84\)/.test(btn) && /var\(--serif\)/.test(btn), 'brass buttons on smoked glass')
-  assert.ok(/0 0 12px rgba\(255, 190, 90/.test(block(css, 'button.brass-button:hover,\n.codex-foot button.brass-button:hover')), 'a soft hover glow')
+  // (Run 34: inside @media (hover: hover), so a tap on a touch screen never leaves it stuck on)
+  assert.ok(/0 0 12px rgba\(255, 190, 90/.test(block(css, '@media (hover: hover) {\n  button.brass-button:hover,\n  .codex-foot button.brass-button:hover')), 'a soft hover glow')
   // the markup
   const M = read('src/map/Maps.jsx')
   assert.ok(M.includes('<aside className="full-map-side brass-panel">') && M.includes('className={`hint-corner is-${c}`}'), 'the panel with its filigree corners')

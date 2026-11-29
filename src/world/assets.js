@@ -3,6 +3,7 @@ import { ClampToEdgeWrapping, DataArrayTexture, DataTexture, FloatType, LinearFi
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
 import config from '../game.config.js'
 import { prefilterEnv } from './envPrefilter.js'
+import { fetchBody, limitMs, startStep } from '../engine/startGuard.js'
 
 // THE GAME'S TEXTURES AND ITS HDR (Run 9): CC0 maps from Poly Haven and
 // ambientCG (public/assets/, LICENSES.md; made by tools/fetch-assets.mjs).
@@ -39,10 +40,10 @@ export const ASSET_UNIFORMS = {
 export const textures = [] // every texture made (uploaded in the warm-up)
 
 // One picture → its RGBA pixels (no color conversion, no premultiplying).
+// (Run 34: every download within config.start.guard.fetchSeconds, startGuard.js fetchBody; past it, the stand-ins)
 async function pixels(url) {
-  const res = await fetch(url)
-  if (!res.ok) throw new Error(`${res.status} ${url}`)
-  const bmp = await createImageBitmap(await res.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })
+  const blob = await fetchBody(url, limitMs('fetchSeconds'), 'blob')
+  const bmp = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })
   const c = document.createElement('canvas')
   c.width = bmp.width
   c.height = bmp.height
@@ -109,10 +110,9 @@ function standIns() {
 }
 
 async function loadHdr(url) {
-  const res = await fetch(url)
-  if (!res.ok) throw new Error(`${res.status} ${url}`)
+  const buf = await fetchBody(url, limitMs('fetchSeconds'), 'buffer')
   const loader = new HDRLoader().setDataType(FloatType)
-  return loader.parse(await res.arrayBuffer())
+  return loader.parse(buf)
 }
 
 let promise = null
@@ -147,7 +147,7 @@ export function loadAssets() {
     U.uEnv.value = envTexture(got.env)
     return U
   })()
-  return promise
+  return startStep('the textures', promise)
 }
 
 // Suspends the scene until the textures are here.

@@ -554,6 +554,19 @@ through styles.css).
   or pointer event; `mods.usables`, `mods.hintCard`. Tests:
   `test/run31.test.js` (the whole game by the player's path in the real
   World), `test/run31t.test.js` (the touch path, its own process).
+- Run 34, the start never hangs and the phone's taps: **the start guard**
+  (`engine/loader.js` guardMain: an inline script first in index.html's head,
+  written out from the function's own source; its note and Reload button
+  styled in the head too; `window.__underboria` step, land, fail, hold) and
+  **the time limits** (`engine/startGuard.js` timed, fetchBody, startStep,
+  landStart, failStart, holdStart; `config.start.guard`): the textures and
+  the HDR (`assets.js`), the column picture (World.jsx loadPicture, no
+  useLoader), the digits' font (`digits.js`), the shaders' compileAsync
+  (World.jsx WarmUp), a lost 3D context before landing (ContextWatch
+  onLost), React's uncaught errors (`main.jsx` onUncaughtError). The phone:
+  44 px finger targets round the 32 px icons (`touch.icon.hit`, `::before`),
+  hover glows only under `@media (hover: hover)`, no backdrop blur over the
+  canvas on a coarse pointer.
 - **Number fields a frame writes (Run 22)**: one field of the spider's
   walker allocated a heap number on every write (a field V8 keeps tagged);
   a number a frame rewrites in place can live in a typed array slot

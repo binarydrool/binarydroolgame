@@ -1,4 +1,5 @@
 import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter } from 'three'
+import { limitMs, startStep, timed } from '../engine/startGuard.js'
 
 // THE DIGITS the binary rain and the floating bits are drawn with: a tiny
 // picture with "0" on its left half and "1" on its right half, with
@@ -7,7 +8,8 @@ import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter } from 'three'
 // (Run 21) the digits' font (Noto Sans Mono, shipped), loaded once under the black (World.jsx waits for it)
 let fontPromise = null
 export function loadDigitFont() {
-  if (!fontPromise) fontPromise = (document.fonts?.load ? document.fonts.load('600 104px "Noto Sans Mono"', '01') : Promise.resolve()).catch(() => null)
+  // (Run 34) never longer than config.start.guard.fontSeconds: past it the digits are drawn in the fallback mono font
+  if (!fontPromise) fontPromise = startStep('the fonts', timed(Promise.resolve().then(() => document.fonts?.load?.('600 104px "Noto Sans Mono"', '01')), limitMs('fontSeconds'), null, 'the digits font'))
   return fontPromise
 }
 export function makeDigitAtlas() {

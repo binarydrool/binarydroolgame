@@ -15,7 +15,7 @@ import { TOUCH } from '../engine/touch.js'
 // (touch.icon's size, inside the safe area: styles.css .mute-button.is-touch).
 const touchSpot = () => {
   const I = config.touch.icon
-  return { top: `calc(env(safe-area-inset-top, 0px) + ${I.margin}px)`, right: `calc(env(safe-area-inset-right, 0px) + ${I.margin + 2 * (I.size + I.gap)}px)`, width: I.size, height: I.size }
+  return { top: `calc(env(safe-area-inset-top, 0px) + ${I.margin}px)`, right: `calc(env(safe-area-inset-right, 0px) + ${I.margin + 2 * (I.size + I.gap)}px)`, width: I.size, height: I.size, '--hit-pad': `${Math.max(0, (I.hit - I.size) / 2)}px` } // (Run 34: its 44 px finger target)
 }
 export default function MuteButton({ hidden }) {
   const [muted, setM] = useState(isMuted)

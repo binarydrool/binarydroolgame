@@ -13,7 +13,8 @@ const unusedHelpers = (id) => !/[\\/]node_modules[\\/](n8ao|maath)[\\/]/.test(id
 
 // (Run 22) the loading animation (src/engine/loader.js): its markup and
 // style straight into index.html, so it shows from the page's first byte
-const loader = () => ({ name: 'game-loader', transformIndexHtml: (html) => injectLoader(html, gameConfig.start.loader) })
+// (Run 34: with the start guard's script and note: the start can never hang on the ring)
+const loader = () => ({ name: 'game-loader', transformIndexHtml: (html) => injectLoader(html, gameConfig.start.loader, gameConfig.start.guard) })
 
 export default defineConfig({
   plugins: [react(), loader()],

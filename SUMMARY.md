@@ -4,6 +4,144 @@ Runs 1 to 26 are in [docs/history/SUMMARY_runs_1-26.md](docs/history/SUMMARY_run
 
 ---
 
+## Run 34: the endless loading screen, loader time limits, glitch free mobile controls
+
+**Model:** Claude Opus 5.5 (`claude-opus-5-5`). No helper agents.
+
+**The report:** the live site sat on the ring of 8 lamps forever, in Brave, Firefox and other desktop browsers and on a phone, after the Run 33 push. And on a phone the game felt glitchy and the buttons did not work well.
+
+### What I checked first
+
+- **The diff of the last push** (f43799a against 7721fcd): only `engine/touch.js` (attachTouch), `Player.jsx`, `TouchControls.jsx`, `Codex.jsx` (one cancel line), `BigMap.jsx` (one cancel line) and one CSS line. None of it runs on a desktop: `TOUCH` is false there, so `attachTouch` is never attached and `TouchControls` never mounts. The Codex and map lines only run on a pointer cancel.
+- **The live site, file by file** (`.cache/lf/live.mjs`, a GET of every file in `dist/`, HEAD for the music; and a curl as a browser with gzip): every file answered 200 with the right type, and every byte equals a local build of the same commit. The live main script is `index-Dth3tIk_.js`, exactly what `npm run build` makes here.
+- **Case and git:** every path the build points to exists with the exact same case, nothing it needs is git ignored or uncommitted (`.cache/lf/dist.mjs`, below).
+- **Browser-only globals at the top of a module:** none (no TouchEvent, DeviceOrientationEvent, vibrate, wake lock or service worker). AudioContext is made only at a gesture. The music never loads under the black.
+
+### The root cause, in plain words
+
+The start had no way out. That is the cause of the endless ring. I could not see which wait stalled in your browsers, since nothing here runs a browser.
+
+- The ring (`index.html`, outside React) was only ever removed by `src/App.jsx:156` (`hideLoader`), after the world landed.
+- Every wait before that had no time limit (line numbers as in f43799a):
+  - the textures' and the HDR's downloads (`src/world/assets.js:43` and `:112`, a plain `fetch`);
+  - the Gate column's picture through R3F's `useLoader` (`src/world/World.jsx:127`); a failed load also threw out of the whole tree;
+  - the digits' font (`src/world/digits.js:10`, `document.fonts.load`);
+  - three's shader build (`src/world/World.jsx:304`, `w.promise.then(finish, finish)` on `compileAsync`). Three polls every program every 10 ms until it reports ready (`node_modules/three/src/renderers/WebGLRenderer.js:1528` to `1555`). With the 3D context lost, a program never reports ready, so this waits forever.
+- No error reached the screen. `src/main.jsx:6` had no handler: an uncaught error in the render took React's tree away while the ring, outside React, spun on. A game script that failed to load or parse did the same.
+- So any one stalled download, a lost 3D context during the build or one uncaught error left the lamps up for good, with nothing on screen to say why.
+- The served files and the last push's code are ruled out by the checks above. Now, if the note ever shows, its small print names the step it is still waiting on, or the error. That one line pins the trigger.
+
+### What changed, file by file
+
+- `src/engine/loader.js`: **`guardMain`, the start guard.** An inline classic script, first in `index.html`'s head (written out from the function's own source by `injectLoader`), so it runs before the game's script and style are even asked for, and needs nothing from them.
+  - It counts the seconds the page is shown and big enough (`hold` while the "make the window bigger" note shows).
+  - Past `start.guard.seconds` (60) it shows **the note**: smoked glass and brass, styled in the head (so it shows even if the stylesheet never arrives). It has a calm line, what it is still waiting on (or the error), and a **Reload** button (44 px tall).
+  - An uncaught error or rejection before landing shows it 6 s later (`errorGrace`). The browser's harmless ResizeObserver note never counts.
+  - The game's own script or style failing to load, the 3D context lost before landing, or React's tree gone show it at once.
+  - If the world lands after all, the note goes by itself. The crash note after landing stays ("Reload to carry on from your last save").
+  - `window.__underboria` is the game's way in: step, land, fail, hold.
+- `src/engine/startGuard.js` (new): `timed` (a value, or a stand-in once the limit passes or it fails: never a rejection, never a hang), `fetchBody` (the whole body within the limit, the download aborted), `startStep`, `landStart`, `failStart`, `holdStart`.
+- `src/world/assets.js`: each texture and the HDR within `fetchSeconds` (30); past it, or failed, the plain stand-ins (as a failed load always did).
+- `src/world/World.jsx`:
+  - `loadPicture`: the column picture within `pictureSeconds`, else a one pixel stand-in (`useLoader` gone).
+  - The shaders' wait within `compileSeconds` (40), then the start goes on (any still building finish at their first draw).
+  - `ContextWatch onLost`: before landing, the note at once.
+- `src/world/digits.js`: the font within `fontSeconds` (8), else the fallback mono font.
+- `src/main.jsx`: React's `onUncaughtError` goes to the note.
+- `src/App.jsx`: `landStart` at landing; `holdStart` while too small; no WebGL means nothing to wait for.
+- `vite.config.js`: passes `config.start.guard` to `injectLoader`.
+- `src/game.config.js`: `start.guard` (every limit, with its unit), `touch.icon.hit` (44).
+- **Mobile:**
+  - `src/styles.css`:
+    - Each brass icon gets an invisible 44 px finger target round its unchanged 32 px face (`::before`, `--hit-pad`).
+    - The hover glows (brass buttons, mute, the corner map) sit under `@media (hover: hover)`, so a tap never leaves one stuck on.
+    - `-webkit-touch-callout: none` over the whole game on a coarse pointer.
+    - On a phone, the hint card's and the panels' backdrop blur over the canvas is off (it is redone every frame the world draws), with the same smoked glass a touch darker.
+  - `src/codex/TouchControls.jsx`, `src/codex/MuteButton.jsx`: their `--hit-pad`.
+  - Audited and unchanged, because already right:
+    - The touch layer, the ring, the hint card, the hints and the black all pass taps through.
+    - `touch-action: none` over the game (no 300 ms wait, no double tap zoom); Safari's pinch and double tap are stopped.
+    - Safe areas round every icon.
+    - A tap's compatibility mouse events never use a thing twice or lock the mouse.
+    - The two finger rule (Run 33's `attachTouch`) and the frame rate ladder are untouched. On a phone it starts at 1x medium and steps down to 30 fps last, as before.
+- Tests: `test/run22.test.js` and `test/run27c.test.js` read the new lines (`loadPicture()`, the guard argument, the hover rule inside its media query).
+- `CLAUDE.md`: a Run 34 entry.
+
+### The curl table, before (the live site at f43799a)
+
+| file | status | type | bytes | same as local build |
+| --- | --- | --- | --- | --- |
+| index.html | 200 | text/html; charset=utf-8 | 4,548 | yes |
+| assets/index-Dth3tIk_.js | 200 | application/javascript; charset=utf-8 | 2,077,772 | yes (also gzip, as a browser) |
+| assets/index-BYUeCdC-.css | 200 | text/css; charset=utf-8 | 24,482 | yes |
+| assets/DevTools-Dbs4v6Dd.js | 200 | application/javascript; charset=utf-8 | 13,371 | yes |
+| assets/clean-desktop-2OeKT-dJ.jpg | 200 | image/jpeg | 443,019 | yes |
+| assets/env.hdr | 200 | application/octet-stream | 1,705,340 | yes |
+| assets/machine_{color,normal,orm}.webp | 200 | image/webp | 217,452 / 231,800 / 160,876 | yes |
+| assets/sand_{color,normal,orm}.webp | 200 | image/webp | 266,294 / 413,246 / 72,836 | yes |
+| 12 fonts (Noto Sans, Sans Mono 400 and 600, Serif Display, Caveat; woff2 and woff) | 200 | font/woff2, font/woff | 10,876 to 60,108 | yes |
+| assets/LICENSES.md | 200 | text/markdown | 3,270 | yes |
+| audio/underboria-01 to -10.m4a | 200 | audio/mp4 | 12,846,027 to 12,872,149 | sizes equal |
+
+35 files, 0 problems: no 404, no wrong type, no HTML served in place of a file.
+
+### The curl table, after
+
+Taken after the push (see the push line below). This build's new names are `assets/index-Bz4uq5OO.js` and `assets/index-CSrmgUWN.css` (`DevTools-BYtVniNK.js`); every other file keeps its name. The result is in this run's report in the chat, because a commit cannot hold a check made after it was pushed.
+
+### The checks
+
+- `npm run build`: exit 0, no warnings or errors. Main chunk 2,077.81 kB (634.20 kB gzip), CSS 24.80 kB, `index.html` 9.33 kB (the guard and its note inline).
+- `npm test`: **314 of 314 pass**.
+- `.cache/lf/dist.mjs`: **12 of 12**.
+  - Every file `dist/` points to is in `dist/` with the exact case (33: the script, the style, the dev chunk, 12 fonts, 8 pictures, 10 music pieces).
+  - No file name in the code that is missing in any case.
+  - Every `public/` file is committed (18), and nothing in `public/`, `src/` or `index.html` is ignored.
+  - `index.html`, `vite.config.js`, `package.json` and `package-lock.json` are committed. The source's asset imports exist with their case and are committed.
+- `.cache/mc/check.mjs` (Run 33's 51 two-finger cases, the real `attachTouch`, touch events and the pointer fallback): **51 of 51**. Lifting the look finger never stops the walk.
+- `.cache/lf/input.mjs` (the real `attachTouch` and the real buttons, `TouchControls.jsx` and `MuteButton.jsx` bundled with rolldown and their own handlers called in the browser's order): **31 of 31**.
+  - A tap on each of the Codex, the map, back, rise and mute while walking: each works exactly once, the walk is unchanged (forward 0.811, speed 0.989 before and after), no look, no tap in the world. Both event kinds.
+  - The rise held by its own finger: another finger's lift or leave never lets it go.
+  - A quick tap with a 6 px wobble: one tap, 0 radians turned. The same while walking, with the walk unchanged.
+  - A cancel mid walk and look: both stop at once, no tap, and a fresh walk works right after.
+  - The page rules: 44 px targets (neighbors overlap 2 px), touch-action, no stuck hover, safe areas, no overlay eating taps, no scroll, selection or callout, Safari's zoom stopped, a tap's compatibility mouse events harmless, no blur over the canvas on a phone.
+- `.cache/lf/loader.mjs`: **32 of 32**.
+  - `timed` and `fetchBody` with a never answering, a failing and a part way stalling item.
+  - The real `loadAssets` with one 404 and the rest never answering: the start goes on with the stand-ins at once. With every file never answering, at the limit (0.3 s in the check).
+  - The real `loadDigitFont` never answering: on at its limit.
+  - **The guard exactly as shipped** (the inline script from `dist/index.html`, run on a stand-in page and clock):
+    - A start that never lands: no note before 60 s, the note by 61 s naming what it waits on, and Reload reloads.
+    - A landing after the note takes it away.
+    - Hidden or too small: the seconds don't count.
+    - An error, 6 s later. The game's script failing to load, or the 3D context lost: at once.
+    - After landing, only React's tree gone shows it.
+
+### The commit and the push
+
+- **One commit**: "Fix the endless loading screen, loader time limits, glitch free mobile controls". Only the source, the two tests, `vite.config.js`, `CLAUDE.md` and this file, after a secret scan of the staged diff.
+  - A commit cannot name its own hash: it is the commit that adds this section (`git log -1`), reported with the push in the chat.
+- **Pushed** to `main` the way Runs 32 and 33 did (the deploy key in `.cache/ssh/`, the exact command allowed in `.claude/settings.json`), then `ls-remote` compared with local `HEAD`.
+  - There is no remote configured (adding one would change git config), so `git status` has no `origin/main` to compare with. `ls-remote` is the check.
+
+### Not seen
+
+- **Nothing was run in a real browser or on a phone.** Unseen:
+  - the note's look;
+  - the 44 px targets under a real thumb;
+  - the darker glass without the blur;
+  - and which step really stalled in your browsers. If the note ever shows, its small print names it: please send that line.
+- **A false alarm is possible but harmless.** On a very slow phone or connection whose start takes over 60 s of shown time, the note shows, and then goes by itself when the world lands.
+
+### Confirmed
+
+- No keychain popup, password or passphrase prompt appeared.
+- No approval prompts: one simple command per call, scripts under `.cache/lf/`, the push exactly as allowed.
+- No git config changed (global, system or local), and no remote added.
+- Nothing outside `/Users/pat/projects/binarydroolgame` was read or changed.
+- No headless browser, dev server or preview, and nothing left running.
+
+---
+
 ## Run 33: mobile controls, each finger owns its job
 
 **Model:** Claude Opus 5.5 (`claude-opus-5-5`). No helper agents.

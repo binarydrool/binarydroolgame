@@ -45,6 +45,18 @@ const config = {
       digitPx: 15, // ...their size (CSS pixels, in the digits' own font, Noto Sans Mono)
       digitColor: 'rgba(255, 241, 207, 0.42)', // ...their color at their brightest
     },
+    // (Run 34) THE START NEVER HANGS (src/engine/startGuard.js): every wait under the black has a time limit, and a start
+    // that still has not reached the world shows a calm brass note with a Reload button (never an endless ring). If the
+    // world lands after the note showed, the note goes by itself.
+    guard: {
+      seconds: 60, // not in the world this long after the game's code starts (seconds, only while the page is shown and big enough): the note
+      errorGrace: 6, // an uncaught error before landing: the note this long after it, if the world still has not landed (seconds)
+      fetchSeconds: 30, // each texture and the HDR, from asking to its last byte (seconds); past it: the plain stand-ins (the game still runs)
+      pictureSeconds: 30, // the Gate column's desktop picture (seconds); past it: a plain one pixel stand-in...
+      pictureStandIn: [90, 120, 125, 255], // ...of this color (RGBA, 0 to 255: the sea's grey green)
+      fontSeconds: 8, // the digits' font (seconds); past it: they are drawn in the fallback mono font
+      compileSeconds: 40, // every shader's build under the black (seconds); past it the start goes on (any still building finish at their first draw)
+    },
   },
 
   // ── THE PLAYER ───────────────────────────────────────────────────────
@@ -405,7 +417,7 @@ const config = {
     tolerance: 22, // a tap counts the nearest part within this far of it (CSS pixels)...
     toleranceStep: 4, // ...trying rings this far apart, their tries this far apart along each (CSS pixels: a part this small is never missed)
     swipe: { px: 60, ms: 600, straight: 1.5 }, // a Codex page turn: a swipe at least this far (CSS pixels), within this long (ms), this many times more across than up
-    icon: { size: 32, gap: 10, margin: 12 }, // the brass icons (the map, the Codex, mute; back; rise): their size, the gap between them and their margin from the safe area's edge (CSS pixels)
+    icon: { size: 32, gap: 10, margin: 12, hit: 44 }, // (Run 34: hit, each icon's invisible finger target round its face, CSS pixels: at least 44) the brass icons (the map, the Codex, mute; back; rise): their size, the gap between them and their margin from the safe area's edge (CSS pixels)
     fitAspect: 1.5, // a close view narrower than this (width over height: a phone held upright) pulls back so the machine still fits
     // the start on a touch device: this draw size (device pixels per CSS pixel: never the phone's full pixel ratio), this
     // quality level, and in every level the lightest fog steps and this share of the props at most (uniforms and instance

@@ -41,7 +41,7 @@ test('the loading animation: an HTML and CSS overlay in index.html from its firs
   // in index.html from the first byte: vite.config.js injects it (style in the head, markup outside React's root)
   const page = injectLoader('<html><head></head><body><div id="root"></div></body></html>', L)
   assert.ok(page.indexOf('<style id="loader-style">') < page.indexOf('</head>') && page.indexOf('id="loader"') > page.indexOf('<div id="root"></div>'))
-  assert.match(read('vite.config.js'), /transformIndexHtml: \(html\) => injectLoader\(html, gameConfig\.start\.loader\)/)
+  assert.match(read('vite.config.js'), /transformIndexHtml: \(html\) => injectLoader\(html, gameConfig\.start\.loader, gameConfig\.start\.guard\)/) // (Run 34: with the start guard)
   assert.match(read('src/App.jsx'), /hideLoader\(document, config\.start\.fadeSeconds\)/)
   // it fades with the black, then is removed (a stand-in element: no DOM)
   const listeners = {}
@@ -61,7 +61,7 @@ test('the loads start together: the textures, the HDR, the note and the digits\'
   const w = read('src/world/World.jsx')
   assert.match(w, /useState\(startLoads\)/)
   const body = w.slice(w.indexOf('function startLoads'), w.indexOf('function Scene'))
-  for (const k of ['useLoader.preload(TextureLoader, cleanUrl)', 'loadAssets()', 'loadNote()', 'loadDigitFont()']) assert.ok(body.includes(k), k)
+  for (const k of ['loadPicture()', 'loadAssets()', 'loadNote()', 'loadDigitFont()']) assert.ok(body.includes(k), k) // (Run 34: the column's picture through loadPicture, with its time limit)
 })
 
 test('the start: on open sand near the far south wall (200 to 210 m out), at least 20 m from every pad, beam leg and surge path, far from every gated sector\'s seams, facing north toward the Gate; its view kept clear; the Gate spot\'s rules, the jar, the Workbench and the processor unchanged', async () => {

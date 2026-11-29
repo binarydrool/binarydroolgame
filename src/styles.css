@@ -512,8 +512,10 @@ body,
   transition: opacity 0.3s ease;
   animation: fade-in 1.2s ease both;
 }
-.legend-map:hover {
-  opacity: 1;
+@media (hover: hover) {
+  .legend-map:hover {
+    opacity: 1;
+  }
 }
 .legend-map.is-hidden {
   opacity: 0;
@@ -796,15 +798,18 @@ button.brass-button,
     color 0.2s ease,
     box-shadow 0.2s ease;
 }
-button.brass-button:hover,
-.codex-foot button.brass-button:hover {
-  border-color: #f0cf86;
-  color: #fff0c4;
-  box-shadow:
-    0 0 0 1px #4a2d17,
-    0 0 12px rgba(255, 190, 90, 0.38),
-    inset 0 0 0 1px rgba(255, 220, 150, 0.4),
-    inset 0 0 12px rgba(255, 176, 80, 0.24);
+/* (Run 34) the hover glows only where there is a real hover (a mouse): on a touch screen a tap never leaves one stuck on */
+@media (hover: hover) {
+  button.brass-button:hover,
+  .codex-foot button.brass-button:hover {
+    border-color: #f0cf86;
+    color: #fff0c4;
+    box-shadow:
+      0 0 0 1px #4a2d17,
+      0 0 12px rgba(255, 190, 90, 0.38),
+      inset 0 0 0 1px rgba(255, 220, 150, 0.4),
+      inset 0 0 12px rgba(255, 176, 80, 0.24);
+  }
 }
 .full-map-side .brass-button {
   display: block;
@@ -839,14 +844,16 @@ button.brass-button:hover,
     box-shadow 0.2s ease,
     color 0.2s ease;
 }
-.mute-button:hover {
-  opacity: 1;
-  color: #fff0c4;
-  box-shadow:
-    0 0 0 1px #f0cf86,
-    0 0 0 2px #4a2d17,
-    0 0 12px rgba(255, 190, 90, 0.5),
-    inset 0 0 8px rgba(255, 176, 80, 0.3);
+@media (hover: hover) {
+  .mute-button:hover {
+    opacity: 1;
+    color: #fff0c4;
+    box-shadow:
+      0 0 0 1px #f0cf86,
+      0 0 0 2px #4a2d17,
+      0 0 12px rgba(255, 190, 90, 0.5),
+      inset 0 0 8px rgba(255, 176, 80, 0.3);
+  }
 }
 .mute-button svg {
   display: block;
@@ -1315,6 +1322,7 @@ button.brass-button:hover,
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none; /* (Run 34) no long-press callout anywhere in the game (the canvas had it already) */
   }
 }
 .game,
@@ -1393,6 +1401,15 @@ button.brass-button:hover,
   -webkit-user-select: none;
   user-select: none;
 }
+/* (Run 34) each icon's finger target is config.touch.icon.hit wide (44 px, the touch guidelines' least) round its
+   smaller brass face: an invisible ring of its own button, so the look is unchanged (--hit-pad, set by its component) */
+.touch-icon::before,
+.mute-button.is-touch::before {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--hit-pad, 0px));
+  border-radius: 50%;
+}
 .touch-icon:active,
 .mute-button.is-touch:active {
   opacity: 1;
@@ -1414,6 +1431,16 @@ button.brass-button:hover,
   stroke-linecap: round;
   stroke-linejoin: round;
   filter: drop-shadow(0 0 2px rgba(255, 190, 90, 0.35));
+}
+/* (Run 34) lighter on a phone: a backdrop blur over the 3D canvas is redone at every frame the world draws (the card
+   and the panels sit over it while you walk). Without it, the smoked glass is a touch darker instead: the same look */
+@media (pointer: coarse) {
+  .hint-card,
+  .brass-panel {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-color: rgba(8, 16, 20, 0.88);
+  }
 }
 /* the corner map and the hints clear of the notch and the home bar */
 @media (pointer: coarse) {

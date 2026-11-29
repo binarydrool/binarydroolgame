@@ -1,6 +1,7 @@
 import { Suspense, use, useEffect, useMemo, useRef, useState } from 'react'
-import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
-import { BoxGeometry, TextureLoader } from 'three'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { BoxGeometry, DataTexture, TextureLoader } from 'three'
+import { failStart, limitMs, startStep, timed } from '../engine/startGuard.js'
 import config from '../game.config.js'
 import FrameDriver from '../engine/FrameDriver.jsx'
 import ContextWatch from '../engine/ContextWatch.jsx'
@@ -102,7 +103,7 @@ export default function World({ quality, scale, sectors, progress, veiled, runni
         pace.webglRenderer = rendererOf(gl.getContext()) // (Run 19) for the frame meter: which GPU really draws
       }}
     >
-      <ContextWatch />
+      <ContextWatch onLost={lostBeforeLanding} />
       <FrameDriver running={running && compiled} name="world" />
       <Suspense fallback={null}>
         <Scene quality={quality} sectors={sectors} progress={progress} veiled={veiled} compiled={compiled} onCompiled={() => setCompiled(true)} onReady={onReady} onLock={onLock} />
@@ -111,20 +112,39 @@ export default function World({ quality, scale, sectors, progress, veiled, runni
   )
 }
 
+// (Run 34) the 3D context taken away under the black: the start cannot finish, so the guard's note shows at once
+const lostBeforeLanding = () => {
+  if (!live.started) failStart('gpu', 'the WebGL context was lost')
+}
+
 // (Run 22) THE LOADS, ALL AT ONCE: the scene suspends on each in turn (the
 // desktop picture, the textures and the HDR, the note's font, the digits'
 // font), so each used to start only once the one before it had arrived.
 // Started together here, they download side by side.
 function startLoads() {
-  useLoader.preload(TextureLoader, cleanUrl)
+  loadPicture()
   loadAssets()
   loadNote()
   loadDigitFont()
   return true
 }
 
+// (Run 34) the Gate column's desktop picture, within config.start.guard.pictureSeconds (useLoader waited for ever, and a
+// failed load threw out of the whole tree): past it, or failed, a plain one pixel stand-in, and the start goes on
+let picture = null
+function loadPicture() {
+  if (picture) return picture
+  const standIn = () => {
+    const t = new DataTexture(new Uint8Array(config.start.guard.pictureStandIn), 1, 1)
+    t.needsUpdate = true
+    return t
+  }
+  picture = startStep('the column picture', timed(new TextureLoader().loadAsync(cleanUrl), limitMs('pictureSeconds'), null, 'the column picture').then((t) => t ?? standIn()))
+  return picture
+}
+
 function Scene({ quality, sectors, progress, veiled, compiled, onCompiled, onReady, onLock }) {
-  const image = useLoader(TextureLoader, cleanUrl)
+  const image = use(loadPicture())
   useAssets() // the CC0 textures and the HDR (assets.js): the scene waits for them, under the black
   use(loadNote()) // (Run 15) the note in the jar: its font loaded and drawn once, under the black
   use(loadDigitFont()) // (Run 21) the binary's and the bits' digits: their font before their atlas is drawn (no redraw after landing)
@@ -301,7 +321,9 @@ function WarmUp({ water, compiled, onCompiled }) {
       hillsPicture() // (Run 21) the big map's hills, now rather than at its first open
       uploadAssets(gl) // every texture to the GPU now, before anything is drawn
       w = warmScene(gl, scene, camera, shaderName)
-      w.promise.then(finish, finish)
+      // (Run 34) never longer than config.start.guard.compileSeconds: three's compileAsync polls every program until it
+      // says it is ready, and with the 3D context lost it never does (WebGLRenderer.js checkMaterialsReady)
+      startStep('the shaders', timed(w.promise, limitMs('compileSeconds'), null, 'the shaders')).then(finish, finish)
       // (Run 26) a program ever built late is named by the material drawing with it (rare: only then is the scene walked)
       late.nameOf = (prog) => {
         let name = ''

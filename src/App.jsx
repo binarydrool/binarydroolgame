@@ -23,6 +23,7 @@ import { flightTo } from './engine/fly.js'
 import { allObstacles } from './sectors/obstacles.js'
 import { sectorIdAt } from './sectors/geometry.js'
 import { hideLoader } from './engine/loader.js'
+import { holdStart, landStart } from './engine/startGuard.js'
 
 // The whole page, in two phases (Run 8: no painting, no glide):
 //  'loading' — the page is black. Under the black the 3D world loads,
@@ -163,6 +164,7 @@ export default function App() {
     release('landing', config.performance.landSettleSeconds) // things settle a moment before the ladder judges
     setPhase('world')
     startMusic() // (Run 28) the music the moment the black lifts, if the browser allows it (else the first gesture starts it)
+    landStart() // (Run 34) the start guard stops (and its note goes, if it showed)
   }, [])
   const onLock = useCallback((v) => {
     note(v ? 'mouse locked' : 'mouse freed')
@@ -175,6 +177,8 @@ export default function App() {
 
   // a too-small window: free the mouse and close the map
   useEffect(() => {
+    holdStart(small) // (Run 34) its "make the window bigger" note says why it waits: the start guard's seconds do not count
+    if (!webgl) landStart() // (no WebGL: its own note says so; nothing to wait for)
     if (small && document.pointerLockElement) document.exitPointerLock?.()
     if (small) {
       setMapOpen(false)
